@@ -155,8 +155,39 @@ jobs:
       - name: Resolve workspace dependencies
         run: node tools/resolve-ws-deps.js
 
+      - name: Pre-flight publish verification (dry-run)
+        run: |
+          echo "Running pre-flight dry-run across all packages to prevent partial publishing..."
+          for dir in packages/* packages/legacy/* packages/plugins/* packages/engines/* packages/templates/*; do
+            if [ -f "$dir/package.json" ]; then
+              if grep -q '"private": true' "$dir/package.json"; then
+                continue
+              fi
+              pkg_name=$(node -p "require('./$dir/package.json').name")
+              pkg_ver=$(node -p "require('./$dir/package.json').version")
+              echo "Validating $pkg_name@$pkg_ver ($dir)..."
+              if ! npm publish "./$dir" --dry-run --access public > /dev/null 2>&1; then
+                echo "::error::Pre-flight dry-run failed for $pkg_name in $dir. Aborting release before any package is published."
+                npm publish "./$dir" --dry-run --access public
+                exit 1
+              fi
+            fi
+          done
+          echo "All packages passed pre-flight dry-run verification."
+
       - name: Publish to npm
         run: |
+          ROOT_VER=$(node -p "require('./package.json').version")
+          if [[ "$ROOT_VER" == *"-"* ]]; then
+            PUBLISH_TAG="beta"
+            IS_PRERELEASE=true
+            echo "Pre-release version detected: $ROOT_VER. Publishing with tag: $PUBLISH_TAG"
+          else
+            PUBLISH_TAG="latest"
+            IS_PRERELEASE=false
+            echo "Stable release version detected: $ROOT_VER. Publishing with tag: $PUBLISH_TAG"
+          fi
+
           for dir in packages/* packages/legacy/* packages/plugins/* packages/engines/* packages/templates/*; do
             if [ -f "$dir/package.json" ]; then
               # Skip private packages
@@ -164,9 +195,10 @@ jobs:
                 echo "::notice::Skipping $dir: private package"
                 continue
               fi
-              echo "Publishing $dir..."
+              pkg_name=$(node -p "require('./$dir/package.json').name")
+              echo "Publishing $pkg_name from $dir with tag $PUBLISH_TAG..."
               exit_code=0
-              publish_output=$(npm publish "./$dir" --access public --provenance 2>&1) || exit_code=$?
+              publish_output=$(npm publish "./$dir" --access public --provenance --tag "$PUBLISH_TAG" 2>&1) || exit_code=$?
               if [ $exit_code -ne 0 ]; then
                 if echo "$publish_output" | grep -q 'previously published versions\|EPRIVATE'; then
                   echo "::notice::Skipping $dir: Already published or private."
@@ -174,6 +206,11 @@ jobs:
                   echo "::error::Failed to publish $dir"
                   echo "$publish_output"
                   exit 1
+                fi
+              else
+                # When releasing a stable version, keep the 'beta' dist-tag in sync so stale betas don't linger
+                if [ "$IS_PRERELEASE" = "false" ]; then
+                  npm dist-tag add "${pkg_name}@${ROOT_VER}" beta 2>/dev/null || true
                 fi
               fi
             fi
