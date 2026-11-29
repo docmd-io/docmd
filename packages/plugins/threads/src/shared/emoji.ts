@@ -1,3 +1,4 @@
+/* eslint-disable no-misleading-character-class */
 /**
  * Emoji handling shared by the server and the client.
  *
