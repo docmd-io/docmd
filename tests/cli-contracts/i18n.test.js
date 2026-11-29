@@ -173,6 +173,41 @@ export const test = runTestFile({
       assert(/Skipping missing version: v1/.test(output), 'T-Z6: missing old version surfaces a soft warning');
       assert(fs.existsSync(path.join(dir, 'site/index.html')), 'T-Z6: current version still builds when old version is missing');
     }
+
+    // zh-TW — a region-qualified locale directory is detected by zero
+    // config, gets the readable label from the built-in language map
+    // (instead of falling back to the upper-cased id), and its UI
+    // translation catalog is loaded for the pages it renders.
+    // Regression guard for the zh-TW catalog added for #300.
+    {
+      const dir = setup('i18n-d-zh-tw-catalog');
+      writeFile(dir, 'docs/en/index.md', '# Home\n');
+      writeFile(dir, 'docs/zh-TW/index.md', '# 首頁\n');
+
+      let output = '';
+      let code = -1;
+      try {
+        output = execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        code = 0;
+      } catch (e) {
+        output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
+        code = e.status == null ? 0 : e.status;
+      }
+
+      assert(code === 0, 'zh-TW: zero-config build with a zh-TW locale directory succeeds');
+      assert(fs.existsSync(path.join(dir, 'site/zh-TW/index.html')), 'zh-TW: pages render under /zh-TW/');
+
+      const zhTwHtml = fs.readFileSync(path.join(dir, 'site/zh-TW/index.html'), 'utf8');
+      assert(/DOCMD_LOCALE = "zh-TW"/.test(zhTwHtml), 'zh-TW: the rendered page carries the zh-TW locale id');
+      // Language-map label, not the upper-cased fallback (`ZH-TW`).
+      // The anchor text sits on its own indented line, so assert on the
+      // label token itself plus the absence of the upper-cased fallback.
+      assert(zhTwHtml.includes('繁體中文'), 'zh-TW: language switcher uses the mapped 繁體中文 label');
+      assert(!zhTwHtml.includes('ZH-TW\n'), 'zh-TW: language switcher does not fall back to the upper-cased id');
+      // UI strings come from packages/ui/translations/zh-TW.json.
+      assert(zhTwHtml.includes('搜尋'), 'zh-TW: UI strings come from the zh-TW catalog (search label)');
+      assert(zhTwHtml.includes('切換側邊欄'), 'zh-TW: UI strings come from the zh-TW catalog (sidebar toggle)');
+    }
   }
 });
 

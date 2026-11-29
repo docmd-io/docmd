@@ -86,6 +86,7 @@ function detectHeuristics(cwd: string, srcDir: string) {
     en: 'English',
     de: 'Deutsch',
     zh: '简体中文',
+    'zh-tw': '繁體中文',
     fr: 'Français',
     ja: '日本語',
     es: 'Español',
