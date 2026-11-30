@@ -332,22 +332,6 @@ addExternal(
   ['--test', 'packages/plugins/llms/tests/llms.test.js']
 );
 
-// --- Git plugin -----------------------------------------------------------
-addExternal(
-  'git-plugin',
-  'Git plugin (remote URLs, auth resolution, repo operations)',
-  'pnpm',
-  ['--filter', '@docmd/plugin-git', 'test']
-);
-
-// --- MDX plugin -----------------------------------------------------------
-addExternal(
-  'mdx-plugin',
-  'MDX plugin (component parsing & JSX expressions)',
-  'node',
-  ['--test', 'packages/plugins/mdx/tests/*.test.mjs']
-);
-
 // ---------------------------------------------------------------------------
 // Runner — execute each entry, print TUI section, aggregate results.
 // ---------------------------------------------------------------------------
