@@ -30,7 +30,7 @@ const require = createRequire(import.meta.url);
 
 // Plugin registry resolution. As of 0.8.9 the canonical registry is
 // generated into @docmd/api/registry/plugins.generated.json by
-// scripts/build-plugin-registry.mjs (single source of truth across the
+// tools/build-plugin-registry.mjs (single source of truth across the
 // docmd monorepo). The bundled registry/plugins.json in this package is
 // retained as a fallback for users who install @docmd/plugin-installer
 // without @docmd/api, but the generated file is preferred.

@@ -22,7 +22,7 @@ const dest = join(destDir, 'plugins.generated.json');
 
 if (!existsSync(src)) {
   console.error('✗ copy-registry: source missing:', src);
-  console.error('  Run `node ../../scripts/build-plugin-registry.mjs` first.');
+  console.error('  Run `node ../../tools/build-plugin-registry.mjs` first.');
   process.exit(1);
 }
 

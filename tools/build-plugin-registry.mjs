@@ -22,7 +22,7 @@
  *  - A build-time check can fail loudly if a package forgot a
  *    required field; a runtime check just warns.
  *
- * Run via: `node scripts/build-plugin-registry.mjs` (from the monorepo
+ * Run via: `node tools/build-plugin-registry.mjs` (from the monorepo
  * root), or automatically as a `prebuild` step of `@docmd/api`.
  * --------------------------------------------------------------------
  */

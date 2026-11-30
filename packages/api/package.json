@@ -12,7 +12,7 @@
     }
   },
   "scripts": {
-    "build:registry": "node ../../scripts/build-plugin-registry.mjs",
+    "build:registry": "node ../../tools/build-plugin-registry.mjs",
     "prebuild": "npm run build:registry",
     "build": "tsc && node scripts/copy-registry.mjs"
   },
