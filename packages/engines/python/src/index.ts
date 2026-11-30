@@ -17,6 +17,10 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { fileURLToPath } from 'url';
 import * as readline from 'readline';
+import { createRequire } from 'module';
+
+const _require = createRequire(import.meta.url);
+const pkgVersion: string = _require('../package.json').version;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -40,7 +44,7 @@ export interface EngineResult<T = any> {
 
 export interface Engine {
   readonly name: string;
-  readonly version: string;
+  readonly version?: string;
   run<T = any>(task: EngineTask): Promise<EngineResult<T>>;
   supports?(taskType: string): boolean;
   shutdown?(): void;
@@ -357,7 +361,7 @@ export function createPythonEngine(): Engine {
 
   return {
     name: 'python',
-    version: '0.10.2',
+    version: pkgVersion,
 
     supports(taskType: string): boolean {
       return SUPPORTED_TASKS.has(taskType);

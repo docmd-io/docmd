@@ -19,6 +19,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require   = createRequire(import.meta.url);
+const pkgVersion: string = require('../package.json').version;
 
 // ---------------------------------------------------------------------------
 // Types
@@ -39,7 +40,7 @@ export interface EngineResult<T = any> {
 
 export interface Engine {
   readonly name: string;
-  readonly version: string;
+  readonly version?: string;
   run<T = any>(task: EngineTask): Promise<EngineResult<T>>;
   supports?(taskType: string): boolean;
   shutdown?(): void;
@@ -131,7 +132,7 @@ export function createRustEngine(): Engine {
   
   return {
     name: 'rust',
-    version: '0.10.2',
+    version: pkgVersion,
     
     supports(taskType: string): boolean {
       return [

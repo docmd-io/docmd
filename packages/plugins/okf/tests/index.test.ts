@@ -24,8 +24,10 @@ describe('plugin descriptor', () => {
     assert.ok(plugin.capabilities.includes('post-build'));
   });
 
-  it('has a semver version string', () => {
-    assert.match(plugin.version, /^\d+\.\d+\.\d+/);
+  it('has a valid semver version string if declared', () => {
+    if (plugin.version) {
+      assert.match(plugin.version, /^\d+\.\d+\.\d+/);
+    }
   });
 });
 

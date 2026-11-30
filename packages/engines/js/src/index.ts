@@ -16,6 +16,10 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
+import { createRequire } from 'module';
+
+const _require = createRequire(import.meta.url);
+const pkgVersion: string = _require('../package.json').version;
 
 const execFileAsync = promisify(execFile);
 
@@ -38,7 +42,7 @@ export interface EngineResult<T = any> {
 
 export interface Engine {
   readonly name: string;
-  readonly version: string;
+  readonly version?: string;
   run<T = any>(task: EngineTask): Promise<EngineResult<T>>;
   supports?(taskType: string): boolean;
   shutdown?(): void;
@@ -277,7 +281,7 @@ const handlers: Record<string, TaskHandler> = {
 export function createJsEngine(): Engine {
   return {
     name: 'js',
-    version: '0.10.2',
+    version: pkgVersion,
 
     supports(taskType: string): boolean {
       return taskType in handlers;

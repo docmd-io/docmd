@@ -21,7 +21,6 @@ import { scriptLiteral } from '@docmd/utils';
 
 export const plugin: PluginDescriptor = {
   name: 'analytics',
-  version: '0.10.2',
   capabilities: ['head', 'body']
 };
 

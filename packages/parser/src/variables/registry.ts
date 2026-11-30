@@ -85,10 +85,15 @@ function getPackageVersion(): string {
       const pkg = _nodeRequire('../../package.json');
       if (pkg?.version) return pkg.version;
     } catch {
-      // Fallback if running outside package structure
+      try {
+        const pkg = _nodeRequire('../../../package.json');
+        if (pkg?.version) return pkg.version;
+      } catch {
+        // Fallback if running outside package structure
+      }
     }
   }
-  return '0.10.2';
+  return 'dev';
 }
 
 /**

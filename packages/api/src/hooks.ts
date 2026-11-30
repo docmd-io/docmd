@@ -110,7 +110,7 @@ function validateDescriptor(descriptor: any): ValidationResult {
     errors.push('`name` must be a non-empty string');
   }
 
-  if (!descriptor.version || typeof descriptor.version !== 'string') {
+  if (descriptor.version !== undefined && typeof descriptor.version !== 'string') {
     errors.push('`version` must be a valid semver string');
   }
 

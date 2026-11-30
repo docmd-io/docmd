@@ -12,7 +12,6 @@ import type { PluginDescriptor, ServerHandle } from '@docmd/api';
 
 export const plugin: PluginDescriptor = {
   name: 'threads',
-  version: '0.10.2',
   capabilities: ['markdown', 'body', 'assets', 'actions', 'translations', 'server'],
   requiresLiveServer: true
 };

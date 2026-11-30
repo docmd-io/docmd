@@ -61,8 +61,8 @@ export interface DoctorContext {
 export interface PluginDescriptor {
   /** Unique identifier for this plugin. */
   name: string;
-  /** Semver version string. */
-  version: string;
+  /** Semver version string (optional; defaults to package.json version). */
+  version?: string;
   /** Declared hook categories this plugin uses. */
   capabilities: Capability[];
   /**
@@ -527,7 +527,7 @@ export interface EngineResult<T = any> {
 export interface Engine {
   /** Engine descriptor with name and version. */
   readonly name: string;
-  readonly version: string;
+  readonly version?: string;
   
   /**
    * Execute a task and return the result.
