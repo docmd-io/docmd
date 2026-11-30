@@ -139,7 +139,7 @@ test('get-threads renders bodyHtml only for journal-sourced bodies', async () =>
 
   const html = mine.find((t) => t.id === draft.id)!.comments[0].bodyHtml!;
   assert.match(html, /<strong>bold<\/strong>/);
-  assert.doesNotMatch(html, /<script>/, 'raw HTML is escaped');
+  assert.doesNotMatch(html, /<script\b/i, 'raw HTML is escaped');
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /class="hljs"/, 'fenced code goes through the code highlighter');
   assert.match(html, /hljs-/);
