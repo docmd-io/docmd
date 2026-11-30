@@ -21,6 +21,7 @@ const PRIORITY_MAP = {
 
 const RELEASE_MAP = {
   'release: v0.10.3': 'v0.10.3',
+  'release: v0.10.3-beta.0': 'v0.10.3-beta.0',
   'release: v0.11.0': 'v0.11.0',
   'release: v1.0.0': 'v1.0.0',
   'release: future': 'Future'
