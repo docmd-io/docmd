@@ -223,6 +223,18 @@ export const test = runTestFile({
       assert(/out:\s*'my-static'/.test(written) || /out:\s*"my-static"/.test(written) || /out: 'my-static'/.test(written), 'N-22: Docusaurus staticDir "my-static" is preserved in the generated config');
     }
 
+    // Docusaurus keeps images and downloads in static/; they must survive
+    // the migration (docmd serves static/ at the site root too).
+    {
+      const dir = setup('migrate-docusaurus-static');
+      writeFile(dir, 'docusaurus.config.js', "module.exports = { title: 'Static' };\n");
+      writeFile(dir, 'docs/intro.md', '# Intro\n\n![Logo](/img/logo.png)\n');
+      writeFile(dir, 'static/img/logo.png', 'png');
+
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--docusaurus'], { cwd: dir, stdio: 'pipe' });
+      assert(fs.existsSync(path.join(dir, 'static/img/logo.png')), 'Docusaurus: static/ is kept at the project root after migrate');
+    }
+
     // N-22 (MkDocs) — preserve original site_dir.
     {
       const dir = setup('migrate-fix-n22-mkdocs');

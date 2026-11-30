@@ -260,6 +260,14 @@ export async function migrateProject(options: { docusaurus?: boolean; mkdocs?: b
       TUI.step('Created new docs directory', 'DONE');
     }
 
+    // Docusaurus serves static/ at the site root (img/, files/) and so does
+    // docmd: bring it back so images and downloads keep working
+    const backupStaticDir = path.resolve(backupDir, 'static');
+    if (nativeFs.existsSync(backupStaticDir) && out !== 'static') {
+      await fs.copy(backupStaticDir, path.resolve(CWD, 'static'));
+      TUI.step('Migrated static files', 'DONE');
+    }
+
     // T-Z14 / T-Z17: translate Docusaurus-specific frontmatter keys.
     // docmd derives route ids from filenames, so Docusaurus `id:` is
     // dropped. `sidebar_label:` is preserved as `nav_title:` (a
