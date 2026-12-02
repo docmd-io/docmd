@@ -208,6 +208,34 @@ export const test = runTestFile({
       assert(zhTwHtml.includes('搜尋'), 'zh-TW: UI strings come from the zh-TW catalog (search label)');
       assert(zhTwHtml.includes('切換側邊欄'), 'zh-TW: UI strings come from the zh-TW catalog (sidebar toggle)');
     }
+
+    // ar — an Arabic locale directory is detected by zero config, gets the
+    // readable label from the built-in language map, and its UI translation
+    // catalog is loaded for the pages it renders.
+    {
+      const dir = setup('i18n-d-ar-catalog');
+      writeFile(dir, 'docs/en/index.md', '# Home\n');
+      writeFile(dir, 'docs/ar/index.md', '# الرئيسية\n');
+
+      let code = -1;
+      try {
+        execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        code = 0;
+      } catch (e) {
+        code = e.status == null ? 1 : e.status;
+      }
+
+      assert(code === 0, 'ar: zero-config build with an ar locale directory succeeds');
+      assert(fs.existsSync(path.join(dir, 'site/ar/index.html')), 'ar: pages render under /ar/');
+
+      const arHtml = fs.readFileSync(path.join(dir, 'site/ar/index.html'), 'utf8');
+      assert(/DOCMD_LOCALE = "ar"/.test(arHtml), 'ar: the rendered page carries the ar locale id');
+      assert(arHtml.includes('العربية'), 'ar: language switcher uses the mapped العربية label');
+      assert(!/>\s*AR\s*</.test(arHtml), 'ar: language switcher does not fall back to the upper-cased id');
+      // UI strings come from packages/ui/translations/ar.json.
+      assert(arHtml.includes('انتقل إلى المحتوى الرئيسي'), 'ar: UI strings come from the ar catalog (skip link)');
+      assert(arHtml.includes('إظهار الشريط الجانبي أو إخفاؤه'), 'ar: UI strings come from the ar catalog (sidebar toggle)');
+    }
   }
 });
 
