@@ -93,7 +93,8 @@ function detectHeuristics(cwd: string, srcDir: string) {
     ru: 'Русский',
     tr: 'Türkçe',
     hi: 'हिन्दी',
-    ko: '한국어'
+    ko: '한국어',
+    ar: 'العربية'
   };
 
   const isVersion = (name: string) => /^v\d/i.test(name);
