@@ -135,9 +135,9 @@ export async function migrateProject(options: { docusaurus?: boolean; mkdocs?: b
       // index.md is served at its folder: 'guide/index.md' -> '/guide/', 'index.md' -> '/'.
       // Paths are site-absolute; a relative one breaks on every nested page.
       let item: any = { title };
-      if (/^[a-z][a-z0-9+.-]*:/i.test(file)) {
+      if (/^(?:https?:|mailto:|tel:)/i.test(file)) {
         item = { title, path: file, external: true };
-      } else if (file) {
+      } else if (file && !/^[a-z][a-z0-9+.-]*:/i.test(file)) {
         item = { title, path: '/' + file.replace(/(^|\/)index\.(md|markdown)$/i, '$1').replace(/\.(md|markdown)$/i, '/') };
       }
       while (stack.length > 1 && stack[stack.length - 1].indent >= indent) stack.pop();

@@ -216,6 +216,7 @@ export const test = runTestFile({
         '  - Home: index.md',
         '  - guide/config.md',
         '  - GitHub: https://github.com/example/project',
+        '  - Unsafe: javascript:alert(1)',
       ].join('\n'));
       writeFile(dir, 'docs/index.md', '# Home\n');
       writeFile(dir, 'docs/guide/config.md', '# Config\n');
@@ -227,7 +228,8 @@ export const test = runTestFile({
         { title: 'Home', path: '/' },
         { title: 'config', path: '/guide/config/' },
         { title: 'GitHub', path: 'https://github.com/example/project', external: true },
-      ]), 'MkDocs nav: an external link keeps its URL and a page without a title is a link');
+        { title: 'Unsafe' },
+      ]), 'MkDocs nav: safe external links keep their URL, bare pages become links, and unsafe URI schemes are dropped');
     }
 
     // N-22 (Docusaurus) — preserve original staticDir.
