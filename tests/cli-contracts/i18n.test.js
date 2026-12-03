@@ -235,6 +235,14 @@ export const test = runTestFile({
       // UI strings come from packages/ui/translations/ar.json.
       assert(arHtml.includes('انتقل إلى المحتوى الرئيسي'), 'ar: UI strings come from the ar catalog (skip link)');
       assert(arHtml.includes('إظهار الشريط الجانبي أو إخفاؤه'), 'ar: UI strings come from the ar catalog (sidebar toggle)');
+
+      // RTL regression: the <html> dir attribute must be emitted unescaped.
+      // An escaped dir=&quot;rtl&quot; is ignored by browsers.
+      assert(/<html lang="ar" dir="rtl"/.test(arHtml), 'ar: <html> carries dir="rtl" unescaped');
+      assert(!arHtml.includes('dir=&quot;'), 'ar: no escaped dir attribute in the rendered page');
+      const enHtml = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
+      assert(/<html lang="en"/.test(enHtml) && !/<html[^>]*\sdir=/.test(enHtml), 'en: <html> has no dir attribute');
+      assert(!enHtml.includes('&quot;'), 'en: rendered page contains no &quot;');
     }
   }
 });

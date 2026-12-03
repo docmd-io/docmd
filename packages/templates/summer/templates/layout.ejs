@@ -23,7 +23,7 @@
 -->
 <!DOCTYPE html>
 <html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"
-  <%= (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + locals.activeLocale.dir + '"' : '' %>>
+  <%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
 <head>
   <meta charset="UTF-8">
   <meta name="generator" content="docmd template-summer<%= typeof coreVersion !== 'undefined' && coreVersion ? ' v' + coreVersion : '' %>">
@@ -396,7 +396,7 @@
             </div>
           <% } else { %>
             <% const _active = _isActive(item); const _href = _itemHref(item); const _ext = !!item.external; %>
-            <a href="<%= _href %>" class="summer-subnav__tab<%= _active ? ' active' : '' %>" <%- _ext ? 'target="_blank" rel="noopener noreferrer"' : '' %><%= _active ? ' aria-current="page"' : '' %>>
+            <a href="<%= _href %>" class="summer-subnav__tab<%= _active ? ' active' : '' %>" <%- _ext ? 'target="_blank" rel="noopener noreferrer"' : '' %><%- _active ? ' aria-current="page"' : '' %>>
               <% if (item.icon) { %><span class="summer-subnav__tab-icon"><%- renderIcon(item.icon) %></span><% } %>
               <span><%= item.text || item.title || '' %></span>
               <% if (_ext) { %><span class="summer-subnav__tab-chevron">↗</span><% } %>
@@ -428,7 +428,7 @@
               </div>
             <% } else { %>
               <% const _active = _isActive(item); const _href = _itemHref(item); const _ext = !!item.external; %>
-              <a href="<%= _href %>" class="summer-subnav__tab<%= _active ? ' active' : '' %>" <%- _ext ? 'target="_blank" rel="noopener noreferrer"' : '' %><%= _active ? ' aria-current="page"' : '' %>>
+              <a href="<%= _href %>" class="summer-subnav__tab<%= _active ? ' active' : '' %>" <%- _ext ? 'target="_blank" rel="noopener noreferrer"' : '' %><%- _active ? ' aria-current="page"' : '' %>>
                 <% if (item.icon) { %><span class="summer-subnav__tab-icon"><%- renderIcon(item.icon) %></span><% } %>
                 <span><%= item.text || item.title || '' %></span>
                 <% if (_ext) { %><span class="summer-subnav__tab-chevron">↗</span><% } %>
@@ -519,7 +519,7 @@
                   <ol class="summer-breadcrumbs__list">
                     <% const _bcPrefix = (typeof outputPrefix !== 'undefined' && outputPrefix) ? outputPrefix : ''; %>
                     <% breadcrumbs.forEach((crumb, index) => { %>
-                      <li class="summer-breadcrumbs__item <%= index === breadcrumbs.length - 1 ? 'is-current' : '' %>" <%= index === breadcrumbs.length - 1 ? 'aria-current="page"' : '' %>>
+                      <li class="summer-breadcrumbs__item <%= index === breadcrumbs.length - 1 ? 'is-current' : '' %>" <%- index === breadcrumbs.length - 1 ? 'aria-current="page"' : '' %>>
                         <% if (crumb.path && index < breadcrumbs.length - 1) { %>
                           <a href="<%= buildRelativeUrl(crumb.path) %>" class="summer-breadcrumbs__link"><%= crumb.title %></a>
                         <% } else { %>
