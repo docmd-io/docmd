@@ -4630,3 +4630,33 @@ body.focus-mode .docmd-focus-title {
         color: #000 !important;
     }
 }
+/* Arabic (lang="ar"): system Arabic fonts first, no new downloads.
+   Letter-spacing must be 0 for Arabic because it breaks letter joining.
+   Code stays left-to-right inside right-to-left pages. */
+:root:lang(ar) {
+    --font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Naskh Arabic", Arial, sans-serif;
+    --line-height-relaxed: 1.75;
+}
+
+:root:lang(ar) body * {
+    letter-spacing: 0;
+}
+
+pre,
+code,
+kbd,
+samp {
+    direction: ltr;
+}
+
+/* Directional icons (breadcrumb chevrons, pager arrows) point the other way in RTL. */
+[dir="rtl"] .breadcrumb-separator .lucide-icon,
+[dir="rtl"] .page-nav-icon {
+    transform: scaleX(-1);
+}
+
+@media (min-width: 769px) {
+    [dir="rtl"] body.sidebar-collapsed .sidebar {
+        transform: translateX(100%);
+    }
+}
