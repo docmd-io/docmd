@@ -35,42 +35,116 @@ function slugifySegment(name: string): string {
     || name;                             // fallback: keep original if result is empty
 }
 
-// Extract title from Frontmatter or H1 without loading heavy parsers
-function extractTitleFromFile(filePath: string, filename: string) {
+/**
+ * Parse a leading numeric ordering prefix from a filename or folder name.
+ * Matches 1–3 digit (or dotted like `1.2`) ordering prefixes followed by a
+ * separator and a non-empty remainder, while intentionally preserving 4-digit
+ * years (`2025-release-notes.md`) and standalone numbers (`404.md`).
+ */
+export function parseNumericPrefix(rawName: string): { order: number | null; displayBase: string } {
+  const match = rawName.match(/^(\d{1,3}(?:\.\d{1,3})?)(?:\s*[-_.]+\s*|\s+)(.+)$/);
+  if (!match) {
+    return { order: null, displayBase: rawName };
+  }
+  const parsed = Number(match[1]);
+  const remainder = match[2].trim();
+  if (!Number.isFinite(parsed) || !remainder) {
+    return { order: null, displayBase: rawName };
+  }
+  return { order: parsed, displayBase: remainder };
+}
+
+function prettifyDisplayName(rawName: string): string {
+  const { displayBase } = parseNumericPrefix(rawName);
+  return displayBase
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function stripQuotes(val: string): string {
+  const trimmed = val.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+interface ExtractedMeta {
+  title: string;
+  order: number | null;
+  hidden: boolean;
+}
+
+// Extract nav metadata (nav_title, title, order/sidebar_position, hidden/draft)
+// from YAML Frontmatter or H1 without loading heavy parsers.
+function extractMetaFromFile(filePath: string, filename: string): ExtractedMeta {
+  const cleanName = filename.replace(/\.(md|ejs)$/i, '');
+  const { order: prefixOrder } = parseNumericPrefix(cleanName);
+  let fmOrder: number | null = null;
+  let hidden = false;
+  let title: string | null = null;
+
   try {
     const content = fs.readFileSync(filePath, 'utf8');
 
-    // 1. Try YAML frontmatter title
-    const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
+    // 1. Try YAML frontmatter (CRLF-safe)
+    const fmMatch = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (fmMatch) {
-      const titleMatch = fmMatch[1].match(/^title:\s*"?([^"\n]+)"?/m);
-      if (titleMatch) return titleMatch[1].trim();
+      const fm = fmMatch[1];
+
+      const hiddenMatch = fm.match(/^(?:hidden|draft):\s*(true|false)\s*$/mi);
+      if (hiddenMatch && hiddenMatch[1].toLowerCase() === 'true') {
+        hidden = true;
+      }
+
+      const orderMatch = fm.match(/^(?:order|sidebar_position|sidebarPosition):\s*(-?\d+(?:\.\d+)?)\s*$/mi);
+      if (orderMatch) {
+        const parsed = Number(orderMatch[1]);
+        if (Number.isFinite(parsed)) fmOrder = parsed;
+      }
+
+      const navTitleMatch = fm.match(/^(?:nav_title|navTitle):\s*(.+)$/m);
+      if (navTitleMatch) {
+        title = stripQuotes(navTitleMatch[1]);
+      }
+
+      if (!title) {
+        const titleMatch = fm.match(/^title:\s*(.+)$/m);
+        if (titleMatch) title = stripQuotes(titleMatch[1]);
+      }
     }
 
-    // 2. Try H1
-    const h1Match = content.match(/^#\s+(.*)/m);
-    if (h1Match) return h1Match[1].trim();
-
+    // 2. Try H1 heading if frontmatter didn't set a title
+    if (!title) {
+      const body = fmMatch ? content.slice(fmMatch[0].length) : content;
+      const h1Match = body.match(/^#\s+(.+)$/m);
+      if (h1Match) title = h1Match[1].trim();
+    }
   } catch { /* ignore parser errors */ }
 
-  // 3. Fallback: Prettify Filename
-  // "index copy.md" -> "Index Copy"
-  const cleanName = filename.replace(/\.(md|ejs)$/i, '');
-  // Capitalize first letter of each word
-  return cleanName.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  // 3. Fallback: Prettify filename (strip numeric ordering prefix from display title only)
+  if (!title) {
+    title = prettifyDisplayName(cleanName);
+  }
+
+  return {
+    title,
+    order: fmOrder !== null ? fmOrder : prefixOrder,
+    hidden,
+  };
 }
 
-/**
- * Recursively builds the navigation array for Zero Config mode.
- */
-export function buildAutoNav(dir: string, basePath = '/'): any[] { // Default base path is root '/'
+function buildAutoNavInternal(dir: string, basePath = '/'): any[] { // Default base path is root '/'
   const items = fs.readdirSync(dir, { withFileTypes: true });
   const nav: any[] = [];
 
   // Handle index.md/index.ejs (or README.md if no index.md) -> maps to the folder root
   const hasIndex = items.some(i => /^index\.(md|ejs)$/i.test(i.name));
-  const hasReadme = items.some(i => i.name.toLowerCase() === 'readme.md');
-  const indexExists = hasIndex || hasReadme;
 
   for (const item of items) {
     // Skip hidden files, node_modules, and typical output/asset dirs
@@ -97,35 +171,42 @@ export function buildAutoNav(dir: string, basePath = '/'): any[] { // Default ba
     const fullPath = path.join(dir, item.name);
 
     // Construct URL path: basePath + slugified filename.
-    // Slugify so that spaces and URL-unsafe characters are replaced with hyphens,
-    // keeping the nav link, output file path, and browser URL consistent.
+    // Keep any numeric filename prefix intact in the URL slug so relative links never break.
     const safeBase = basePath.endsWith('/') ? basePath : basePath + '/';
     const relPath = safeBase + slugifySegment(item.name);
 
     if (item.isDirectory()) {
-      const children = buildAutoNav(fullPath, relPath);
+      const children = buildAutoNavInternal(fullPath, relPath);
       if (children.length > 0) {
         const relPathWithSlash = relPath.endsWith('/') ? relPath : relPath + '/';
         const indexChildIndex = children.findIndex(c => c.path === relPath || c.path === relPathWithSlash);
 
         let folderPath: string | undefined = undefined;
+        let folderIndexOrder: number | null = null;
         if (indexChildIndex >= 0) {
           folderPath = children[indexChildIndex].path;
+          if (typeof children[indexChildIndex]._order === 'number') {
+            folderIndexOrder = children[indexChildIndex]._order;
+          }
           children.splice(indexChildIndex, 1);
         }
 
-        const title = item.name.replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-        
+        const { order: dirPrefixOrder } = parseNumericPrefix(item.name);
+        const folderOrder = folderIndexOrder !== null ? folderIndexOrder : dirPrefixOrder;
+        const title = prettifyDisplayName(item.name);
+
         if (children.length === 0 && folderPath) {
           nav.push({
             title,
-            path: folderPath
+            path: folderPath,
+            _order: folderOrder,
           });
         } else {
           const navItem: any = {
             title,
             collapsible: true,
-            children
+            children,
+            _order: folderOrder,
           };
           if (folderPath) {
             navItem.path = folderPath;
@@ -134,7 +215,8 @@ export function buildAutoNav(dir: string, basePath = '/'): any[] { // Default ba
         }
       }
     } else if (item.isFile() && /\.(md|ejs)$/i.test(item.name)) {
-      const title = extractTitleFromFile(fullPath, item.name);
+      const meta = extractMetaFromFile(fullPath, item.name);
+      if (meta.hidden) continue;
 
       let linkPath = relPath;
 
@@ -148,27 +230,54 @@ export function buildAutoNav(dir: string, basePath = '/'): any[] { // Default ba
         linkPath = normalizeInternalHref(linkPath);
       }
 
-      nav.push({ title, path: linkPath });
+      nav.push({ title: meta.title, path: linkPath, _order: meta.order });
     }
   }
 
-  // Sort: Put index.md (Home) at the top, then sort alphabetically
-  return nav.sort((a, b) => {
-    // Check if path effectively points to current folder root
+  // Sort:
+  // 1. Current folder root (index.md / README.md) first
+  // 2. Items with explicit numeric order (frontmatter order/sidebar_position or filename prefix) ascending
+  // 3. Unordered items: files before folders, then natural alphabetical order
+  nav.sort((a, b) => {
     const aIsRoot = a.path === basePath || a.path === basePath + '/' || a.path === '' || a.path === '/';
     const bIsRoot = b.path === basePath || b.path === basePath + '/' || b.path === '' || b.path === '/';
 
     if (aIsRoot && !bIsRoot) return -1;
     if (!aIsRoot && bIsRoot) return 1;
 
-    // Folders usually come after files in some docs, or before. 
-    // Let's standard: Files (Home) -> Folders -> Other Files
+    const aHasOrder = typeof a._order === 'number';
+    const bHasOrder = typeof b._order === 'number';
+    if (aHasOrder && bHasOrder && a._order !== b._order) {
+      return a._order - b._order;
+    }
+    if (aHasOrder && !bHasOrder) return -1;
+    if (!aHasOrder && bHasOrder) return 1;
+
     const aIsDir = !!a.children;
     const bIsDir = !!b.children;
 
     if (aIsDir && !bIsDir) return 1;
     if (!aIsDir && bIsDir) return -1;
 
-    return a.title.localeCompare(b.title);
+    return a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' });
   });
+
+  return nav;
+}
+
+function stripOrderMeta(items: any[]): any[] {
+  for (const item of items) {
+    delete item._order;
+    if (Array.isArray(item.children)) {
+      stripOrderMeta(item.children);
+    }
+  }
+  return items;
+}
+
+/**
+ * Recursively builds the navigation array for Zero Config mode.
+ */
+export function buildAutoNav(dir: string, basePath = '/'): any[] {
+  return stripOrderMeta(buildAutoNavInternal(dir, basePath));
 }

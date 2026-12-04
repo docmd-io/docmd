@@ -14,10 +14,12 @@
 
 import path from 'path';
 import fs from 'fs/promises';
+import nativeFs from 'fs';
+import crypto from 'crypto';
 import MiniSearch from 'minisearch';
 import { outputPathToSlug } from '@docmd/api';
 
-export async function buildSearchIndex(config: any, pages: any[], outputDir: string) {
+export async function buildSearchIndex(config: any, pages: any[], outputDir: string, cacheDir?: string | null) {
   // Determine locale configuration
   const locales = config.i18n?.locales || [];
   const defaultLocale = config.i18n?.default || null;
@@ -112,6 +114,29 @@ export async function buildSearchIndex(config: any, pages: any[], outputDir: str
       }
     }
 
+    // Progressive keyword index cache: if searchData for this locale is byte-identical
+    // to the previous build, reuse the pre-tokenized MiniSearch JSON without re-indexing.
+    const safeLoc = localeId.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const cacheFile = cacheDir ? path.join(cacheDir, `keyword-index-${safeLoc}.json`) : null;
+    const inputHash = crypto.createHash('sha256').update(JSON.stringify({ hasVersioning, searchData })).digest('hex');
+
+    const searchDir = path.join(outputDir, '_docmd-search');
+    const indexPath = localeId === '_default'
+      ? path.join(searchDir, 'search-index.json')
+      : path.join(searchDir, localeId, 'search-index.json');
+
+    await fs.mkdir(path.dirname(indexPath), { recursive: true });
+
+    if (cacheFile && nativeFs.existsSync(cacheFile)) {
+      try {
+        const cached = JSON.parse(await fs.readFile(cacheFile, 'utf8'));
+        if (cached && cached.hash === inputHash && typeof cached.json === 'string') {
+          await fs.writeFile(indexPath, cached.json);
+          continue;
+        }
+      } catch { /* rebuild on corrupt cache */ }
+    }
+
     // Build MiniSearch index
     const storeFields = ['title', 'id', 'text'];
     if (hasVersioning) storeFields.push('version');
@@ -131,16 +156,10 @@ export async function buildSearchIndex(config: any, pages: any[], outputDir: str
     miniSearch.addAll(searchData);
     const json = JSON.stringify(miniSearch.toJSON());
 
-    // Keyword index lives under _docmd-search/ alongside any semantic index,
-    // keeping all search data in one place and the output root clean.
-    // Default locale: _docmd-search/search-index.json
-    // Non-default:    _docmd-search/<locale>/search-index.json
-    const searchDir = path.join(outputDir, '_docmd-search');
-    const indexPath = localeId === '_default'
-      ? path.join(searchDir, 'search-index.json')
-      : path.join(searchDir, localeId, 'search-index.json');
-
-    await fs.mkdir(path.dirname(indexPath), { recursive: true });
     await fs.writeFile(indexPath, json);
+    if (cacheFile) {
+      await fs.mkdir(path.dirname(cacheFile), { recursive: true }).catch(() => {});
+      await fs.writeFile(cacheFile, JSON.stringify({ hash: inputHash, json })).catch(() => {});
+    }
   }
 }

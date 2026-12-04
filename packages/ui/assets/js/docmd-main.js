@@ -945,7 +945,17 @@
 
     let currentPath = window.location.pathname;
     const pageCache = new Map();
+    const MAX_PAGE_CACHE = 50;
     let prefetchTimer = null;
+
+    function setPageCache(key, value) {
+      if (pageCache.has(key)) pageCache.delete(key);
+      if (pageCache.size >= MAX_PAGE_CACHE) {
+        const oldestKey = pageCache.keys().next().value;
+        if (oldestKey !== undefined) pageCache.delete(oldestKey);
+      }
+      pageCache.set(key, value);
+    }
 
     function isSpaNavigable(url) {
       if (!url) return false;
@@ -976,15 +986,14 @@
       let parsedUrl;
       try { parsedUrl = new URL(link.href); } catch { return; }
       if (!isSpaNavigable(parsedUrl)) return;
-      if (pageCache.has(parsedUrl.href)) return;
+      const prefetchFetchUrl = parsedUrl.origin + parsedUrl.pathname + parsedUrl.search;
+      if (pageCache.has(prefetchFetchUrl)) return;
 
       // Wait 65ms to ensure the user actually intends to click
       clearTimeout(prefetchTimer);
       prefetchTimer = setTimeout(() => {
-        // Prefetch using hash-stripped URL - the fragment is never sent to the server
-        const prefetchFetchUrl = parsedUrl.origin + parsedUrl.pathname + parsedUrl.search;
         if (pageCache.has(prefetchFetchUrl)) return;
-        pageCache.set(prefetchFetchUrl, fetch(prefetchFetchUrl).then(res => {
+        setPageCache(prefetchFetchUrl, fetch(prefetchFetchUrl).then(res => {
           if (!res.ok) throw new Error('Prefetch failed');
           return { html: res.text(), finalUrl: res.url };
         }).catch(() => pageCache.delete(prefetchFetchUrl)));
@@ -1067,7 +1076,7 @@
             return;
           }
           data = { html: await res.text(), finalUrl: res.url };
-          pageCache.set(fetchUrl, Promise.resolve(data));
+          setPageCache(fetchUrl, Promise.resolve(data));
         }
 
         const finalUrl = data.finalUrl + requestedHash;
@@ -1183,14 +1192,13 @@
           newAssetHrefs.add(newHref);
         });
 
-        // Drop any old assets that are not present in the new set
-        Array.from(document.head.querySelectorAll(assetSelectors)).forEach(oldAsset => {
-          if (!newAssetHrefs.has(oldAsset.href)) {
-            oldAsset.remove();
-          }
+        // Collect old assets to remove AFTER new stylesheets finish loading (zero FOUC)
+        const obsoleteAssets = Array.from(document.head.querySelectorAll(assetSelectors)).filter(oldAsset => {
+          return !newAssetHrefs.has(oldAsset.href);
         });
 
-        // Add new assets that are not already present
+        // Add new assets that are not already present first
+        const pendingStylesheets = [];
         newAssets.forEach((newAsset) => {
           const rawHref = newAsset.getAttribute('href');
           const newHref = rawHref ? new URL(rawHref, data.finalUrl).href : newAsset.href;
@@ -1201,9 +1209,23 @@
           if (!alreadyPresent) {
             const cloned = newAsset.cloneNode(true);
             cloned.setAttribute('href', newHref);
+            if (cloned.getAttribute('rel') === 'stylesheet' && !cloned.disabled) {
+              pendingStylesheets.push(new Promise((resolve) => {
+                cloned.addEventListener('load', resolve, { once: true });
+                cloned.addEventListener('error', resolve, { once: true });
+                setTimeout(resolve, 150);
+              }));
+            }
             document.head.appendChild(cloned);
           }
         });
+
+        const removeObsolete = () => obsoleteAssets.forEach(oldAsset => oldAsset.remove());
+        if (pendingStylesheets.length > 0) {
+          Promise.all(pendingStylesheets).then(removeObsolete);
+        } else {
+          removeObsolete();
+        }
 
         Array.from(doc.querySelectorAll('body > script[src]')).forEach(newScript => {
           const src = newScript.getAttribute('src');

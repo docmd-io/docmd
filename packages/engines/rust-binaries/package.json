@@ -1,6 +1,6 @@
 {
   "name": "@docmd/engine-rust-binaries",
-  "version": "0.10.2",
+  "version": "0.10.3-beta.0",
   "description": "Prebuilt platform binaries for @docmd/engine-rust.",
   "scripts": {
     "build": "node build.js"

@@ -292,14 +292,22 @@ export function resetInstallState(): void {
  * registry yet, e.g. during a release where core is bumped before the
  * plugins are published.
  */
-export async function fetchLatestNpmVersion(packageName: string): Promise<string | null> {
+/**
+ * Fetch the version published under a specific dist-tag (default `latest`)
+ * or exact semver version on npm. Returns null on any error (offline,
+ * 404, private registry, malformed response).
+ */
+export async function fetchNpmTagOrVersion(packageName: string, tagOrVersion: string): Promise<string | null> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch(`https://registry.npmjs.org/${encodeURIComponent(packageName)}/latest`, {
-      signal: controller.signal,
-      headers: { 'accept': 'application/json' },
-    });
+    const res = await fetch(
+      `https://registry.npmjs.org/${encodeURIComponent(packageName)}/${encodeURIComponent(tagOrVersion)}`,
+      {
+        signal: controller.signal,
+        headers: { 'accept': 'application/json' },
+      }
+    );
     clearTimeout(timeout);
     if (!res.ok) return null;
     const data: any = await res.json();
@@ -307,6 +315,43 @@ export async function fetchLatestNpmVersion(packageName: string): Promise<string
   } catch {
     return null;
   }
+}
+
+export async function fetchLatestNpmVersion(packageName: string): Promise<string | null> {
+  return fetchNpmTagOrVersion(packageName, 'latest');
+}
+
+/**
+ * Resolve the concrete npm version to install for an official `@docmd/*`
+ * package given the running `desiredVersion` (e.g. `0.10.3-beta.0` or `0.10.3`):
+ *   1. If `desiredVersion === 'latest'`, return `'latest'`.
+ *   2. Check whether the exact `desiredVersion` is published on npm — if so,
+ *      keep it! This ensures beta testers on `0.10.3-beta.0` get matching
+ *      `0.10.3-beta.0` plugins/templates/engines instead of downgrading to
+ *      the older `latest` dist-tag (`0.10.2`).
+ *   3. If the exact version isn't on npm yet (e.g. pre-publish CI or a local
+ *      bumped dev tarball), try the `beta` dist-tag when `desiredVersion` is
+ *      a pre-release, then fall back to `latest` so installs don't fail with
+ *      ETARGET. If offline (all lookups null), keep `desiredVersion`.
+ */
+export async function resolveNpmInstallVersion(
+  packageName: string,
+  desiredVersion: string = getDocmdVersion()
+): Promise<string> {
+  if (!desiredVersion || desiredVersion === 'latest') return 'latest';
+
+  const exactPublished = await fetchNpmTagOrVersion(packageName, desiredVersion);
+  if (exactPublished) return exactPublished;
+
+  if (desiredVersion.includes('-')) {
+    const betaPublished = await fetchNpmTagOrVersion(packageName, 'beta');
+    if (betaPublished) return betaPublished;
+  }
+
+  const latestPublished = await fetchLatestNpmVersion(packageName);
+  if (latestPublished) return latestPublished;
+
+  return desiredVersion;
 }
 
 export async function installRuntimeDep(packageName: string): Promise<boolean> {
@@ -351,17 +396,10 @@ export async function installRuntimeDep(packageName: string): Promise<boolean> {
 
   const pm = detectPackageManager(cwd);
   const version = getDocmdVersion();
-  // Don't pin when running a pre-release local build (e.g. 0.8.16 dev
-  // tar installed locally while npmjs only has 0.8.15). Pinning would
-  // cause every auto-install to fail with ETARGET. Query the registry
-  // for the actually-published latest version and use that instead.
-  let resolvedVersion = version;
-  if (version !== 'latest') {
-    const npmLatest = await fetchLatestNpmVersion(packageName);
-    if (npmLatest && npmLatest !== version) {
-      resolvedVersion = npmLatest;
-    }
-  }
+  // Prefer the exact running docmd version (including published betas like
+  // 0.10.3-beta.0); fall back to npm's beta/latest dist-tag only when the
+  // local version hasn't been published to npmjs yet (avoiding ETARGET).
+  const resolvedVersion = await resolveNpmInstallVersion(packageName, version);
   const versionedPackage =
     resolvedVersion === 'latest' ? packageName : `${packageName}@${resolvedVersion}`;
 
@@ -749,8 +787,13 @@ export async function preflightEnsureRuntimeDeps(
         if (nativeFs.existsSync(local)) return true;
       }
     }
-    // 2. Check filesystem walk-up
-    return findPackageDir(pkgName, [cwd, process.cwd()]) !== null;
+    // 2. Check filesystem walk-up (including @docmd/api's own node_modules
+    // tree when running from a global, Docker, or npx installation so
+    // pre-bundled sibling @docmd/* packages aren't needlessly re-installed).
+    const searchRoots = __dirname.includes(`${path.sep}node_modules${path.sep}`)
+      ? [cwd, process.cwd(), __dirname]
+      : [cwd, process.cwd()];
+    return findPackageDir(pkgName, searchRoots) !== null;
   };
 
   // Check templates
@@ -823,13 +866,7 @@ export async function preflightEnsureRuntimeDeps(
   const toInstall: string[] = [];
   const version = getDocmdVersion();
   for (const pkg of missingOfficial) {
-    let resolved = version;
-    if (version !== 'latest') {
-      const npmLatest = await fetchLatestNpmVersion(pkg);
-      if (npmLatest && npmLatest !== version) {
-        resolved = npmLatest;
-      }
-    }
+    const resolved = await resolveNpmInstallVersion(pkg, version);
     toInstall.push(resolved === 'latest' ? pkg : `${pkg}@${resolved}`);
   }
 

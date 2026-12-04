@@ -11,11 +11,15 @@
   <%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
 <head>
   <meta charset="UTF-8">
+  <meta name="generator" content="docmd<%= typeof coreVersion !== 'undefined' && coreVersion ? ' v' + coreVersion : '' %>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title><%= pageTitle %></title>
 
   <!-- Force absolute paths for assets using relativePathToRoot (which we will set to '/') -->
   <%- faviconLinkHtml || '' %>
+
+  <!-- Theme Init (Dark Mode logic before stylesheets — zero FOUC) -->
+  <%- themeInitScript %>
 
   <!-- 1. Core CSS -->
   <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-main.css?v=<%= buildHash %>">
@@ -36,9 +40,6 @@
   %>
     <link rel="stylesheet" href="<%= relativePathToRoot %><%= cleanPath %>?v=<%= buildHash %>">
   <% }); %>
-
-  <!-- 5. Theme Init (Dark Mode logic) -->
-  <%- themeInitScript %>
 
   <style>
     body {

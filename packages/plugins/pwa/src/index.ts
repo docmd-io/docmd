@@ -88,48 +88,80 @@ export async function onPostBuild({ config, outputDir, log }: any) {
 
     self.addEventListener('fetch', (event) => {
       if (event.request.method !== 'GET') return;
-      
+
+      const reqUrl = new URL(event.request.url);
+      const isNavigate = event.request.mode === 'navigate';
+      const isVersionedAsset = reqUrl.origin === self.location.origin && reqUrl.searchParams.has('v');
+
+      function normalizeResponse(response) {
+        let cacheResponse = response.clone();
+        let returnResponse = response;
+        if (response && response.redirected) {
+          const clonedStream = response.clone().body;
+          const headers = new Headers(response.headers);
+          cacheResponse = new Response(clonedStream, {
+            headers: headers,
+            status: response.status,
+            statusText: response.statusText,
+          });
+          returnResponse = cacheResponse.clone();
+        }
+        return { cacheResponse, returnResponse };
+      }
+
+      // 1. HTML navigations: Network-First so users always see fresh deploys,
+      // falling back to cache when offline.
+      if (isNavigate) {
+        event.respondWith(
+          fetch(event.request)
+            .then((response) => {
+              const { cacheResponse, returnResponse } = normalizeResponse(response);
+              if (response && response.status === 200 && response.type === 'basic') {
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheResponse));
+              }
+              return returnResponse;
+            })
+            .catch(() => caches.match(event.request))
+        );
+        return;
+      }
+
+      // 2. Versioned static assets (?v=<buildHash>): Cache-First (immutable per build).
+      if (isVersionedAsset) {
+        event.respondWith(
+          caches.match(event.request).then((cachedResponse) => {
+            if (cachedResponse) return cachedResponse;
+            return fetch(event.request).then((response) => {
+              const { cacheResponse, returnResponse } = normalizeResponse(response);
+              if (response && response.status === 200 && response.type === 'basic') {
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheResponse));
+              }
+              return returnResponse;
+            });
+          })
+        );
+        return;
+      }
+
+      // 3. Other GET requests: Stale-While-Revalidate.
       event.respondWith(
         caches.match(event.request).then((cachedResponse) => {
           if (cachedResponse) {
-             // Return cached, but optionally fetch in background to update cache
-             fetch(event.request).then(response => {
-                if(response && response.status === 200 && response.type === 'basic' && !response.redirected) {
-                   const responseToCache = response.clone();
-                   caches.open(CACHE_NAME).then(cache => {
-                     cache.put(event.request, responseToCache);
-                   });
-                }
-             }).catch(() => {});
-             return cachedResponse;
+            fetch(event.request).then((response) => {
+              if (response && response.status === 200 && response.type === 'basic' && !response.redirected) {
+                const responseToCache = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
+              }
+            }).catch(() => {});
+            return cachedResponse;
           }
-          
-          return fetch(event.request).then((response) => {
-            // Safari WebKit Strict Security Policy: Service Workers cannot blindly use cache.put on redirected streams.
-            // Rather than returning a 302 (Response.redirect) which triggers loop vulnerabilities in some SPAs,
-            // we synthesize a literal clone of the stream masking the redirected boolean flag.
-            let cacheResponse = response.clone();
-            let returnResponse = response;
-            
-            if (response && response.redirected) {
-                const clonedStream = response.clone().body;
-                const headers = new Headers(response.headers);
-                cacheResponse = new Response(clonedStream, {
-                    headers: headers,
-                    status: response.status,
-                    statusText: response.statusText,
-                });
-                returnResponse = cacheResponse.clone();
-            }
 
-            if(!response || response.status !== 200 || response.type !== 'basic') {
+          return fetch(event.request).then((response) => {
+            const { cacheResponse, returnResponse } = normalizeResponse(response);
+            if (!response || response.status !== 200 || response.type !== 'basic') {
               return returnResponse;
             }
-            
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                cache.put(event.request, cacheResponse);
-              });
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cacheResponse));
             return returnResponse;
           });
         })

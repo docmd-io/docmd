@@ -229,6 +229,62 @@ export const test = runTestFile({
       assert(/shell:\s*useShell/.test(runtimeSrc), 'RD-SHELL-VAR: shell is driven by useShell variable');
       assert(!/execSync\s*\(\s*[`'"][\s\S]*\$\{/.test(hooksSrc), 'RD-CWE-1b: no template-string execSync remains in hooks.ts');
     }
+
+    // -----------------------------------------------------------------
+    // 6. Pre-release / beta version resolution — when a beta version is
+    // published on npm, resolveNpmInstallVersion must keep it instead of
+    // downgrading to the older `latest` dist-tag; when unpublished (404),
+    // it falls back cleanly to `beta` or `latest`.
+    // -----------------------------------------------------------------
+    {
+      const api = await import(API_DIST);
+      const { resolveNpmInstallVersion } = api;
+      assert(typeof resolveNpmInstallVersion === 'function', 'RD-BETA-1: @docmd/api exports resolveNpmInstallVersion');
+
+      const origFetch = globalThis.fetch;
+      try {
+        // Case A: 0.10.3-beta.0 IS published on npm, while latest is 0.10.2
+        globalThis.fetch = async (url) => {
+          const u = String(url);
+          if (u.endsWith('/0.10.3-beta.0')) {
+            return { ok: true, json: async () => ({ version: '0.10.3-beta.0' }) };
+          }
+          if (u.endsWith('/latest')) {
+            return { ok: true, json: async () => ({ version: '0.10.2' }) };
+          }
+          return { ok: false, status: 404, json: async () => ({}) };
+        };
+        const publishedBeta = await resolveNpmInstallVersion('@docmd/plugin-pwa', '0.10.3-beta.0');
+        assert(publishedBeta === '0.10.3-beta.0', 'RD-BETA-2: keeps exact 0.10.3-beta.0 when published on npm');
+
+        // Case B: local unpublished 0.10.3-beta.1 (404), beta dist-tag is 0.10.3-beta.0
+        globalThis.fetch = async (url) => {
+          const u = String(url);
+          if (u.endsWith('/beta')) {
+            return { ok: true, json: async () => ({ version: '0.10.3-beta.0' }) };
+          }
+          if (u.endsWith('/latest')) {
+            return { ok: true, json: async () => ({ version: '0.10.2' }) };
+          }
+          return { ok: false, status: 404, json: async () => ({}) };
+        };
+        const fallbackBeta = await resolveNpmInstallVersion('@docmd/plugin-pwa', '0.10.3-beta.1');
+        assert(fallbackBeta === '0.10.3-beta.0', 'RD-BETA-3: falls back to beta dist-tag when local beta is unpublished');
+
+        // Case C: first-ever local unpublished beta (no beta tag yet), falls back to latest
+        globalThis.fetch = async (url) => {
+          const u = String(url);
+          if (u.endsWith('/latest')) {
+            return { ok: true, json: async () => ({ version: '0.10.2' }) };
+          }
+          return { ok: false, status: 404, json: async () => ({}) };
+        };
+        const fallbackLatest = await resolveNpmInstallVersion('@docmd/plugin-pwa', '0.10.3-beta.0');
+        assert(fallbackLatest === '0.10.2', 'RD-BETA-4: falls back to latest dist-tag before first beta is published');
+      } finally {
+        globalThis.fetch = origFetch;
+      }
+    }
   },
 });
 

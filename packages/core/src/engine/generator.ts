@@ -218,11 +218,12 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   // Assets fall into two buckets per position:
   //   - `commonXxx`  — emitted on EVERY page (legacy behaviour)
   //   - `condXxx`    — gated by an AssetCondition; evaluated per page
-  type AssetEntry = { priority: number; gen: (rel: string) => string; condition?: any };
+  type AssetEntry = { priority: number; gen: (rel: string) => string; condition?: any; assetRef?: ResolvedAsset };
   const assetTags: { head: AssetEntry[]; body: AssetEntry[] } = {
     head: [],
     body: [],
   };
+  const conditionalStaticAssets: ResolvedAsset[] = [];
 
   // Theme CSS (priority 5 — overrides base, overridden by template & customCss)
   // Skipped when:
@@ -234,24 +235,27 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   if (themeName && themeName !== 'default' && themeName !== 'none' && !themeIsTemplate) {
     assetTags.head.push({
       priority: 5,
-      gen: (rel: string) => generateAssetTag(`${rel}assets/css/docmd-theme-${themeName}.css?v=${buildHash}`, 'css'),
+      gen: (rel: string) => generateAssetTag(`${rel}assets/css/docmd-theme-${themeName}.css?v=${buildHash}`, 'css', {}, 'head'),
     });
   }
   // Lightbox (priority 20 — always last, no theme/template should override it)
   assetTags.body.push({
     priority: 20,
-    gen: (rel: string) => generateAssetTag(`${rel}assets/js/docmd-image-lightbox.js?v=${buildHash}`, 'js'),
+    gen: (rel: string) => generateAssetTag(`${rel}assets/js/docmd-image-lightbox.js?v=${buildHash}`, 'js', {}, 'body'),
   });
 
   // Template and plugin declarations were normalized once by buildSite. The
   // same immutable records drive copying, page tags, and post-build hooks.
   for (const asset of resolvedAssets) {
-    if (asset.position === 'none') continue;
+    if (asset.position === 'none') {
+      if (asset.condition) conditionalStaticAssets.push(asset);
+      continue;
+    }
     const gen = asset.kind === 'file'
-      ? (rel: string) => generateAssetTag(`${rel}${asset.outputPath}?v=${buildHash}`, asset.type, asset.attributes)
-      : () => generateAssetTag(asset.url, asset.type, asset.attributes);
+      ? (rel: string) => generateAssetTag(`${rel}${asset.outputPath}?v=${buildHash}`, asset.type, asset.attributes, asset.position)
+      : () => generateAssetTag(asset.url, asset.type, asset.attributes, asset.position);
     const bucket = asset.position === 'head' ? assetTags.head : assetTags.body;
-    bucket.push({ priority: asset.priority, gen, condition: asset.condition });
+    bucket.push({ priority: asset.priority, gen, condition: asset.condition, assetRef: asset });
   }
 
   // Sort each bucket by priority (stable). Conditional assets stay in the same
@@ -517,18 +521,33 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   // reprinting it for every locale × version combination.
   if (hooks.onBeforeBuild && hooks.onBeforeBuild.length > 0) {
     const showSection = !options.targetFiles;
-    const beforeBuildContext = {
+    const sharedEngine = (options as any)?._buildEngine || null;
+    const projectStore = (options as any)?._projectStore || null;
+    const projectRoot = (options as any)?.cwd || process.cwd();
+    const { createScopedEngine } = await import('@docmd/api');
+
+    const baseBeforeBuildContext = {
       config,
       pages,
       tui: TUI,
       options: showSection ? { ...options, quiet: options.quiet || false } : options,
+      projectStore,
       runWorkerTask(modulePath: string, functionName: string, args: any[]) {
         if (!config._workerPool) throw new Error('WorkerPool is not initialized');
         return config._workerPool.runTask({ type: 'plugin-task', modulePath, functionName, args });
       }
     };
     for (const hookFn of hooks.onBeforeBuild) {
-      await hookFn(beforeBuildContext);
+      const pluginName = String((hookFn as any)._pluginName || 'plugin');
+      const cacheDir = projectStore ? projectStore.getPluginCacheDir(pluginName) : null;
+      const scopedEngine = sharedEngine
+        ? createScopedEngine(sharedEngine, { projectRoot, outputDir, cacheDir })
+        : undefined;
+      await hookFn({
+        ...baseBeforeBuildContext,
+        engine: scopedEngine,
+        cacheDir,
+      });
     }
     // Section stays open — build.ts closes it after appending search.
   }
@@ -672,9 +691,24 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
         return true;
       };
 
+      const usedConditionalAssets: Set<ResolvedAsset> | undefined = (options as any)?._usedConditionalAssets;
+      if (usedConditionalAssets && conditionalStaticAssets.length > 0) {
+        for (const staticAsset of conditionalStaticAssets) {
+          if (!usedConditionalAssets.has(staticAsset) && matchesCondition(staticAsset.condition)) {
+            usedConditionalAssets.add(staticAsset);
+          }
+        }
+      }
+
       const renderAssetList = (entries: AssetEntry[]) =>
         entries
-          .filter(e => matchesCondition(e.condition))
+          .filter(e => {
+            const matched = matchesCondition(e.condition);
+            if (matched && e.condition && e.assetRef && usedConditionalAssets) {
+              usedConditionalAssets.add(e.assetRef);
+            }
+            return matched;
+          })
           .map(e => e.gen(assetBaseUrl))
           .join('\n');
 

@@ -229,11 +229,9 @@ function packAndShip() {
     fs.mkdirSync(LOCAL_TARS, { recursive: true });
     const versioned = fs.readdirSync(TARBALL_DIR).filter((f) => f.endsWith('.tgz'));
     for (const file of versioned) {
-      // Strip the trailing `-<version>` from npm-pack default filename.
-      // `docmd-core-0.8.16.tgz` -> `docmd-core.tgz`. Lets the consumer's
-      // package.json reference `file:local-tars/docmd-core.tgz` without
-      // bumping on every release.
-      const versionless = file.replace(/-\d+\.\d+\.\d+(-[\w.]+)?\.tgz$/, '.tgz');
+      // Strip the trailing `-<version>` (including full SemVer pre-release / build tags)
+      // from npm-pack's default filename (`docmd-core-0.10.3-beta.0.tgz` -> `docmd-core.tgz`).
+      const versionless = file.replace(/-\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?\.tgz$/, '.tgz');
       fs.copyFileSync(path.join(TARBALL_DIR, file), path.join(LOCAL_TARS, versionless));
     }
     const sourceNodeModules = path.join(SOURCE_DIR, 'node_modules');

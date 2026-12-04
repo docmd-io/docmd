@@ -34,7 +34,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet"></noscript>
 
   <%
     let _summerVersionRoot = '/';
@@ -71,6 +72,8 @@
   <base href="<%= siteRootAbs %>">
   <% } %>
 
+  <%- themeInitScript %>
+
   <%- typeof faviconLinkHtml !== 'undefined' ? faviconLinkHtml : '' %>
 
   <%# ── Highlight.js themes — light + dark, toggled by theme-init ── %>
@@ -78,8 +81,6 @@
   <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%= isDarkDefault ? 'disabled' : '' %>>
   <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%= isDarkDefault ? '' : 'disabled' %>>
   <% } %>
-
-  <%- themeInitScript %>
 
   <%- pluginHeadScriptsHtml || '' %>
   <% (customCssFiles || []).forEach(cssFile => { %>
@@ -780,17 +781,17 @@
   <% } %>
 
   <% if (locals.allLocales && allLocales && allLocales.length > 1) { %>
-    <script src="<%= relativePathToRoot %>assets/js/docmd-i18n-manifest.js?v=<%= buildHash %>"></script>
+    <script src="<%= relativePathToRoot %>assets/js/docmd-i18n-manifest.js?v=<%= buildHash %>" defer></script>
   <% } %>
   <% if (locals.pageVariables && Object.keys(pageVariables).length > 0) { %>
     <script>window.__DOCMD_VARIABLES__ = <%- JSON.stringify(pageVariables).replace(/</g, '\\u003c') %>;</script>
   <% } %>
-  <script src="<%= relativePathToRoot %>assets/js/docmd-runtime.js?v=<%= buildHash %>"></script>
-  <script src="<%= relativePathToRoot %>assets/js/docmd-main.js?v=<%= buildHash %>"></script>
+  <script src="<%= relativePathToRoot %>assets/js/docmd-runtime.js?v=<%= buildHash %>" defer></script>
+  <script src="<%= relativePathToRoot %>assets/js/docmd-main.js?v=<%= buildHash %>" defer></script>
 
   <%- pluginBodyScriptsHtml || '' %>
   <% (customJsFiles || []).forEach(jsFile => { if (jsFile && jsFile.trim() !== '') { %>
-    <script src="<%= relativePathToRoot %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>"></script>
+    <script src="<%= relativePathToRoot %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>" defer></script>
   <% } }); %>
 </body>
 </html>

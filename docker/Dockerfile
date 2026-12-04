@@ -49,6 +49,7 @@ RUN apk add --no-cache \
 RUN npm install -g pnpm@10.33.2
 
 WORKDIR /app
+ENV CI=true
 
 # Copy everything (excluding files via .dockerignore)
 COPY . .
@@ -97,19 +98,35 @@ WORKDIR /app
 # Copy packed tarballs from builder
 COPY --from=builder /tarballs /tarballs
 
-# Install only @docmd/* packages (the transitive deps of @docmd/core).
-# We extract each docmd-*.tgz tarball into /usr/local/lib/node_modules/@docmd/<name>.
-# This bypasses npm/pnpm registry lookups (packages aren't published yet at
-# build time). Legacy wrappers (doc.md, @mgks/docmd) and the monorepo root
-# tarball are excluded by only matching the docmd-* prefix.
-RUN mkdir -p /usr/local/lib/node_modules && \
-    for tarball in /tarballs/docmd-*.tgz; do \
-      fname=$(basename "$tarball" .tgz) && \
-      pkg="${fname%-*}" && \
-      scoped="@docmd/${pkg#docmd-}" && \
-      mkdir -p "/usr/local/lib/node_modules/$scoped" && \
-      tar -xzf "$tarball" -C "/usr/local/lib/node_modules/$scoped" --strip-components=1; \
-    done
+# Install @docmd/* packages from packed tarballs into /usr/local/lib/node_modules.
+# We read `name` and `private` directly from each tarball's package.json instead
+# of parsing filenames so pre-release versions (e.g. 0.10.3-beta.0), build
+# metadata, and multi-hyphen package names extract reliably, while skipping the
+# private monorepo root and legacy wrappers (doc.md, @mgks/docmd).
+RUN node -e "\
+  const fs = require('fs'); \
+  const os = require('os'); \
+  const path = require('path'); \
+  const { execFileSync } = require('child_process'); \
+  const tarDir = '/tarballs'; \
+  const nmDir = '/usr/local/lib/node_modules'; \
+  fs.mkdirSync(nmDir, { recursive: true }); \
+  for (const file of fs.readdirSync(tarDir).filter(f => f.endsWith('.tgz'))) { \
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'docmd-pkg-')); \
+    try { \
+      execFileSync('tar', ['-xzf', path.join(tarDir, file), '-C', tmp]); \
+      const pkgDir = path.join(tmp, 'package'); \
+      const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8')); \
+      if (pkg.private || !pkg.name || !pkg.name.startsWith('@docmd/')) continue; \
+      const dest = path.join(nmDir, pkg.name); \
+      fs.rmSync(dest, { recursive: true, force: true }); \
+      fs.mkdirSync(path.dirname(dest), { recursive: true }); \
+      fs.cpSync(pkgDir, dest, { recursive: true }); \
+    } finally { \
+      fs.rmSync(tmp, { recursive: true, force: true }); \
+    } \
+  } \
+"
 
 # Install external deps from the auto-generated runtime-deps.json produced by
 # the builder stage. We extract the dep list with node and pass it straight to

@@ -12,9 +12,11 @@
  * --------------------------------------------------------------------
  */
 
-import type { Engine, EngineResult } from './types.js';
+import path from 'path';
+import type { Engine, EngineResult, EngineTask } from './types.js';
 import { engineRegistry, registerEngine } from './types.js';
 import { installRuntimeDep, tryLoadAfterInstall, isValidRuntimeDepName } from './runtime-deps.js';
+import { safePath, asUserPath } from '@docmd/utils';
 export { engineRegistry, registerEngine };
 
 // ---------------------------------------------------------------------------
@@ -34,9 +36,88 @@ const ALLOWED_TASK_TYPES = new Set([
   'search:index',
   'search:query',
   'search:chunk',
+  'search:chunkBatch',
   'search:quantize',
   'search:cosine',
 ]);
+
+// ---------------------------------------------------------------------------
+// Scoped Engine Security Sandbox
+// ---------------------------------------------------------------------------
+
+export interface EngineScope {
+  /** Root directory that plugins may read/discover within. */
+  projectRoot: string;
+  /** Output directory that plugins may write to (if allowWrite !== false). */
+  outputDir?: string;
+  /** Isolated cache directory (e.g. `.docmd/cache/plugins/<name>`) plugins may read/write. */
+  cacheDir?: string | null;
+  /** Whether `file:write` is permitted (still restricted to outputDir / cacheDir). Default: true. */
+  allowWrite?: boolean;
+  /** When true, strips raw author email addresses from `git:log` results. */
+  redactGitEmails?: boolean;
+  /** Optional stricter task allowlist for this scoped instance. */
+  allowedTasks?: ReadonlySet<string>;
+}
+
+const SECRET_FILE_BASENAMES = new Set([
+  '.env',
+  '.npmrc',
+  '.yarnrc',
+  '.yarnrc.yml',
+  '.pypirc',
+  '.netrc',
+  'id_rsa',
+  'id_ed25519',
+  'id_ecdsa',
+  'id_dsa',
+]);
+
+const SECRET_FILE_EXTENSIONS = new Set(['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore']);
+
+/** True if `filePath` targets a sensitive secret/credential file that plugins must never read or write. */
+function isDeniedSecretPath(filePath: string): boolean {
+  const normalized = filePath.replace(/\\/g, '/');
+  const base = path.posix.basename(normalized).toLowerCase();
+  if (SECRET_FILE_BASENAMES.has(base)) return true;
+  if (base.startsWith('.env.')) return true;
+  if (base.startsWith('id_rsa') || base.startsWith('id_ed25519')) return true;
+  const ext = path.posix.extname(base);
+  if (SECRET_FILE_EXTENSIONS.has(ext)) return true;
+  if (/(?:^|\/)\.git\/(?:config|credentials|hooks(?:\/|$))/.test(normalized)) return true;
+  return false;
+}
+
+/** Verify `target` stays inside at least one of the `allowedRoots` via `safePath`. */
+function assertWithinRoots(target: string, allowedRoots: string[], label: string): string {
+  if (!target || typeof target !== 'string') {
+    throw new Error(`[docmd:engine] ${label}: path is required`);
+  }
+  if (isDeniedSecretPath(target)) {
+    throw new Error(`[docmd:engine] ${label}: access to sensitive file '${path.basename(target)}' is denied`);
+  }
+
+  for (const root of allowedRoots) {
+    if (!root) continue;
+    const absRoot = path.resolve(root);
+    const resolved = path.isAbsolute(target) ? path.resolve(target) : path.resolve(absRoot, target);
+    const rel = path.relative(absRoot, resolved);
+    if (rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))) {
+      // Double-check containment through canonical safePath
+      return safePath(absRoot, asUserPath(rel || '.'));
+    }
+  }
+
+  throw new Error(`[docmd:engine] ${label}: path '${target}' escapes allowed sandbox roots`);
+}
+
+let _cachedJsFallback: Engine | null = null;
+async function getJsFallbackEngine(): Promise<Engine> {
+  if (!_cachedJsFallback) {
+    _cachedJsFallback = await loadEngine('js');
+  }
+  return _cachedJsFallback;
+}
 
 // ---------------------------------------------------------------------------
 // Engine Loading
@@ -63,6 +144,7 @@ export async function shutdownEngines(): Promise<void> {
     }
   }
   _loadedEngines.clear();
+  _cachedJsFallback = null;
   try {
     const py = await import('@docmd/engine-python').catch(() => null);
     if (py && typeof (py as any).shutdownPythonEngine === 'function') {
@@ -243,11 +325,152 @@ export async function runTask<T = any>(
     );
   }
 
-  const result: EngineResult<T> = await engine.run<T>({ type, payload, timeout });
+  // Capability-aware routing: if the active engine does not support this task type,
+  // route transparently to the cached JS fallback engine instead of failing.
+  let targetEngine = engine;
+  if (
+    targetEngine.name !== 'js' &&
+    typeof targetEngine.supports === 'function' &&
+    !targetEngine.supports(type)
+  ) {
+    targetEngine = await getJsFallbackEngine();
+  }
+
+  let result: EngineResult<T> = await targetEngine.run<T>({ type, payload, timeout });
+  if (
+    !result.success &&
+    targetEngine.name !== 'js' &&
+    typeof result.error === 'string' &&
+    /unknown task type|not supported/i.test(result.error)
+  ) {
+    const jsFallback = await getJsFallbackEngine();
+    result = await jsFallback.run<T>({ type, payload, timeout });
+  }
+
   if (!result.success) {
     throw new Error(result.error || `Task '${type}' failed`);
   }
   return result.data as T;
+}
+
+/**
+ * Wrap an Engine in a sandboxed, capability-aware proxy scoped to a project.
+ *
+ * - Restricts tasks to `ALLOWED_TASK_TYPES` (or a narrower `scope.allowedTasks`).
+ * - Confines all read/discover/git paths inside `projectRoot` / `outputDir` / `cacheDir`.
+ * - Confines all `file:write` targets strictly inside `outputDir` or `cacheDir`.
+ * - Blocks secret/credential files (`.env*`, `.npmrc`, `*.pem`, `*.key`, `.git/credentials`, etc.).
+ * - Automatically routes unsupported tasks on accelerated engines to the JS fallback engine.
+ */
+export function createScopedEngine(engine: Engine, scope: EngineScope): Engine {
+  const projectRoot = path.resolve(scope.projectRoot);
+  const readRoots = [projectRoot, scope.outputDir, scope.cacheDir].filter(Boolean) as string[];
+  const writeRoots = [scope.outputDir, scope.cacheDir].filter(Boolean) as string[];
+  const allowedTasks = scope.allowedTasks ?? ALLOWED_TASK_TYPES;
+  const allowWrite = scope.allowWrite !== false;
+
+  return {
+    name: engine.name,
+    version: engine.version,
+
+    supports(taskType: string): boolean {
+      if (!allowedTasks.has(taskType)) return false;
+      if (typeof engine.supports === 'function') {
+        return engine.supports(taskType) || ALLOWED_TASK_TYPES.has(taskType);
+      }
+      return true;
+    },
+
+    async run<T = any>(task: EngineTask): Promise<EngineResult<T>> {
+      const start = Date.now();
+      const { type, timeout } = task;
+      let payload = task.payload ?? {};
+
+      try {
+        if (!allowedTasks.has(type)) {
+          return {
+            success: false,
+            error: `Task type '${type}' is not allowed in this scoped engine.`,
+            duration: Date.now() - start,
+          };
+        }
+
+        if (type === 'file:discover') {
+          const safeDir = assertWithinRoots(payload.dir, readRoots, 'file:discover');
+          payload = { ...payload, dir: safeDir };
+        } else if (type === 'file:read' || type === 'file:exists') {
+          const safeTarget = assertWithinRoots(payload.path, readRoots, type);
+          payload = { ...payload, path: safeTarget };
+        } else if (type === 'file:readBatch') {
+          const safePaths = ((payload.paths as string[]) || []).map((p) =>
+            assertWithinRoots(p, readRoots, 'file:readBatch'),
+          );
+          payload = { ...payload, paths: safePaths };
+        } else if (type === 'file:write') {
+          if (!allowWrite || writeRoots.length === 0) {
+            return {
+              success: false,
+              error: `[docmd:engine] file:write is disabled or no writable output/cache root is configured`,
+              duration: Date.now() - start,
+            };
+          }
+          const safeDest = assertWithinRoots(payload.path, writeRoots, 'file:write');
+          payload = { ...payload, path: safeDest };
+        } else if (type === 'git:log') {
+          const safePaths = ((payload.filePaths as string[]) || []).map((p) =>
+            assertWithinRoots(p, [projectRoot], 'git:log'),
+          );
+          payload = { ...payload, filePaths: safePaths };
+        }
+
+        let targetEngine = engine;
+        if (
+          targetEngine.name !== 'js' &&
+          typeof targetEngine.supports === 'function' &&
+          !targetEngine.supports(type)
+        ) {
+          targetEngine = await getJsFallbackEngine();
+        }
+
+        let res = await targetEngine.run<T>({ type, payload, timeout });
+        if (
+          !res.success &&
+          targetEngine.name !== 'js' &&
+          typeof res.error === 'string' &&
+          /unknown task type|not supported/i.test(res.error)
+        ) {
+          const jsFallback = await getJsFallbackEngine();
+          res = await jsFallback.run<T>({ type, payload, timeout });
+        }
+
+        if (res.success && res.data) {
+          if (type === 'file:discover' && Array.isArray(res.data)) {
+            res = {
+              ...res,
+              data: (res.data as any[]).filter((entry) => !isDeniedSecretPath(entry?.path || '')) as unknown as T,
+            };
+          } else if (type === 'git:log' && scope.redactGitEmails && typeof res.data === 'object') {
+            const redacted: Record<string, any[]> = {};
+            for (const [k, commits] of Object.entries(res.data as Record<string, any[]>)) {
+              redacted[k] = (commits || []).map((c) => ({ ...c, email: '' }));
+            }
+            res = { ...res, data: redacted as unknown as T };
+          }
+        }
+
+        return res;
+      } catch (err) {
+        return {
+          success: false,
+          error: (err as Error).message,
+          duration: Date.now() - start,
+        };
+      }
+    },
+
+    shutdown(): void {},
+    async destroy(): Promise<void> {},
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -343,6 +566,18 @@ export async function chunkText(
   chunkOverlap = 32,
 ): Promise<Array<{ file: string; heading?: string; text: string; range: [number, number] }>> {
   return runTask(engine, 'search:chunk', { text, file, chunkSize, chunkOverlap });
+}
+
+/**
+ * Chunk multiple markdown documents in a single engine round-trip.
+ */
+export async function chunkTextBatch(
+  engine: Engine,
+  documents: Array<{ text: string; file: string }>,
+  chunkSize = 256,
+  chunkOverlap = 32,
+): Promise<Array<{ file: string; heading?: string; text: string; range: [number, number] }>> {
+  return runTask(engine, 'search:chunkBatch', { documents, chunkSize, chunkOverlap });
 }
 
 /**

@@ -82,7 +82,11 @@ export interface ServeRouterOptions {
  * else through the production static handler.
  */
 export function createServeRouter(opts: ServeRouterOptions) {
-  const staticHandler = createStaticHandler({ rootDir: opts.outputDir });
+  const staticHandler = createStaticHandler({
+    rootDir: opts.outputDir,
+    compress: true,
+    immutableCache: true,
+  });
   const health = JSON.stringify({ status: 'ok', version: opts.version });
 
   return async function route(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {

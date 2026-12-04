@@ -300,8 +300,7 @@ declare const MiniSearch: any;
                 if (response.headers.get("content-type")?.includes("text/html")) throw new Error("Invalid content type");
                 if (!response.ok) throw new Error(String(response.status));
 
-                const jsonString = await response.text();
-                const indexData = JSON.parse(jsonString);
+                const indexData = await response.json();
                 
                 // Extract all versions globally from the raw MiniSearch index data
                 const docs = indexData.storedFields || {};
@@ -315,7 +314,7 @@ declare const MiniSearch: any;
                 });
 
                 const CJK_AND_SPACELESS_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0e00-\u0e7f\u0e80-\u0eff\u1780-\u17ff\u1000-\u109f\u0f00-\u0fff]/g;
-                miniSearch = MiniSearch.loadJSON(jsonString, {
+                miniSearch = MiniSearch.loadJS(indexData, {
                     fields: ['title', 'headings', 'text'],
                     storeFields: ['title', 'id', 'text', 'version'],
                     tokenize: (text: string) => {

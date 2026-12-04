@@ -70,6 +70,12 @@ export interface PluginDescriptor {
    * When true, client assets and scripts are automatically omitted during static builds (`docmd build`).
    */
   requiresLiveServer?: boolean;
+  /**
+   * Optional default asset trigger condition for all assets declared by this plugin.
+   * Any asset returned by `getAssets()` without its own `condition` inherits `triggers`,
+   * and when zero pages match, the build pipeline skips copying its file assets as well.
+   */
+  triggers?: AssetCondition;
 }
 
 // ---------------------------------------------------------------------------
@@ -410,6 +416,12 @@ export interface BeforeBuildContext {
   pages: PageInfoShape[];
   tui: any; // @docmd/tui instance for progress bars and spinners
   options: any;
+  /** Sandboxed, capability-aware build engine scoped to this project and plugin. */
+  engine?: Engine;
+  /** Isolated cache directory under `.docmd/cache/plugins/<name>` (null if read-only FS). */
+  cacheDir?: string | null;
+  /** Environment-aware `.docmd/` project state and progressive file ledger store. */
+  projectStore?: any;
   /** Execute a generic function inside the multi-threaded worker pool. */
   runWorkerTask<T = any>(modulePath: string, functionName: string, args: any[]): Promise<T>;
 }
@@ -435,6 +447,12 @@ export interface PostBuildContext {
   tui: any; // @docmd/tui instance for progress bars and spinners
   log: (msg: string) => void;
   options: any;
+  /** Sandboxed, capability-aware build engine scoped to this project and plugin. */
+  engine?: Engine;
+  /** Isolated cache directory under `.docmd/cache/plugins/<name>` (null if read-only FS). */
+  cacheDir?: string | null;
+  /** Environment-aware `.docmd/` project state and progressive file ledger store. */
+  projectStore?: any;
   /** Execute a generic function inside the multi-threaded worker pool. */
   runWorkerTask<T = any>(modulePath: string, functionName: string, args: any[]): Promise<T>;
 }
@@ -604,6 +622,10 @@ export type BuiltinTaskType =
   // Search operations
   | 'search:index'       // Build search index
   | 'search:query'       // Query search index
+  | 'search:chunk'       // Chunk a markdown document
+  | 'search:chunkBatch'  // Chunk multiple markdown documents
+  | 'search:quantize'    // Float32 -> Int8 vector quantization
+  | 'search:cosine'      // Cosine similarity top-K
   // Generic
   | 'exec:script';       // Execute arbitrary script
 
@@ -719,6 +741,8 @@ export interface Asset {
   location?: 'head' | 'body' | 'none';
   /** Extra attributes to add to the generated `<link>` or `<script>` tag. */
   attributes?: Record<string, string | boolean>;
+  /** Opt out of production minification for this specific asset when set to `false`. */
+  minify?: boolean;
 }
 
 /**
@@ -761,6 +785,7 @@ interface ResolvedAssetBase {
   readonly priority: number;
   readonly provider: ResolvedAssetProvider;
   readonly attributes?: Readonly<Record<string, string | boolean>>;
+  readonly minify?: boolean;
   readonly condition?: Readonly<{
     pageHtmlMatches?: string | readonly string[];
     frontmatterHas?: string;

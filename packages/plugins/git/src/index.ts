@@ -63,9 +63,11 @@ async function getEngine(): Promise<Engine | null> {
  */
 async function getGitLogViaEngine(
   filePaths: string[],
-  maxCommits: number
+  maxCommits: number,
+  sharedEngine?: Engine
 ): Promise<Map<string, any[]> | null> {
-  const engine = await getEngine();
+  if (!filePaths || filePaths.length === 0) return new Map();
+  const engine = sharedEngine || await getEngine();
   if (!engine) return null;
   
   try {
@@ -104,16 +106,21 @@ let _gitIndexingDone = false;
  * which caused the cache to land in unpredictable subdirectories.
  */
 let _configuredTmpDir: string | null = null;
+let _pluginCacheDir: string | null = null;
 
 /**
  * Resolve the cache directory base path.
- * If config.tmp is configured, stores temporary files inside that specified path.
- * Otherwise, moves them to the device's actual OS temporary folder nested by project hash
- * so multiple documentations on the same device remain perfectly isolated.
+ * Priority:
+ *   1. Explicit `config.tmp` path (if configured by user)
+ *   2. Isolated `.docmd/cache/plugins/git` provided via `ctx.cacheDir` (when project is writable)
+ *   3. OS temporary folder nested by project hash (read-only FS / standalone fallback)
  */
 function resolveCacheDir(): string {
   if (_configuredTmpDir) {
     return path.join(path.resolve(process.cwd(), _configuredTmpDir), 'cache');
+  }
+  if (_pluginCacheDir) {
+    return _pluginCacheDir;
   }
 
   // Walk up from cwd to find the project git root, ensuring stable path resolution
@@ -390,6 +397,7 @@ export function onConfigResolved(config: any): void {
   _cacheDirty = false;
   _configuredEngine = config.engine || 'rust'; // Respect the config.engine key
   _configuredTmpDir = config.tmp || null;      // Respect the config.tmp custom path
+  _pluginCacheDir = null;
   pluginOptions = config.plugins?.git || {};
 }
 
@@ -401,8 +409,12 @@ export function onBeforeParse(_ctx: any): void {
 }
 
 export async function onBeforeBuild(ctx: any): Promise<void> {
-  const { pages, tui, options } = ctx;
+  const { pages, tui, options, engine: sharedEngine, cacheDir } = ctx;
   if (!pages || pages.length === 0) return;
+
+  if (cacheDir && typeof cacheDir === 'string') {
+    _pluginCacheDir = cacheDir;
+  }
 
   // Deduplicate per build: only the FIRST locale/version pass runs git log.
   // Subsequent passes pull from the in-memory gitCache, which is already warm.
@@ -459,8 +471,13 @@ export async function onBeforeBuild(ctx: any): Promise<void> {
     }
   }
 
-  // Try to use engine for batch processing (much faster with Rust)
-  const engineResult = await getGitLogViaEngine(pathsToFetch, maxCommits);
+  if (pathsToFetch.length === 0) {
+    if (showTui) tui.step(`Syncing git metadata`, 'DONE');
+    return;
+  }
+
+  // Try to use shared build engine for batch processing (single-pass git log)
+  const engineResult = await getGitLogViaEngine(pathsToFetch, maxCommits, sharedEngine);
 
   
   if (engineResult && engineResult.size > 0) {

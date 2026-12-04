@@ -185,6 +185,16 @@ addInProcess(
   await import('./cli-contracts/runtime-deps.test.js')
 );
 addInProcess(
+  'project-store-and-engines',
+  'ProjectStore, cloud schema, multi-engine parity, trigger pruning, serve compression & CWV',
+  await import('./cli-contracts/project-store-and-engines.test.js')
+);
+addInProcess(
+  'compiler-cache-and-bundles',
+  'Lazy CLI boot, Zero-Config inference, .docmd caches, cached MCP, lazy AI & code-split Mermaid',
+  await import('./cli-contracts/compiler-cache-and-bundles.test.js')
+);
+addInProcess(
   'doctor',
   'Doctor pre-flight diagnostics & health check contract',
   await import('./cli-contracts/doctor.test.js')

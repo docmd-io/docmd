@@ -63,6 +63,9 @@ export const test = runTestFile({
       assert(hc.includes('/usr/local/bin/docmd-healthcheck.sh'), 'HEALTHCHECK runs the health check script');
       assert(lines.some((l) => /^COPY\s+docker\/docker-healthcheck\.sh\s+\/usr\/local\/bin\/docmd-healthcheck\.sh$/.test(l)), 'the health check script is copied into the image');
       assert(lines.some((l) => /^EXPOSE\s+3000$/.test(l)), 'port 3000 is exposed');
+      assert(!read('docker/Dockerfile').includes('${fname%-*}'), 'tarball extraction reads package.json instead of splitting filenames on hyphens (beta-safe)');
+      const publishWf = read('.github/workflows/docker-publish.yml');
+      assert(publishWf.includes('!github.event.release.prerelease'), 'docker-publish.yml gates :latest tag away from pre-releases');
     }
 
     // ── Entrypoint: serve writes the site, so /docs must be writable ────

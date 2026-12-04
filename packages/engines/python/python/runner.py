@@ -22,6 +22,11 @@ import math
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
+try:
+    import numpy as _np
+except Exception:
+    _np = None
+
 SKIP_DIRS = {"node_modules", ".git", ".docmd", "dist", "site"}
 
 
@@ -125,48 +130,89 @@ def git_log(payload):
     if not isinstance(file_paths, list):
         raise ValueError("git:log: 'filePaths' must be an array")
 
-    results = {}
+    results = {fp: [] for fp in file_paths}
     if not file_paths:
         return results
 
-    cwd = os.getcwd()
+    first_dir = os.path.dirname(file_paths[0]) if os.path.isabs(file_paths[0]) else os.getcwd()
+    probe_dir = first_dir if first_dir and os.path.isdir(first_dir) else os.getcwd()
 
-    def log_one(fp):
-        cmd = [
-            "git", "log", "--follow", "-n", str(max_commits),
-            "--format=%H|%h|%an|%ae|%at|%s", "--", fp
-        ]
+    try:
+        top = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=probe_dir
+        )
+        if top.returncode != 0 or not top.stdout.strip():
+            return results
+        repo_root = os.path.realpath(top.stdout.strip())
+    except Exception:
+        return results
+
+    rel_to_originals = {}
+    for fp in file_paths:
+        abs_fp = fp if os.path.isabs(fp) else os.path.join(os.getcwd(), fp)
+        real_fp = os.path.realpath(abs_fp)
         try:
-            res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=cwd)
-            if res.returncode == 0 and res.stdout.strip():
-                entries = []
-                for line in res.stdout.strip().split("\n"):
-                    if not line:
-                        continue
-                    parts = line.split("|", 5)
-                    ts = 0
-                    if len(parts) > 4:
-                        try:
-                            ts = int(parts[4]) * 1000
-                        except ValueError:
-                            ts = 0
-                    entries.append({
-                        "hash": parts[0] if len(parts) > 0 else "",
-                        "shortHash": parts[1] if len(parts) > 1 else "",
-                        "author": parts[2] if len(parts) > 2 else "",
-                        "email": parts[3] if len(parts) > 3 else "",
-                        "timestamp": ts,
-                        "message": parts[5] if len(parts) > 5 else ""
-                    })
-                return fp, entries
-            return fp, []
-        except Exception:
-            return fp, []
+            rel = os.path.relpath(real_fp, repo_root).replace("\\", "/")
+        except ValueError:
+            continue
+        if rel and not rel.startswith(".."):
+            rel_to_originals.setdefault(rel, []).append(fp)
 
-    max_workers = min(16, len(file_paths) or 1)
-    with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        for fp, entries in executor.map(log_one, file_paths):
-            results[fp] = entries
+    if not rel_to_originals:
+        return results
+
+    cmd = [
+        "git", "-c", "core.quotepath=false", "log",
+        "--format=DOCMD_GIT_COMMIT|%H|%h|%an|%ae|%at|%s",
+        "--name-only",
+    ]
+    if len(rel_to_originals) <= 200:
+        cmd.append("--")
+        cmd.extend(rel_to_originals.keys())
+
+    try:
+        res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=repo_root)
+        if res.returncode != 0 or not res.stdout:
+            return results
+
+        current_commit = None
+        satisfied = set()
+        target_count = len(rel_to_originals)
+
+        for line in res.stdout.splitlines():
+            if line.startswith("DOCMD_GIT_COMMIT|"):
+                if len(satisfied) >= target_count:
+                    break
+                parts = line[len("DOCMD_GIT_COMMIT|"):].split("|", 5)
+                ts = 0
+                if len(parts) > 4:
+                    try:
+                        ts = int(parts[4]) * 1000
+                    except ValueError:
+                        ts = 0
+                current_commit = {
+                    "hash": parts[0] if len(parts) > 0 else "",
+                    "shortHash": parts[1] if len(parts) > 1 else "",
+                    "author": parts[2] if len(parts) > 2 else "",
+                    "email": parts[3] if len(parts) > 3 else "",
+                    "timestamp": ts,
+                    "message": parts[5] if len(parts) > 5 else "",
+                }
+            elif line and current_commit is not None:
+                trimmed = line.strip()
+                originals = rel_to_originals.get(trimmed)
+                if originals:
+                    all_full = True
+                    for orig in originals:
+                        if len(results[orig]) < max_commits:
+                            results[orig].append(current_commit)
+                        if len(results[orig]) < max_commits:
+                            all_full = False
+                    if all_full:
+                        satisfied.add(trimmed)
+    except Exception:
+        pass
 
     return results
 
@@ -270,9 +316,41 @@ def search_chunk(payload):
     return chunks
 
 
+def search_chunk_batch(payload):
+    documents = payload.get("documents", [])
+    chunk_size = int(payload.get("chunkSize", 256))
+    chunk_overlap = int(payload.get("chunkOverlap", 32))
+    all_chunks = []
+    for doc in documents:
+        all_chunks.extend(search_chunk({
+            "text": doc.get("text", ""),
+            "file": doc.get("file", ""),
+            "chunkSize": chunk_size,
+            "chunkOverlap": chunk_overlap,
+        }))
+    return all_chunks
+
+
 def search_quantize(payload):
     vectors = payload.get("vectors", [])
     dimensions = int(payload.get("dimensions", 384))
+
+    if _np is not None and len(vectors) > 0:
+        arr = _np.zeros((len(vectors), dimensions), dtype=_np.float64)
+        for i, vec in enumerate(vectors):
+            n = min(len(vec), dimensions)
+            if n > 0:
+                arr[i, :n] = vec[:n]
+        v_mins = arr.min(axis=1)
+        v_maxs = arr.max(axis=1)
+        v_ranges = v_maxs - v_mins
+        v_ranges = _np.where(_np.abs(v_ranges) < 1e-10, 1.0, v_ranges)
+        q = _np.rint(((arr - v_mins[:, None]) / v_ranges[:, None]) * 255.0 - 128.0).astype(_np.int32)
+        return {
+            "quantized": q.tolist(),
+            "mins": v_mins.tolist(),
+            "ranges": v_ranges.tolist(),
+        }
 
     quantized = []
     mins = []
@@ -299,6 +377,23 @@ def search_cosine(payload):
     vectors = payload.get("vectors", [])
     top_k = int(payload.get("topK", 10))
 
+    if _np is not None and len(query) > 0 and len(vectors) > 0:
+        q = _np.asarray(query, dtype=_np.float64)
+        q_norm = float(_np.linalg.norm(q))
+        if q_norm < 1e-10:
+            return []
+        dim = q.shape[0]
+        mat = _np.zeros((len(vectors), dim), dtype=_np.float64)
+        for i, vec in enumerate(vectors):
+            n = min(len(vec), dim)
+            if n > 0:
+                mat[i, :n] = vec[:n]
+        dots = mat @ q
+        v_norms = _np.linalg.norm(mat, axis=1)
+        sims = _np.where(v_norms < 1e-10, 0.0, dots / (q_norm * _np.where(v_norms < 1e-10, 1.0, v_norms)))
+        order = _np.argsort(-sims)[:top_k]
+        return [{"index": int(idx), "score": float(sims[idx])} for idx in order]
+
     q_norm = math.sqrt(sum(x * x for x in query))
     if q_norm < 1e-10:
         return []
@@ -324,6 +419,7 @@ HANDLERS = {
     "git:status": git_status,
     "search:index": search_index,
     "search:chunk": search_chunk,
+    "search:chunkBatch": search_chunk_batch,
     "search:quantize": search_quantize,
     "search:cosine": search_cosine,
 }

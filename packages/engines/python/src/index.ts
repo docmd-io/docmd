@@ -65,6 +65,7 @@ const SUPPORTED_TASKS = new Set([
   'git:status',
   'search:index',
   'search:chunk',
+  'search:chunkBatch',
   'search:quantize',
   'search:cosine',
 ]);
@@ -156,7 +157,7 @@ class PythonWorkerPool {
       if (this.pending.size === 0) {
         this.cleanup();
       }
-    }, 1500);
+    }, 30_000);
     if (this.idleTimer && typeof this.idleTimer.unref === 'function') {
       this.idleTimer.unref();
     }

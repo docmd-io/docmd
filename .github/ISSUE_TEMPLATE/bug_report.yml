@@ -11,8 +11,8 @@ body:
     id: version
     attributes:
       label: docmd version
-      description: What version of docmd are you using? (e.g. 0.2.6)
-      placeholder: 0.2.6
+      description: What version of docmd are you using? (run `docmd --version`)
+      placeholder: Output of `docmd --version`
     validations:
       required: true
   - type: input

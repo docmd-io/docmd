@@ -244,6 +244,100 @@ export const test = runTestFile({
       assert(/<html lang="en"/.test(enHtml) && !/<html[^>]*\sdir=/.test(enHtml), 'en: <html> has no dir attribute');
       assert(!enHtml.includes('&quot;'), 'en: rendered page contains no &quot;');
     }
+
+    // stringMode — depth-balanced nested HTML tags, default-locale JSON overrides,
+    // route-preserving [data-lang] switcher links, and non-default internal route localisation.
+    {
+      const dir = setup('i18n-string-mode-nested-and-routes');
+      writeFile(dir, 'docs/index.md', [
+        '---',
+        'title: "Home"',
+        '---',
+        '',
+        '::: no-style',
+        '<nav>',
+        '  <a href="/" class="logo">Home</a>',
+        '  <a href="/plugins/" class="nav-link" data-i18n="nav.plugins">Plugins</a>',
+        '  <a href="/assets/raw.pdf" class="asset-link">PDF</a>',
+        '  <div class="switcher">',
+        '    <a href="/" data-lang="en" class="lang-opt">EN</a>',
+        '    <a href="/de/" data-lang="de" class="lang-opt">DE</a>',
+        '  </div>',
+        '</nav>',
+        '<h1 data-i18n-html="hero.title">One source.<br><span class="accent">Every <strong>surface</strong>.</span></h1>',
+        '<div data-i18n="stats.count">0</div>',
+        '<input type="search" placeholder="Search..." data-i18n-placeholder="search.placeholder" data-i18n-aria-label="search.aria">',
+        ':::',
+        ''
+      ].join('\n'));
+      writeFile(dir, 'docs/plugins.md', [
+        '---',
+        'title: "Plugins"',
+        '---',
+        '',
+        '::: no-style',
+        '<nav>',
+        '  <a href="/" data-lang="en" class="lang-opt">EN</a>',
+        '  <a href="/de/" data-lang="de" class="lang-opt">DE</a>',
+        '</nav>',
+        '<h1 data-i18n="plugins.heading">Plugin Directory</h1>',
+        ':::',
+        ''
+      ].join('\n'));
+      writeFile(dir, 'assets/i18n/en.json', JSON.stringify({
+        'stats.count': '16 plugins'
+      }, null, 2));
+      writeFile(dir, 'assets/i18n/de.json', JSON.stringify({
+        'nav.plugins': 'Erweiterungen',
+        'hero.title': 'Eine Quelle.<br><span class="accent">Jede <strong>Oberfläche</strong>.</span>',
+        'stats.count': '16 Erweiterungen',
+        'search.placeholder': 'Suchen...',
+        'search.aria': 'Dokumentation durchsuchen',
+        'plugins.heading': 'Plugin-Verzeichnis'
+      }, null, 2));
+      writeFile(dir, 'docmd.config.json', JSON.stringify({
+        title: 'StringMode Test',
+        src: './docs',
+        out: './site',
+        i18n: {
+          default: 'en',
+          stringMode: true,
+          locales: [
+            { id: 'en', label: 'English' },
+            { id: 'de', label: 'Deutsch' }
+          ]
+        }
+      }, null, 2));
+
+      let code = -1;
+      try {
+        execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        code = 0;
+      } catch (e) {
+        code = e.status == null ? 1 : e.status;
+      }
+
+      assert(code === 0, 'stringMode: build succeeds');
+      const enHome = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
+      const deHome = fs.readFileSync(path.join(dir, 'site/de/index.html'), 'utf8');
+      const enPlugins = fs.readFileSync(path.join(dir, 'site/plugins/index.html'), 'utf8');
+      const dePlugins = fs.readFileSync(path.join(dir, 'site/de/plugins/index.html'), 'utf8');
+
+      assert(enHome.includes('>16 plugins</div>'), 'stringMode: default locale applies assets/i18n/en.json overrides');
+      assert(!deHome.includes('Every <strong>surface</strong>'), 'stringMode: depth-balanced data-i18n-html replaces nested child tags without leaving trailing English HTML');
+      assert(deHome.includes('Eine Quelle.<br><span class="accent">Jede <strong>Oberfläche</strong>.</span></h1>'), 'stringMode: translated nested HTML rendered intact');
+      assert(deHome.includes('placeholder="Suchen..."') && deHome.includes('aria-label="Dokumentation durchsuchen"'), 'stringMode: multiple data-i18n-{attr} attributes replaced or injected');
+      assert(
+        (deHome.includes('href="./plugins/"') || deHome.includes('href="/de/plugins/"')) &&
+        deHome.includes('href="../assets/raw.pdf"') &&
+        deHome.includes('href="../assets/css/docmd-main.css'),
+        'stringMode: /de/ resolves internal routes under /de/ and steps ./assets/ up to ../assets/'
+      );
+      assert(dePlugins.includes('href="../../assets/css/docmd-main.css'), 'stringMode: nested /de/plugins/ steps ../assets/ up to ../../assets/');
+      assert(/<a[^>]+data-lang="de"[^>]+href="\/de\/plugins\/"/.test(enPlugins) || /<a[^>]+href="\/de\/plugins\/"[^>]+data-lang="de"/.test(enPlugins), 'stringMode: [data-lang="de"] on /plugins/ links to /de/plugins/');
+      assert(/<a[^>]+data-lang="en"[^>]+href="\/plugins\/"/.test(dePlugins) || /<a[^>]+href="\/plugins\/"[^>]+data-lang="en"/.test(dePlugins), 'stringMode: [data-lang="en"] on /de/plugins/ links back to /plugins/');
+      assert(!fs.existsSync(path.join(dir, 'site/assets/js/docmd-i18n-strings.js')), 'stringMode: client runtime removed when translations are baked server-side');
+    }
   }
 });
 

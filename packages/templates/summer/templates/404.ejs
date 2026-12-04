@@ -13,15 +13,18 @@
   <%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
 <head>
   <meta charset="UTF-8">
-  <meta name="generator" content="docmd template-summer v0.8.7">
+  <meta name="generator" content="docmd template-summer<%= typeof coreVersion !== 'undefined' && coreVersion ? ' v' + coreVersion : '' %>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#13110d" media="(prefers-color-scheme: dark)">
   <title>404 · <%= siteTitle || 'docmd' %></title>
 
+  <%- themeInitScript %>
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/summer.css?v=<%= buildHash %>">
 
@@ -34,8 +37,6 @@
   %>
     <link rel="stylesheet" href="<%= relativePathToRoot %><%= cleanPath %>?v=<%= buildHash %>">
   <% }); %>
-
-  <%- themeInitScript %>
 
   <style>
     .summer-404 {

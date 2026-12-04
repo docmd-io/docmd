@@ -873,6 +873,9 @@ function registerPlugin(
       const fn = plugin.getAssets;
       const wrapper = async () => (await safeCall('getAssets', name, fn, options)) as any[] || [];
       (wrapper as any)._pluginName = descriptor?.name || shortName;
+      if (descriptor?.triggers) {
+        (wrapper as any)._pluginTriggers = descriptor.triggers;
+      }
       hooks.assets.push(wrapper);
     } else {
       TUI.warn(`Plugin "${shortName}" exports getAssets but didn't declare "assets" capability - skipped`);

@@ -17,12 +17,25 @@ import { fileURLToPath } from 'url';
 import nativeFs from 'fs';
 import { fsUtils as fs, WorkerPool } from '@docmd/utils';
 import { loadConfig } from '../utils/config-loader.js';
-import { TUI, loadPlugins, getPluginLoadErrors, preflightEnsureRuntimeDeps, type PreflightRequirements, type ResolvedAsset } from '@docmd/api';
+import {
+  TUI,
+  loadPlugins,
+  getPluginLoadErrors,
+  preflightEnsureRuntimeDeps,
+  getProjectStore,
+  loadEngine,
+  resolveEngine,
+  createScopedEngine,
+  shutdownEngines,
+  type Engine,
+  type PreflightRequirements,
+  type ResolvedAsset,
+} from '@docmd/api';
 import { flushNormaliserWarnings, setNormaliserVerbose } from '@docmd/parser';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 import { resolveUiAsset } from '../server/ui-assets.js';
-import { copyResolvedAssets, prepareAssets, resolveBuildAssets } from '../engine/assets.js';
+import { copyResolvedAssets, minifyOutputAssets, prepareAssets, resolveBuildAssets } from '../engine/assets.js';
 import { buildLocales, generateLocaleRedirect, preCountPages } from '../engine/i18n.js';
 import { NOT_FOUND_DEFAULTS } from '../utils/config-schema.js';
 
@@ -146,7 +159,9 @@ export async function buildSite(configPath: string, opts: any = {}) {
     if (config.search?.semantic || config.search?.engine === 'semantic') {
       preflightReqs.semanticSearch = true;
     }
-    await preflightEnsureRuntimeDeps(preflightReqs, process.cwd());
+    if (!options.targetFiles) {
+      await preflightEnsureRuntimeDeps(preflightReqs, process.cwd());
+    }
 
     const liveServer = opts.liveServer === true;
     const hooks = await loadPlugins(config, { resolvePaths: [__dirname], isDev: options.isDev, liveServer });
@@ -195,6 +210,18 @@ export async function buildSite(configPath: string, opts: any = {}) {
     const rootOutputDir = path.resolve(CWD, config.out);
     await fs.ensureDir(rootOutputDir);
 
+    // Initialize shared `.docmd/` ProjectStore and build engine once for all plugins
+    const projectStore = getProjectStore(CWD);
+    const requestedEngine = String(config.engine || 'js').toLowerCase();
+    let buildEngine: Engine | null = null;
+    try {
+      buildEngine = requestedEngine === 'auto'
+        ? await resolveEngine(['rust', 'python', 'js'])
+        : await loadEngine(requestedEngine);
+    } catch {
+      buildEngine = await loadEngine('js').catch(() => null);
+    }
+
     // ── TUI: Build section header ──────────────────────────
     if (!options.quiet) {
       TUI.section('Build');
@@ -207,16 +234,19 @@ export async function buildSite(configPath: string, opts: any = {}) {
 
     // Preserve the existing full-build timing: plugin declarations are first
     // requested after core/theme/user assets have been prepared. Resolve them
-    // once at that boundary, then reuse the same value everywhere else.
+    // once at that boundary, then reuse the same snapshot everywhere else.
+    // File copying + smart minification happen right after page rendering so
+    // unmatched conditional/triggered assets are dynamically pruned.
     if (!options.targetFiles) {
       await prepareAssets(config, rootOutputDir, options);
       resolvedAssets = await resolveBuildAssets(hooks);
-      await copyResolvedAssets(resolvedAssets, rootOutputDir);
     } else {
       // Targeted rebuilds intentionally skip copying, as before, but rendering
       // still needs the declaration catalog for page tags.
       resolvedAssets = await resolveBuildAssets(hooks);
     }
+
+    const usedConditionalAssets = new Set<ResolvedAsset>();
 
     // Open Data Indexing before buildLocales so git (onBeforeBuild) runs inside it.
     // Search (indexing phase below) is appended to the same open section.
@@ -233,13 +263,26 @@ export async function buildSite(configPath: string, opts: any = {}) {
       rootOutputDir,
       hooks,
       buildHash,
-      options: { ...options, _buildId } as any,
+      options: {
+        ...options,
+        _buildId,
+        _buildEngine: buildEngine,
+        _projectStore: projectStore,
+        _usedConditionalAssets: usedConditionalAssets,
+      } as any,
       CWD,
       onProgress: options.onProgress,
       targetFiles: options.targetFiles,
       coreVersion: pkg.version,
       resolvedAssets
     });
+
+    // Copy unconditional + matched conditional/triggered plugin & template assets,
+    // then run the smart post-copy production minifier across all output assets.
+    if (!options.targetFiles) {
+      await copyResolvedAssets(resolvedAssets, rootOutputDir, usedConditionalAssets);
+      await minifyOutputAssets(config, rootOutputDir, resolvedAssets, options);
+    }
 
     // --- i18n ROOT REDIRECT ---
     await generateLocaleRedirect(config, rootOutputDir);
@@ -279,104 +322,82 @@ export async function buildSite(configPath: string, opts: any = {}) {
       await fs.writeFile(manifestPath, manifestJs);
     }
 
-    // --- 3. GENERATE CUSTOM 404 PAGE ---
-    // The 404 page always lives at <rootOutputDir>/404.html — a single
-    // file at the site root, regardless of how many locales the site has.
-    // Static hosts (Vercel, Netlify, GitHub Pages, Cloudflare Pages,
-    // S3+CloudFront) all auto-serve /404.html on any unmatched route, so
-    // emitting one per locale under subdirectories would either be ignored
-    // or require a manual try_files rule per deployment.
-    //
-    // The page is translated to the site's DEFAULT locale. Visitors on a
-    // non-default locale will still see the default-locale 404 — that's
-    // a deliberate trade-off (one file at root > per-locale subdirs that
-    // most hosts won't pick up). Users who want per-locale 404s can:
-    //   1. Mount a custom 404 via config.notFound (full control), or
-    //   2. Configure their reverse proxy with try_files fallbacks.
-    const { renderTemplateAsync } = await import('@docmd/parser/dist/html-renderer.js');
-    const ui = await import('@docmd/ui');
+    // --- 3. GENERATE CUSTOM 404 PAGE (full builds only) ---
+    if (!options.targetFiles) {
+      const { renderTemplateAsync } = await import('@docmd/parser/dist/html-renderer.js');
+      const ui = await import('@docmd/ui');
 
-    // Resolve default locale (falls back to 'en' when no i18n configured).
-    const defaultLocaleId =
-      (config.i18n?.default as string)
-      || (Array.isArray(config.i18n?.locales) && config.i18n.locales[0]?.id)
-      || 'en';
-    const activeLocale = (Array.isArray(config.i18n?.locales)
-      ? config.i18n.locales.find((l: any) => l.id === defaultLocaleId)
-      : null) || { id: defaultLocaleId };
+      // Resolve default locale (falls back to 'en' when no i18n configured).
+      const defaultLocaleId =
+        (config.i18n?.default as string)
+        || (Array.isArray(config.i18n?.locales) && config.i18n.locales[0]?.id)
+        || 'en';
+      const activeLocale = (Array.isArray(config.i18n?.locales)
+        ? config.i18n.locales.find((l: any) => l.id === defaultLocaleId)
+        : null) || { id: defaultLocaleId };
 
-    const notFoundStrings = ui.loadTranslations(defaultLocaleId);
-    const t = ui.createT(notFoundStrings);
+      const notFoundStrings = ui.loadTranslations(defaultLocaleId);
+      const t = ui.createT(notFoundStrings);
 
-    // Resolution order for the 404 title and body:
-    //   1. User-supplied config.notFound.title / config.notFound.content
-    //      (always wins when present — full customisation escape hatch).
-    //   2. Translated via t('pageNotFound') / t('pageNotFoundMsg') against
-    //      the default locale's strings (zh, de, fr, ja, etc).
-    //   3. NOT_FOUND_DEFAULTS.title / content (defined in config-schema)
-    //      as the final English fallback if a translation key is missing.
-    const resolvedTitle = config.notFound?.title
-      || t('pageNotFound')
-      || NOT_FOUND_DEFAULTS.title;
-    const resolvedContent = config.notFound?.content
-      || t('pageNotFoundMsg')
-      || NOT_FOUND_DEFAULTS.content;
+      const resolvedTitle = config.notFound?.title
+        || t('pageNotFound')
+        || NOT_FOUND_DEFAULTS.title;
+      const resolvedContent = config.notFound?.content
+        || t('pageNotFoundMsg')
+        || NOT_FOUND_DEFAULTS.content;
 
-    const notFoundTemplatePath = path.join(ui.getTemplatesDir(), '404.ejs');
-    let notFoundTemplateStr = '';
-    if (await fs.exists(notFoundTemplatePath)) {
-      notFoundTemplateStr = await fs.readFile(notFoundTemplatePath, 'utf8');
-    } else {
-      notFoundTemplateStr = `<h1>404</h1><p>Page Not Found</p>`;
-    }
+      const notFoundTemplatePath = path.join(ui.getTemplatesDir(), '404.ejs');
+      let notFoundTemplateStr = '';
+      if (await fs.exists(notFoundTemplatePath)) {
+        notFoundTemplateStr = await fs.readFile(notFoundTemplatePath, 'utf8');
+      } else {
+        notFoundTemplateStr = `<h1>404</h1><p>Page Not Found</p>`;
+      }
 
-    const themeInitPath = path.join(ui.getTemplatesDir(), 'partials', 'theme-init.js');
-    const themeInitScript = (await fs.exists(themeInitPath)) ? `<script>${await fs.readFile(themeInitPath, 'utf8')}</script>` : '';
+      const themeInitPath = path.join(ui.getTemplatesDir(), 'partials', 'theme-init.js');
+      const themeInitScript = (await fs.exists(themeInitPath)) ? `<script>${await fs.readFile(themeInitPath, 'utf8')}</script>` : '';
 
-    // Determine Absolute Base (usually '/' unless 'base' config is set)
-    const absoluteRoot = config.base && config.base !== '/' ? config.base.replace(/\/$/, '') + '/' : '/';
+      const absoluteRoot = config.base && config.base !== '/' ? config.base.replace(/\/$/, '') + '/' : '/';
 
-    const full404Html = await renderTemplateAsync(notFoundTemplateStr, {
-      pageTitle: resolvedTitle,
-      title: resolvedTitle,
-      content: resolvedContent,
-      logo: config.logo,
-      t,
-      activeLocale,
+      const full404Html = await renderTemplateAsync(notFoundTemplateStr, {
+        pageTitle: resolvedTitle,
+        title: resolvedTitle,
+        content: resolvedContent,
+        logo: config.logo,
+        t,
+        activeLocale,
+        coreVersion: pkg.version,
+        relativePathToRoot: absoluteRoot,
+        buildHash,
+        appearance: config.theme?.appearance || config.theme?.defaultMode || 'system',
+        defaultMode: config.theme?.appearance || config.theme?.defaultMode || 'system',
+        theme: config.theme,
+        customCssFiles: config.theme.customCss || [],
+        faviconLinkHtml: config.favicon
+          ? `<link rel="icon" href="${absoluteRoot}${config.favicon.replace(/^\//, '')}">`
+          : `<link rel="icon" href="${absoluteRoot}assets/favicon.ico">`,
+        themeInitScript
+      });
 
-      // Context for Assets
-      relativePathToRoot: absoluteRoot,
-      buildHash,
-      appearance: config.theme?.appearance || config.theme?.defaultMode || 'system',
-      defaultMode: config.theme?.appearance || config.theme?.defaultMode || 'system',
-      theme: config.theme,
-      customCssFiles: config.theme.customCss || [],
+      await fs.writeFile(path.join(rootOutputDir, '404.html'), full404Html);
 
-      faviconLinkHtml: config.favicon 
-        ? `<link rel="icon" href="${absoluteRoot}${config.favicon.replace(/^\//, '')}">`
-        : `<link rel="icon" href="${absoluteRoot}assets/favicon.ico">`,
-      themeInitScript
-    });
+      const rootNoJekyllPath = path.join(rootOutputDir, '.nojekyll');
+      if (!nativeFs.existsSync(rootNoJekyllPath)) {
+        await fs.writeFile(rootNoJekyllPath, '');
+      }
 
-    await fs.writeFile(path.join(rootOutputDir, '404.html'), full404Html);
+      // --- 4. GENERATE STATIC REDIRECTS ---
+      if (config.redirects && Object.keys(config.redirects).length > 0) {
+        for (const [from, to] of Object.entries(config.redirects)) {
+          let cleanFrom = from.replace(/^\//, '');
+          if (!cleanFrom.endsWith('.html')) cleanFrom = path.join(cleanFrom, 'index.html');
 
-    // Auto-generate .nojekyll at the root output directory to disable Jekyll globally on GitHub Pages
-    const rootNoJekyllPath = path.join(rootOutputDir, '.nojekyll');
-    if (!nativeFs.existsSync(rootNoJekyllPath)) {
-      await fs.writeFile(rootNoJekyllPath, '');
-    }
+          const redirectPath = path.join(rootOutputDir, cleanFrom);
+          const redirectHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Redirecting...</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><script>window.location.replace("${to}");</script></head><body><p>Redirecting to <a href="${to}">${to}</a>...</p></body></html>`;
 
-    // --- 4. GENERATE STATIC REDIRECTS ---
-    if (config.redirects && Object.keys(config.redirects).length > 0) {
-      for (const [from, to] of Object.entries(config.redirects)) {
-        let cleanFrom = from.replace(/^\//, '');
-        if (!cleanFrom.endsWith('.html')) cleanFrom = path.join(cleanFrom, 'index.html');
-
-        const redirectPath = path.join(rootOutputDir, cleanFrom);
-        const redirectHtml = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Redirecting...</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><script>window.location.replace("${to}");</script></head><body><p>Redirecting to <a href="${to}">${to}</a>...</p></body></html>`;
-
-        await fs.ensureDir(path.dirname(redirectPath));
-        await fs.writeFile(redirectPath, redirectHtml);
+          await fs.ensureDir(path.dirname(redirectPath));
+          await fs.writeFile(redirectPath, redirectHtml);
+        }
       }
     }
 
@@ -400,26 +421,70 @@ export async function buildSite(configPath: string, opts: any = {}) {
         }
       }, resolvedAssets);
 
+      // Helper to build a plugin-scoped postBuild context with isolated cacheDir & sandboxed engine
+      const makePluginPostBuildCtx = (
+        pluginName: string,
+        logFn: (msg: string, status?: 'DONE'|'SKIP'|'FAIL'|'WAIT') => void,
+      ) => {
+        const cacheDir = projectStore.getPluginCacheDir(pluginName);
+        const scopedEngine = buildEngine
+          ? createScopedEngine(buildEngine, { projectRoot: CWD, outputDir: rootOutputDir, cacheDir })
+          : undefined;
+        return withResolvedAssets({
+          ...postBuildCtx,
+          engine: scopedEngine,
+          cacheDir,
+          projectStore,
+          log: logFn,
+        }, resolvedAssets);
+      };
+
       // Indexing — search runs in the already-open Data Indexing section
-      for (const fn of indexingHooks) await fn(postBuildCtx);
+      for (const fn of indexingHooks) {
+        const pluginName = String((fn as any)._pluginName || 'search');
+        await fn(makePluginPostBuildCtx(pluginName, postBuildCtx.log));
+      }
       if (hasIndexingWork && !options.quiet) TUI.footer(TUI.blue);
 
-      // Publishing — each plugin renders as a parent line + indented children
+      // Publishing — independent publishing plugins run in parallel; PWA runs last
+      // so its precache manifest sees every generated artifact (sitemap, llms, okf, etc.).
       if (publishingHooks.length > 0) {
         if (!options.quiet) TUI.section('Publishing', TUI.blue);
-        for (const fn of publishingHooks) {
-          const pluginName = String((fn as any)._pluginName || 'plugin');
+        const FINAL_PUBLISHING = new Set(['pwa']);
+        const parallelPublishing = publishingHooks.filter((fn: any) => !FINAL_PUBLISHING.has(fn._pluginName));
+        const finalPublishing = publishingHooks.filter((fn: any) => FINAL_PUBLISHING.has(fn._pluginName));
+
+        const runPubHook = async (fn: any) => {
+          const pluginName = String(fn._pluginName || 'plugin');
           const entries: Array<{ msg: string; status: 'DONE'|'SKIP'|'FAIL'|'WAIT' }> = [];
-          const pluginCtx = withResolvedAssets({
-            ...postBuildCtx,
-            log: (msg: string, status: 'DONE'|'SKIP'|'FAIL'|'WAIT' = 'DONE') => {
-              entries.push({ msg, status });
-            },
-          }, resolvedAssets);
+          const pluginCtx = makePluginPostBuildCtx(pluginName, (msg: string, status: 'DONE'|'SKIP'|'FAIL'|'WAIT' = 'DONE') => {
+            entries.push({ msg, status });
+          });
           await fn(pluginCtx);
-          if (!options.quiet) TUI.pluginTree(pluginName, entries, TUI.blue);
+          return { pluginName, entries };
+        };
+
+        const parallelResults = await Promise.all(parallelPublishing.map(runPubHook));
+        if (!options.quiet) {
+          for (const res of parallelResults) {
+            TUI.pluginTree(res.pluginName, res.entries, TUI.blue);
+          }
+        }
+        for (const fn of finalPublishing) {
+          const res = await runPubHook(fn);
+          if (!options.quiet) TUI.pluginTree(res.pluginName, res.entries, TUI.blue);
         }
         if (!options.quiet) TUI.footer(TUI.blue);
+      }
+
+      // Update `.docmd/state.json` if project is writable (no-op on read-only FS)
+      if (!options.isDev && projectStore.canPersist()) {
+        projectStore.writeState({
+          docmdVersion: pkg.version,
+          lastBuildAt: new Date().toISOString(),
+          engine: buildEngine?.name || requestedEngine,
+        });
+        projectStore.ensureGitignored();
       }
     }
 
@@ -432,8 +497,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
       await workerPool.terminateAll();
     }
 
-    const { getPluginErrors, shutdownEngines } = await import('@docmd/api');
-    await shutdownEngines();
+    const { getPluginErrors } = await import('@docmd/api');
     const errors = getPluginErrors();
     if (errors.length > 0) {
       // N-12: surface every plugin error in one place. Previously the
@@ -462,6 +526,9 @@ export async function buildSite(configPath: string, opts: any = {}) {
     }
     throw e;
   } finally {
+    if (!options.isDev) {
+      await shutdownEngines().catch(() => {});
+    }
     if (prevDocmdStrict !== undefined) {
       process.env.DOCMD_STRICT = prevDocmdStrict;
     } else {

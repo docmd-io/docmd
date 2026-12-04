@@ -13,8 +13,9 @@
  */
 
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
-import type { PluginDescriptor } from '@docmd/api';
+import type { PluginDescriptor, Asset } from '@docmd/api';
 import { parseContainerHeader, stripContainerComment, renderIcon } from '@docmd/parser';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,8 +23,15 @@ const __dirname = path.dirname(__filename);
 
 export const plugin: PluginDescriptor = {
   name: 'mermaid',
-  capabilities: ['markdown', 'assets']
+  capabilities: ['init', 'markdown', 'assets'],
+  triggers: { pageHtmlMatches: 'class="mermaid"' }
 };
+
+let _isOfflineBuild = false;
+
+export function onConfigResolved(config: any): void {
+  _isOfflineBuild = Boolean(config?.offline);
+}
 
 function smartDedent(str: string): string {
   const lines = str.split('\n');
@@ -145,13 +153,47 @@ export function markdownSetup(md: any) {
   }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
 }
 
-export function getAssets() {
+export function getAssets(): Asset[] {
+  const esmEntry = path.join(__dirname, 'mermaid', 'init-mermaid.js');
+  const esmChunksDir = path.join(__dirname, 'mermaid', 'chunks');
+
+  // Use code-split ESM modules for standard HTTP(S) builds; fall back to the
+  // single-file IIFE on `--offline` (`file://`) builds where ES modules hit CORS.
+  if (!_isOfflineBuild && fs.existsSync(esmEntry)) {
+    const assets: Asset[] = [
+      {
+        src: esmEntry,
+        dest: 'assets/js/init-mermaid.js',
+        type: 'js',
+        location: 'body',
+        attributes: { type: 'module' },
+        minify: false,
+        condition: { pageHtmlMatches: 'class="mermaid"' }
+      }
+    ];
+    if (fs.existsSync(esmChunksDir)) {
+      const chunkFiles = fs.readdirSync(esmChunksDir).filter((f) => f.endsWith('.js'));
+      for (const chunkFile of chunkFiles) {
+        assets.push({
+          src: path.join(esmChunksDir, chunkFile),
+          dest: `assets/js/chunks/${chunkFile}`,
+          type: 'static',
+          location: 'none',
+          minify: false,
+          condition: { pageHtmlMatches: 'class="mermaid"' }
+        });
+      }
+    }
+    return assets;
+  }
+
   return [
     {
       src: path.join(__dirname, 'init-mermaid.js'),
       dest: 'assets/js/init-mermaid.js',
       type: 'js',
       location: 'body',
+      minify: false,
       condition: { pageHtmlMatches: 'class="mermaid"' }
     }
   ];

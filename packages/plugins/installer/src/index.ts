@@ -24,7 +24,7 @@ import {
   removePluginFromJsonConfig,
   removePluginFromPluginsBlock
 } from './config-editor.js';
-import { isCorePlugin } from '@docmd/api';
+import { isCorePlugin, getDocmdVersion, resolveNpmInstallVersion } from '@docmd/api';
 
 const require = createRequire(import.meta.url);
 
@@ -425,16 +425,18 @@ async function installPlugin(pluginInput: string, opts: { verbose?: boolean } = 
 
   const packageName = meta.package;
   const isTemplate = meta.kind === 'template';
+  const resolvedVersion = await resolveNpmInstallVersion(packageName, getDocmdVersion());
+  const installSpec = resolvedVersion === 'latest' ? packageName : `${packageName}@${resolvedVersion}`;
 
   TUI.section(isTemplate ? 'Template Installation' : 'Plugin Installation');
-  TUI.step(`Installing ${packageName} via ${pkgManager}`, 'WAIT');
+  TUI.step(`Installing ${installSpec} via ${pkgManager}`, 'WAIT');
 
   let cmdExe = '';
   let cmdArgs: string[] = [];
-  if (pkgManager === 'npm') { cmdExe = resolvePackageManagerBin('npm'); cmdArgs = ['install', packageName]; }
-  else if (pkgManager === 'yarn') { cmdExe = resolvePackageManagerBin('yarn'); cmdArgs = ['add', packageName]; }
-  else if (pkgManager === 'pnpm') { cmdExe = resolvePackageManagerBin('pnpm'); cmdArgs = ['add', packageName]; }
-  else if (pkgManager === 'bun') { cmdExe = resolvePackageManagerBin('bun'); cmdArgs = ['add', packageName]; }
+  if (pkgManager === 'npm') { cmdExe = resolvePackageManagerBin('npm'); cmdArgs = ['install', installSpec]; }
+  else if (pkgManager === 'yarn') { cmdExe = resolvePackageManagerBin('yarn'); cmdArgs = ['add', installSpec]; }
+  else if (pkgManager === 'pnpm') { cmdExe = resolvePackageManagerBin('pnpm'); cmdArgs = ['add', installSpec]; }
+  else if (pkgManager === 'bun') { cmdExe = resolvePackageManagerBin('bun'); cmdArgs = ['add', installSpec]; }
 
   if (pkgManager === 'npm' && !fs.existsSync(path.join(cwd, 'package.json'))) {
     cmdArgs.push('--no-save');

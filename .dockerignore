@@ -1,0 +1,57 @@
+# --------------------------------------------------------------------
+# docmd : the minimalist, zero-config documentation generator.
+#
+# @package     @docmd/core (and ecosystem)
+# @website     https://docmd.io
+# @repository  https://github.com/docmd-io/docmd
+# @license     MIT
+# @copyright   Copyright (c) 2025-present docmd.io
+#
+# [docmd-source] - Please do not remove this header.
+# --------------------------------------------------------------------
+
+# Dependencies
+node_modules
+**/node_modules
+
+# Build outputs (rebuilt cleanly inside the builder stage)
+dist
+**/dist
+*.tsbuildinfo
+packages/live/public
+
+# Native Rust target cache (pre-built .node binaries in bin/ are kept)
+packages/engines/rust-binaries/native/target
+
+# Generated sites & local state
+site
+**/site
+.docmd
+**/.docmd
+
+# Dev sandbox & tests (not part of the production image)
+_playground
+tests
+temp-*
+tmp
+temp
+coverage
+.nyc_output
+
+# VCS, CI & editor metadata
+.git
+.github
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment & misc artifacts
+.env
+.env.*
+!.env.example
+*.tgz
+*.bak
+*.log

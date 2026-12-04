@@ -36,11 +36,7 @@
       window.DOCMD_LOCALE = "<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : '' %>";
       window.DOCMD_DEFAULT_LOCALE = "<%= locals.defaultLocale || '' %>";
     </script>
-    <style>
-      html {
-        visibility: hidden;
-      }
-    </style>
+    <%- themeInitScript %>
     <title><%= locals.fullTitle || (pageTitle + ((siteTitle && pageTitle !== siteTitle && !(frontmatter && frontmatter.titleAppend === false)) ? ((locals.titleSeparator || ' - ') + siteTitle) : '')) %></title>
     <% if (emitBaseTag) { %>
       <base href="<%= assetBaseUrl %>">
@@ -56,7 +52,6 @@
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%=isDarkDefault ? 'disabled' : '' %>>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%=isDarkDefault ? '' : 'disabled' %>>
     <% } %>
-    <%- themeInitScript %>
     <%- pluginHeadScriptsHtml || '' %>
     <% (customCssFiles || []).forEach(cssFile=> { %>
       <link rel="stylesheet" href="<%= assetBaseUrl %><%= cssFile.startsWith('/') ? cssFile.substring(1) : cssFile %>?v=<%= buildHash %>">
@@ -391,20 +386,18 @@
         </div>
       </div>
       <% if (locals.allLocales && allLocales && allLocales.length > 1) { %>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-manifest.js?v=<%= buildHash %>"></script>
+      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-manifest.js?v=<%= buildHash %>" defer></script>
       <% } %>
       <% if (locals.pageVariables && Object.keys(pageVariables).length > 0) { %>
       <script>window.__DOCMD_VARIABLES__ = <%- JSON.stringify(pageVariables).replace(/</g, '\\u003c') %>;</script>
       <% } %>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>"></script>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>"></script>
-      <%# Git Plugin core JS (injected directly since git is a core plugin) %>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-git.js?v=<%= buildHash %>"></script>
+      <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>" defer></script>
+      <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>" defer></script>
       <%- pluginBodyScriptsHtml || '' %>
       <% (customJsFiles || []).forEach(jsFile=> {
         if (jsFile && jsFile.trim() !== '') { %>
         <script
-          src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>"></script>
+          src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>" defer></script>
         <% }
       }); %>
       <%# Cookie consent dialog (new in 0.8.7). Rendered only when config.cookie is set. %>

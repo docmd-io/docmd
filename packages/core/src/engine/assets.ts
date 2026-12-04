@@ -18,7 +18,7 @@ import esbuild from 'esbuild';
 import { createRequire } from 'module';
 import nativeFs from 'fs';
 import { TUI } from '@docmd/tui';
-import type { Asset, AssetKind, ResolvedAsset, TemplateAssetHook } from '@docmd/api';
+import { getProjectStore, sha256String, type Asset, type AssetKind, type ResolvedAsset, type TemplateAssetHook } from '@docmd/api';
 
 const _require = createRequire(import.meta.url);
 import * as themes from '@docmd/themes';
@@ -414,14 +414,9 @@ export async function prepareAssets(config: any, outputDir: string, options: any
 
   // 3.6. Static Root Assets (zero-config public/ folder or user-configured static paths)
   await copyStaticAssets(config, outputDir, { ...options, cwd: CWD });
-
-  // 4. Minification (Production only)
-  if (config.minify !== false && !options.isDev) {
-    await minifyDir(path.join(outputDir, 'assets'));
-  }
 }
 
-type AssetHook = (() => Asset[] | Promise<Asset[]>) & { _pluginName?: string };
+type AssetHook = (() => Asset[] | Promise<Asset[]>) & { _pluginName?: string; _pluginTriggers?: any };
 
 interface BuildAssetHooks {
   assets?: AssetHook[];
@@ -498,13 +493,15 @@ export async function resolveBuildAssets(hooks: BuildAssetHooks): Promise<readon
       // did the same when copying local files.
       const sourcePath = asset.src ?? asset.path;
       const outputPath = asset.dest ?? (asset.url && !isExternalUrl(asset.url) ? asset.url : undefined);
+      const effectiveCondition = asset.condition ?? getAssets._pluginTriggers;
       const common = {
         type: asset.type,
         priority: typeof asset.priority === 'number' ? asset.priority : 20,
         position: effectivePosition(asset, asset.type),
         provider: { kind: 'plugin' as const, name: getAssets._pluginName || 'plugin' },
         ...(asset.attributes ? { attributes: asset.attributes } : {}),
-        ...(asset.condition ? { condition: asset.condition } : {})
+        ...(asset.minify !== undefined ? { minify: asset.minify } : {}),
+        ...(effectiveCondition ? { condition: effectiveCondition } : {})
       };
 
       if (typeof sourcePath === 'string' && sourcePath && typeof outputPath === 'string' && outputPath) {
@@ -528,10 +525,24 @@ export async function resolveBuildAssets(hooks: BuildAssetHooks): Promise<readon
   return Object.freeze(resolved);
 }
 
-/** Copy every local entry from a previously resolved asset snapshot. */
-export async function copyResolvedAssets(assets: readonly ResolvedAsset[], outputDir: string) {
+/**
+ * Copy local entries from a previously resolved asset snapshot.
+ *
+ * When `usedConditionalAssets` is supplied, any conditional/triggered asset
+ * (`asset.condition`) that matched ZERO rendered pages across the entire build
+ * is pruned (not copied into `outputDir`), saving disk space and deploy bandwidth
+ * dynamically for all official and third-party plugins.
+ */
+export async function copyResolvedAssets(
+  assets: readonly ResolvedAsset[],
+  outputDir: string,
+  usedConditionalAssets?: ReadonlySet<ResolvedAsset>,
+) {
   for (const asset of assets) {
     if (asset.kind !== 'file') continue;
+    if (usedConditionalAssets && asset.condition && !usedConditionalAssets.has(asset)) {
+      continue;
+    }
     let sourcePath = asset.sourcePath;
     if (asset.provider.kind === 'template' && !await fs.exists(sourcePath)) {
       const slug = String(asset.provider.name || '').replace(/^@docmd\//, '').replace(/^template-/, '');
@@ -565,29 +576,138 @@ export async function copyResolvedAssets(assets: readonly ResolvedAsset[], outpu
   }
 }
 
-async function minifyDir(dir: string) {
-  const assets = await findFilesRecursive(dir, ['.css', '.js']);
-  for (const file of assets) {
-    if (file.endsWith('.min.js') || file.endsWith('.min.css')) continue;
-    try {
-      const ext = path.extname(file);
-      const content = await nativeFs.promises.readFile(file, 'utf8');
-      const result = await esbuild.transform(content, {
-        loader: ext.slice(1) as any,
-        minify: true,
-        legalComments: 'none'
-      });
-      await nativeFs.promises.writeFile(file, COPYRIGHT_BANNER + '\n' + result.code);
-    } catch {
-      // Ignore errors for non-standard files or mixed content
+function isLikelyAlreadyMinified(content: string): boolean {
+  if (content.length <= 4096) return false;
+  let newlines = 1;
+  for (let i = 0; i < content.length; i++) {
+    if (content.charCodeAt(i) === 10) newlines++;
+  }
+  return (content.length / newlines) > 400;
+}
+
+/**
+ * Smart production minifier run AFTER all core, theme, template, plugin, and user
+ * assets have been copied into `outputDir`.
+ *
+ * - Minifies `.css` and `.js` under `<outputDir>/assets/` PLUS any local user
+ *   `theme.customCss` / `theme.customJs` output files.
+ * - Intelligently skips:
+ *   - Assets that declared `minify: false`
+ *   - Already-minified `.min.js` / `.min.css` files
+ *   - Vendored libraries under `assets/js/vendor/` or `assets/css/vendor/`
+ *   - Already-minified bundles (`> 4 KB` and avg line length `> 400` chars without inline source maps)
+ * - Strips stray inline `sourceMappingURL=data:...` trailers and runs esbuild in bounded parallel batches.
+ */
+export async function minifyOutputAssets(
+  config: any,
+  outputDir: string,
+  resolvedAssets: readonly ResolvedAsset[] = [],
+  options: any = {},
+): Promise<void> {
+  if (config.minify === false || options.isDev) return;
+
+  const absOutputDir = path.resolve(outputDir);
+  const noMinifyPaths = new Set<string>();
+  for (const asset of resolvedAssets) {
+    if (asset.kind === 'file' && asset.minify === false) {
+      noMinifyPaths.add(path.resolve(absOutputDir, asset.outputPath));
     }
+  }
+
+  const candidateSet = new Set<string>();
+  const assetsDir = path.join(absOutputDir, 'assets');
+  if (nativeFs.existsSync(assetsDir)) {
+    const found = await findFilesRecursive(assetsDir, ['.css', '.js']);
+    for (const f of found) candidateSet.add(path.resolve(f));
+  }
+
+  // Also include local user customCss / customJs files if they live inside outputDir
+  const customFiles = [
+    ...(Array.isArray(config.theme?.customCss) ? config.theme.customCss : []),
+    ...(Array.isArray(config.theme?.customJs) ? config.theme.customJs : []),
+  ];
+  for (const rel of customFiles) {
+    if (typeof rel !== 'string' || !rel.trim() || isExternalUrl(rel)) continue;
+    const clean = rel.trim().replace(/^\/+/, '');
+    const full = path.resolve(absOutputDir, clean);
+    if (full.startsWith(absOutputDir + path.sep) && (full.endsWith('.css') || full.endsWith('.js')) && nativeFs.existsSync(full)) {
+      candidateSet.add(full);
+    }
+  }
+
+  const files = [...candidateSet];
+  const CONCURRENCY = 8;
+  const store = options._projectStore || getProjectStore(options.cwd || process.cwd());
+  const minCacheDir = store.getCacheDir('assets', 'minified');
+
+  for (let i = 0; i < files.length; i += CONCURRENCY) {
+    const batch = files.slice(i, i + CONCURRENCY);
+    await Promise.all(batch.map(async (file) => {
+      if (noMinifyPaths.has(file)) return;
+      if (file.endsWith('.min.js') || file.endsWith('.min.css')) return;
+      const norm = file.replace(/\\/g, '/');
+      if (norm.includes('/assets/js/vendor/') || norm.includes('/assets/css/vendor/')) return;
+
+      try {
+        const ext = path.extname(file).toLowerCase();
+        const raw = await nativeFs.promises.readFile(file, 'utf8');
+        const inlineMapRe = /\r?\n?\/\/# sourceMappingURL=data:[^\r\n]*\s*$/;
+        const hasInlineMap = inlineMapRe.test(raw);
+        const content = hasInlineMap ? raw.replace(inlineMapRe, '') : raw;
+
+        if (!hasInlineMap && isLikelyAlreadyMinified(content)) {
+          return;
+        }
+
+        const cacheFile = minCacheDir
+          ? path.join(minCacheDir, `${sha256String(`${pkg.version}:${ext}:${content}`)}${ext}`)
+          : null;
+
+        if (cacheFile && nativeFs.existsSync(cacheFile)) {
+          await nativeFs.promises.copyFile(cacheFile, file);
+          return;
+        }
+
+        const result = await esbuild.transform(content, {
+          loader: ext.slice(1) as 'css' | 'js',
+          minify: true,
+          legalComments: 'none',
+        });
+        const minifiedOutput = COPYRIGHT_BANNER + '\n' + result.code;
+        await nativeFs.promises.writeFile(file, minifiedOutput);
+        if (cacheFile) {
+          await nativeFs.promises.writeFile(cacheFile, minifiedOutput).catch(() => {});
+        }
+      } catch {
+        // Ignore errors for non-standard files or mixed content
+      }
+    }));
   }
 }
 
 // Generate HTML Tag Helper
-export function generateAssetTag(pathOrUrl: string, type: string, attributes: any = {}) {
-  const attrs = Object.entries(attributes).map(([k, v]) => v === true ? k : `${k}="${v}"`).join(' ');
-  if (type === 'css') return `<link rel="stylesheet" href="${pathOrUrl}" ${attrs}>`;
-  if (type === 'js') return `<script src="${pathOrUrl}" ${attrs}></script>`;
+export function generateAssetTag(
+  pathOrUrl: string,
+  type: string,
+  attributes: Record<string, any> = {},
+  position?: 'head' | 'body' | 'none',
+) {
+  const effectiveAttrs: Record<string, any> = { ...attributes };
+  if (
+    type === 'js' &&
+    position === 'body' &&
+    effectiveAttrs.defer === undefined &&
+    effectiveAttrs.async === undefined &&
+    effectiveAttrs.type !== 'module'
+  ) {
+    effectiveAttrs.defer = true;
+  }
+  const attrs = Object.entries(effectiveAttrs)
+    .filter(([, v]) => v !== false && v !== undefined && v !== null)
+    .map(([k, v]) => (v === true ? k : `${k}="${v}"`))
+    .join(' ');
+  const attrSuffix = attrs ? ` ${attrs}` : '';
+  if (type === 'css') return `<link rel="stylesheet" href="${pathOrUrl}"${attrSuffix}>`;
+  if (type === 'js') return `<script src="${pathOrUrl}"${attrSuffix}></script>`;
   return '';
 }

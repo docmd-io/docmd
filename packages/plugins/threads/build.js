@@ -20,8 +20,8 @@ async function build() {
     target: 'es2022',
     format: 'esm',
     outdir: path.resolve(__dirname, 'dist/client'),
-    minify: false,
-    sourcemap: 'inline',
+    minify: true,
+    sourcemap: false,
     loader: { '.css': 'css' },
     tsconfigRaw: JSON.stringify({
       compilerOptions: {

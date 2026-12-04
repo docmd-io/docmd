@@ -28,6 +28,7 @@ on:
   push:
     tags:
       - 'v*'
+      - '[0-9]*'
   workflow_dispatch:
     inputs:
       push_image:
@@ -100,20 +101,21 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.REGISTRY }}/${{ github.repository }}
-          # Two and only two tags are ever produced for any single image:
-          #   - The version (e.g. X.Y.Z, v-prefix stripped)
-          #   - The floating `:latest` alias
-          # `:latest` is only ever applied to released versions. A branch
-          # build or unreleased commit can never be pulled as `:latest`.
-          # flavor=latest=false disables the action's auto-latest so the
-          # only source of `:latest` is the explicit rule below.
+          # Tags produced per release:
+          #   - Exact semver version (e.g. 0.10.3 or 0.10.3-beta.0, optional 'v' stripped)
+          #   - `:latest` ONLY on stable (non-prerelease) releases
+          #   - `:beta` floating alias on pre-release builds
+          # flavor=latest=false disables the action's auto-latest so `:latest`
+          # is strictly controlled by the explicit rules below.
           flavor: |
             latest=false
           tags: |
-            # Version: ref on tag push and release events (strips 'v' prefix)
-            type=ref,event=tag
-            # :latest — only on release events
-            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+            # Version: semver tag on tag push and release events (strips optional 'v', preserves -beta.N)
+            type=semver,pattern={{version}}
+            # :latest — only on stable (non-prerelease) release events
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
+            # :beta — floating alias for pre-release events
+            type=raw,value=beta,enable=${{ github.event_name == 'release' && github.event.release.prerelease }}
             # Manual dispatch: use provided version + optional :latest
             type=raw,value=${{ inputs.version }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.version != '' }}
             type=raw,value=latest,enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag_latest }}

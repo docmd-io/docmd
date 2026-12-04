@@ -12,7 +12,7 @@ Cards give content a distinct frame with optional title and icon. They support b
 ::: button "GitHub Repository" url:"external:https://github.com/docmd-io/docmd" icon:github
 ```
 ::: button "GitHub Repository" url:"external:https://github.com/docmd-io/docmd" icon:github
-::: tag "v0.9.1 Release" style:success icon:check
+::: tag "Latest Release" style:success icon:check
 ::: /card
 
 > Inline tags ::: tag "Standalone Tag" style:primary icon:star ::: /tag and tooltips ::: tip "Zero-configuration build engine" term:"Hover Tooltip" url:"external:https://docmd.io" ::: /tip use inline closing tags.

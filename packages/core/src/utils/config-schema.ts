@@ -610,6 +610,37 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
     config.hasExplicitPlugins = 'plugins' in userConfig;
     config.plugins = config.plugins || {};
 
+    // --- 5a. Cloud Platform (Unified top-level `cloud` config) ---
+    // Lightweight normalization lives in @docmd/core; heavy cloud SDKs stay optional.
+    // All keys strictly camelCase: projectId, assistant, search, hosting.
+    const rawCloud = userConfig.cloud;
+    if (rawCloud && typeof rawCloud === 'object' && !Array.isArray(rawCloud)) {
+        const projectId = typeof rawCloud.projectId === 'string'
+            ? rawCloud.projectId.trim()
+            : (typeof rawCloud.siteId === 'string' ? rawCloud.siteId.trim() : '');
+        const normalizeCloudFeature = (val: any) => {
+            if (val === true) return true;
+            if (val && typeof val === 'object' && !Array.isArray(val)) {
+                return val.enabled === false ? false : { enabled: true, ...val };
+            }
+            return false;
+        };
+        config.cloud = {
+            ...rawCloud,
+            projectId,
+            assistant: normalizeCloudFeature(rawCloud.assistant),
+            search: normalizeCloudFeature(rawCloud.search),
+            hosting: normalizeCloudFeature(rawCloud.hosting),
+        };
+    } else {
+        config.cloud = {
+            projectId: '',
+            assistant: false,
+            search: false,
+            hosting: false,
+        };
+    }
+
     // --- 5b. Serve (production server) ---
     config.serve = normalizeServeConfig(userConfig.serve);
 
@@ -655,21 +686,26 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
     config.notFound = config.notFound || {};
 
     // --- 8. Internationalisation (i18n) ---
+    const RTL_LOCALE_BASES = new Set(['ar', 'he', 'fa', 'ur', 'dv', 'ps', 'yi']);
     if (config.i18n && config.i18n.locales && Array.isArray(config.i18n.locales) && config.i18n.locales.length > 0) {
         config.i18n = {
             default: config.i18n.default || config.i18n.locales[0].id || 'en',
             position: config.i18n.position || 'options-menu',
             stringMode: config.i18n.stringMode || false,
             inPlace: config.i18n.inPlace || false,
-            locales: config.i18n.locales.map((loc: any) => ({
-                id: loc.id,
-                label: loc.label || loc.id,
-                dir: loc.dir || 'ltr',
-                translations: loc.translations || {},
-                banner: loc.banner !== undefined ? loc.banner : undefined,
-                banners: loc.banners !== undefined ? loc.banners : undefined,
-                layout: loc.layout !== undefined ? loc.layout : undefined
-            }))
+            locales: config.i18n.locales.map((loc: any) => {
+                const base = String(loc.id || '').toLowerCase().split(/[-_]/)[0];
+                const defaultDir = RTL_LOCALE_BASES.has(base) ? 'rtl' : 'ltr';
+                return {
+                    id: loc.id,
+                    label: loc.label || loc.id,
+                    dir: loc.dir || defaultDir,
+                    translations: loc.translations || {},
+                    banner: loc.banner !== undefined ? loc.banner : undefined,
+                    banners: loc.banners !== undefined ? loc.banners : undefined,
+                    layout: loc.layout !== undefined ? loc.layout : undefined
+                };
+            })
         };
     } else {
         config.i18n = false;

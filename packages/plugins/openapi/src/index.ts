@@ -23,7 +23,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export const plugin: PluginDescriptor = {
   name: 'openapi',
-  capabilities: ['markdown', 'assets']
+  capabilities: ['markdown', 'assets'],
+  triggers: { pageHtmlMatches: ['class="oa-spec"', 'class="oa-error"'] }
 };
 
 // ---------------------------------------------------------------------------

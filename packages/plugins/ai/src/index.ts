@@ -85,11 +85,19 @@ let _resolvedOptions: AIPluginOptions = {};
 const rateLimitStore = new Map<string, number[]>();
 
 export async function onConfigResolved(config: any): Promise<void> {
-  const pluginOptions: AIPluginOptions = (config.plugins && config.plugins.ai) || config.ai || {};
-  
+  const topCloud = (config.cloud && typeof config.cloud === 'object') ? config.cloud : {};
+  const cloudAssistantCfg = (topCloud.assistant && typeof topCloud.assistant === 'object') ? topCloud.assistant : {};
+  const rawPluginOptions: AIPluginOptions = (config.plugins && config.plugins.ai) || config.ai || {};
+  const pluginOptions: AIPluginOptions = { ...cloudAssistantCfg, ...rawPluginOptions };
+
   // Support both `assistant` and legacy `chat` config flags
   const isAssistantEnabled = pluginOptions.assistant !== false && pluginOptions.chat !== false && pluginOptions.enabled !== false;
-  const targetProjectId = pluginOptions.projectId || pluginOptions.siteId || pluginOptions.cloud?.projectId || pluginOptions.cloud?.siteId;
+  const targetProjectId =
+    topCloud.projectId ||
+    pluginOptions.projectId ||
+    pluginOptions.siteId ||
+    pluginOptions.cloud?.projectId ||
+    pluginOptions.cloud?.siteId;
 
   // Resolve cloud endpoint if targetProjectId is configured
   let endpoint = pluginOptions.endpoint;
@@ -379,7 +387,12 @@ export function generateScripts(config: any, _options?: any): { headScriptsHtml:
     return { headScriptsHtml: '', bodyScriptsHtml: '' };
   }
 
-  const targetProjectId = pluginOptions.projectId || pluginOptions.siteId || pluginOptions.cloud?.projectId || pluginOptions.cloud?.siteId;
+  const targetProjectId =
+    (config.cloud && config.cloud.projectId) ||
+    pluginOptions.projectId ||
+    pluginOptions.siteId ||
+    pluginOptions.cloud?.projectId ||
+    pluginOptions.cloud?.siteId;
   const endpoint = pluginOptions.endpoint || (targetProjectId ? 'https://api.docmd.io/v1/ai/chat' : '');
 
   const workspaceProjects = (config._workspace?.projects || []).map((p: any) => ({
@@ -433,13 +446,27 @@ export function getAssets(options?: any): Asset[] {
   }
 
   const distDir = path.resolve(__dirname, '..', 'dist', 'client');
-  const jsPath = path.join(distDir, 'index.js');
+  const loaderJsPath = path.join(distDir, 'loader.js');
+  const coreJsPath = path.join(distDir, 'index.js');
   const cssPath = path.join(distDir, 'ai.css');
 
   const assets: Asset[] = [];
-  if (nativeFs.existsSync(jsPath)) {
+  if (nativeFs.existsSync(loaderJsPath) && nativeFs.existsSync(coreJsPath)) {
     assets.push({
-      src: jsPath,
+      src: loaderJsPath,
+      dest: 'assets/js/docmd-ai.js',
+      type: 'js',
+      location: 'body'
+    });
+    assets.push({
+      src: coreJsPath,
+      dest: 'assets/js/docmd-ai-core.js',
+      type: 'static',
+      location: 'none'
+    });
+  } else if (nativeFs.existsSync(coreJsPath)) {
+    assets.push({
+      src: coreJsPath,
       dest: 'assets/js/docmd-ai.js',
       type: 'js',
       location: 'body'

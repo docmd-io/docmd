@@ -13,8 +13,39 @@
  */
 
 import path from 'path';
+import zlib from 'node:zlib';
+import { promisify } from 'node:util';
 import type { IncomingMessage, ServerResponse } from 'http';
 import { fsUtils as fs, safePath, asUserPath } from '@docmd/utils';
+
+const brotliCompressAsync = promisify(zlib.brotliCompress);
+const gzipAsync = promisify(zlib.gzip);
+
+const COMPRESSIBLE_MIME_PREFIXES = ['text/'];
+const COMPRESSIBLE_MIME_EXACT = new Set([
+  'application/json',
+  'application/xml',
+  'application/manifest+json',
+  'application/wasm',
+  'image/svg+xml',
+]);
+const MIN_COMPRESS_BYTES = 1024;
+const MAX_COMPRESS_BYTES = 10 * 1024 * 1024;
+const MAX_COMPRESS_CACHE_ENTRIES = 256;
+
+function isCompressibleMime(contentType: string): boolean {
+  const base = contentType.split(';')[0].trim().toLowerCase();
+  if (COMPRESSIBLE_MIME_EXACT.has(base)) return true;
+  return COMPRESSIBLE_MIME_PREFIXES.some((p) => base.startsWith(p));
+}
+
+function selectEncoding(acceptEncoding: string | string[] | undefined): 'br' | 'gzip' | null {
+  if (!acceptEncoding) return null;
+  const raw = (Array.isArray(acceptEncoding) ? acceptEncoding.join(',') : acceptEncoding).toLowerCase();
+  if (/\bbr\b/.test(raw)) return 'br';
+  if (/\bgzip\b/.test(raw)) return 'gzip';
+  return null;
+}
 
 // MIME types for static file serving
 export const MIME_TYPES: Record<string, string> = {
@@ -54,6 +85,10 @@ export interface StaticHandlerOptions {
   notFoundFooter?: string;
   /** Exact-pathname routes handled before any file lookup. */
   extraRoutes?: Record<string, Handler>;
+  /** Enable Brotli/Gzip response compression with LRU cache (enabled in `docmd serve`). */
+  compress?: boolean;
+  /** Send immutable Cache-Control headers for `?v=` fingerprinted assets (enabled in `docmd serve`). */
+  immutableCache?: boolean;
 }
 
 function escapeHtml(s: string): string {
@@ -81,6 +116,16 @@ function matchesEtag(header: string | string[] | undefined, etag: string): boole
  * Create a request handler that serves static files from `rootDir`.
  */
 export function createStaticHandler(opts: StaticHandlerOptions) {
+  const compressCache = new Map<string, Buffer>();
+
+  const setCompressCache = (key: string, value: Buffer) => {
+    if (compressCache.size >= MAX_COMPRESS_CACHE_ENTRIES) {
+      const oldest = compressCache.keys().next().value;
+      if (oldest !== undefined) compressCache.delete(oldest);
+    }
+    compressCache.set(key, value);
+  };
+
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
@@ -173,19 +218,56 @@ export function createStaticHandler(opts: StaticHandlerOptions) {
       // validator (a dev-served page must never 304 a prod request, or vice versa).
       const transformed = contentType === 'text/html' && !!opts.transformHtml;
       const etag = `W/"${stats.size}-${stats.mtimeMs}${transformed ? '-t' : ''}"`;
-      const baseHeaders = { 'Content-Type': contentType, 'Cache-Control': 'no-cache', 'ETag': etag };
+
+      const queryStr = (req.url || '').split('?')[1] || '';
+      const isVersionedAsset = opts.immutableCache === true && contentType !== 'text/html' && /(?:^|&)v=[^&]+/.test(queryStr);
+      const cacheControl = isVersionedAsset ? 'public, max-age=31536000, immutable' : 'no-cache';
+
+      const baseHeaders: Record<string, string | number> = {
+        'Content-Type': contentType,
+        'Cache-Control': cacheControl,
+        'ETag': etag,
+      };
+      if (opts.compress && isCompressibleMime(contentType)) {
+        baseHeaders['Vary'] = 'Accept-Encoding';
+      }
 
       if (matchesEtag(req.headers['if-none-match'], etag)) {
-        send(304, { 'Cache-Control': 'no-cache', 'ETag': etag });
+        const notModifiedHeaders: Record<string, string | number> = { 'Cache-Control': cacheControl, 'ETag': etag };
+        if (baseHeaders['Vary']) notModifiedHeaders['Vary'] = baseHeaders['Vary'];
+        send(304, notModifiedHeaders);
         return;
       }
 
       const content = await fs.readFile(filePath);
-      let body: string | Buffer = content;
-      if (transformed) {
-        body = opts.transformHtml!(content.toString('utf-8'), req);
+      let body: Buffer = transformed
+        ? Buffer.from(opts.transformHtml!(content.toString('utf-8'), req), 'utf-8')
+        : content;
+
+      if (
+        opts.compress &&
+        isCompressibleMime(contentType) &&
+        body.length >= MIN_COMPRESS_BYTES &&
+        body.length <= MAX_COMPRESS_BYTES
+      ) {
+        const encoding = selectEncoding(req.headers['accept-encoding']);
+        if (encoding) {
+          const cacheKey = !transformed ? `${encoding}:${filePath}:${stats.mtimeMs}:${stats.size}` : null;
+          let compressed = cacheKey ? compressCache.get(cacheKey) : undefined;
+          if (!compressed) {
+            compressed = encoding === 'br'
+              ? await brotliCompressAsync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
+              : await gzipAsync(body, { level: 6 });
+            if (cacheKey) setCompressCache(cacheKey, compressed);
+          }
+          if (compressed.length < body.length) {
+            baseHeaders['Content-Encoding'] = encoding;
+            body = compressed;
+          }
+        }
       }
-      send(200, { ...baseHeaders, 'Content-Length': Buffer.byteLength(body) }, body);
+
+      send(200, { ...baseHeaders, 'Content-Length': body.length }, body);
     } catch (e) {
       const err = e as NodeJS.ErrnoException;
       if (err.code === 'ENOENT' || err.code === 'ENOTDIR') {

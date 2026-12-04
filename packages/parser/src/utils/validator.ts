@@ -34,8 +34,8 @@ const KNOWN_KEYS = [
   'markdown', 'security', 'htmlPolicy', 'focusMode', 'print', 'copyWidgets',
   'cookie', 'tmp', 'titleSeparator', 'titleAppend',
 
-  // Workspace & Variables & CI & Static Root Assets
-  'workspace', 'variables', 'strict', 'static',
+  // Workspace & Variables & CI & Static Root Assets & Cloud
+  'workspace', 'variables', 'strict', 'static', 'cloud', 'autoNav', '$schema',
 
   // Production server (`docmd serve`)
   'serve'

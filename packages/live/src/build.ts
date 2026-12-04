@@ -161,7 +161,7 @@ async function build(outputPath?: string) {
 
         // 6. Copy Static Assets, Auto-Load Presets & Inject Version
         let indexHtml = await fs.readFile(path.join(assetsDir, 'index.html'), 'utf8');
-        indexHtml = indexHtml.replace(/content="docmd v[^"]*"/, `content="docmd v${livePkg.version}"`);
+        indexHtml = indexHtml.replace(/content="docmd(?:\s+v[^"]*)?"/, `content="docmd v${livePkg.version}"`);
 
         const presetsDir = path.join(assetsDir, 'presets');
         const snippets: Record<string, string> = {};

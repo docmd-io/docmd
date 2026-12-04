@@ -19,7 +19,105 @@ import { parseJsonc } from '@docmd/utils';
 import { normalizeConfig } from './config-schema.js';
 import { buildAutoNav } from './auto-router.js';
 import { pathToFileURL } from 'url';
-import { TUI } from '@docmd/api';
+import { TUI, getProjectStore, sha256String } from '@docmd/api';
+
+/**
+ * Auto-infer branding assets (`favicon`, `logo`) and GitHub `editLink` for Zero-Config
+ * projects strictly from the project's own root directory (`cwd`), never walking up
+ * into parent directories.
+ */
+export function inferZeroConfigDefaults(cwd: string, srcDir: string): {
+  favicon?: string;
+  logo?: string | { light: string; dark: string; alt?: string };
+  editLink?: { enabled: boolean; baseUrl: string };
+} {
+  const result: {
+    favicon?: string;
+    logo?: string | { light: string; dark: string; alt?: string };
+    editLink?: { enabled: boolean; baseUrl: string };
+  } = {};
+
+  const searchBases: Array<{ diskDir: string; publicPrefix: string }> = [
+    { diskDir: path.join(cwd, 'public'), publicPrefix: '' },
+    { diskDir: path.join(cwd, 'static'), publicPrefix: '' },
+    { diskDir: path.join(cwd, 'assets', 'images'), publicPrefix: 'assets/images/' },
+    { diskDir: path.join(cwd, 'assets'), publicPrefix: 'assets/' },
+  ];
+  if (srcDir && srcDir !== '.') {
+    searchBases.push(
+      { diskDir: path.join(cwd, srcDir, 'public'), publicPrefix: '' },
+      { diskDir: path.join(cwd, srcDir, 'static'), publicPrefix: '' },
+      { diskDir: path.join(cwd, srcDir, 'assets', 'images'), publicPrefix: 'assets/images/' },
+      { diskDir: path.join(cwd, srcDir, 'assets'), publicPrefix: 'assets/' },
+    );
+  }
+
+  // 1. Favicon inference
+  const faviconNames = ['favicon.svg', 'favicon.ico', 'favicon.png'];
+  outerFav: for (const { diskDir, publicPrefix } of searchBases) {
+    for (const name of faviconNames) {
+      if (fs.existsSync(path.join(diskDir, name))) {
+        result.favicon = `${publicPrefix}${name}`;
+        break outerFav;
+      }
+    }
+  }
+
+  // 2. Logo inference (prefers light + dark pair, then single logo.*)
+  const exts = ['svg', 'png', 'webp'];
+  outerLogo: for (const { diskDir, publicPrefix } of searchBases) {
+    for (const ext of exts) {
+      const lightName = `logo-light.${ext}`;
+      const darkName = `logo-dark.${ext}`;
+      if (fs.existsSync(path.join(diskDir, lightName)) && fs.existsSync(path.join(diskDir, darkName))) {
+        result.logo = {
+          light: `${publicPrefix}${lightName}`,
+          dark: `${publicPrefix}${darkName}`,
+        };
+        break outerLogo;
+      }
+    }
+    for (const ext of exts) {
+      const singleName = `logo.${ext}`;
+      if (fs.existsSync(path.join(diskDir, singleName))) {
+        result.logo = `${publicPrefix}${singleName}`;
+        break outerLogo;
+      }
+    }
+  }
+
+  // 3. GitHub editLink inference (strictly when `.git/config` is inside `cwd` itself)
+  try {
+    const gitConfigPath = path.join(cwd, '.git', 'config');
+    if (fs.existsSync(gitConfigPath)) {
+      const gitText = fs.readFileSync(gitConfigPath, 'utf8');
+      const urlMatch = gitText.match(/\[remote\s+"origin"\][^[]*?url\s*=\s*(.+)/);
+      const rawUrl = urlMatch?.[1]?.trim().replace(/^["']|["']$/g, '') || '';
+      let ghRepo: string | null = null;
+      const sshMatch = rawUrl.match(/^git@github\.com:([^/]+\/[^/]+?)(?:\.git)?$/i);
+      const httpsMatch = rawUrl.match(/^https?:\/\/github\.com\/([^/]+\/[^/]+?)(?:\.git)?\/?$/i);
+      if (sshMatch) ghRepo = sshMatch[1];
+      else if (httpsMatch) ghRepo = httpsMatch[1];
+
+      if (ghRepo) {
+        let branch = 'main';
+        const headPath = path.join(cwd, '.git', 'HEAD');
+        if (fs.existsSync(headPath)) {
+          const headText = fs.readFileSync(headPath, 'utf8').trim();
+          const refMatch = headText.match(/^ref:\s*refs\/heads\/(.+)$/);
+          if (refMatch && refMatch[1]) branch = refMatch[1].trim();
+        }
+        const cleanSrc = (!srcDir || srcDir === '.') ? '' : `/${srcDir.replace(/^\/+|\/+$/g, '')}`;
+        result.editLink = {
+          enabled: true,
+          baseUrl: `https://github.com/${ghRepo}/edit/${branch}${cleanSrc}`,
+        };
+      }
+    }
+  } catch { /* ignore */ }
+
+  return result;
+}
 
 /**
  * Read the GitHub-style pathname from the project's git remote, if any.
@@ -94,12 +192,21 @@ function detectHeuristics(cwd: string, srcDir: string) {
     tr: 'Türkçe',
     hi: 'हिन्दी',
     ko: '한국어',
-    ar: 'العربية'
+    ar: 'العربية',
+    he: 'עברית',
+    fa: 'فارسی',
+    ur: 'اردو'
   };
-
-  // Right-to-left locales get dir="rtl" on <html> (Arabic is the first RTL locale).
-  const rtlLangs = new Set(['ar']);
-  const localeDirProps = (loc: string) => (rtlLangs.has(loc.toLowerCase()) ? { dir: 'rtl' } : {});
+  const rtlBases = new Set(['ar', 'he', 'fa', 'ur', 'dv', 'ps', 'yi']);
+  const buildLocaleEntry = (loc: string) => {
+    const base = loc.toLowerCase().split(/[-_]/)[0];
+    const entry: any = {
+      id: loc,
+      label: langMap[loc.toLowerCase()] || loc.toUpperCase()
+    };
+    if (rtlBases.has(base)) entry.dir = 'rtl';
+    return entry;
+  };
 
   const isVersion = (name: string) => /^v\d/i.test(name);
   const isLocale = (name: string) => /^[a-z]{2}(-[A-Z]{2})?$/i.test(name);
@@ -144,11 +251,7 @@ function detectHeuristics(cwd: string, srcDir: string) {
           const defaultLoc = verLocales.includes('en') ? 'en' : verLocales[0];
           finalI18n = {
             default: defaultLoc,
-            locales: verLocales.map(loc => ({
-              id: loc,
-              label: langMap[loc.toLowerCase()] || loc.toUpperCase(),
-              ...localeDirProps(loc)
-            }))
+            locales: verLocales.map(buildLocaleEntry)
           };
         }
       } catch { /* ignore read errors */ }
@@ -157,11 +260,7 @@ function detectHeuristics(cwd: string, srcDir: string) {
     const defaultLoc = localeFolders.includes('en') ? 'en' : localeFolders[0];
     finalI18n = {
       default: defaultLoc,
-      locales: localeFolders.map(loc => ({
-        id: loc,
-        label: langMap[loc.toLowerCase()] || loc.toUpperCase(),
-        ...localeDirProps(loc)
-      }))
+      locales: localeFolders.map(buildLocaleEntry)
     };
   }
 
@@ -230,6 +329,7 @@ async function buildZeroConfig(cwd: string, isDev = false, quiet = false, option
   } catch { /* ignore */ }
 
   const { versions, i18n } = detectHeuristics(cwd, srcDir);
+  const inferred = inferZeroConfigDefaults(cwd, srcDir);
 
   // Dynamically build the navigation tree only if we do not have versions/locales at root
   // (otherwise navigation is handled at version/locale level)
@@ -241,7 +341,10 @@ async function buildZeroConfig(cwd: string, isDev = false, quiet = false, option
     src: srcDir,
     out: 'site',
     layout: { spa: true },
-    theme: { name: 'default', appearance: 'system' }
+    theme: { name: 'default', appearance: 'system' },
+    ...(inferred.favicon ? { favicon: inferred.favicon } : {}),
+    ...(inferred.logo ? { logo: inferred.logo } : {}),
+    ...(inferred.editLink ? { editLink: inferred.editLink } : {}),
   };
 
   if (autoNav) {
@@ -254,17 +357,60 @@ async function buildZeroConfig(cwd: string, isDev = false, quiet = false, option
     autoConfig.i18n = i18n;
   }
 
-  // Merge with global defaults — deep merge nested objects like plugins, layout, theme
+  // Materialize a clean, minimal `docmd.config.json` in interactive local writable dev
+  // environments and track ownership via SHA-256 in `.docmd/state.json` (`docmd-auto` vs `user`).
+  // Skips silently in CI, tests, containers without TTY, or read-only filesystems.
+  const store = getProjectStore(cwd);
+  const defaultJsonPath = path.join(cwd, 'docmd.config.json');
+  if (
+    isDev &&
+    !quiet &&
+    store.env.isInteractive &&
+    !store.env.isCI &&
+    !store.env.isTest &&
+    store.canPersist() &&
+    !fs.existsSync(defaultJsonPath)
+  ) {
+    try {
+      const seedConfig: Record<string, any> = {
+        title: autoTitle,
+        ...(autoDesc ? { description: autoDesc } : {}),
+        src: srcDir,
+        out: 'site',
+        cloud: {
+          projectId: ''
+        }
+      };
+      const serialized = JSON.stringify(seedConfig, null, 2) + '\n';
+      fs.writeFileSync(defaultJsonPath, serialized, 'utf8');
+      const nowIso = new Date().toISOString();
+      store.writeState({
+        config: {
+          origin: 'docmd-auto',
+          file: 'docmd.config.json',
+          sha256: sha256String(serialized),
+          generatedAt: nowIso,
+          updatedAt: nowIso
+        }
+      });
+      store.ensureGitignored();
+      TUI.info('Created docmd.config.json (auto-managed until you edit it).');
+    } catch {
+      // Non-fatal: continue in-memory Zero-Config
+    }
+  }
+
+  // Merge with global defaults — deep merge nested objects like plugins, layout, theme, cloud
   // so workspace-level keys cascade to child projects without being wiped.
   const merged = mergeWorkspaceDefaults(options._globalDefaults || {}, autoConfig);
 
-  return normalizeConfig(merged);
+  return normalizeConfig(merged, { isDev, strict: options.strict });
 }
 
 /**
  * Deep merge workspace global defaults with a child project config.
  *
- * For known nested object keys (`plugins`, `layout`, `theme`) the merge is
+ * For known nested object keys (`plugins`, `layout`, `theme`, `cloud`) the merge is
  * one level deeper: workspace keys act as defaults, child keys override
  * individual sub-keys while inheriting the rest.
  *
@@ -277,7 +423,7 @@ function mergeWorkspaceDefaults(
   defaults: Record<string, any>,
   child: Record<string, any>
 ): Record<string, any> {
-  const deepMergeKeys = ['plugins', 'layout', 'theme'];
+  const deepMergeKeys = ['plugins', 'layout', 'theme', 'cloud'];
   const merged: Record<string, any> = { ...defaults, ...child };
 
   for (const key of deepMergeKeys) {
@@ -405,7 +551,44 @@ export async function loadConfig(configPath: string, options: any = {}) {
 
     try {
       if (absoluteConfigPath.endsWith('.json') || absoluteConfigPath.endsWith('.jsonc')) {
-          rawConfig = parseJsonc(fs.readFileSync(absoluteConfigPath, 'utf-8'));
+          const rawText = fs.readFileSync(absoluteConfigPath, 'utf-8');
+          rawConfig = parseJsonc(rawText);
+
+          // Ownership check for auto-generated Zero-Config files tracked in `.docmd/state.json`.
+          // While the SHA-256 matches `docmd-auto`, dynamic heuristics (new version/locale dirs)
+          // continue adapting seamlessly; the first user edit transitions permanently to `user`.
+          const store = getProjectStore(cwd);
+          if (store.exists()) {
+              const state = store.readState();
+              if (
+                  state.config &&
+                  state.config.origin === 'docmd-auto' &&
+                  path.basename(absoluteConfigPath) === state.config.file
+              ) {
+                  const currentHash = sha256String(rawText);
+                  if (currentHash === state.config.sha256) {
+                      const srcDir = rawConfig.src || rawConfig.srcDir || 'docs';
+                      const { versions, i18n } = detectHeuristics(cwd, srcDir);
+                      const inferred = inferZeroConfigDefaults(cwd, srcDir);
+                      if (versions && !rawConfig.versions) rawConfig.versions = versions;
+                      if (i18n && !rawConfig.i18n) rawConfig.i18n = i18n;
+                      if (inferred.favicon && !rawConfig.favicon) rawConfig.favicon = inferred.favicon;
+                      if (inferred.logo && !rawConfig.logo) rawConfig.logo = inferred.logo;
+                      if (inferred.editLink && !rawConfig.editLink && !rawConfig.layout?.editLink) {
+                        rawConfig.editLink = inferred.editLink;
+                      }
+                  } else {
+                      store.writeState({
+                          config: {
+                              ...state.config,
+                              origin: 'user',
+                              sha256: currentHash,
+                              updatedAt: new Date().toISOString()
+                          }
+                      });
+                  }
+              }
+          }
       } else {
           if (absoluteConfigPath.endsWith('.ts')) {
               const esbuild = await import('esbuild');

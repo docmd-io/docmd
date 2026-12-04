@@ -16,19 +16,6 @@
 
 import { parseArgs } from 'node:util';
 import { readFileSync } from 'node:fs';
-import { initProject } from '../commands/init.js';
-import { buildSite } from '../commands/build.js';
-import { startDevServer } from '../commands/dev.js';
-import { startServe } from '../commands/serve.js';
-import { buildLive } from '../commands/live.js';
-import { migrateProject } from '../commands/migrate.js';
-import { stopServer } from '../commands/stop.js';
-import { initDeploy } from '../commands/deploy.js';
-import { runMcpServer } from '../commands/mcp.js';
-import { validateProject } from '../commands/validate.js';
-
-import { TUI } from '@docmd/api';
-import { installPlugin, removePlugin } from '@docmd/plugin-installer';
 
 const pkgUrl = new URL('../../package.json', import.meta.url);
 const { version } = JSON.parse(readFileSync(pkgUrl, 'utf-8'));
@@ -87,6 +74,7 @@ if (values.version || (!command && args.includes('-v'))) {
 }
 
 if (!command || values.help) {
+  const { TUI } = await import('@docmd/tui');
   TUI.banner(undefined, version);
   TUI.info(`Usage: docmd <command> [options]\n`);
   
@@ -145,6 +133,17 @@ if (
   process.exit(1);
 }
 
+const VALID_COMMANDS = new Set([
+  'init', 'build', 'dev', 'serve', 'live', 'migrate',
+  'deploy', 'stop', 'add', 'remove', 'doctor', 'mcp', 'validate'
+]);
+
+if (!VALID_COMMANDS.has(command)) {
+  console.error(`Unknown command: ${command}`);
+  console.log(`\nRun 'docmd --help' for the list of available commands.\n`);
+  process.exit(1);
+}
+
 const opts = {
   config: values.config || 'docmd.config.js',
   strict: values.strict,
@@ -162,19 +161,10 @@ if (opts.noOpen) {
   process.env.DOCMD_NO_OPEN = 'true';
 }
 
-// `--strict` is a global flag: any missing sourced snippets, broken containers,
-// or critical validation errors immediately fail CI with exit code 1.
 if (opts.strict) {
   process.env.DOCMD_STRICT = 'true';
 }
 
-// `--verbose` is a global flag: it must be honoured by every command,
-// not just `add` / `remove`. Setting DOCMD_VERBOSE in the process
-// environment gives every command (including third-party plugins, the
-// TUI, and future commands) a uniform, opt-in way to surface detailed
-// logs without having to thread `opts.verbose` through every call site.
-// The structured `opts.verbose` is still kept and forwarded to the
-// commands that already accept it (installPlugin, removePlugin).
 if (opts.verbose) {
   process.env.DOCMD_VERBOSE = 'true';
 }
@@ -182,12 +172,15 @@ if (opts.verbose) {
 // `mcp` speaks JSON-RPC over stdio: stdout must carry only protocol
 // messages, so the banner is skipped there.
 if (command !== 'stop' && command !== 'mcp' && !values.json) {
+  const { TUI } = await import('@docmd/tui');
   TUI.banner(undefined, version);
 }
 
 if (command === 'init') {
+  const { initProject } = await import('../commands/init.js');
   initProject({ force: values.force, yes: values.yes });
 } else if (command === 'build') {
+  const { buildSite } = await import('../commands/build.js');
   buildSite(opts.config, { isDev: false, offline: opts.offline, verbose: opts.verbose, strict: opts.strict })
     .then(() => {
       process.exit(0);
@@ -197,13 +190,16 @@ if (command === 'init') {
       process.exit(1);
     });
 } else if (command === 'dev') {
+  const { startDevServer } = await import('../commands/dev.js');
   startDevServer(opts.config, opts);
 } else if (command === 'serve') {
+  const { startServe } = await import('../commands/serve.js');
   startServe(opts.config, { host: values.host, port: values.port }).catch((e) => {
     console.error(e);
     process.exit(1);
   });
 } else if (command === 'live') {
+  const { buildLive } = await import('../commands/live.js');
   buildLive({ serve: !opts.buildOnly, verbose: opts.verbose }).catch((e) => {
     console.error(e);
     process.exit(1);
@@ -236,7 +232,6 @@ if (command === 'init') {
 
   const mv = migrateParsed.values;
   if (mv.help) {
-    // `--help` is a successful no-op — print help and exit 0.
     console.log(`\nUsage: docmd migrate [options]\n`);
     console.log(`Sources:`);
     console.log(`  --docusaurus    Migrate from Docusaurus`);
@@ -246,10 +241,7 @@ if (command === 'init') {
     console.log(`  --upgrade       Upgrade legacy docmd configuration to modern schema`);
     process.exit(0);
   }
-  if (!mv.docusaurus && !mv.mkdocs && !mv.vitepress && !mv.starlight && !mv.upgrade) {
-    // Phase 3 PR 3.A (F6): `docmd migrate` with no source is a usage error
-    // — the user forgot to tell us what to migrate from. Print the same
-    // help as `--help` but exit 1 so CI pipelines gate on it.
+  if (!mv.docusaurus && !mv.mkdocs && !mv.starlight && !mv.vitepress && !mv.upgrade) {
     console.log(`\nMissing configuration: please specify a migration source.\n`);
     console.log(`Usage: docmd migrate [options]\n`);
     console.log(`Sources:`);
@@ -261,6 +253,7 @@ if (command === 'init') {
     process.exit(1);
   }
 
+  const { migrateProject } = await import('../commands/migrate.js');
   migrateProject({
     docusaurus: mv.docusaurus,
     mkdocs: mv.mkdocs,
@@ -273,8 +266,7 @@ if (command === 'init') {
     process.exit(1);
   });
 } else if (command === 'deploy') {
-  // Deploy has its own scoped flags - re-parse argv with deploy-specific options
-  const deployArgs = args.slice(args.indexOf('deploy') + 1); // everything after "deploy"
+  const deployArgs = args.slice(args.indexOf('deploy') + 1);
   const deployOptions = {
     docker: { type: 'boolean' },
     nginx: { type: 'boolean' },
@@ -312,6 +304,7 @@ if (command === 'init') {
     process.exit(0);
   }
 
+  const { initDeploy } = await import('../commands/deploy.js');
   initDeploy({
     docker: dv.docker,
     nginx: dv.nginx,
@@ -326,18 +319,21 @@ if (command === 'init') {
     process.exit(1);
   });
 } else if (command === 'stop') {
+  const { stopServer } = await import('../commands/stop.js');
   stopServer(opts.port, opts.force);
 } else if (command === 'add') {
   if (!positionals[1]) {
     console.error('Error: missing plugin name.');
     process.exit(1);
   }
+  const { installPlugin } = await import('@docmd/plugin-installer');
   installPlugin(positionals[1], opts);
 } else if (command === 'remove') {
   if (!positionals[1]) {
     console.error('Error: missing plugin name.');
     process.exit(1);
   }
+  const { removePlugin } = await import('@docmd/plugin-installer');
   removePlugin(positionals[1], opts);
 } else if (command === 'doctor') {
   const { runDoctor } = await import('../commands/doctor.js');
@@ -347,17 +343,15 @@ if (command === 'init') {
   const code = await runDoctor({ configPath, fix, json: asJson });
   if (code !== 0) process.exit(code);
 } else if (command === 'mcp') {
+  const { runMcpServer } = await import('../commands/mcp.js');
   runMcpServer().catch((e) => {
     console.error(e);
     process.exit(1);
   });
 } else if (command === 'validate') {
+  const { validateProject } = await import('../commands/validate.js');
   validateProject({ json: opts.json, strict: opts.strict }).catch((e) => {
     console.error(e);
     process.exit(1);
   });
-} else {
-  console.error(`Unknown command: ${command}`);
-  console.log(`\nRun 'docmd --help' for the list of available commands.\n`);
-  process.exit(1);
 }

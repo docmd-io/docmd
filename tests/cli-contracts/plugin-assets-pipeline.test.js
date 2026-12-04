@@ -159,11 +159,12 @@ export const test = runTestFile({
         'PAA-2b: math plugin conditional CDN <link> emitted on a page with math content');
     }
 
-    // PAA-1b: all four plugin asset files actually land on disk in
-    // site/ (the copy half of the pipeline).
+    // PAA-1b: plugin asset files land on disk when unconditional or triggered,
+    // and conditional/triggered assets with zero matching pages are pruned.
     {
       const proj = setup('plugin-assets-pipeline-paa1b-all-files');
       writeFile(proj, 'docs/index.md', '# Hi\n');
+      writeFile(proj, 'docs/api.md', '# API\n\n```openapi\nopenapi: 3.0.0\ninfo:\n  title: Demo\n  version: 1.0.0\npaths: {}\n```\n');
       writeFile(proj, 'docmd.config.json', JSON.stringify({
         title: 'PAA-1b',
         src: './docs',
@@ -189,6 +190,8 @@ export const test = runTestFile({
         assert(fs.existsSync(path.join(proj, 'site', rel)),
           `PAA-1b: ${rel} is present in site/ after the build`);
       }
+      assert(!fs.existsSync(path.join(proj, 'site', 'assets/js/init-mermaid.js')),
+        'PAA-1b: unused conditional init-mermaid.js (5.48 MB) is pruned when zero pages contain mermaid');
     }
 
     // PAA-4: one deliberately stateful async hook covers the relationships

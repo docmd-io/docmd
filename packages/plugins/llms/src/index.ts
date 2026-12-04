@@ -227,12 +227,9 @@ export async function onPostBuild({ config, pages, outputDir, log }: any) {
       const sectionBadge = section ? ` (${safeForMarkdownAndCsv(section)})` : '';
       fullContent += `## [${title}](${fullUrl})${sectionBadge}\n\n`;
       try {
-        if (page.sourcePath) {
-          // T-Z10: the body of a user markdown file is treated as
-          // trusted source content (the user wrote it themselves), so
-          // we don't escape it. Consumers should treat llms-full.txt as
-          // a "first-party" channel and not render it in an HTML
-          // context without sanitising the body on the consumer side.
+        if (typeof page.rawMarkdown === 'string' && page.rawMarkdown.length > 0) {
+          fullContent += `${page.rawMarkdown}\n\n---\n\n`;
+        } else if (page.sourcePath) {
           const rawMd = await fs.readFile(page.sourcePath, 'utf8');
           fullContent += `${rawMd}\n\n---\n\n`;
         } else {
@@ -279,11 +276,13 @@ export async function onPostBuild({ config, pages, outputDir, log }: any) {
     const fullBase = isDefault ? 'llms-full'  : `llms-full.${loc}`;
     const jsonBase = isDefault ? 'llms'       : `llms.${loc}`;
 
-    await fs.writeFile(path.join(outputDir, `${baseTxt}.txt`),  content);
-    await fs.writeFile(path.join(outputDir, `${fullBase}.txt`), fullContent);
-    await fs.writeFile(
-      path.join(outputDir, `${jsonBase}.json`),
-      JSON.stringify(llmsJson, null, 2)
-    );
+    await Promise.all([
+      fs.writeFile(path.join(outputDir, `${baseTxt}.txt`),  content),
+      fs.writeFile(path.join(outputDir, `${fullBase}.txt`), fullContent),
+      fs.writeFile(
+        path.join(outputDir, `${jsonBase}.json`),
+        JSON.stringify(llmsJson, null, 2)
+      ),
+    ]);
   }
 }

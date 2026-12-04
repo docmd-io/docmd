@@ -127,23 +127,86 @@ const handlers: Record<string, TaskHandler> = {
   // --- Git Operations ---
 
   'git:log': async ({ filePaths, maxCommits = 6 }) => {
+    const paths = (filePaths as string[]) || [];
     const results: Record<string, any[]> = {};
-    await Promise.all((filePaths as string[]).map(async (filePath) => {
-      try {
-        const { stdout } = await execFileAsync('git', [
-          'log', '--follow', '-n', String(maxCommits),
-          '--format=%H|%h|%an|%ae|%at|%s', '--', filePath,
-        ], { cwd: process.cwd() });
-        results[filePath] = stdout.trim()
-          ? stdout.trim().split('\n').map((line) => {
-              const [hash, shortHash, author, email, timestamp, ...msg] = line.split('|');
-              return { hash, shortHash, author, email, timestamp: parseInt(timestamp, 10) * 1000, message: msg.join('|') };
-            })
-          : [];
-      } catch {
-        results[filePath] = [];
+    for (const fp of paths) results[fp] = [];
+    if (paths.length === 0) return results;
+
+    const firstDir = path.isAbsolute(paths[0]) ? path.dirname(paths[0]) : process.cwd();
+    let repoRoot: string;
+    try {
+      const { stdout } = await execFileAsync('git', ['rev-parse', '--show-toplevel'], { cwd: firstDir });
+      const trimmed = stdout.trim();
+      if (!trimmed) return results;
+      repoRoot = await fs.realpath(trimmed).catch(() => trimmed);
+    } catch {
+      return results;
+    }
+
+    const relToOriginals = new Map<string, string[]>();
+    for (const fp of paths) {
+      const absFp = path.isAbsolute(fp) ? fp : path.resolve(process.cwd(), fp);
+      const realFp = await fs.realpath(absFp).catch(() => absFp);
+      const rel = path.relative(repoRoot, realFp).replace(/\\/g, '/');
+      if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+        const list = relToOriginals.get(rel);
+        if (list) list.push(fp);
+        else relToOriginals.set(rel, [fp]);
       }
-    }));
+    }
+    if (relToOriginals.size === 0) return results;
+
+    const args = [
+      '-c', 'core.quotepath=false',
+      'log',
+      '--format=DOCMD_GIT_COMMIT|%H|%h|%an|%ae|%at|%s',
+      '--name-only',
+    ];
+    if (relToOriginals.size <= 200) {
+      args.push('--', ...relToOriginals.keys());
+    }
+
+    try {
+      const { stdout } = await execFileAsync('git', args, {
+        cwd: repoRoot,
+        maxBuffer: 50 * 1024 * 1024,
+      });
+      let currentCommit: any = null;
+      const satisfied = new Set<string>();
+      const targetCount = relToOriginals.size;
+
+      for (const line of stdout.split('\n')) {
+        if (line.startsWith('DOCMD_GIT_COMMIT|')) {
+          if (satisfied.size >= targetCount) break;
+          const rest = line.slice('DOCMD_GIT_COMMIT|'.length);
+          const [hash, shortHash, author, email, timestamp, ...msg] = rest.split('|');
+          currentCommit = {
+            hash,
+            shortHash,
+            author,
+            email,
+            timestamp: parseInt(timestamp, 10) * 1000,
+            message: msg.join('|'),
+          };
+        } else if (line && currentCommit) {
+          const trimmed = line.trim();
+          const originals = relToOriginals.get(trimmed);
+          if (originals) {
+            let allFull = true;
+            for (const orig of originals) {
+              if (results[orig].length < maxCommits) {
+                results[orig].push(currentCommit);
+              }
+              if (results[orig].length < maxCommits) allFull = false;
+            }
+            if (allFull) satisfied.add(trimmed);
+          }
+        }
+      }
+    } catch {
+      // Return empty arrays on git errors
+    }
+
     return results;
   },
 
@@ -220,6 +283,24 @@ const handlers: Record<string, TaskHandler> = {
     }
 
     return chunks;
+  },
+
+  /**
+   * search:chunkBatch — Chunk multiple documents in a single call.
+   * payload: { documents: Array<{ text, file }>, chunkSize?, chunkOverlap? }
+   */
+  'search:chunkBatch': async ({ documents, chunkSize = 256, chunkOverlap = 32 }) => {
+    const allChunks: Array<{ file: string; heading?: string; text: string; range: [number, number] }> = [];
+    for (const doc of (documents as Array<{ text: string; file: string }>) || []) {
+      const docChunks = await handlers['search:chunk']({
+        text: doc.text,
+        file: doc.file,
+        chunkSize,
+        chunkOverlap,
+      });
+      allChunks.push(...docChunks);
+    }
+    return allChunks;
   },
 
   /**

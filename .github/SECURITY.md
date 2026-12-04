@@ -2,10 +2,13 @@
 
 ## Supported Versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 0.2.x   | :white_check_mark: |
-| 0.1.x   | :x:                |
+Security fixes are shipped on the latest release line. Please upgrade to the newest published release (or active pre-release when testing beta builds) to receive security patches.
+
+| Version                  | Supported          |
+| ------------------------ | ------------------ |
+| Latest release           | :white_check_mark: |
+| Active pre-release (beta)| :white_check_mark: |
+| Older versions           | :x:                |
 
 ## Reporting a Vulnerability
 

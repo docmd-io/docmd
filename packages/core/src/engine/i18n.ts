@@ -248,8 +248,10 @@ export async function buildLocales({
   }
 
   // In stringMode, build the default locale first (or single pass),
-  // then clone its output with server-side string replacements for other locales.
+  // apply default-locale string overrides + [data-lang] route links,
+  // then clone its output with server-side string & route replacements for other locales.
   let defaultPassPages: any[] | null = null;
+  let stringModeKnownRoutes: Set<string> = new Set(['/']);
 
   for (const locale of locales) {
     const localeId = locale ? locale.id : null;
@@ -275,15 +277,22 @@ export async function buildLocales({
         TUI.warn(`No string translations found for ${localeId} (assets/i18n/${localeId}.json). Rendering default language.`);
       }
 
+      const allLocaleIds = (config.i18n?.locales || []).map((l: any) => l.id);
+
       for (const page of defaultPassPages) {
-        // Re-read the rendered default HTML and apply string replacements
         const defaultOutputPath = path.join(rootOutputDir, page.outputPath);
         if (!nativeFs.existsSync(defaultOutputPath)) continue;
 
         const defaultHtml = await nativeFs.promises.readFile(defaultOutputPath, 'utf8');
-        const translatedHtml = applyStringModeReplacements(defaultHtml, strings, localeId, localeDir);
+        const translatedHtml = applyStringModeReplacements(defaultHtml, strings, localeId, localeDir, {
+          defaultLocale: config.i18n.default,
+          allLocaleIds,
+          pageOutputPath: page.outputPath,
+          knownRoutes: stringModeKnownRoutes,
+          base: config.base,
+          siteUrl: config.url
+        });
 
-        // Write to the locale-prefixed output path
         const localeOutputPath = path.join(rootOutputDir, pathPrefix, page.outputPath);
         await fs.ensureDir(path.dirname(localeOutputPath));
         await nativeFs.promises.writeFile(localeOutputPath, translatedHtml);
@@ -309,7 +318,17 @@ export async function buildLocales({
         resolvedAssets
       });
       allGeneratedPages.push(...pages);
-      if (isStringMode && isDefault) defaultPassPages = pages;
+      if (isStringMode && (isDefault || !localeId)) {
+        defaultPassPages = pages;
+        stringModeKnownRoutes = await finalizeDefaultStringModePass({
+          CWD,
+          config,
+          locale,
+          localeId,
+          pages,
+          rootOutputDir
+        });
+      }
 
     } else {
       // Standard build (no versioning) within this locale
@@ -342,7 +361,17 @@ export async function buildLocales({
         resolvedAssets
       });
       allGeneratedPages.push(...pages);
-      if (isStringMode && (isDefault || !localeId)) defaultPassPages = pages;
+      if (isStringMode && (isDefault || !localeId)) {
+        defaultPassPages = pages;
+        stringModeKnownRoutes = await finalizeDefaultStringModePass({
+          CWD,
+          config,
+          locale,
+          localeId,
+          pages,
+          rootOutputDir
+        });
+      }
     }
   }
 
@@ -428,64 +457,285 @@ export async function loadStringModeTranslations(
   return {};
 }
 
+const HTML_VOID_TAGS = new Set([
+  'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input',
+  'link', 'meta', 'param', 'source', 'track', 'wbr'
+]);
+
+const cachedRoutesByOutput = new Map<string, Set<string>>();
+
+function outputPathToCleanRoute(outputPath: string): string {
+  const norm = outputPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (norm === '' || norm === 'index.html' || norm === '404.html') return '/';
+  if (norm.endsWith('/index.html')) {
+    return '/' + norm.slice(0, -'index.html'.length);
+  }
+  return '/' + norm;
+}
+
+function collectKnownStringModeRoutes(rootOutputDir: string, pages: any[]): Set<string> {
+  const prev = cachedRoutesByOutput.get(rootOutputDir) || new Set<string>(['/']);
+  for (const p of pages) {
+    if (p && typeof p.outputPath === 'string' && p.outputPath !== '404.html') {
+      prev.add(outputPathToCleanRoute(p.outputPath));
+    }
+  }
+  cachedRoutesByOutput.set(rootOutputDir, prev);
+  return prev;
+}
+
+async function finalizeDefaultStringModePass({
+  CWD,
+  config,
+  locale,
+  localeId,
+  pages,
+  rootOutputDir
+}: {
+  CWD: string;
+  config: any;
+  locale: any;
+  localeId: string | null;
+  pages: any[];
+  rootOutputDir: string;
+}): Promise<Set<string>> {
+  const knownRoutes = collectKnownStringModeRoutes(rootOutputDir, pages);
+  if (!localeId) return knownRoutes;
+
+  const assetsDir = config.assets || 'assets';
+  const defaultStrings = await loadStringModeTranslations(CWD, assetsDir, localeId);
+  const allLocaleIds = (config.i18n?.locales || []).map((l: any) => l.id);
+  const defaultDir = locale?.dir || 'ltr';
+
+  for (const page of pages) {
+    const defaultOutputPath = path.join(rootOutputDir, page.outputPath);
+    if (!nativeFs.existsSync(defaultOutputPath)) continue;
+    const rawHtml = await nativeFs.promises.readFile(defaultOutputPath, 'utf8');
+    const normalizedHtml = applyStringModeReplacements(rawHtml, defaultStrings, localeId, defaultDir, {
+      defaultLocale: config.i18n.default,
+      allLocaleIds,
+      pageOutputPath: page.outputPath,
+      knownRoutes,
+      base: config.base
+    });
+    if (normalizedHtml !== rawHtml) {
+      await nativeFs.promises.writeFile(defaultOutputPath, normalizedHtml);
+    }
+  }
+
+  return knownRoutes;
+}
+
 /**
- * Apply server-side string replacement on rendered HTML.
- * Resolves data-i18n, data-i18n-html, and data-i18n-{attr} attributes
- * using the provided translations object.
- *
- * This is the build-time equivalent of docmd-i18n-strings.js - it produces
- * fully translated HTML that search engines can index.
+ * Depth-balanced HTML element replacement for `data-i18n` and `data-i18n-html`.
+ * Properly tracks nested tags of the same tag name (e.g. `<div>...<div>...</div>...</div>`)
+ * and ignores inner child closing tags (e.g. `</span>`, `</a>`, `<br>`) so content is never truncated or duplicated.
  */
-export function applyStringModeReplacements(html: string, strings: Record<string, string>, localeId: string, localeDir?: string): string {
-  if (!strings || Object.keys(strings).length === 0) return html;
+function replaceI18nElements(html: string, strings: Record<string, string>): string {
+  const openTagRe = /<([a-zA-Z][a-zA-Z0-9:-]*)\b([^>]*?\sdata-i18n(?:-html)?=(["'])([^"']+)\3[^>]*)>/g;
+  let result = '';
+  let cursor = 0;
+  let match: RegExpExecArray | null;
 
-  // 1. data-i18n="key" → replace textContent
-  //    Match: <tag ... data-i18n="key" ...>content</tag>
-  html = html.replace(
-    /(<[^>]+\sdata-i18n="([^"]+)"[^>]*>)([\s\S]*?)(<\/[a-zA-Z][a-zA-Z0-9]*>)/g,
-    (match, openTag, key, _content, closeTag) => {
-      if (strings[key] !== undefined) {
-        return openTag + strings[key] + closeTag;
-      }
-      return match;
+  while ((match = openTagRe.exec(html)) !== null) {
+    if (match.index < cursor) continue;
+
+    const fullOpenTag = match[0];
+    const tagName = match[1];
+    const key = match[4];
+    const openStart = match.index;
+    const openEnd = openStart + fullOpenTag.length;
+
+    result += html.slice(cursor, openStart);
+
+    if (fullOpenTag.endsWith('/>') || HTML_VOID_TAGS.has(tagName.toLowerCase())) {
+      result += fullOpenTag;
+      cursor = openEnd;
+      openTagRe.lastIndex = cursor;
+      continue;
     }
-  );
 
-  // 2. data-i18n-html="key" → replace innerHTML
-  html = html.replace(
-    /(<[^>]+\sdata-i18n-html="([^"]+)"[^>]*>)([\s\S]*?)(<\/[a-zA-Z][a-zA-Z0-9]*>)/g,
-    (match, openTag, key, _content, closeTag) => {
-      if (strings[key] !== undefined) {
-        return openTag + strings[key] + closeTag;
+    // Scan forward for the depth-balanced matching `</tagName>`
+    const tagScanRe = new RegExp(`<(/?)${tagName}\\b([^>]*)>`, 'gi');
+    tagScanRe.lastIndex = openEnd;
+    let depth = 1;
+    let closeStart = -1;
+    let closeEnd = -1;
+    let closeTagRaw = '';
+    let scanMatch: RegExpExecArray | null;
+
+    while ((scanMatch = tagScanRe.exec(html)) !== null) {
+      const isClosing = scanMatch[1] === '/';
+      const restAttrs = scanMatch[2] || '';
+      if (isClosing) {
+        depth--;
+        if (depth === 0) {
+          closeStart = scanMatch.index;
+          closeEnd = scanMatch.index + scanMatch[0].length;
+          closeTagRaw = scanMatch[0];
+          break;
+        }
+      } else if (!restAttrs.trimEnd().endsWith('/')) {
+        depth++;
       }
-      return match;
     }
-  );
 
-  // 3. data-i18n-{attr}="key" → replace the target attribute value
-  //    e.g. data-i18n-placeholder="search.placeholder" placeholder="Search..."
-  html = html.replace(
-    /(<[^>]+)\sdata-i18n-(?!html)([a-zA-Z][\w-]*)="([^"]+)"([^>]*>)/g,
-    (match, before, targetAttr, key, after) => {
-      if (strings[key] !== undefined) {
-        // Replace the target attribute's value
-        const attrRegex = new RegExp(`(${targetAttr})="[^"]*"`);
-        const fullTag = before + ' data-i18n-' + targetAttr + '="' + key + '"' + after;
-        if (attrRegex.test(fullTag)) {
-          return fullTag.replace(attrRegex, `$1="${strings[key]}"`);
+    if (closeStart === -1) {
+      result += fullOpenTag;
+      cursor = openEnd;
+      openTagRe.lastIndex = cursor;
+      continue;
+    }
+
+    if (Object.prototype.hasOwnProperty.call(strings, key)) {
+      result += fullOpenTag + strings[key] + closeTagRaw;
+    } else {
+      const inner = html.slice(openEnd, closeStart);
+      const processedInner = inner.includes('data-i18n') ? replaceI18nElements(inner, strings) : inner;
+      result += fullOpenTag + processedInner + closeTagRaw;
+    }
+
+    cursor = closeEnd;
+    openTagRe.lastIndex = cursor;
+  }
+
+  result += html.slice(cursor);
+  return result;
+}
+
+export interface StringModeRouteOptions {
+  defaultLocale?: string;
+  allLocaleIds?: string[];
+  pageOutputPath?: string;
+  knownRoutes?: Set<string>;
+  base?: string;
+  siteUrl?: string;
+}
+
+/**
+ * Apply server-side string and route replacement on rendered HTML.
+ * Resolves depth-balanced `data-i18n`, `data-i18n-html`, and `data-i18n-{attr}` attributes,
+ * updates `[data-lang]` language switcher links/active state, and localises internal page routes.
+ */
+export function applyStringModeReplacements(
+  html: string,
+  strings: Record<string, string>,
+  localeId: string,
+  localeDir?: string,
+  routeOpts?: StringModeRouteOptions
+): string {
+  const hasStrings = Boolean(strings && Object.keys(strings).length > 0);
+
+  if (hasStrings) {
+    // 1 & 2. Depth-balanced data-i18n & data-i18n-html element replacement
+    html = replaceI18nElements(html, strings);
+
+    // 3. data-i18n-{attr}="key" → replace (or add) each target attribute value on the element
+    html = html.replace(/<[a-zA-Z][a-zA-Z0-9:-]*\b[^>]*\sdata-i18n-(?!html\b)[^>]*>/g, (fullTag) => {
+      const attrMatches = [...fullTag.matchAll(/\sdata-i18n-(?!html\b)([a-zA-Z][\w-]*)=(["'])([^"']+)\2/g)];
+      let updatedTag = fullTag;
+      for (const m of attrMatches) {
+        const targetAttr = m[1];
+        const key = m[3];
+        if (!Object.prototype.hasOwnProperty.call(strings, key)) continue;
+        const escapedVal = String(strings[key]).replace(/"/g, '&quot;');
+        const attrRegex = new RegExp(`(\\s${targetAttr}=)(["'])[^"']*\\2`, 'i');
+        if (attrRegex.test(updatedTag)) {
+          updatedTag = updatedTag.replace(attrRegex, `$1"${escapedVal}"`);
+        } else {
+          updatedTag = updatedTag.replace(/(\s*\/?>$)/, ` ${targetAttr}="${escapedVal}"$1`);
         }
       }
-      return match;
-    }
-  );
-
-  // 4. Update <html lang="..."> to the target locale
-  html = html.replace(/<html\s+lang="[^"]*"/, `<html lang="${localeId}"`);
-
-  // 5. Add dir attribute for RTL locales
-  if (localeDir && localeDir !== 'ltr') {
-    html = html.replace(/<html\s+lang="[^"]*"/, `$& dir="${localeDir}"`);
+      return updatedTag;
+    });
   }
+
+  // 4. Route-aware [data-lang] switcher & internal link localisation
+  if (routeOpts?.defaultLocale && routeOpts.pageOutputPath) {
+    const basePrefix = routeOpts.base && routeOpts.base !== '/' ? routeOpts.base.replace(/\/$/, '') : '';
+    const cleanRoute = outputPathToCleanRoute(routeOpts.pageOutputPath);
+    const defaultLoc = routeOpts.defaultLocale;
+    const isDefaultLoc = localeId === defaultLoc;
+    const allLocaleSet = new Set(routeOpts.allLocaleIds || []);
+
+    // 4a. Rewrite <a ... data-lang="xx" ...> hrefs to preserve current page route and set active state
+    html = html.replace(/<a\b([^>]*?\sdata-lang=(["'])([^"']+)\2[^>]*)>/gi, (match, attrs, _q, lang) => {
+      const targetHref = sanitizeUrl(
+        lang === defaultLoc ? `${basePrefix}${cleanRoute}` : `${basePrefix}/${lang}${cleanRoute}`
+      );
+
+      let updated = attrs;
+      if (/\bclass=(["'])([^"']*)\1/i.test(updated)) {
+        updated = updated.replace(/\bclass=(["'])([^"']*)\1/i, (_cm: string, cq: string, cls: string) => {
+          const tokens = cls.split(/\s+/).filter((t) => t && t !== 'active');
+          if (lang === localeId) tokens.push('active');
+          return `class=${cq}${tokens.join(' ')}${cq}`;
+        });
+      } else if (lang === localeId) {
+        updated += ' class="active"';
+      }
+
+      if (/\bhref=(["'])[^"']*\1/i.test(updated)) {
+        updated = updated.replace(/\bhref=(["'])[^"']*\1/i, `href="${targetHref}"`);
+      } else {
+        updated += ` href="${targetHref}"`;
+      }
+
+      return `<a${updated}>`;
+    });
+
+    // 4b. On non-default locales, adjust cloned relative root-asset depth (`./assets/` -> `../assets/`),
+    //     localise any remaining root-relative internal page links, and update canonical/og:url metadata.
+    if (!isDefaultLoc) {
+      const fileDir = path.dirname(routeOpts.pageOutputPath.replace(/\\/g, '/'));
+      let defaultRel = fileDir === '.' || fileDir === '' ? './' : path.posix.relative(fileDir, '.') + '/';
+      if (!defaultRel.endsWith('/')) defaultRel += '/';
+      const localeAssetRel = defaultRel === './' ? '../' : '../' + defaultRel;
+      const escapedRel = defaultRel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rootStaticRe = new RegExp(`(\\b(?:href|src)=(["']))${escapedRel}((?:assets\\/|favicon[^"'?]*|manifest\\.json|opensearch\\.xml)[^"']*)\\2`, 'gi');
+      html = html.replace(rootStaticRe, (_m, attrPrefix, quote, tail) => `${attrPrefix}${localeAssetRel}${tail}${quote}`);
+
+      if (routeOpts.knownRoutes && routeOpts.knownRoutes.size > 0) {
+        html = html.replace(/<a\b([^>]*)>/gi, (match, attrs) => {
+          if (/\bdata-lang=/i.test(attrs)) return match;
+          const hrefMatch = attrs.match(/\bhref=(["'])(\/[^"']*)\1/i);
+          if (!hrefMatch) return match;
+          const rawHref = hrefMatch[2];
+          if (rawHref.startsWith('//') || rawHref.startsWith('/assets/')) return match;
+
+          const qIdx = rawHref.search(/[?#]/);
+          const rawPathname = qIdx === -1 ? rawHref : rawHref.slice(0, qIdx);
+          const suffix = qIdx === -1 ? '' : rawHref.slice(qIdx);
+
+          // Skip if already prefixed with a locale id
+          const firstSeg = rawPathname.split('/').filter(Boolean)[0];
+          if (firstSeg && allLocaleSet.has(firstSeg)) return match;
+
+          const normalizedCheck = rawPathname === '/' ? '/' : (rawPathname.endsWith('/') ? rawPathname : `${rawPathname}/`);
+          if (!routeOpts.knownRoutes!.has(normalizedCheck)) return match;
+
+          const localizedHref = sanitizeUrl(`${basePrefix}/${localeId}${rawPathname}`) + suffix;
+          const nextAttrs = attrs.replace(/\bhref=(["'])(\/[^"']*)\1/i, `href="${localizedHref}"`);
+          return `<a${nextAttrs}>`;
+        });
+      }
+
+      if (routeOpts.siteUrl) {
+        const cleanSiteUrl = routeOpts.siteUrl.replace(/\/+$/, '');
+        const defaultCanonical = `${cleanSiteUrl}${sanitizeUrl(`${basePrefix}${cleanRoute}`)}`;
+        const localeCanonical = `${cleanSiteUrl}${sanitizeUrl(`${basePrefix}/${localeId}${cleanRoute}`)}`;
+        html = html
+          .replace(`rel="canonical" href="${defaultCanonical}"`, `rel="canonical" href="${localeCanonical}"`)
+          .replace(`property="og:url" content="${defaultCanonical}"`, `property="og:url" content="${localeCanonical}"`);
+      }
+    }
+  }
+
+  // 5. Update <html lang="..."> and dir attribute on non-default or RTL locales
+  html = html.replace(/<html\s+lang="[^"]*"(\s+dir="[^"]*")?/, () => {
+    const safeDir = localeDir && localeDir !== 'ltr' ? ` dir="${String(localeDir).replace(/[^\w-]/g, '')}"` : '';
+    return `<html lang="${localeId}"${safeDir}`;
+  });
 
   // 6. Update DOCMD_LOCALE to the target locale
   html = html.replace(

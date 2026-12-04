@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-mermaid",
-  "version": "0.10.2",
+  "version": "0.10.3-beta.0",
   "description": "Mermaid diagram and flowchart rendering plugin for docmd.",
   "type": "module",
   "main": "dist/index.js",
@@ -16,7 +16,7 @@
     ]
   },
   "scripts": {
-    "build": "tsc && esbuild src/client.ts --bundle --outfile=dist/init-mermaid.js --format=iife --platform=browser --minify",
+    "build": "tsc && node build.js",
     "test": "tsx --test tests/*.test.ts",
     "test:watch": "tsx --test --watch tests/*.test.ts"
   },
@@ -33,7 +33,7 @@
     "@docmd/api": "workspace:*",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
-    "mermaid": "^12.4.0",
+    "mermaid": "^12.4.1",
     "tsx": "^4.23.15"
   },
   "keywords": [

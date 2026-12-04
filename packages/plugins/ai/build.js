@@ -8,6 +8,7 @@ async function build() {
   await esbuild.build({
     entryPoints: [
       path.resolve(__dirname, 'src/client/index.ts'),
+      path.resolve(__dirname, 'src/client/loader.ts'),
       path.resolve(__dirname, 'src/client/ai.css')
     ],
     bundle: true,
@@ -17,8 +18,8 @@ async function build() {
     globalName: 'DocmdAIAssistant',
     outdir: path.resolve(__dirname, 'dist/client'),
     external: ['aiplug'],
-    minify: false,
-    sourcemap: 'inline',
+    minify: true,
+    sourcemap: false,
     tsconfigRaw: JSON.stringify({
       compilerOptions: {
         experimentalDecorators: true,

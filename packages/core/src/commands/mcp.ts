@@ -332,6 +332,50 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
   const readOnly = opts.readOnly === true;
   const log = opts.log || ((line: string) => console.error(line));
 
+  // Lightweight mtime-validated caches for sub-millisecond MCP tool responses
+  let _cachedConfig: { mtimeKey: string; config: any } | null = null;
+  const _fileCache = new Map<string, { mtimeMs: number; size: number; content: string; lines: string[]; lowerLines: string[] }>();
+
+  async function getCachedConfig(): Promise<any> {
+    const cwd = process.cwd();
+    const candidates = [configPath, 'docmd.config.jsonc', 'docmd.config.json', 'docmd.config.ts', 'docmd.config.js', 'docmd.config.mjs'];
+    let mtimeKey = 'zero';
+    for (const c of candidates) {
+      const p = path.resolve(cwd, c);
+      try {
+        if (fs.existsSync(p)) {
+          const st = fs.statSync(p);
+          mtimeKey = `${p}:${st.mtimeMs}:${st.size}`;
+          break;
+        }
+      } catch { /* ignore */ }
+    }
+    if (_cachedConfig && _cachedConfig.mtimeKey === mtimeKey) {
+      return _cachedConfig.config;
+    }
+    const loaded = await loadConfig(configPath, { quiet: true });
+    _cachedConfig = { mtimeKey, config: loaded };
+    return loaded;
+  }
+
+  function readCachedDoc(filePath: string) {
+    const st = fs.statSync(filePath);
+    const hit = _fileCache.get(filePath);
+    if (hit && hit.mtimeMs === st.mtimeMs && hit.size === st.size) {
+      return hit;
+    }
+    const content = fs.readFileSync(filePath, 'utf8');
+    const lines = content.split('\n');
+    const lowerLines = lines.map((l) => l.toLowerCase());
+    const entry = { mtimeMs: st.mtimeMs, size: st.size, content, lines, lowerLines };
+    if (_fileCache.size > 512) {
+      const oldest = _fileCache.keys().next().value;
+      if (oldest !== undefined) _fileCache.delete(oldest);
+    }
+    _fileCache.set(filePath, entry);
+    return entry;
+  }
+
   async function dispatch(
     message: McpMessage,
     sendResponse: (id: McpId, result: unknown) => void,
@@ -476,7 +520,7 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
 
         let config: any;
         try {
-          config = await loadConfig(configPath, { quiet: true });
+          config = await getCachedConfig();
         } catch {
           config = { src: 'docs', out: 'site' };
         }
@@ -562,7 +606,7 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
         // Resolve workspace parameters
         let config: any;
         try {
-          config = await loadConfig(configPath, { quiet: true });
+          config = await getCachedConfig();
         } catch {
           // Fallback zero config
           config = { src: 'docs', out: 'site' };
@@ -587,20 +631,19 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
 
           for (const filePath of mdFiles) {
             try {
-              const fileContent = fs.readFileSync(filePath, 'utf8');
-              const lines = fileContent.split('\n');
+              const cached = readCachedDoc(filePath);
               const fileRelPath = path.relative(process.cwd(), filePath);
               let foundInFile = false;
 
-              lines.forEach((lineText, idx) => {
-                if (lineText.toLowerCase().includes(query)) {
+              for (let idx = 0; idx < cached.lowerLines.length; idx++) {
+                if (cached.lowerLines[idx].includes(query)) {
                   if (!foundInFile) {
                     matches.push(`\n### File: ${fileRelPath}`);
                     foundInFile = true;
                   }
-                  matches.push(`Line ${idx + 1}: ${lineText.trim()}`);
+                  matches.push(`Line ${idx + 1}: ${cached.lines[idx].trim()}`);
                 }
-              });
+              }
             } catch { /* ignore file errors */ }
           }
 
@@ -644,7 +687,7 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
 
         if (name === "get_config") {
           try {
-            const resolvedConfig = await loadConfig(configPath, { quiet: true });
+            const resolvedConfig = await getCachedConfig();
             // Surface only the structural keys an agent needs. Omit
             // potentially sensitive values (API keys, analytics IDs) by
             // reconstructing a safe summary from the resolved config.
@@ -699,7 +742,7 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
           }
 
           try {
-            const rawContent = fs.readFileSync(resolvedFilePath, 'utf8');
+            const rawContent = readCachedDoc(resolvedFilePath).content;
             sendResponse(id, { content: [{ type: "text", text: rawContent }] });
           } catch (err: any) {
             sendResponse(id, { content: [{ type: "text", text: `Error reading file: ${err.message}` }] });
@@ -720,19 +763,43 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
         }
 
         if (name === "get_llms_context") {
-          // Trigger build to ensure context is up to date. Read-only
-          // handlers (MCP over HTTP under `docmd serve`) read the site
-          // that is already built and served instead.
+          const llmsFullFile = path.resolve(process.cwd(), config.out || 'site', 'llms-full.txt');
+
+          // Only rebuild when not readOnly AND either `llms-full.txt` doesn't exist
+          // or at least one source doc / config file is newer than `llms-full.txt`.
           if (!readOnly) {
-            try {
-              log("Building site context...");
-              await buildSite(configPath, { quiet: true, isDev: false });
-            } catch (err: any) {
-              log(`Build warning: ${err.message}`);
+            let needsRebuild = !fs.existsSync(llmsFullFile);
+            if (!needsRebuild) {
+              try {
+                const outMtime = fs.statSync(llmsFullFile).mtimeMs;
+                const mdFiles = fs.existsSync(docsDir)
+                  ? await findFilesRecursive(docsDir, ['.md', '.markdown'], config.exclude || [])
+                  : [];
+                for (const fp of mdFiles) {
+                  if (fs.statSync(fp).mtimeMs > outMtime) {
+                    needsRebuild = true;
+                    break;
+                  }
+                }
+                if (!needsRebuild && config._resolvedPath && fs.existsSync(config._resolvedPath)) {
+                  if (fs.statSync(config._resolvedPath).mtimeMs > outMtime) {
+                    needsRebuild = true;
+                  }
+                }
+              } catch {
+                needsRebuild = true;
+              }
+            }
+
+            if (needsRebuild) {
+              try {
+                log("Building site context...");
+                await buildSite(configPath, { quiet: true, isDev: false });
+              } catch (err: any) {
+                log(`Build warning: ${err.message}`);
+              }
             }
           }
-
-          const llmsFullFile = path.resolve(process.cwd(), config.out || 'site', 'llms-full.txt');
           if (fs.existsSync(llmsFullFile)) {
             try {
               const fullContext = fs.readFileSync(llmsFullFile, 'utf8');

@@ -323,7 +323,14 @@ export class DocmdAIAssistantUI {
   }
 
   private mount(): void {
-    if (document.getElementById('docmd-ai-plugin-root')) return;
+    const existingRoot = document.getElementById('docmd-ai-plugin-root');
+    if (existingRoot) {
+      if (existingRoot.getAttribute('data-lazy-shell') === 'true') {
+        existingRoot.remove();
+      } else {
+        return;
+      }
+    }
 
     const rawCfg = (window as any).__docmd_ai_config || (window as any).__DOCMD_AI_CONFIG__;
     if (!rawCfg || rawCfg.enabled === false || rawCfg.assistant === false || rawCfg.chat === false) return;
@@ -1548,12 +1555,28 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
 
     return finalHtml;
   }
+  public openDrawerPublic(): void {
+    this.openDrawer();
+    const drawerInput = document.getElementById('docmd-ai-drawer-input') as HTMLInputElement | null;
+    drawerInput?.focus();
+  }
+
+  public openWithQuery(query: string): void {
+    const trimmed = (query || '').trim();
+    this.openDrawer();
+    if (trimmed && !this.isPending) {
+      this.submitQuery(trimmed);
+    }
+  }
 }
 
 if (typeof document !== 'undefined') {
+  const boot = () => {
+    (window as any).__docmd_ai_instance = new DocmdAIAssistantUI();
+  };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => new DocmdAIAssistantUI());
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    new DocmdAIAssistantUI();
+    boot();
   }
 }

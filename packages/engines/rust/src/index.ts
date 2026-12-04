@@ -143,7 +143,11 @@ export function createRustEngine(): Engine {
         'file:exists',
         'git:log',
         'git:status',
-        'search:index'
+        'search:index',
+        'search:chunk',
+        'search:chunkBatch',
+        'search:quantize',
+        'search:cosine',
       ].includes(taskType);
     },
     
