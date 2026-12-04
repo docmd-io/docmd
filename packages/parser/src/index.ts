@@ -49,7 +49,7 @@ export type {
   NormaliserOptions
 } from './utils/container-normaliser.js';
 export { findPageNeighbors, findBreadcrumbs } from './utils/navigation-helper.js';
-export { normalizeInternalHref, normalizeNavPaths, normalizeMenubarPaths, resolveHref } from './utils/normalize-href.js';
+export { normalizeInternalHref, normalizeNavPaths, normalizeMenubarPaths, resolveHref, slugifyPathSegment } from './utils/normalize-href.js';
 
 // Centralised URL Utilities - the single source of truth for all URL transformations.
 // Plugins, templates, and engine components MUST use these instead of rolling their own.
