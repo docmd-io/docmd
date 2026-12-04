@@ -256,7 +256,7 @@ a:any-link {
 .skip-link {
     position: absolute;
     top: -100px;
-    left: 0;
+    inset-inline-start: 0;
     background: var(--bg-color);
     color: var(--link-color);
     padding: 8px;
@@ -273,11 +273,11 @@ a:any-link {
     width: var(--sidebar-width);
     background-color: var(--sidebar-bg);
     color: var(--sidebar-text);
-    border-right: 1px solid var(--border-color);
+    border-inline-end: 1px solid var(--border-color);
     height: 100vh;
     position: fixed;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     overflow: visible;
     box-sizing: border-box;
     flex-shrink: 0;
@@ -339,7 +339,7 @@ a:any-link {
 .sidebar nav li>a.active::before {
     content: "";
     position: absolute;
-    left: -10px;
+    inset-inline-start: -10px;
     top: 50%;
     transform: translateY(-50%);
     width: 3px;
@@ -359,7 +359,7 @@ a:any-link {
 .sidebar nav li.active-parent>a::before {
     content: "";
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     top: 5px;
     bottom: 5px;
     /* width: 3px; */
@@ -374,9 +374,9 @@ a:any-link {
 
 .sidebar nav .submenu {
     display: none;
-    padding-left: .25em;
-    border-left: 1px solid var(--link-color);
-    margin-left: .85em;
+    padding-inline-start: .25em;
+    border-inline-start: 1px solid var(--link-color);
+    margin-inline-start: .85em;
 }
 
 .sidebar nav li[aria-expanded="true"]>.submenu,
@@ -397,7 +397,7 @@ a:any-link {
 
 .collapse-icon-wrapper {
     display: inline-flex;
-    margin-left: auto;
+    margin-inline-start: auto;
     align-items: center;
     justify-content: center;
     cursor: pointer;
@@ -435,7 +435,7 @@ span.collapse-icon-wrapper .collapse-icon {
 
 .sidebar-toggle-button {
     position: absolute;
-    left: -1rem;
+    inset-inline-start: -1rem;
     top: 50%;
     transform: translateY(-50%);
     background-color: var(--bg-color);
@@ -449,7 +449,7 @@ span.collapse-icon-wrapper .collapse-icon {
     align-items: center;
     justify-content: center;
     box-shadow: var(--shadow-sm);
-    transition: left 0.3s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    transition: inset-inline-start 0.3s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     z-index: 200;
 }
 
@@ -475,12 +475,12 @@ body.sidebar-collapsible .sidebar-toggle-button {
 }
 
 body.sidebar-collapsed .sidebar-toggle-button {
-    justify-content: right;
+    justify-content: end;
     padding: 0;
 }
 
 body.sidebar-collapsible .header-titles-wrapper {
-    transition: margin-left 0.3s ease;
+    transition: margin-inline-start 0.3s ease;
 }
 
 .docmd-container.steps-reset .docmd-container.steps-reset ol.steps-list>li.step-item::before,
@@ -488,7 +488,7 @@ body.sidebar-collapsible .header-titles-wrapper {
 .docmd-container.steps-reset ol.steps-list[start]>li.step-item::before {
     content: counter(list-counter) ".";
     font-weight: 700;
-    margin-right: .5em;
+    margin-inline-end: .5em;
     color: var(--accent-color, #007acc)
 }
 
@@ -514,7 +514,7 @@ img {
 
 .heading-anchor {
     position: absolute;
-    left: calc(-1 * var(--space-8));
+    inset-inline-start: calc(-1 * var(--space-8));
     width: var(--space-6);
     height: var(--space-6);
     display: inline-flex;
@@ -541,16 +541,16 @@ img {
 }
 
 .toc-level-1 {
-    margin-left: 0;
+    margin-inline-start: 0;
     font-weight: 600;
 }
 
 .toc-level-2 {
-    margin-left: 0;
+    margin-inline-start: 0;
 }
 
 .main-content-wrapper {
-    margin-left: var(--sidebar-width);
+    margin-inline-start: var(--sidebar-width);
     flex-grow: 1;
     display: flex;
     flex-direction: column;
@@ -633,7 +633,7 @@ img {
 }
 
 .docmd-copy-widgets .docmd-copy-btn + .docmd-copy-btn {
-    border-left: 1px solid var(--border-color);
+    border-inline-start: 1px solid var(--border-color);
 }
 
 .docmd-copy-btn:hover {
@@ -685,7 +685,7 @@ img {
 }
 
 .docmd-breadcrumbs .breadcrumb-separator {
-    margin-left: 0.25rem;
+    margin-inline-start: 0.25rem;
     opacity: 0.5;
     display: inline-flex;
     align-items: center;
@@ -710,12 +710,12 @@ img {
 
 .header-left {
     gap: var(--space-4);
-    margin-left: 1rem
+    margin-inline-start: 1rem
 }
 
 .header-right {
     gap: var(--space-2);
-    margin-right: 1rem;
+    margin-inline-end: 1rem;
 }
 
 :root {
@@ -772,9 +772,9 @@ html {
 }
 
 .menubar-options {
-    margin-left: 0.5rem;
-    padding-left: 0.5rem;
-    border-left: 1px solid var(--menubar-border);
+    margin-inline-start: 0.5rem;
+    padding-inline-start: 0.5rem;
+    border-inline-start: 1px solid var(--menubar-border);
     display: flex;
     align-items: center;
 }
@@ -782,8 +782,8 @@ html {
 body.has-menubar-top .docmd-menubar {
     position: fixed;
     top: 0;
-    left: 0;
-    right: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
 }
 
 body.has-menubar-header .docmd-menubar {
@@ -899,7 +899,7 @@ body.has-menubar-header .docmd-menubar {
 .menubar-dropdown-menu {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
+    inset-inline-start: 0;
     min-width: 180px;
     margin: 0;
     padding: 0.25rem;
@@ -915,8 +915,8 @@ body.has-menubar-header .docmd-menubar {
 }
 
 .menubar-dropdown-menu.menubar-dropdown-right {
-    left: auto;
-    right: 0;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
 }
 
 .menubar-dropdown:hover .menubar-dropdown-menu,
@@ -1169,7 +1169,7 @@ blockquote.docmd-embed {
 .project-switcher-menu {
     position: absolute;
     top: calc(100% + 6px);
-    left: 0;
+    inset-inline-start: 0;
     transform: translateY(-4px);
     min-width: max-content;
     max-width: calc(var(--sidebar-width, 260px) - 1.5rem);
@@ -1258,7 +1258,7 @@ blockquote.docmd-embed {
 .sidebar-bottom-group .project-switcher-menu {
     top: auto;
     bottom: calc(100% + 4px);
-    left: 0;
+    inset-inline-start: 0;
     transform: translateY(4px);
 }
 
@@ -1283,7 +1283,7 @@ blockquote.docmd-embed {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.02em;
-    margin-left: 0.15rem;
+    margin-inline-start: 0.15rem;
 }
 
 .language-icon {
@@ -1293,7 +1293,7 @@ blockquote.docmd-embed {
 }
 
 .language-label {
-    text-align: left;
+    text-align: start;
 }
 
 .language-switcher-item.disabled {
@@ -1347,8 +1347,8 @@ blockquote.docmd-embed {
 
 .language-compact .language-switcher-menu {
     min-width: 140px;
-    left: auto;
-    right: 0;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
     transform: translateY(-5px);
 }
 
@@ -1438,7 +1438,7 @@ pre {
 }
 
 .docmd-code-block-header.has-copy-button {
-    padding-right: 2.75rem;
+    padding-inline-end: 2.75rem;
 }
 
 :root[data-theme=dark] .docmd-code-block-header {
@@ -1486,7 +1486,7 @@ pre code {
 .table-expand-button {
     position: absolute;
     top: -12px;
-    right: -10px;
+    inset-inline-end: -10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1510,7 +1510,7 @@ pre code {
 
 @media (max-width: 768px) {
     .table-expand-button {
-        right: 4px;
+        inset-inline-end: 4px;
     }
 }
 
@@ -1711,7 +1711,7 @@ dialog.docmd-modal[data-modal-type="table"] .docmd-modal-body th {
     border-bottom: 2px solid var(--border-color);
     box-shadow: 0 -1px 0 var(--sidebar-bg);
     white-space: nowrap;
-    text-align: left;
+    text-align: start;
 }
 
 dialog.docmd-modal[data-modal-type="table"] .docmd-modal-body td {
@@ -1784,7 +1784,7 @@ table {
 }
 
 th {
-    text-align: left;
+    text-align: start;
     font-weight: 600;
     padding: var(--space-2) var(--space-4);
     border-bottom: 1px solid var(--border-color);
@@ -1853,7 +1853,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 .sidebar-nav .lucide-icon {
     width: 1em;
     height: 1em;
-    margin-right: .5em;
+    margin-inline-end: .5em;
     vertical-align: -.15em;
     stroke-width: 2
 }
@@ -1862,7 +1862,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
     width: 1em;
     height: 1.5em;
     float: right;
-    margin-left: auto;
+    margin-inline-start: auto;
     opacity: .5;
     display: inline-flex
 }
@@ -1970,7 +1970,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 .step::before {
     content: attr(data-step);
     position: absolute;
-    left: -3rem;
+    inset-inline-start: -3rem;
     top: 0;
     width: 2rem;
     height: 2rem;
@@ -2006,7 +2006,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 
 .docmd-container.steps-reset ol.steps-list {
     position: relative;
-    padding-left: 2.5rem;
+    padding-inline-start: 2.5rem;
     list-style: none !important;
     margin: 1.5rem 0;
     counter-reset: list-counter 0;
@@ -2017,7 +2017,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
     position: absolute;
     top: 0.75rem;
     bottom: 0.75rem;
-    left: 0.83rem;
+    inset-inline-start: 0.83rem;
     width: 2px;
     background: linear-gradient(to bottom, var(--border-color) 0%, var(--border-color) 80%, transparent 100%);
     z-index: 0;
@@ -2026,7 +2026,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 .docmd-container.steps-reset ol.steps-list>li.step-item {
     counter-increment: list-counter 1;
     position: relative;
-    padding-left: 0.5rem;
+    padding-inline-start: 0.5rem;
     margin-bottom: 2rem;
     list-style: none !important;
 }
@@ -2038,7 +2038,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 .docmd-container.steps-reset ol.steps-list>li.step-item::before {
     content: counter(list-counter) !important;
     position: absolute;
-    left: -2.5rem;
+    inset-inline-start: -2.5rem;
     top: 0.15rem;
     width: 1.75rem;
     height: 1.75rem;
@@ -2054,7 +2054,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
     z-index: 1;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    margin-right: 0 !important;
+    margin-inline-end: 0 !important;
 }
 
 .docmd-container.steps-reset ol.steps-list>li.step-item:hover::before {
@@ -2096,7 +2096,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 }
 
 .docmd-container.steps-reset ol.steps-list>li.step-item .step-permalink {
-    right: -0.5rem;
+    inset-inline-end: -0.5rem;
     width: 1.5rem;
     height: 1.5rem;
     color: var(--text-muted);
@@ -2104,7 +2104,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 }
 
 .docmd-container.changelog-timeline .changelog-permalink {
-    right: 0rem;
+    inset-inline-end: 0rem;
     top: .85em;
     transform: translateY(-50%);
     width: 1rem;
@@ -2133,7 +2133,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 .docmd-container.steps-reset ul>li::before {
     width: .75rem;
     height: .75rem;
-    left: -1.5rem;
+    inset-inline-start: -1.5rem;
     top: .5rem;
     content: "" !important
 }
@@ -2166,7 +2166,7 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 .mermaid-controls {
     position: absolute;
     bottom: 16px;
-    right: 16px;
+    inset-inline-end: 16px;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -2200,9 +2200,9 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
     padding: 1rem;
     margin: 0;
     background-color: #e74c3c12;
-    border-left-width: 4px;
-    border-left-style: solid;
-    border-left-color: #e74c3c;
+    border-inline-start-width: 4px;
+    border-inline-start-style: solid;
+    border-inline-start-color: #e74c3c;
     border-radius: 4px;
     font-size: .9rem
 }
@@ -2278,7 +2278,7 @@ details[open]>.collapsible-summary .collapsible-arrow svg {
     position: absolute;
     top: 0.5rem;
     bottom: 2rem;
-    left: var(--space-6);
+    inset-inline-start: var(--space-6);
     width: 2px;
     background: linear-gradient(to bottom, transparent 0%, var(--border-color) 3%, var(--border-color) 90%, transparent 100%);
     pointer-events: none;
@@ -2287,7 +2287,7 @@ details[open]>.collapsible-summary .collapsible-arrow svg {
 
 .changelog-entry {
     position: relative;
-    padding-left: 28px;
+    padding-inline-start: 28px;
     margin-bottom: 1rem;
     display: block;
 }
@@ -2295,7 +2295,7 @@ details[open]>.collapsible-summary .collapsible-arrow svg {
 .changelog-entry::after {
     content: "";
     position: absolute;
-    left: -3px;
+    inset-inline-start: -3px;
     top: 0.6rem;
     width: 8px;
     height: 8px;
@@ -2315,7 +2315,7 @@ details[open]>.collapsible-summary .collapsible-arrow svg {
 
 .changelog-meta {
     display: block;
-    text-align: left;
+    text-align: start;
     margin-bottom: 0.6rem;
     padding-top: 0;
 }
@@ -2334,8 +2334,8 @@ details[open]>.collapsible-summary .collapsible-arrow svg {
 }
 
 .changelog-body {
-    border-left: none;
-    padding-left: 0;
+    border-inline-start: none;
+    padding-inline-start: 0;
     padding-bottom: 0.5rem;
 }
 
@@ -2421,7 +2421,7 @@ button,
 
 .next-page {
     justify-content: flex-end;
-    text-align: right
+    text-align: end
 }
 
 .next-page-placeholder,
@@ -2468,11 +2468,11 @@ button,
 }
 
 .prev-page .page-nav-icon {
-    margin-right: .75rem
+    margin-inline-end: .75rem
 }
 
 .next-page .page-nav-icon {
-    margin-left: .75rem
+    margin-inline-start: .75rem
 }
 
 .content-layout {
@@ -2523,8 +2523,8 @@ button,
     font-size: .85rem;
     font-weight: 500;
     text-decoration: none;
-    border-left: 2px solid transparent;
-    margin-left: .25em;
+    border-inline-start: 2px solid transparent;
+    margin-inline-start: .25em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2539,17 +2539,17 @@ button,
 
 .toc-link.active {
     color: var(--link-color);
-    border-left-color: var(--link-color);
+    border-inline-start-color: var(--link-color);
     background-color: color-mix(in srgb, var(--link-color) 8%, transparent);
     font-weight: 600;
 }
 
 .toc-level-3 {
-    padding-left: 2rem
+    padding-inline-start: 2rem
 }
 
 .toc-level-4 {
-    padding-left: 3rem
+    padding-inline-start: 3rem
 }
 
 .toc-title {
@@ -2576,18 +2576,18 @@ img {
 
 img.align-left {
     float: left;
-    margin-right: 1.5rem;
+    margin-inline-end: 1.5rem;
     margin-bottom: 1rem
 }
 
 img.align-center {
-    margin-left: auto;
-    margin-right: auto
+    margin-inline-start: auto;
+    margin-inline-end: auto
 }
 
 img.align-right {
     float: right;
-    margin-left: 1.5rem;
+    margin-inline-start: 1.5rem;
     margin-bottom: 1rem
 }
 
@@ -2628,8 +2628,8 @@ main figure {
 article figure > img,
 main figure > img {
     display: block;
-    margin-left: auto;
-    margin-right: auto;
+    margin-inline-start: auto;
+    margin-inline-end: auto;
     border: 0;
     border-radius: 0;
     background-color: transparent;
@@ -2758,7 +2758,7 @@ main figcaption {
     display: none;
     position: fixed;
     top: 0;
-    left: 0;
+    inset-inline-start: 0;
     width: 100%;
     height: 100%;
     background-color: var(--lightbox-bg, rgba(0, 0, 0, 0.85));
@@ -2804,7 +2804,7 @@ main figcaption {
 .docmd-lightbox-close {
     position: absolute;
     top: -0.75rem;
-    right: -0.75rem;
+    inset-inline-end: -0.75rem;
     width: 2rem;
     height: 2rem;
     border-radius: 50%;
@@ -2907,7 +2907,7 @@ a.docmd-tag-link .docmd-tag:hover {
 
 .docmd-tag .tag-icon {
     display: inline-block;
-    margin-right: 5px;
+    margin-inline-end: 5px;
 }
 
 .docmd-tooltip {
@@ -3007,7 +3007,7 @@ a.docmd-tooltip::after {
 .copy-code-button {
     position: absolute;
     top: .85rem;
-    right: .5rem;
+    inset-inline-end: .5rem;
     padding: .5rem;
     background-color: transparent;
     border: 0;
@@ -3030,7 +3030,7 @@ a.docmd-tooltip::after {
 
 .docmd-code-block-header.has-copy-button>.copy-code-button {
     top: 50%;
-    right: var(--space-2);
+    inset-inline-end: var(--space-2);
     transform: translateY(-50%);
     margin: 0;
 }
@@ -3038,8 +3038,8 @@ a.docmd-tooltip::after {
 hr {
     border-top: 1px solid var(--border-color);
     border-bottom: 0;
-    border-left: 0;
-    border-right: 0;
+    border-inline-start: 0;
+    border-inline-end: 0;
     margin: 1em;
 }
 
@@ -3139,16 +3139,16 @@ hr {
     text-decoration: none;
     color: var(--text-color);
     margin-bottom: 2px;
-    border-left-width: 3px;
-    border-left-style: solid;
-    border-left-color: transparent
+    border-inline-start-width: 3px;
+    border-inline-start-style: solid;
+    border-inline-start-color: transparent
 }
 
 .search-result-item.selected,
 .search-result-item:focus,
 .search-result-item:hover {
     background-color: var(--sidebar-bg);
-    border-left-color: var(--link-color);
+    border-inline-start-color: var(--link-color);
     text-decoration: none;
     cursor: pointer
 }
@@ -3179,7 +3179,7 @@ hr {
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    margin-left: auto;
+    margin-inline-start: auto;
     flex-shrink: 0;
 }
 
@@ -3283,7 +3283,7 @@ hr {
 .footer-brand {
     flex: 1 1 300px;
     max-width: 400px;
-    text-align: left;
+    text-align: start;
 }
 
 .footer-brand .logo-link {
@@ -3385,11 +3385,11 @@ hr {
 }
 
 .user-footer {
-    text-align: left
+    text-align: start
 }
 
 .branding-footer {
-    text-align: right;
+    text-align: end;
     opacity: .9;
     font-weight: 500
 }
@@ -3474,9 +3474,9 @@ hr {
         height: 3rem;
         position: relative;
         top: 0;
-        border-right-width: medium;
-        border-right-style: none;
-        border-right-color: currentcolor;
+        border-inline-end-width: medium;
+        border-inline-end-style: none;
+        border-inline-end-color: currentcolor;
         border-bottom: 1px solid var(--border-color);
         z-index: 100
     }
@@ -3487,7 +3487,7 @@ hr {
         border-bottom-color: currentcolor;
         padding-bottom: 0;
         margin-bottom: 0;
-        text-align: left;
+        text-align: start;
         box-shadow: none;
     }
 
@@ -3536,7 +3536,7 @@ hr {
     }
 
     .main-content-wrapper {
-        margin-left: 0
+        margin-inline-start: 0
     }
 
     .page-navigation {
@@ -3555,8 +3555,8 @@ hr {
     img.align-left,
     img.align-right {
         float: none;
-        margin-left: auto;
-        margin-right: auto
+        margin-inline-start: auto;
+        margin-inline-end: auto
     }
 
     .docmd-container .image-gallery {
@@ -3608,7 +3608,7 @@ hr {
     }
 
     .changelog-meta {
-        text-align: left;
+        text-align: start;
         padding-top: 0
     }
 
@@ -3616,8 +3616,8 @@ hr {
     body.has-menubar-header .docmd-menubar {
         position: sticky !important;
         top: 0 !important;
-        left: 0 !important;
-        right: 0 !important;
+        inset-inline-start: 0 !important;
+        inset-inline-end: 0 !important;
         width: 100% !important;
         box-shadow: none;
         z-index: 250 !important;
@@ -3631,7 +3631,7 @@ hr {
 
     .heading-anchor {
         position: static;
-        margin-right: var(--space-2);
+        margin-inline-end: var(--space-2);
         opacity: 1;
         color: var(--border-color);
     }
@@ -3665,8 +3665,8 @@ hr {
 
     .header-left,
     .header-right {
-        margin-left: 0;
-        margin-right: 0;
+        margin-inline-start: 0;
+        margin-inline-end: 0;
     }
 
     .search-keys,
@@ -3765,7 +3765,7 @@ code {
 
 ul.contains-task-list {
     list-style: none !important;
-    padding-left: 0.5em;
+    padding-inline-start: 0.5em;
 }
 
 ul.contains-task-list>li::marker {
@@ -3815,7 +3815,7 @@ ul.contains-task-list>li::marker {
     flex-direction: row;
     align-items: center;
     gap: var(--space-12);
-    text-align: left;
+    text-align: start;
 }
 
 .docmd-hero.hero-split .hero-content {
@@ -4009,8 +4009,8 @@ ul.contains-task-list>li::marker {
 .options-menu-project-switcher .project-switcher-menu,
 .header-right .project-switcher-menu {
     min-width: 180px;
-    left: auto !important;
-    right: 0 !important;
+    inset-inline-start: auto !important;
+    inset-inline-end: 0 !important;
     transform: translateY(-4px) !important;
 }
 
@@ -4030,7 +4030,7 @@ ul.contains-task-list>li::marker {
     }
 
     body.sidebar-collapsed .main-content-wrapper {
-        margin-left: 0;
+        margin-inline-start: 0;
     }
 }
 
@@ -4178,13 +4178,13 @@ ul.contains-task-list>li::marker {
 }
 
 .docmd-banner--card.is-dismissible .docmd-banner__card {
-    padding-right: 2rem;
+    padding-inline-end: 2rem;
 }
 
 .docmd-banner--card .docmd-banner__close {
     position: absolute;
     top: 0.4rem;
-    right: 0.4rem;
+    inset-inline-end: 0.4rem;
     width: 1.35rem;
     height: 1.35rem;
     z-index: 2;
@@ -4259,12 +4259,12 @@ ul.contains-task-list>li::marker {
 }
 
 .docmd-cookie-banner--bottom-left {
-    left: 1.5rem;
+    inset-inline-start: 1.5rem;
     bottom: 1.5rem;
 }
 
 .docmd-cookie-banner--bottom-right {
-    right: 1.5rem;
+    inset-inline-end: 1.5rem;
     bottom: 1.5rem;
 }
 
@@ -4421,7 +4421,7 @@ ul.contains-task-list>li::marker {
     display: none;
     position: fixed;
     top: 1.25rem;
-    right: 1.5rem;
+    inset-inline-end: 1.5rem;
     z-index: 10000;
     align-items: center;
     gap: 0.35rem;
@@ -4507,8 +4507,8 @@ body.focus-mode .docmd-threads-backdrop {
 }
 
 body.focus-mode .main-content-wrapper {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
+    margin-inline-start: 0 !important;
+    margin-inline-end: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
     padding: 0 !important;
@@ -4628,5 +4628,35 @@ body.focus-mode .docmd-focus-title {
         page-break-after: avoid;
         break-after: avoid;
         color: #000 !important;
+    }
+}
+/* Arabic (lang="ar"): system Arabic fonts first, no new downloads.
+   Letter-spacing must be 0 for Arabic because it breaks letter joining.
+   Code stays left-to-right inside right-to-left pages. */
+:root:lang(ar) {
+    --font-family-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Naskh Arabic", Arial, sans-serif;
+    --line-height-relaxed: 1.75;
+}
+
+:root:lang(ar) body * {
+    letter-spacing: 0;
+}
+
+pre,
+code,
+kbd,
+samp {
+    direction: ltr;
+}
+
+/* Directional icons (breadcrumb chevrons, pager arrows) point the other way in RTL. */
+[dir="rtl"] .breadcrumb-separator .lucide-icon,
+[dir="rtl"] .page-nav-icon {
+    transform: scaleX(-1);
+}
+
+@media (min-width: 769px) {
+    [dir="rtl"] body.sidebar-collapsed .sidebar {
+        transform: translateX(100%);
     }
 }
