@@ -7,7 +7,7 @@
 -->
 
 <!DOCTYPE html>
-<html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"<%= (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + locals.activeLocale.dir + '"' : '' %>>
+<html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"<%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
 
 <head>
   <meta charset="UTF-8">

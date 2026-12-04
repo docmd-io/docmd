@@ -97,6 +97,10 @@ function detectHeuristics(cwd: string, srcDir: string) {
     ar: 'العربية'
   };
 
+  // Right-to-left locales get dir="rtl" on <html> (Arabic is the first RTL locale).
+  const rtlLangs = new Set(['ar']);
+  const localeDirProps = (loc: string) => (rtlLangs.has(loc.toLowerCase()) ? { dir: 'rtl' } : {});
+
   const isVersion = (name: string) => /^v\d/i.test(name);
   const isLocale = (name: string) => /^[a-z]{2}(-[A-Z]{2})?$/i.test(name);
 
@@ -142,7 +146,8 @@ function detectHeuristics(cwd: string, srcDir: string) {
             default: defaultLoc,
             locales: verLocales.map(loc => ({
               id: loc,
-              label: langMap[loc.toLowerCase()] || loc.toUpperCase()
+              label: langMap[loc.toLowerCase()] || loc.toUpperCase(),
+              ...localeDirProps(loc)
             }))
           };
         }
@@ -154,7 +159,8 @@ function detectHeuristics(cwd: string, srcDir: string) {
       default: defaultLoc,
       locales: localeFolders.map(loc => ({
         id: loc,
-        label: langMap[loc.toLowerCase()] || loc.toUpperCase()
+        label: langMap[loc.toLowerCase()] || loc.toUpperCase(),
+        ...localeDirProps(loc)
       }))
     };
   }

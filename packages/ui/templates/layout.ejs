@@ -7,7 +7,7 @@
 -->
 
 <!DOCTYPE html>
-<html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"<%= (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + locals.activeLocale.dir + '"' : '' %>>
+<html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"<%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
   <head>
     <meta charset="UTF-8">
     <meta name="generator" content="docmd v<%= coreVersion %>">
@@ -240,7 +240,7 @@
                       <ol>
                         <% const _bcPrefix = (typeof outputPrefix !== 'undefined' && outputPrefix) ? outputPrefix : ''; %>
                         <% breadcrumbs.forEach((crumb, index) => { %>
-                          <li class="breadcrumb-item <%= index === breadcrumbs.length - 1 ? 'active' : '' %>" <%= index === breadcrumbs.length - 1 ? 'aria-current="page"' : '' %>>
+                          <li class="breadcrumb-item <%= index === breadcrumbs.length - 1 ? 'active' : '' %>" <%- index === breadcrumbs.length - 1 ? 'aria-current="page"' : '' %>>
                             <% if (crumb.path && index < breadcrumbs.length - 1) { %>
                               <a href="<%= buildRelativeUrl(crumb.path) %>"><%= crumb.title %></a>
                             <% } else { %>
