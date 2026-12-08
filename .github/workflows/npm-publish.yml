@@ -178,14 +178,24 @@ jobs:
       - name: Publish to npm
         run: |
           ROOT_VER=$(node -p "require('./package.json').version")
+          GH_PRERELEASE="${{ github.event.release.prerelease }}"
           if [[ "$ROOT_VER" == *"-"* ]]; then
+            PRERELEASE_ID="${ROOT_VER#*-}"
+            CHANNEL="${PRERELEASE_ID%%.*}"
+            case "$CHANNEL" in
+              alpha|beta|rc|next|canary) PUBLISH_TAG="$CHANNEL" ;;
+              *) PUBLISH_TAG="beta" ;;
+            esac
+            IS_PRERELEASE=true
+            echo "Pre-release version detected: $ROOT_VER. Publishing with npm dist-tag: $PUBLISH_TAG"
+          elif [ "$GH_PRERELEASE" = "true" ]; then
             PUBLISH_TAG="beta"
             IS_PRERELEASE=true
-            echo "Pre-release version detected: $ROOT_VER. Publishing with tag: $PUBLISH_TAG"
+            echo "GitHub pre-release flag detected for $ROOT_VER. Publishing with npm dist-tag: $PUBLISH_TAG"
           else
             PUBLISH_TAG="latest"
             IS_PRERELEASE=false
-            echo "Stable release version detected: $ROOT_VER. Publishing with tag: $PUBLISH_TAG"
+            echo "Stable release version detected: $ROOT_VER. Publishing with npm dist-tag: $PUBLISH_TAG"
           fi
 
           for dir in packages/* packages/legacy/* packages/plugins/* packages/engines/* packages/templates/*; do

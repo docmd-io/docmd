@@ -112,10 +112,10 @@ jobs:
           tags: |
             # Version: semver tag on tag push and release events (strips optional 'v', preserves -beta.N)
             type=semver,pattern={{version}}
-            # :latest — only on stable (non-prerelease) release events
-            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease }}
-            # :beta — floating alias for pre-release events
-            type=raw,value=beta,enable=${{ github.event_name == 'release' && github.event.release.prerelease }}
+            # :latest — only on stable (non-prerelease and non-hyphenated semver) release events
+            type=raw,value=latest,enable=${{ github.event_name == 'release' && !github.event.release.prerelease && !contains(github.ref_name, '-') }}
+            # :beta — floating alias for pre-release events or hyphenated pre-release tags (e.g. 0.10.3-beta.0)
+            type=raw,value=beta,enable=${{ github.event_name == 'release' && (github.event.release.prerelease || contains(github.ref_name, '-')) }}
             # Manual dispatch: use provided version + optional :latest
             type=raw,value=${{ inputs.version }},enable=${{ github.event_name == 'workflow_dispatch' && inputs.version != '' }}
             type=raw,value=latest,enable=${{ github.event_name == 'workflow_dispatch' && inputs.tag_latest }}

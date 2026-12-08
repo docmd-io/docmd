@@ -28,7 +28,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "lite-mdx": "^0.1.2"
+    "lite-mdx": "^0.1.3"
   },
   "peerDependencies": {
     "@docmd/api": "workspace:*",

@@ -26,8 +26,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       docmd-search:
-        specifier: ^0.1.7
-        version: 0.1.7(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
+        specifier: ^0.1.8
+        version: 0.1.8(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -35,8 +35,8 @@ importers:
         specifier: ^10.16.0
         version: 10.16.0
       globals:
-        specifier: ^17.14.0
-        version: 17.14.0
+        specifier: ^17.15.0
+        version: 17.15.0
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -240,20 +240,20 @@ importers:
         specifier: workspace:*
         version: link:../utils
       embed-lite:
-        specifier: ^0.1.6
-        version: 0.1.6
+        specifier: ^0.1.7
+        version: 0.1.7
       lite-hl:
-        specifier: ^0.2.2
-        version: 0.2.2
+        specifier: ^0.2.3
+        version: 0.2.3
       lite-matter:
-        specifier: ^0.1.2
-        version: 0.1.2
-      lite-template:
         specifier: ^0.1.3
         version: 0.1.3
+      lite-template:
+        specifier: ^0.1.4
+        version: 0.1.4
       lucide-static:
-        specifier: ^1.84.0
-        version: 1.84.0
+        specifier: ^1.86.0
+        version: 1.89.0
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3
@@ -279,8 +279,8 @@ importers:
   packages/plugins/ai:
     dependencies:
       docmd-assistant:
-        specifier: ^0.1.21
-        version: 0.1.21
+        specifier: ^0.1.22
+        version: 0.1.22
     devDependencies:
       '@docmd/api':
         specifier: workspace:*
@@ -367,8 +367,8 @@ importers:
   packages/plugins/mdx:
     dependencies:
       lite-mdx:
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.1.3
+        version: 0.1.3
     devDependencies:
       '@docmd/api':
         specifier: workspace:*
@@ -399,8 +399,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       mermaid:
-        specifier: ^12.4.0
-        version: 12.4.0
+        specifier: ^12.4.1
+        version: 12.4.1
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -474,8 +474,8 @@ importers:
   packages/plugins/search:
     dependencies:
       docmd-search:
-        specifier: '>=0.1.6'
-        version: 0.1.7(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
+        specifier: '>=0.1.8'
+        version: 0.1.8(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3
@@ -532,13 +532,13 @@ importers:
     devDependencies:
       '@axe-core/playwright':
         specifier: ^4.14.1
-        version: 4.14.1(playwright-core@1.65.1)
+        version: 4.14.1(playwright-core@1.65.2)
       '@docmd/api':
         specifier: workspace:*
         version: link:../../api
       '@playwright/test':
-        specifier: ^1.65.1
-        version: 1.65.1
+        specifier: ^1.65.2
+        version: 1.65.2
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -1070,8 +1070,8 @@ packages:
     resolution: {integrity: sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA==}
     engines: {node: '>=22.12.0'}
 
-  '@playwright/test@1.65.1':
-    resolution: {integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==}
+  '@playwright/test@1.65.2':
+    resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -1275,8 +1275,8 @@ packages:
     resolution: {integrity: sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ==}
     engines: {node: '>=14.0'}
 
-  aiplug@0.2.0:
-    resolution: {integrity: sha512-L1hhuHYUxzoEwvHzTyknGSExFKo/BTYTg1R+QwhQEaONwqArjRRgG6GI6/wPh9t9Pmof2LZ0huKzXof+ue89zQ==}
+  aiplug@0.2.3:
+    resolution: {integrity: sha512-SCk8JLSlrYSZ8w6XfeAWrvXNKab1e0HYA40+jqWVr040T7ngqfNOvXy/ugPnVpPVJzgmFCpTDg4qhAvYwQy/eQ==}
     engines: {node: '>=18.17.0'}
     hasBin: true
 
@@ -1519,12 +1519,12 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  docmd-assistant@0.1.21:
-    resolution: {integrity: sha512-V5udCQSslgUqIFYThRI1ISNBr98c58x93dsaulNB+8WZpLFDGdox+ifx/SQFr67HHlqytzHMOpsncOUdcywS6Q==}
+  docmd-assistant@0.1.22:
+    resolution: {integrity: sha512-vcZtwcqUlX5JU6QizqoSb/9iTo0uzslAZjG/WGi/jDTHblvxj96CvGTfd1ImHYKEnhiZp8/Sh1Cd5bXvHlDHsw==}
     engines: {node: '>=20.0.0'}
 
-  docmd-search@0.1.7:
-    resolution: {integrity: sha512-xQCxI9Y3L/w6DWqpp6b25KSDqLhL+29KdRmssN2slFSUnoatGhPCXXF/HUdgpud3wk4iXuFfeu8tU/0cQKx6uw==}
+  docmd-search@0.1.8:
+    resolution: {integrity: sha512-tgjMMSl6cMCZF4Gdwf7HVbUCannxL1KErJlYcnEZHMf0eYwYof59JurDfdLIeOrEEppRCRgFG7X5AxozkUMPZA==}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -1560,8 +1560,8 @@ packages:
   elkjs@0.12.2:
     resolution: {integrity: sha512-YC42gyUwsOeKWB/EVTr1abEnNhDEoz+qeLshCBufNW0qrJPcxk+/s1lih4Sbke4BOgjficJGvJ2D9jL/QTC/ew==}
 
-  embed-lite@0.1.6:
-    resolution: {integrity: sha512-iL9W49mLcEAla5U2l5MtwCyp+F4r938Z+HFo+/qruEXfGhpwm+qg0WqbfpsxPlm2rQAuXih7skAtyM3dVLCuXA==}
+  embed-lite@0.1.7:
+    resolution: {integrity: sha512-ZTNTcnxZCFdWUktTlqnc2rt3xfoSwLiugbEPf6jHqOZ0XL+bep+AqpT95/Rna5uqiQR0C2SYe80fTJ7CfW9fPw==}
 
   emoji-picker-element-data@1.9.0:
     resolution: {integrity: sha512-Ak1z+4cCnaQWzsO/LyYcT5Xvylu/gpS2qoIZM1sTrdpFHKlLABJyEEkBXUNnWgB/YO8XZigQUJYWCjb61Kdxgg==}
@@ -1679,8 +1679,8 @@ packages:
     resolution: {integrity: sha512-w0d9uka6hldJV85fYj/FsKNsGoUNQzJiWdUxWYYbIlHZVoZEhybFJO4XlkJ6uhAG2qytMfNOyLhN8zQxXYjfjg==}
     engines: {node: '>=10.0'}
 
-  globals@17.14.0:
-    resolution: {integrity: sha512-UtdkTVyAJePQv0J2M9Xe4L0ruNSDV314XiIJsADI2Zf40bcdAonE/D/OhAU8AT99oij9mhLByb+NvA3QWZYgCg==}
+  globals@17.15.0:
+    resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
   globalthis@1.0.4:
@@ -1792,17 +1792,17 @@ packages:
   lit@3.3.3:
     resolution: {integrity: sha512-fycuvZg/hkpozL00lm1pEJH5nN/lr9ZXd6mJI2HSN4+Bzc+LDNdEApJ6HFbPkdFNHLvOplIIuJvxkS4XUxqirw==}
 
-  lite-hl@0.2.2:
-    resolution: {integrity: sha512-BWxFbgEagJ3TE8CmvkHxqLOsbu/Rfr/z3SgLMK9vvTLz37Hb/wVxzzXSw14wQ+3TmyWAS97R0gXrpdHoWz93pQ==}
+  lite-hl@0.2.3:
+    resolution: {integrity: sha512-EI7KBuUylxxfWDDBrt5S4DqrcaDOChTNnLkgecyT469rI1dSBmLjMaMtzWnq1OYj23UVy8d6CNWIHIE6pROVeQ==}
 
-  lite-matter@0.1.2:
-    resolution: {integrity: sha512-cGSYxO6vcipYZBSF5dUtDF3IqbkNxSjVQuvs5Ol3fO35URzHEvG2Ml0KbH5kvXXsx33SgbfwiVp6afwovarD8A==}
+  lite-matter@0.1.3:
+    resolution: {integrity: sha512-nRUZFXTuVPSv5ownzj1IYm6+ciKwk30pl7OTyMVEjWsJIZ9K3F+//hKJGr3Op+uJkOGXTQHfBk5hNTvJUYmcSA==}
 
-  lite-mdx@0.1.2:
-    resolution: {integrity: sha512-cRM9BCE/jYRO6YpQIyuBxicNZk+WSuqAQrOyBJjs0wfNvmtMiufZBC79V9iIh56opPUcoacy9PUJt+78tFI7jg==}
+  lite-mdx@0.1.3:
+    resolution: {integrity: sha512-XrAgEJd/67p/S1FRilI2dzvemDhWBC8aNOVQfW3emnBJJ1Pr2imVSBDbwRENnIX+tr1giCp4V6u5M4bBbbHpXA==}
 
-  lite-template@0.1.3:
-    resolution: {integrity: sha512-JVN3BA0WMTjRshH1ljQd2ZF2019NhYpQgvi0VGLJ4TXc9kkfu6kx672DhUWPLlhFMfjZCirYY4emawXl3hEKPQ==}
+  lite-template@0.1.4:
+    resolution: {integrity: sha512-fcckui4qvRDcT8GRr5abjXjSzXFsPkusGHV6D9aeJVcY9m8g+QQoADv6NwgoQjC52tjy2sniEfbA6qM0qi5+uw==}
 
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
@@ -1814,8 +1814,8 @@ packages:
   long@5.3.2:
     resolution: {integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==}
 
-  lucide-static@1.84.0:
-    resolution: {integrity: sha512-nr7xSL04HGusrhcIsFeUrPN0uGQ0ZJFx3oTBZStMBSjszS0xOtI/sl1YrRH3iQ1MDPo+yrJZlAmk2u+4P3WvIQ==}
+  lucide-static@1.89.0:
+    resolution: {integrity: sha512-bYYyGCTr49WMpv920sv8hs1YyQquQBi5gnNMfozJXJaSl4N2K7Qa0VYgOYXgar2rqZuIVy3vwB+JY7hXSOXmqw==}
 
   markdown-it-abbr@2.0.0:
     resolution: {integrity: sha512-of7C8pXSjXjDojW4neNP+jD7inUYH/DO0Ca+K/4FUEccg0oHAEX/nfscw0jfz66PJbYWOAT9U8mjO21X5p6aAw==}
@@ -1857,8 +1857,8 @@ packages:
   mdurl@2.1.0:
     resolution: {integrity: sha512-1+HBaOx0zi/dQWht8rNv9MYf9qqpqL/kxI0hXImU6Y547zM6Sni8BQibt7ifgMcYtQg41ao3Ivd6cnSM86inpg==}
 
-  mermaid@12.4.0:
-    resolution: {integrity: sha512-j2gvsGUFeS/53WdYLl9H5G2YtMZX9G/PlCvV3E5Pf4j5XSnK19DwazU6wki7OTcKeYKed7+qujRDLhy8NV2zBg==}
+  mermaid@12.4.1:
+    resolution: {integrity: sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==}
     engines: {node: '>=22.12.0'}
 
   minimatch@11.0.10:
@@ -1924,13 +1924,13 @@ packages:
   platform@1.3.6:
     resolution: {integrity: sha512-fnWVljUchTro6RiCFvCXBbNhJc2NijN7oIQxbwsyL0buWJPG85v81ehlHI9fXrJsMNgTofEoWIQeClKpgxFLrg==}
 
-  playwright-core@1.65.1:
-    resolution: {integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==}
+  playwright-core@1.65.2:
+    resolution: {integrity: sha512-aHu9F46Mx5ha9iiB+VLZMUUtex3PBw4am9MHptc0IXaJhz++6YXsH96eEyThwCwMkIUiB8TdZcwXqnb3xKDzmA==}
     engines: {node: '>=20'}
     hasBin: true
 
-  playwright@1.65.1:
-    resolution: {integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==}
+  playwright@1.65.2:
+    resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -2098,10 +2098,10 @@ snapshots:
       package-manager-detector: 1.10.0
       tinyexec: 1.4.0
 
-  '@axe-core/playwright@4.14.1(playwright-core@1.65.1)':
+  '@axe-core/playwright@4.14.1(playwright-core@1.65.2)':
     dependencies:
       axe-core: 4.14.1
-      playwright-core: 1.65.1
+      playwright-core: 1.65.2
 
   '@braintree/sanitize-url@7.1.2': {}
 
@@ -2426,9 +2426,9 @@ snapshots:
     dependencies:
       '@chevrotain/types': 13.2.0
 
-  '@playwright/test@1.65.1':
+  '@playwright/test@1.65.2':
     dependencies:
-      playwright: 1.65.1
+      playwright: 1.65.2
 
   '@types/d3-array@3.2.2': {}
 
@@ -2679,7 +2679,7 @@ snapshots:
   adm-zip@0.6.1:
     optional: true
 
-  aiplug@0.2.0:
+  aiplug@0.2.3:
     dependencies:
       yaml: 2.9.1
 
@@ -2957,11 +2957,11 @@ snapshots:
   detect-libc@2.1.2:
     optional: true
 
-  docmd-assistant@0.1.21:
+  docmd-assistant@0.1.22:
     dependencies:
-      aiplug: 0.2.0
+      aiplug: 0.2.3
 
-  docmd-search@0.1.7(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11)):
+  docmd-search@0.1.8(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11)):
     optionalDependencies:
       '@docmd/engine-js': 0.10.2
       '@docmd/engine-python': 0.10.2
@@ -2978,7 +2978,7 @@ snapshots:
 
   elkjs@0.12.2: {}
 
-  embed-lite@0.1.6: {}
+  embed-lite@0.1.7: {}
 
   emoji-picker-element-data@1.9.0: {}
 
@@ -3132,7 +3132,7 @@ snapshots:
       serialize-error: 8.1.0
     optional: true
 
-  globals@17.14.0: {}
+  globals@17.15.0: {}
 
   globalthis@1.0.4:
     dependencies:
@@ -3234,15 +3234,15 @@ snapshots:
       lit-element: 4.2.2
       lit-html: 3.3.3
 
-  lite-hl@0.2.2: {}
+  lite-hl@0.2.3: {}
 
-  lite-matter@0.1.2:
+  lite-matter@0.1.3:
     dependencies:
       yaml: 2.9.1
 
-  lite-mdx@0.1.2: {}
+  lite-mdx@0.1.3: {}
 
-  lite-template@0.1.3: {}
+  lite-template@0.1.4: {}
 
   locate-path@6.0.0:
     dependencies:
@@ -3253,7 +3253,7 @@ snapshots:
   long@5.3.2:
     optional: true
 
-  lucide-static@1.84.0: {}
+  lucide-static@1.89.0: {}
 
   markdown-it-abbr@2.0.0: {}
 
@@ -3289,7 +3289,7 @@ snapshots:
 
   mdurl@2.1.0: {}
 
-  mermaid@12.4.0:
+  mermaid@12.4.1:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
       '@iconify/utils': 3.1.7
@@ -3381,11 +3381,11 @@ snapshots:
   platform@1.3.6:
     optional: true
 
-  playwright-core@1.65.1: {}
+  playwright-core@1.65.2: {}
 
-  playwright@1.65.1:
+  playwright@1.65.2:
     dependencies:
-      playwright-core: 1.65.1
+      playwright-core: 1.65.2
 
   points-on-curve@0.2.0: {}
 
