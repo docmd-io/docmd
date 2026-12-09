@@ -14,26 +14,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { normalizeInternalHref } from '@docmd/parser';
-
-/**
- * Convert a file/folder name to a URL-safe slug.
- * Replaces spaces and URL-unsafe characters with hyphens so that the
- * generated nav link, the output file path, and the browser URL all agree.
- *
- * Examples:
- *   "folder with space"  → "folder-with-space"
- *   "my file (draft)"   → "my-file-draft"
- *   "already-slug_ok"   → "already-slug_ok"  (no change)
- */
-function slugifySegment(name: string): string {
-  return name
-    .replace(/\s+/g, '-')               // spaces → hyphens
-    .replace(/[^a-zA-Z0-9\-_.~]/g, '-') // unsafe URL chars → hyphens
-    .replace(/-{2,}/g, '-')             // collapse consecutive hyphens
-    .replace(/^-+|-+$/g, '')            // strip leading/trailing hyphens
-    || name;                             // fallback: keep original if result is empty
-}
+import { normalizeInternalHref, slugifyPathSegment } from '@docmd/parser';
 
 /**
  * Parse a leading numeric ordering prefix from a filename or folder name.
@@ -173,7 +154,7 @@ function buildAutoNavInternal(dir: string, basePath = '/'): any[] { // Default b
     // Construct URL path: basePath + slugified filename.
     // Keep any numeric filename prefix intact in the URL slug so relative links never break.
     const safeBase = basePath.endsWith('/') ? basePath : basePath + '/';
-    const relPath = safeBase + slugifySegment(item.name);
+    const relPath = safeBase + slugifyPathSegment(item.name);
 
     if (item.isDirectory()) {
       const children = buildAutoNavInternal(fullPath, relPath);

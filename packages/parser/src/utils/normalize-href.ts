@@ -13,6 +13,32 @@
  */
 
 /**
+ * Convert a file/folder name to a URL-safe slug. Output paths, generated nav
+ * links and links written in markdown all go through this, so they agree.
+ *
+ * Examples:
+ *   "folder with space"  → "folder-with-space"
+ *   "my file (draft)"   → "my-file-draft"
+ *   "already-slug_ok"   → "already-slug_ok"  (no change)
+ */
+export function slugifyPathSegment(name: string): string {
+  return name
+    .replace(/\s+/g, '-')               // spaces → hyphens
+    .replace(/[^a-zA-Z0-9\-_.~]/g, '-') // unsafe URL chars → hyphens
+    .replace(/-{2,}/g, '-')             // collapse consecutive hyphens
+    .replace(/^-+|-+$/g, '')            // strip leading/trailing hyphens
+    || name;                             // fallback: keep original if result is empty
+}
+
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+
+/**
  * Result of processing a href through the normaliser.
  */
 export interface NormalizedHref {
@@ -127,6 +153,13 @@ export function resolveHref(href: string): NormalizedHref {
       return { href: href + query + hash, isExternal, isRaw: true };
     }
   }
+
+  // 6.6 Pages are written to slugified paths ("my page.md" → my-page/), so slug
+  //     each segment of the link the same way, after decoding "%20" and friends
+  href = href
+    .split('/')
+    .map(seg => (seg === '' || seg === '.' || seg === '..' ? seg : slugifyPathSegment(safeDecode(seg))))
+    .join('/');
 
   // 7. Strip trailing /index or /README (the page is the folder root)
   //    Handles: dir/index, ./dir/index, ../dir/index, /dir/index

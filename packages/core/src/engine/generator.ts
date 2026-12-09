@@ -18,26 +18,14 @@ import { createRequire } from 'module';
 import { execSync } from 'child_process';
 
 /**
- * Convert every segment of a relative file path to a URL-safe slug,
- * mirroring the slugifySegment logic in auto-router.ts.
- * This ensures the output path written to disk matches the URL that
- * buildAutoNav generates for the same file.
+ * Slug every segment of a relative file path, so the output path written to
+ * disk matches the URL buildAutoNav generates for the same file.
  *
  * Example:  "SA/folder with space/page with space"
  *        →  "SA/folder-with-space/page-with-space"
  */
 function slugifyOutputPath(p: string): string {
-  return p
-    .split('/')
-    .map(seg =>
-      seg
-        .replace(/\s+/g, '-')
-        .replace(/[^a-zA-Z0-9\-_.~]/g, '-')
-        .replace(/-{2,}/g, '-')
-        .replace(/^-+|-+$/g, '')
-        || seg
-    )
-    .join('/');
+  return p.split('/').map(slugifyPathSegment).join('/');
 }
 import { generateAssetTag, findFilesRecursive } from './assets.js';
 import { generateHreflangTags } from './i18n.js';
@@ -47,7 +35,7 @@ import nativeFs from 'fs';
 const _require = createRequire(import.meta.url);
 import * as parser from '@docmd/parser';
 import { TUI } from '@docmd/tui';
-import { findPageNeighbors, findBreadcrumbs, normalizeNavPaths, createUrlContext, buildContextualUrl, buildAbsoluteContextualUrl, computePageUrls, sanitizeUrl, normaliseBaseTag, VariableRegistry, interpolateConfigVariables } from '@docmd/parser';
+import { findPageNeighbors, findBreadcrumbs, normalizeNavPaths, createUrlContext, buildContextualUrl, buildAbsoluteContextualUrl, computePageUrls, sanitizeUrl, normaliseBaseTag, VariableRegistry, interpolateConfigVariables, slugifyPathSegment } from '@docmd/parser';
 import * as ui from '@docmd/ui';
 import type { ResolvedAsset } from '@docmd/api';
 
