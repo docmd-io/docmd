@@ -4,6 +4,12 @@ on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      detach_beta_only:
+        description: 'Only unpin the beta dist-tag from all public packages (skip build & publish)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -20,6 +26,7 @@ permissions:
 jobs:
   build-native:
     name: Build native (${{ matrix.target }})
+    if: github.event_name != 'workflow_dispatch' || !inputs.detach_beta_only
     strategy:
       fail-fast: false
       matrix:
@@ -228,19 +235,77 @@ jobs:
                   echo "$publish_output"
                   exit 1
                 fi
-              else
-                # When releasing a stable version, detach the 'beta' dist-tag so it no longer lingers on npmjs
-                if [ "$IS_PRERELEASE" = "false" ]; then
-                  rm_code=0
-                  rm_output=$(npm dist-tag rm "${pkg_name}" beta 2>&1) || rm_code=$?
-                  if [ $rm_code -eq 0 ]; then
-                    echo "Detached 'beta' dist-tag from ${pkg_name}"
-                  elif echo "$rm_output" | grep -qi 'is not a dist-tag\|404\|not found'; then
-                    echo "No 'beta' dist-tag present on ${pkg_name}, skipping."
-                  else
-                    echo "::warning::Could not detach 'beta' dist-tag from ${pkg_name} (ensure 'Allow npm dist-tag' is enabled for Trusted Publisher on npmjs.com): $rm_output"
-                  fi
+              fi
+
+              # When releasing a stable version, unpin the 'beta' dist-tag so it no longer lingers on npmjs
+              if [ "$IS_PRERELEASE" = "false" ]; then
+                rm_code=0
+                rm_output=$(npm dist-tag rm "${pkg_name}" beta 2>&1) || rm_code=$?
+                if [ $rm_code -eq 0 ]; then
+                  echo "Unpinned 'beta' dist-tag from ${pkg_name}"
+                elif echo "$rm_output" | grep -qi 'is not a dist-tag\|404\|not found'; then
+                  echo "No 'beta' dist-tag present on ${pkg_name}, skipping."
+                else
+                  echo "::warning::Could not unpin 'beta' dist-tag from ${pkg_name} (ensure 'Allow npm dist-tag' is enabled for Trusted Publisher on npmjs.com): $rm_output"
                 fi
               fi
             fi
           done
+
+  # ---------------------------------------------------------------------------
+  # Job 3 (Manual only): Unpin 'beta' dist-tag across all public packages
+  #
+  # Trigger via workflow_dispatch with detach_beta_only=true to unpin stale
+  # 'beta' dist-tags via OIDC without rebuilding or republishing packages.
+  # ---------------------------------------------------------------------------
+  detach-beta:
+    name: Unpin beta dist-tag
+    if: github.event_name == 'workflow_dispatch' && inputs.detach_beta_only
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Upgrade npm (required for OIDC dist-tag)
+        run: npm install -g npm@latest && npm --version
+
+      - name: Unpin beta dist-tag from public packages
+        run: |
+          failed=()
+          detached=0
+          skipped=0
+
+          for dir in packages/* packages/legacy/* packages/plugins/* packages/engines/* packages/templates/*; do
+            if [ -f "$dir/package.json" ]; then
+              if grep -q '"private": true' "$dir/package.json"; then
+                continue
+              fi
+              pkg_name=$(node -p "require('./$dir/package.json').name")
+              rm_code=0
+              rm_output=$(npm dist-tag rm "${pkg_name}" beta 2>&1) || rm_code=$?
+              if [ $rm_code -eq 0 ]; then
+                echo "UNPINNED  ${pkg_name}"
+                detached=$((detached + 1))
+              elif echo "$rm_output" | grep -qi 'is not a dist-tag\|404\|not found'; then
+                echo "SKIPPED   ${pkg_name} (no beta tag)"
+                skipped=$((skipped + 1))
+              else
+                echo "::error::FAILED    ${pkg_name}: ${rm_output}"
+                failed+=("${pkg_name}")
+              fi
+            fi
+          done
+
+          echo ""
+          echo "Summary: ${detached} unpinned, ${skipped} already clean, ${#failed[@]} failed"
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "Failed packages:"
+            printf '  - %s\n' "${failed[@]}"
+            exit 1
+          fi
