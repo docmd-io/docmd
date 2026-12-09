@@ -16,7 +16,6 @@
 # Triggers:
 #   - Release published on GitHub
 #   - Manual workflow dispatch
-#   - Push to main (for testing)
 #
 # --------------------------------------------------------------------
 
@@ -25,10 +24,6 @@ name: Build and Push Docker Image
 on:
   release:
     types: [published]
-  push:
-    tags:
-      - 'v*'
-      - '[0-9]*'
   workflow_dispatch:
     inputs:
       push_image:
@@ -93,10 +88,6 @@ jobs:
       # Extract metadata for Docker
       # -------------------------------------------------------------------------
       - name: Extract Docker metadata
-        # Skip on plain branch pushes (the "for testing" trigger) — the
-        # build below is local-only (push: is gated to release / manual),
-        # so no tags are needed and the action's tag rules don't apply.
-        if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
         id: meta
         uses: docker/metadata-action@v6
         with:
