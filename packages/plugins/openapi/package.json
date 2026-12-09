@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@docmd/utils": "workspace:*",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.5.1",
     "markdown-it": "^15.0.3"
   },
   "devDependencies": {
