@@ -122,8 +122,8 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
           cache: 'pnpm'
 
-      - name: Upgrade npm (required for OIDC provenance)
-        run: npm install -g npm@11.12.1
+      - name: Upgrade npm (required for OIDC provenance & dist-tag)
+        run: npm install -g npm@latest && npm --version
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
@@ -229,9 +229,17 @@ jobs:
                   exit 1
                 fi
               else
-                # When releasing a stable version, keep the 'beta' dist-tag in sync so stale betas don't linger
+                # When releasing a stable version, detach the 'beta' dist-tag so it no longer lingers on npmjs
                 if [ "$IS_PRERELEASE" = "false" ]; then
-                  npm dist-tag add "${pkg_name}@${ROOT_VER}" beta 2>/dev/null || true
+                  rm_code=0
+                  rm_output=$(npm dist-tag rm "${pkg_name}" beta 2>&1) || rm_code=$?
+                  if [ $rm_code -eq 0 ]; then
+                    echo "Detached 'beta' dist-tag from ${pkg_name}"
+                  elif echo "$rm_output" | grep -qi 'is not a dist-tag\|404\|not found'; then
+                    echo "No 'beta' dist-tag present on ${pkg_name}, skipping."
+                  else
+                    echo "::warning::Could not detach 'beta' dist-tag from ${pkg_name} (ensure 'Allow npm dist-tag' is enabled for Trusted Publisher on npmjs.com): $rm_output"
+                  fi
                 fi
               fi
             fi

@@ -27,7 +27,7 @@ importers:
         version: 6.0.1
       docmd-search:
         specifier: ^0.1.9
-        version: 0.1.9(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
+        version: 0.1.9(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -475,7 +475,7 @@ importers:
     dependencies:
       docmd-search:
         specifier: '>=0.1.8'
-        version: 0.1.9(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
+        version: 0.1.9(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3
@@ -639,18 +639,6 @@ packages:
 
   '@chevrotain/utils@13.2.0':
     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
-
-  '@docmd/engine-js@0.10.2':
-    resolution: {integrity: sha512-zKmSjeW+eUaP5ZKQ+f+ck9cVf9KkAgabTBGa2djaS1QRmQ2x+mwfIb+h9B8NJihdWn1YFv2xrsBY7/eA+0a9Cg==}
-    engines: {node: '>=20.0.0'}
-
-  '@docmd/engine-python@0.10.2':
-    resolution: {integrity: sha512-loENWNwxcNCYsQrm1iZrrSbwznD6ZLUDbbiVM8sWuySKA2hRt8oVUBismJ7Ml+owx7H5eciwzO2J8Pq36MS5CA==}
-    engines: {node: '>=20.0.0'}
-
-  '@docmd/engine-rust@0.10.2':
-    resolution: {integrity: sha512-KOrtOSn10leBYt8XtzWe2FTvI4f0gnHDjwXSFnTow19l+fZfb8j0HOduH9FCvt/paC/LU5nwQpYZk8AyETfSvw==}
-    engines: {node: '>=20.0.0'}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -2132,15 +2120,6 @@ snapshots:
 
   '@chevrotain/utils@13.2.0': {}
 
-  '@docmd/engine-js@0.10.2':
-    optional: true
-
-  '@docmd/engine-python@0.10.2':
-    optional: true
-
-  '@docmd/engine-rust@0.10.2':
-    optional: true
-
   '@emnapi/runtime@1.11.3':
     dependencies:
       tslib: 2.9.1
@@ -2961,11 +2940,8 @@ snapshots:
     dependencies:
       aiplug: 0.2.4
 
-  docmd-search@0.1.9(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11)):
+  docmd-search@0.1.9(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11)):
     optionalDependencies:
-      '@docmd/engine-js': 0.10.2
-      '@docmd/engine-python': 0.10.2
-      '@docmd/engine-rust': 0.10.2
       '@huggingface/transformers': 4.2.0(@types/node@26.6.11)
       adm-zip: 0.6.1
       onnxruntime-node: 1.29.0
