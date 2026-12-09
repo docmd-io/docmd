@@ -17,7 +17,7 @@
   <br/>
 
   <p>
-    <b>Documentation for humans and machines.</b><br/>
+    <b>Documentation for humans and AI agents.</b><br/>
     One Markdown source → website, search, AI context, agents, and knowledge formats.
   </p>
 
@@ -40,7 +40,7 @@
   <br/>
 
   <a href="https://docmd.io">
-    <img width="820" alt="docmd documentation — light and dark mode preview" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-cover-0.10.0.webp" />
+    <img width="820" alt="docmd documentation - light and dark mode preview" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-cover-0.10.0.webp" />
   </a>
 
 </div>

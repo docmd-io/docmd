@@ -2,7 +2,7 @@
   "name": "@docmd/monorepo",
   "version": "0.10.3-beta.1",
   "private": true,
-  "description": "Documentation compiler for humans and machines. Monorepo for @docmd/core and ecosystem.",
+  "description": "Documentation for humans and AI agents. Monorepo for @docmd/core and ecosystem.",
   "scripts": {
     "dev": "node _playground/dev.js dev",
     "live": "pnpm --filter @docmd/live build && node packages/live/bin/docmd-live.js",
