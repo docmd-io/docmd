@@ -22,12 +22,30 @@
  *   "already-slug_ok"   → "already-slug_ok"  (no change)
  */
 export function slugifyPathSegment(name: string): string {
-  return name
-    .replace(/\s+/g, '-')               // spaces → hyphens
-    .replace(/[^a-zA-Z0-9\-_.~]/g, '-') // unsafe URL chars → hyphens
-    .replace(/-{2,}/g, '-')             // collapse consecutive hyphens
-    .replace(/^-+|-+$/g, '')            // strip leading/trailing hyphens
-    || name;                             // fallback: keep original if result is empty
+  // Single-pass O(n) slugifier (avoids regex backtracking / CodeQL js/polynomial-redos):
+  // keeps [a-zA-Z0-9_.~], maps spaces/unsafe chars/hyphens to a single '-',
+  // and strips leading and trailing hyphens.
+  let out = '';
+  let lastWasHyphen = false;
+  for (let i = 0; i < name.length; i++) {
+    const ch = name.charCodeAt(i);
+    const isAllowed =
+      (ch >= 48 && ch <= 57) ||  // 0-9
+      (ch >= 65 && ch <= 90) ||  // A-Z
+      (ch >= 97 && ch <= 122) || // a-z
+      ch === 95 ||               // _
+      ch === 46 ||               // .
+      ch === 126;                // ~
+    if (isAllowed) {
+      out += name[i];
+      lastWasHyphen = false;
+    } else if (out.length > 0 && !lastWasHyphen) {
+      out += '-';
+      lastWasHyphen = true;
+    }
+  }
+  if (out.endsWith('-')) out = out.slice(0, -1);
+  return out || name;
 }
 
 function safeDecode(segment: string): string {

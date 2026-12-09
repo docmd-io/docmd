@@ -321,6 +321,116 @@ export const test = runTestFile({
       assert(/'Home'|"Home"/.test(written) && /path:\s*['"]\/['"]/.test(written), 'N-9: navigation contains the Home entry');
       assert(/'Guide'|"Guide"/.test(written) && /children/.test(written), 'N-9: multi-level nav (Guide with children) is preserved');
     }
+
+    // No-flag invocation prints all 14 source flags plus --from, --auto, --upgrade, --dry-run.
+    {
+      const dir = setup('migrate-no-flags-help');
+      let output = '';
+      let code = 0;
+      try {
+        output = execFileSync(process.execPath, [DOCMD, 'migrate'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+      } catch (e) {
+        output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
+        code = e.status == null ? -1 : e.status;
+      }
+      assert(code === 1, 'No flags: exits 1');
+      for (const flag of ['--docusaurus', '--mkdocs', '--vitepress', '--starlight', '--mintlify', '--gitbook', '--nextra', '--fumadocs', '--vocs', '--rspress', '--docsify', '--mdbook', '--hugo', '--readme', '--from', '--auto', '--upgrade', '--dry-run']) {
+        assert(output.includes(flag), `No flags: help output lists ${flag}`);
+      }
+    }
+
+    // Mintlify v2 (docs.json) with --auto: converts <Check>, preserves logo & nav, enables mdx plugin.
+    {
+      const dir = setup('migrate-mintlify-auto');
+      writeFile(dir, 'docs.json', JSON.stringify({
+        name: 'Mint Starter',
+        favicon: '/favicon.svg',
+        logo: { light: '/logo/light.svg', dark: '/logo/dark.svg' },
+        navigation: { pages: [{ group: 'Getting Started', pages: ['index', 'quickstart'] }] }
+      }, null, 2));
+      writeFile(dir, 'index.mdx', '# Intro\n\n<Check>Ready</Check>\n');
+      writeFile(dir, 'quickstart.mdx', '# Quickstart\n\n<Note>Heads up</Note>\n');
+      writeFile(dir, 'logo/light.svg', '<svg/>');
+      writeFile(dir, 'favicon.svg', '<svg/>');
+
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--auto'], { cwd: dir, stdio: 'pipe' });
+      const cfg = fs.readFileSync(path.join(dir, 'docmd.config.js'), 'utf8');
+      const idx = fs.readFileSync(path.join(dir, 'docs/index.mdx'), 'utf8');
+      const qs = fs.readFileSync(path.join(dir, 'docs/quickstart.mdx'), 'utf8');
+      assert(cfg.includes('Mint Starter') && cfg.includes('mdx: true'), 'Mintlify: extracts title and enables plugins.mdx');
+      assert(cfg.includes('Getting Started') && cfg.includes('/quickstart/'), 'Mintlify: converts navigation groups/pages');
+      assert(fs.existsSync(path.join(dir, 'static/logo/light.svg')) && fs.existsSync(path.join(dir, 'static/favicon.svg')), 'Mintlify: moves logos and favicon to static/');
+      assert(idx.includes('<Callout type="tip">Ready</Callout>'), 'Mintlify: converts <Check> to <Callout type="tip">');
+      assert(qs.includes('<Callout type="info">Heads up</Callout>'), 'Mintlify: converts <Note> to <Callout type="info">');
+    }
+
+    // GitBook (.gitbook.yaml + SUMMARY.md + {% hint %}) with --from gitbook.
+    {
+      const dir = setup('migrate-gitbook-from');
+      writeFile(dir, '.gitbook.yaml', 'root: ./\n');
+      writeFile(dir, 'SUMMARY.md', '# Table of contents\n\n* [Welcome](README.md)\n* [Guide](guide/start.md)\n');
+      writeFile(dir, 'README.md', '# Welcome\n\n{% hint style="warning" %}\nWatch out.\n{% endhint %}\n');
+      writeFile(dir, 'guide/start.md', '# Start\n');
+
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--from', 'gitbook'], { cwd: dir, stdio: 'pipe' });
+      const idx = fs.readFileSync(path.join(dir, 'docs/index.md'), 'utf8');
+      const cfg = fs.readFileSync(path.join(dir, 'docmd.config.js'), 'utf8');
+      assert(idx.includes('::: callout warning') && idx.includes('Watch out.'), 'GitBook: converts {% hint %} to native callout and renames README.md to index.md');
+      assert(cfg.includes('/guide/start/'), 'GitBook: parses SUMMARY.md into navigation');
+    }
+
+    // Nextra (_meta.json), Fumadocs (meta.json), Rspress (:::tip{title="..."}), Docsify (?>), mdBook, Hugo (_index.md), ReadMe (> 📘).
+    {
+      const nextraDir = setup('migrate-nextra');
+      writeFile(nextraDir, 'theme.config.tsx', 'export default { logo: <span>Nextra Docs</span> }\n');
+      writeFile(nextraDir, 'pages/_meta.json', JSON.stringify({ index: 'Home', intro: 'Intro' }));
+      writeFile(nextraDir, 'pages/index.mdx', '# Home\n');
+      writeFile(nextraDir, 'pages/intro.mdx', '# Intro\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--nextra'], { cwd: nextraDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(nextraDir, 'docmd.config.js'), 'utf8').includes('Nextra Docs'), 'Nextra: extracts logo title and migrates pages/');
+
+      const fumaDir = setup('migrate-fumadocs');
+      writeFile(fumaDir, 'source.config.ts', 'export default {};\n');
+      writeFile(fumaDir, 'content/docs/meta.json', JSON.stringify({ title: 'Docs', pages: ['index', 'guide'] }));
+      writeFile(fumaDir, 'content/docs/index.mdx', '# Home\n');
+      writeFile(fumaDir, 'content/docs/guide.mdx', '# Guide\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--fumadocs'], { cwd: fumaDir, stdio: 'pipe' });
+      assert(fs.existsSync(path.join(fumaDir, 'docs/guide.mdx')) && fs.readFileSync(path.join(fumaDir, 'docmd.config.js'), 'utf8').includes('/guide/'), 'Fumadocs: migrates content/docs and parses meta.json');
+
+      const rspressDir = setup('migrate-rspress');
+      writeFile(rspressDir, 'rspress.config.ts', "export default { title: 'Rspress Demo' };\n");
+      writeFile(rspressDir, 'docs/index.md', '# Home\n\n:::tip{title="Pro Tip"}\nHi\n:::\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--rspress'], { cwd: rspressDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(rspressDir, 'docs/index.md'), 'utf8').includes('::: callout tip "Pro Tip"'), 'Rspress: converts :::tip{title="..."} to native callout');
+
+      const docsifyDir = setup('migrate-docsify');
+      writeFile(docsifyDir, 'index.html', '<script>window.$docsify = { name: "Docsify Site" }</script>\n');
+      writeFile(docsifyDir, '_sidebar.md', '* [Home](README.md)\n* [API](api.md)\n');
+      writeFile(docsifyDir, 'README.md', '# Home\n\n?> Useful tip\n');
+      writeFile(docsifyDir, 'api.md', '# API\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--docsify'], { cwd: docsifyDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(docsifyDir, 'docs/index.md'), 'utf8').includes('::: callout tip'), 'Docsify: converts ?> callout and parses _sidebar.md');
+
+      const mdbookDir = setup('migrate-mdbook');
+      writeFile(mdbookDir, 'book.toml', '[book]\ntitle = "My Book"\nsrc = "src"\n');
+      writeFile(mdbookDir, 'src/SUMMARY.md', '- [Chapter 1](ch1.md)\n');
+      writeFile(mdbookDir, 'src/ch1.md', '# Chapter 1\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--mdbook'], { cwd: mdbookDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(mdbookDir, 'docmd.config.js'), 'utf8').includes('My Book'), 'mdBook: extracts book.toml title and SUMMARY.md nav');
+
+      const hugoDir = setup('migrate-hugo');
+      writeFile(hugoDir, 'hugo.toml', 'title = "Hugo Site"\nbaseURL = "https://docs.example.com/"\n');
+      writeFile(hugoDir, 'content/docs/_index.md', '# Docs\n\n{{< callout type="warning" >}}\nWarn\n{{< /callout >}}\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--hugo'], { cwd: hugoDir, stdio: 'pipe' });
+      assert(fs.existsSync(path.join(hugoDir, 'docs/index.md')) && fs.readFileSync(path.join(hugoDir, 'docs/index.md'), 'utf8').includes('::: callout warning'), 'Hugo: renames _index.md to index.md and converts shortcodes');
+
+      const readmeDir = setup('migrate-readme');
+      writeFile(readmeDir, 'docs/_order.yaml', '- intro\n');
+      writeFile(readmeDir, 'docs/intro.md', '---\ntitle: Intro\nexcerpt: Short desc\n---\n\n> 📘 Note\n> Body line\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--readme'], { cwd: readmeDir, stdio: 'pipe' });
+      const rmMd = fs.readFileSync(path.join(readmeDir, 'docs/intro.md'), 'utf8');
+      assert(rmMd.includes('description: Short desc') && rmMd.includes('::: callout info "Note"'), 'ReadMe: maps excerpt to description and converts emoji callouts');
+    }
   }
 });
 

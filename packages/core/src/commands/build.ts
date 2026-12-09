@@ -360,6 +360,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
 
       const full404Html = await renderTemplateAsync(notFoundTemplateStr, {
         pageTitle: resolvedTitle,
+        siteTitle: config.title || config.siteTitle || 'docmd',
         title: resolvedTitle,
         content: resolvedContent,
         logo: config.logo,

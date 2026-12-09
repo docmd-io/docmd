@@ -721,7 +721,9 @@ export function applyStringModeReplacements(
       }
 
       if (routeOpts.siteUrl) {
-        const cleanSiteUrl = routeOpts.siteUrl.replace(/\/+$/, '');
+        let end = routeOpts.siteUrl.length;
+        while (end > 0 && routeOpts.siteUrl.charCodeAt(end - 1) === 47) end--;
+        const cleanSiteUrl = routeOpts.siteUrl.slice(0, end);
         const defaultCanonical = `${cleanSiteUrl}${sanitizeUrl(`${basePrefix}${cleanRoute}`)}`;
         const localeCanonical = `${cleanSiteUrl}${sanitizeUrl(`${basePrefix}/${localeId}${cleanRoute}`)}`;
         html = html

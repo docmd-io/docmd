@@ -5,7 +5,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveHref } from '../dist/index.js';
+import { performance } from 'node:perf_hooks';
+import { resolveHref, slugifyPathSegment } from '../dist/index.js';
 
 test('links to pages with spaces or other unsafe characters use the slugified path', () => {
   assert.equal(resolveHref('my%20page.md').href, 'my-page/');
@@ -16,4 +17,12 @@ test('links to pages with spaces or other unsafe characters use the slugified pa
   assert.equal(resolveHref('./c++-guide.md').href, './c-guide/');
   assert.equal(resolveHref('folder with space/index.md').href, 'folder-with-space/');
   assert.equal(resolveHref('folder with space/index.mdx').href, 'folder-with-space/');
+});
+
+test('slugifyPathSegment runs in linear time on pathological hyphen sequences (CodeQL #158)', () => {
+  const input = 'a' + '-'.repeat(50000) + 'b' + '-'.repeat(50000);
+  const start = performance.now();
+  assert.equal(slugifyPathSegment(input), 'a-b');
+  assert.ok(performance.now() - start < 200, 'slugifyPathSegment should stay linear');
+  assert.equal(slugifyPathSegment('---'), '---');
 });

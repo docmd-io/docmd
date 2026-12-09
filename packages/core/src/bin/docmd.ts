@@ -206,11 +206,24 @@ if (command === 'init') {
   });
 } else if (command === 'migrate') {
   const migrateArgs = args.slice(args.indexOf('migrate') + 1);
+  const { formatMigrateHelp } = await import('../commands/migrate-helpers.js');
   const migrateOptions = {
     docusaurus: { type: 'boolean' },
     mkdocs: { type: 'boolean' },
     vitepress: { type: 'boolean' },
     starlight: { type: 'boolean' },
+    mintlify: { type: 'boolean' },
+    gitbook: { type: 'boolean' },
+    nextra: { type: 'boolean' },
+    fumadocs: { type: 'boolean' },
+    vocs: { type: 'boolean' },
+    rspress: { type: 'boolean' },
+    docsify: { type: 'boolean' },
+    mdbook: { type: 'boolean' },
+    hugo: { type: 'boolean' },
+    readme: { type: 'boolean' },
+    from: { type: 'string' },
+    auto: { type: 'boolean' },
     upgrade: { type: 'boolean' },
     'dry-run': { type: 'boolean' },
     help: { type: 'boolean', short: 'h' }
@@ -220,36 +233,27 @@ if (command === 'init') {
   try {
     migrateParsed = parseArgs({ args: migrateArgs, options: migrateOptions, allowPositionals: false });
   } catch (e: any) {
-    console.log(`\nArgument needed. Please specify a migration source.`);
-    console.log(`\nSources:`);
-    console.log(`  --docusaurus    Migrate from Docusaurus`);
-    console.log(`  --mkdocs        Migrate from MkDocs`);
-    console.log(`  --vitepress     Migrate from VitePress`);
-    console.log(`  --starlight     Migrate from Astro Starlight`);
-    console.log(`  --upgrade       Upgrade legacy docmd configuration to modern schema`);
-    process.exit(0);
+    console.log(`\nInvalid migration option: ${e.message}`);
+    console.log(formatMigrateHelp());
+    process.exit(1);
   }
 
   const mv = migrateParsed.values;
   if (mv.help) {
-    console.log(`\nUsage: docmd migrate [options]\n`);
-    console.log(`Sources:`);
-    console.log(`  --docusaurus    Migrate from Docusaurus`);
-    console.log(`  --mkdocs        Migrate from MkDocs`);
-    console.log(`  --vitepress     Migrate from VitePress`);
-    console.log(`  --starlight     Migrate from Astro Starlight`);
-    console.log(`  --upgrade       Upgrade legacy docmd configuration to modern schema`);
+    console.log(formatMigrateHelp());
     process.exit(0);
   }
-  if (!mv.docusaurus && !mv.mkdocs && !mv.starlight && !mv.vitepress && !mv.upgrade) {
-    console.log(`\nMissing configuration: please specify a migration source.\n`);
-    console.log(`Usage: docmd migrate [options]\n`);
-    console.log(`Sources:`);
-    console.log(`  --docusaurus    Migrate from Docusaurus`);
-    console.log(`  --mkdocs        Migrate from MkDocs`);
-    console.log(`  --vitepress     Migrate from VitePress`);
-    console.log(`  --starlight     Migrate from Astro Starlight`);
-    console.log(`  --upgrade       Upgrade legacy docmd configuration to modern schema`);
+
+  const hasSource = Boolean(
+    mv.docusaurus || mv.mkdocs || mv.vitepress || mv.starlight ||
+    mv.mintlify || mv.gitbook || mv.nextra || mv.fumadocs ||
+    mv.vocs || mv.rspress || mv.docsify || mv.mdbook ||
+    mv.hugo || mv.readme || mv.from || mv.auto || mv.upgrade
+  );
+
+  if (!hasSource) {
+    console.log(`\nMissing configuration: please specify a migration source.`);
+    console.log(formatMigrateHelp());
     process.exit(1);
   }
 
@@ -259,6 +263,18 @@ if (command === 'init') {
     mkdocs: mv.mkdocs,
     vitepress: mv.vitepress,
     starlight: mv.starlight,
+    mintlify: mv.mintlify,
+    gitbook: mv.gitbook,
+    nextra: mv.nextra,
+    fumadocs: mv.fumadocs,
+    vocs: mv.vocs,
+    rspress: mv.rspress,
+    docsify: mv.docsify,
+    mdbook: mv.mdbook,
+    hugo: mv.hugo,
+    readme: mv.readme,
+    from: mv.from,
+    auto: mv.auto,
     upgrade: mv.upgrade,
     dryRun: mv['dry-run'] === true
   }).catch((e) => {
