@@ -29,7 +29,13 @@ export type MigrateSourceId =
   | 'docsify'
   | 'mdbook'
   | 'hugo'
-  | 'readme';
+  | 'readme'
+  | 'fern'
+  | 'redocly'
+  | 'vuepress'
+  | 'docus'
+  | 'jekyll'
+  | 'github-wiki';
 
 export interface MigrateSourceMeta {
   id: MigrateSourceId;
@@ -39,20 +45,26 @@ export interface MigrateSourceMeta {
 }
 
 export const MIGRATE_SOURCES: readonly MigrateSourceMeta[] = [
-  { id: 'docusaurus', flag: '--docusaurus', label: 'Docusaurus',      description: 'Migrate from Docusaurus (v2/v3/v4)' },
-  { id: 'mkdocs',     flag: '--mkdocs',     label: 'MkDocs',          description: 'Migrate from MkDocs / Material for MkDocs' },
-  { id: 'vitepress',  flag: '--vitepress',  label: 'VitePress',       description: 'Migrate from VitePress' },
-  { id: 'starlight',  flag: '--starlight',  label: 'Astro Starlight', description: 'Migrate from Astro Starlight' },
-  { id: 'mintlify',   flag: '--mintlify',   label: 'Mintlify',        description: 'Migrate from Mintlify (docs.json / mint.json)' },
-  { id: 'gitbook',    flag: '--gitbook',    label: 'GitBook',         description: 'Migrate from GitBook (.gitbook.yaml / SUMMARY.md)' },
-  { id: 'nextra',     flag: '--nextra',     label: 'Nextra',          description: 'Migrate from Nextra (v2/v3/v4)' },
-  { id: 'fumadocs',   flag: '--fumadocs',   label: 'Fumadocs',        description: 'Migrate from Fumadocs (content/docs + meta.json)' },
-  { id: 'vocs',       flag: '--vocs',       label: 'Vocs',            description: 'Migrate from Vocs (vocs.config)' },
-  { id: 'rspress',    flag: '--rspress',    label: 'Rspress',         description: 'Migrate from Rspress (rspress.config + _meta.json)' },
-  { id: 'docsify',    flag: '--docsify',    label: 'Docsify',         description: 'Migrate from Docsify (index.html + _sidebar.md)' },
-  { id: 'mdbook',     flag: '--mdbook',     label: 'mdBook',          description: 'Migrate from Rust mdBook (book.toml + SUMMARY.md)' },
-  { id: 'hugo',       flag: '--hugo',       label: 'Hugo',            description: 'Migrate from Hugo docs (Docsy / Hextra / Book)' },
-  { id: 'readme',     flag: '--readme',     label: 'ReadMe',          description: 'Migrate from ReadMe.io Markdown exports' },
+  { id: 'docusaurus',  flag: '--docusaurus',  label: 'Docusaurus',      description: 'Migrate from Docusaurus (v2/v3/v4)' },
+  { id: 'mkdocs',      flag: '--mkdocs',      label: 'MkDocs',          description: 'Migrate from MkDocs / Material for MkDocs' },
+  { id: 'vitepress',   flag: '--vitepress',   label: 'VitePress',       description: 'Migrate from VitePress' },
+  { id: 'starlight',   flag: '--starlight',   label: 'Astro Starlight', description: 'Migrate from Astro Starlight' },
+  { id: 'mintlify',    flag: '--mintlify',    label: 'Mintlify',        description: 'Migrate from Mintlify (docs.json / mint.json)' },
+  { id: 'gitbook',     flag: '--gitbook',     label: 'GitBook',         description: 'Migrate from GitBook (.gitbook.yaml / SUMMARY.md)' },
+  { id: 'nextra',      flag: '--nextra',      label: 'Nextra',          description: 'Migrate from Nextra (v2/v3/v4)' },
+  { id: 'fumadocs',    flag: '--fumadocs',    label: 'Fumadocs',        description: 'Migrate from Fumadocs (content/docs + meta.json)' },
+  { id: 'vocs',        flag: '--vocs',        label: 'Vocs',            description: 'Migrate from Vocs (vocs.config)' },
+  { id: 'rspress',     flag: '--rspress',     label: 'Rspress',         description: 'Migrate from Rspress (rspress.config + _meta.json)' },
+  { id: 'docsify',     flag: '--docsify',     label: 'Docsify',         description: 'Migrate from Docsify (index.html + _sidebar.md)' },
+  { id: 'mdbook',      flag: '--mdbook',      label: 'mdBook',          description: 'Migrate from Rust mdBook (book.toml + SUMMARY.md)' },
+  { id: 'hugo',        flag: '--hugo',        label: 'Hugo',            description: 'Migrate from Hugo docs (Docsy / Hextra / Book)' },
+  { id: 'readme',      flag: '--readme',      label: 'ReadMe',          description: 'Migrate from ReadMe.io Markdown exports' },
+  { id: 'fern',        flag: '--fern',        label: 'Fern',            description: 'Migrate from Fern Docs (fern/docs.yml)' },
+  { id: 'redocly',     flag: '--redocly',     label: 'Redocly',         description: 'Migrate from Redocly Realm (redocly.yaml + sidebars.yaml)' },
+  { id: 'vuepress',    flag: '--vuepress',    label: 'VuePress',        description: 'Migrate from VuePress (.vuepress/config)' },
+  { id: 'docus',       flag: '--docus',       label: 'Docus',           description: 'Migrate from Nuxt Docus (content/ + app.config)' },
+  { id: 'jekyll',      flag: '--jekyll',      label: 'Jekyll',          description: 'Migrate from Jekyll / Just the Docs (_config.yml)' },
+  { id: 'github-wiki', flag: '--github-wiki', label: 'GitHub Wiki',     description: 'Migrate from GitHub Wiki (Home.md + _Sidebar.md)' },
 ] as const;
 
 export const VALID_MIGRATE_SOURCES = new Set<string>(MIGRATE_SOURCES.map((s) => s.id));
@@ -143,8 +155,14 @@ export function detectSourcePlatform(cwd: string): MigrateSourceId | null {
     exists('.vitepress/config.js') || exists('.vitepress/config.ts') || exists('.vitepress/config.mjs') || exists('.vitepress/config.mts') ||
     exists('docs/.vitepress/config.js') || exists('docs/.vitepress/config.ts') || exists('docs/.vitepress/config.mjs') || exists('docs/.vitepress/config.mts')
   ) return 'vitepress';
+  if (
+    exists('.vuepress/config.js') || exists('.vuepress/config.ts') || exists('.vuepress/config.mjs') ||
+    exists('docs/.vuepress/config.js') || exists('docs/.vuepress/config.ts') || exists('docs/.vuepress/config.mjs')
+  ) return 'vuepress';
   if (exists('astro.config.mjs') || exists('astro.config.ts') || exists('astro.config.js') || exists('astro.config.cjs')) return 'starlight';
   if (exists('docs.json') || exists('mint.json')) return 'mintlify';
+  if (exists('fern/docs.yml') || exists('docs.yml')) return 'fern';
+  if (exists('redocly.yaml') || exists('redocly.yml')) return 'redocly';
   if (exists('rspress.config.ts') || exists('rspress.config.js') || exists('rspress.config.mjs')) return 'rspress';
   if (exists('vocs.config.ts') || exists('vocs.config.tsx') || exists('vocs.config.js') || exists('vocs.config.mjs')) return 'vocs';
   if (exists('source.config.ts') || exists('source.config.mjs') || exists('source.config.js')) return 'fumadocs';
@@ -153,9 +171,12 @@ export function detectSourcePlatform(cwd: string): MigrateSourceId | null {
     if (exists('pages/_meta.json') || exists('content/_meta.js') || exists('content/_meta.json')) return 'nextra';
     if (exists('content/docs')) return 'fumadocs';
   }
+  if (exists('nuxt.config.ts') || exists('nuxt.config.js') || (exists('app.config.ts') && exists('content'))) return 'docus';
   if (exists('book.toml')) return 'mdbook';
   if (exists('.gitbook.yaml') || exists('.gitbook.yml') || exists('SUMMARY.md')) return 'gitbook';
   if (exists('hugo.toml') || exists('hugo.yaml') || exists('hugo.json') || exists('config.toml')) return 'hugo';
+  if (exists('_config.yml') || exists('_config.yaml')) return 'jekyll';
+  if (exists('Home.md') && (exists('_Sidebar.md') || exists('_Footer.md'))) return 'github-wiki';
   if (exists('index.html')) {
     try {
       const html = nativeFs.readFileSync(path.join(cwd, 'index.html'), 'utf8');
@@ -439,10 +460,10 @@ export function transformMarkdownContent(
       continue;
     }
 
-    // 1. Docusaurus / VitePress / Starlight / Rspress / Vocs `:::type` containers
-    if (source === 'docusaurus' || source === 'vitepress' || source === 'starlight' || source === 'rspress' || source === 'vocs') {
+    // 1. Docusaurus / VitePress / VuePress / Starlight / Rspress / Vocs / Docus `:::type` containers
+    if (source === 'docusaurus' || source === 'vitepress' || source === 'vuepress' || source === 'starlight' || source === 'rspress' || source === 'vocs' || source === 'docus') {
       // Matches `:::tip`, `::: tip`, `:::tip[Title]`, `:::tip{title="Title"}`, `:::tip Custom Title`, `::: details Title`
-      const cMatch = line.match(/^:::\s*(note|info|tip|warning|caution|danger|important|details)(?:\[([^\]]+)\]|{title="([^"]+)"}|\s+(.+))?\s*$/i);
+      const cMatch = line.match(/^:::\s*(note|info|tip|warning|caution|danger|important|details|alert)(?:\[([^\]]+)\]|{title="([^"]+)"}|\s+(.+))?\s*$/i);
       if (cMatch) {
         const rawType = cMatch[1].toLowerCase();
         const title = (cMatch[2] || cMatch[3] || cMatch[4] || '').trim();
@@ -452,6 +473,35 @@ export function transformMarkdownContent(
           const mapped = mapCalloutType(rawType);
           line = title ? `::: callout ${mapped} "${escapeContainerTitle(title)}"` : `::: callout ${mapped}`;
         }
+        changed = true;
+      }
+    }
+
+    // 1b. Redocly `{% admonition type="info" name="Title" %}` / `{% /admonition %}` (Markdoc syntax)
+    if (source === 'redocly') {
+      const rdOpen = line.match(/^\s*\{%\s*admonition\b([^%]*?)%\}\s*$/);
+      if (rdOpen) {
+        const attrs = rdOpen[1];
+        const t = (attrs.match(/type=["']([^"']+)["']/) || [])[1] || 'info';
+        const name = (attrs.match(/name=["']([^"']+)["']/) || [])[1] || '';
+        const mapped = mapCalloutType(t);
+        line = name ? `::: callout ${mapped} "${escapeContainerTitle(name)}"` : `::: callout ${mapped}`;
+        changed = true;
+      } else if (/^\s*\{%\s*\/\s*admonition\s*%\}\s*$/.test(line)) {
+        line = ':::';
+        changed = true;
+      }
+    }
+
+    // 1c. GitHub Wiki `[[Page Title]]` and `[[Label|Page-Target]]` wikilinks
+    if (source === 'github-wiki' && line.includes('[[')) {
+      const replaced = line.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, first, second) => {
+        const label = first.trim();
+        const target = (second || first).trim().toLowerCase().replace(/\s+/g, '-');
+        return `[${label}](/${target === 'home' ? '' : `${target}/`})`;
+      });
+      if (replaced !== line) {
+        line = replaced;
         changed = true;
       }
     }
@@ -479,8 +529,8 @@ export function transformMarkdownContent(
       }
     }
 
-    // 3. Mintlify JSX components (`<Note>`, `<Tip>`, `<Warning>`, `<Info>`, `<Check>`, `<CardGroup>`, `<Columns>`)
-    if (source === 'mintlify') {
+    // 3. Mintlify & Fern JSX components (`<Note>`, `<Tip>`, `<Warning>`, `<Info>`, `<Check>`, `<CardGroup>`, `<Columns>`)
+    if (source === 'mintlify' || source === 'fern') {
       const mintCalloutOpen = line.match(/^(\s*)<(Note|Tip|Warning|Info|Check)(\s+[^>]*)?>/);
       if (mintCalloutOpen) {
         const mapped = mapCalloutType(mintCalloutOpen[2]);

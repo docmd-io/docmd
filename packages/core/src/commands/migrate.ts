@@ -50,6 +50,13 @@ export interface MigrateOptions {
   mdbook?: boolean;
   hugo?: boolean;
   readme?: boolean;
+  fern?: boolean;
+  redocly?: boolean;
+  vuepress?: boolean;
+  docus?: boolean;
+  jekyll?: boolean;
+  'github-wiki'?: boolean;
+  githubWiki?: boolean;
   from?: string;
   auto?: boolean;
   upgrade?: boolean;
@@ -142,7 +149,7 @@ export async function migrateProject(options: MigrateOptions) {
     TUI.info(`Detected documentation platform: ${TUI.cyan(meta?.label || selectedSource)}`);
   } else {
     for (const s of MIGRATE_SOURCES) {
-      if ((options as any)[s.id]) {
+      if ((options as any)[s.id] || (s.id === 'github-wiki' && options.githubWiki)) {
         selectedSource = s.id;
         break;
       }
@@ -1290,6 +1297,351 @@ export async function migrateProject(options: MigrateOptions) {
     TUI.footer();
     TUI.success('ReadMe migration complete.');
     TUI.info(`Original files moved to: ${TUI.cyan('readme-backup/')}`);
+    TUI.info(`Run ${TUI.cyan('docmd dev')} to preview your site.`);
+
+  // =========================================================================
+  // 15. FERN (fern/docs.yml or docs.yml)
+  // =========================================================================
+  } else if (selectedSource === 'fern') {
+    TUI.section('Fern Migration');
+    const fernDocsYml = nativeFs.existsSync(path.resolve(CWD, 'fern/docs.yml'))
+      ? path.resolve(CWD, 'fern/docs.yml')
+      : path.resolve(CWD, 'docs.yml');
+    if (!nativeFs.existsSync(fernDocsYml)) {
+      TUI.error('Missing configuration', 'fern/docs.yml or docs.yml not found.');
+      process.exit(1);
+    }
+
+    const backupDir = path.resolve(CWD, 'fern-backup');
+    const rawYml = await nativeFs.promises.readFile(fernDocsYml, 'utf8');
+    let title = readPackageNameFallback(CWD, 'Docmd Site');
+    const titleMatch = rawYml.match(/^\s*title:\s*['"]?([^'"\n]+)['"]?/m);
+    if (titleMatch) title = titleMatch[1].trim();
+
+    const docmdConfig: any = { title, src: 'docs', out: 'site', theme: { appearance: 'system' }, plugins: { mdx: true } };
+    if (dryRun) {
+      await printAndExitDryRun('Fern', 'fern-backup', docmdConfig);
+      return;
+    }
+
+    await fs.ensureDir(backupDir);
+    await moveFilesToBackup(backupDir);
+    TUI.step('Created backup directory', 'DONE');
+
+    const fernRoot = nativeFs.existsSync(path.resolve(backupDir, 'fern')) ? path.resolve(backupDir, 'fern') : backupDir;
+    const pagesSrc = nativeFs.existsSync(path.join(fernRoot, 'pages')) ? path.join(fernRoot, 'pages') : fernRoot;
+    const newDocsDir = path.resolve(CWD, 'docs');
+    const copied = await copyDocsFiltered(pagesSrc, newDocsDir, { onlyMarkdown: true });
+    TUI.step(`Migrated ${copied} Fern page(s)`, 'DONE');
+
+    const fernAssets = path.join(fernRoot, 'assets');
+    if (nativeFs.existsSync(fernAssets)) {
+      await fs.copy(fernAssets, path.resolve(CWD, 'static/assets'));
+      TUI.step('Migrated fern/assets/ to static/assets/', 'DONE');
+    }
+
+    await processMigratedDocs(newDocsDir, 'fern');
+    await nativeFs.promises.writeFile(path.resolve(CWD, 'docmd.config.js'), serializeConfig(docmdConfig));
+    TUI.step('Generated docmd.config.js', 'DONE');
+
+    TUI.footer();
+    TUI.success('Fern migration complete.');
+    TUI.info(`Original files moved to: ${TUI.cyan('fern-backup/')}`);
+    TUI.info(`Run ${TUI.cyan('docmd dev')} to preview your site.`);
+
+  // =========================================================================
+  // 16. REDOCLY (redocly.yaml + sidebars.yaml)
+  // =========================================================================
+  } else if (selectedSource === 'redocly') {
+    TUI.section('Redocly Migration');
+    const redoclyCfg = nativeFs.existsSync(path.resolve(CWD, 'redocly.yaml'))
+      ? path.resolve(CWD, 'redocly.yaml')
+      : path.resolve(CWD, 'redocly.yml');
+    if (!nativeFs.existsSync(redoclyCfg)) {
+      TUI.error('Missing configuration', 'redocly.yaml or redocly.yml not found.');
+      process.exit(1);
+    }
+
+    const backupDir = path.resolve(CWD, 'redocly-backup');
+    const rawYml = await nativeFs.promises.readFile(redoclyCfg, 'utf8');
+    let title = readPackageNameFallback(CWD, 'Docmd Site');
+    const titleMatch = rawYml.match(/^\s*title:\s*['"]?([^'"\n]+)['"]?/m);
+    if (titleMatch) title = titleMatch[1].trim();
+
+    const docmdConfig: any = { title, src: 'docs', out: 'site', theme: { appearance: 'system' } };
+    if (dryRun) {
+      await printAndExitDryRun('Redocly', 'redocly-backup', docmdConfig);
+      return;
+    }
+
+    await fs.ensureDir(backupDir);
+    await moveFilesToBackup(backupDir);
+    TUI.step('Created backup directory', 'DONE');
+
+    const newDocsDir = path.resolve(CWD, 'docs');
+    const srcRoot = nativeFs.existsSync(path.resolve(backupDir, 'docs')) ? path.resolve(backupDir, 'docs') : backupDir;
+    const copied = await copyDocsFiltered(srcRoot, newDocsDir, {
+      skipFiles: new Set(['readme.md', 'redocly.yaml', 'redocly.yml', 'sidebars.yaml']),
+      onlyMarkdown: true,
+    });
+    TUI.step(`Migrated ${copied} Redocly page(s)`, 'DONE');
+
+    const stats = await processMigratedDocs(newDocsDir, 'redocly');
+    if (stats.usesMdx) docmdConfig.plugins = { ...(docmdConfig.plugins || {}), mdx: true };
+    await nativeFs.promises.writeFile(path.resolve(CWD, 'docmd.config.js'), serializeConfig(docmdConfig));
+    TUI.step('Generated docmd.config.js', 'DONE');
+
+    TUI.footer();
+    TUI.success('Redocly migration complete.');
+    TUI.info(`Original files moved to: ${TUI.cyan('redocly-backup/')}`);
+    TUI.info(`Run ${TUI.cyan('docmd dev')} to preview your site.`);
+
+  // =========================================================================
+  // 17. VUEPRESS (.vuepress/config.* or docs/.vuepress/config.*)
+  // =========================================================================
+  } else if (selectedSource === 'vuepress') {
+    TUI.section('VuePress Migration');
+    let configDir = '';
+    let activeConfigPath = '';
+    for (const dir of ['.vuepress', 'docs/.vuepress']) {
+      for (const ext of ['js', 'ts', 'mjs']) {
+        const p = path.resolve(CWD, `${dir}/config.${ext}`);
+        if (nativeFs.existsSync(p)) { configDir = dir; activeConfigPath = p; break; }
+      }
+      if (activeConfigPath) break;
+    }
+    if (!activeConfigPath) {
+      TUI.error('Missing configuration', '.vuepress/config.[js|ts|mjs] not found.');
+      process.exit(1);
+    }
+
+    const backupDir = path.resolve(CWD, 'vuepress-backup');
+    const rawConfig = await nativeFs.promises.readFile(activeConfigPath, 'utf8');
+    let title = 'Docmd Site';
+    const titleMatch = rawConfig.match(/\btitle:\s*['"]([^'"]+)['"]/);
+    if (titleMatch) title = titleMatch[1];
+
+    const docmdConfig: any = { title, src: 'docs', out: 'site', theme: { appearance: 'system' } };
+    if (dryRun) {
+      await printAndExitDryRun('VuePress', 'vuepress-backup', docmdConfig);
+      return;
+    }
+
+    await fs.ensureDir(backupDir);
+    await moveFilesToBackup(backupDir);
+    TUI.step('Created backup directory', 'DONE');
+
+    const srcRoot = configDir === '.vuepress' ? backupDir : path.resolve(backupDir, 'docs');
+    const newDocsDir = path.resolve(CWD, 'docs');
+    const copied = await copyDocsFiltered(srcRoot, newDocsDir, {
+      skipDirs: new Set(['.vuepress', 'node_modules', '.git', 'dist']),
+      onlyMarkdown: true,
+    });
+    if (nativeFs.existsSync(path.join(newDocsDir, 'README.md')) && !nativeFs.existsSync(path.join(newDocsDir, 'index.md'))) {
+      await nativeFs.promises.rename(path.join(newDocsDir, 'README.md'), path.join(newDocsDir, 'index.md'));
+    }
+    TUI.step(`Migrated ${copied} VuePress page(s)`, 'DONE');
+
+    const vpPublic = path.resolve(backupDir, configDir, 'public');
+    if (nativeFs.existsSync(vpPublic)) {
+      await fs.copy(vpPublic, path.resolve(CWD, 'static'));
+      TUI.step('Migrated .vuepress/public/ to static/', 'DONE');
+    }
+
+    await processMigratedDocs(newDocsDir, 'vuepress');
+    await nativeFs.promises.writeFile(path.resolve(CWD, 'docmd.config.js'), serializeConfig(docmdConfig));
+    TUI.step('Generated docmd.config.js', 'DONE');
+
+    TUI.footer();
+    TUI.success('VuePress migration complete.');
+    TUI.info(`Original files moved to: ${TUI.cyan('vuepress-backup/')}`);
+    TUI.info(`Run ${TUI.cyan('docmd dev')} to preview your site.`);
+
+  // =========================================================================
+  // 18. DOCUS (Nuxt Docus — content/ + app.config.ts)
+  // =========================================================================
+  } else if (selectedSource === 'docus') {
+    TUI.section('Docus Migration');
+    const contentDir = path.resolve(CWD, 'content');
+    if (!nativeFs.existsSync(contentDir)) {
+      TUI.error('Missing configuration', 'Docus content/ directory not found.');
+      process.exit(1);
+    }
+
+    const backupDir = path.resolve(CWD, 'docus-backup');
+    let title = readPackageNameFallback(CWD, 'Docmd Site');
+    for (const cfgFile of ['app.config.ts', 'nuxt.config.ts', 'nuxt.config.js']) {
+      const p = path.resolve(CWD, cfgFile);
+      if (nativeFs.existsSync(p)) {
+        const raw = await nativeFs.promises.readFile(p, 'utf8');
+        const tm = raw.match(/\btitle:\s*['"]([^'"]+)['"]/);
+        if (tm) { title = tm[1]; break; }
+      }
+    }
+
+    const docmdConfig: any = { title, src: 'docs', out: 'site', theme: { appearance: 'system' } };
+    if (dryRun) {
+      await printAndExitDryRun('Docus', 'docus-backup', docmdConfig);
+      return;
+    }
+
+    await fs.ensureDir(backupDir);
+    await moveFilesToBackup(backupDir);
+    TUI.step('Created backup directory', 'DONE');
+
+    const newDocsDir = path.resolve(CWD, 'docs');
+    const copied = await copyDocsFiltered(path.resolve(backupDir, 'content'), newDocsDir, {
+      skipFiles: new Set(['_dir.yml', '_dir.yaml']),
+      onlyMarkdown: true,
+    });
+    TUI.step(`Migrated ${copied} Docus page(s)`, 'DONE');
+
+    const pubDir = path.resolve(backupDir, 'public');
+    if (nativeFs.existsSync(pubDir)) {
+      await fs.copy(pubDir, path.resolve(CWD, 'static'));
+      TUI.step('Migrated public/ assets to static/', 'DONE');
+    }
+
+    const stats = await processMigratedDocs(newDocsDir, 'docus');
+    if (stats.usesMdx) docmdConfig.plugins = { ...(docmdConfig.plugins || {}), mdx: true };
+    await nativeFs.promises.writeFile(path.resolve(CWD, 'docmd.config.js'), serializeConfig(docmdConfig));
+    TUI.step('Generated docmd.config.js', 'DONE');
+
+    TUI.footer();
+    TUI.success('Docus migration complete.');
+    TUI.info(`Original files moved to: ${TUI.cyan('docus-backup/')}`);
+    TUI.info(`Run ${TUI.cyan('docmd dev')} to preview your site.`);
+
+  // =========================================================================
+  // 19. JEKYLL / JUST THE DOCS (_config.yml)
+  // =========================================================================
+  } else if (selectedSource === 'jekyll') {
+    TUI.section('Jekyll Migration');
+    const jekyllCfg = nativeFs.existsSync(path.resolve(CWD, '_config.yml'))
+      ? path.resolve(CWD, '_config.yml')
+      : path.resolve(CWD, '_config.yaml');
+    if (!nativeFs.existsSync(jekyllCfg)) {
+      TUI.error('Missing configuration', '_config.yml not found.');
+      process.exit(1);
+    }
+
+    const backupDir = path.resolve(CWD, 'jekyll-backup');
+    const rawYml = await nativeFs.promises.readFile(jekyllCfg, 'utf8');
+    let title = 'Docmd Site';
+    const titleMatch = rawYml.match(/^\s*title:\s*['"]?([^'"\n]+)['"]?/m);
+    if (titleMatch) title = titleMatch[1].trim();
+
+    const docmdConfig: any = { title, src: 'docs', out: 'site', theme: { appearance: 'system' } };
+    const urlMatch = rawYml.match(/^\s*url:\s*['"]?(https?:\/\/[^'"\n]+)['"]?/m);
+    if (urlMatch) docmdConfig.url = urlMatch[1].trim();
+
+    if (dryRun) {
+      await printAndExitDryRun('Jekyll', 'jekyll-backup', docmdConfig);
+      return;
+    }
+
+    await fs.ensureDir(backupDir);
+    await moveFilesToBackup(backupDir);
+    TUI.step('Created backup directory', 'DONE');
+
+    const newDocsDir = path.resolve(CWD, 'docs');
+    const srcRoot = nativeFs.existsSync(path.resolve(backupDir, 'docs')) ? path.resolve(backupDir, 'docs') : backupDir;
+    const copied = await copyDocsFiltered(srcRoot, newDocsDir, {
+      skipDirs: new Set(['_site', '_layouts', '_includes', '_sass', '_data', 'assets', 'node_modules', '.git']),
+      skipFiles: new Set(['gemfile', 'gemfile.lock', '_config.yml', '_config.yaml']),
+      onlyMarkdown: true,
+    });
+    if (nativeFs.existsSync(path.join(backupDir, 'index.md')) && !nativeFs.existsSync(path.join(newDocsDir, 'index.md'))) {
+      await fs.copy(path.join(backupDir, 'index.md'), path.join(newDocsDir, 'index.md'));
+    }
+    TUI.step(`Migrated ${copied} Jekyll page(s)`, 'DONE');
+
+    const assetsDir = path.resolve(backupDir, 'assets');
+    if (nativeFs.existsSync(assetsDir)) {
+      await fs.copy(assetsDir, path.resolve(CWD, 'static/assets'));
+      TUI.step('Migrated assets/ to static/assets/', 'DONE');
+    }
+
+    await processMigratedDocs(newDocsDir, 'jekyll', (raw) => {
+      const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+      if (!m) return { content: raw, changed: false };
+      let changed = false;
+      const lines = m[1].split('\n').map((l) => {
+        const s = l.replace(/\r$/, '');
+        const noMatch = s.match(/^(\s*)nav_order\s*:\s*(.*)$/);
+        if (noMatch) { changed = true; return `${noMatch[1]}order: ${noMatch[2]}`; }
+        if (/^\s*layout\s*:/.test(s)) { changed = true; return null; }
+        return s;
+      }).filter((x) => x !== null) as string[];
+      if (!changed) return { content: raw, changed: false };
+      return { content: raw.replace(/^---\r?\n[\s\S]*?\r?\n---/, `---\n${lines.join('\n')}\n---`), changed: true };
+    });
+
+    await nativeFs.promises.writeFile(path.resolve(CWD, 'docmd.config.js'), serializeConfig(docmdConfig));
+    TUI.step('Generated docmd.config.js', 'DONE');
+
+    TUI.footer();
+    TUI.success('Jekyll migration complete.');
+    TUI.info(`Original files moved to: ${TUI.cyan('jekyll-backup/')}`);
+    TUI.info(`Run ${TUI.cyan('docmd dev')} to preview your site.`);
+
+  // =========================================================================
+  // 20. GITHUB WIKI (Home.md + _Sidebar.md + [[Wiki Links]])
+  // =========================================================================
+  } else if (selectedSource === 'github-wiki') {
+    TUI.section('GitHub Wiki Migration');
+    const hasWikiFiles = nativeFs.existsSync(path.resolve(CWD, 'Home.md')) || nativeFs.existsSync(path.resolve(CWD, '_Sidebar.md'));
+    if (!hasWikiFiles) {
+      TUI.error('Missing configuration', 'GitHub Wiki Home.md or _Sidebar.md not found.');
+      process.exit(1);
+    }
+
+    const backupDir = path.resolve(CWD, 'github-wiki-backup');
+    let title = readPackageNameFallback(CWD, 'Wiki Docs');
+    const homePath = path.resolve(CWD, 'Home.md');
+    if (nativeFs.existsSync(homePath)) {
+      const h1 = (await nativeFs.promises.readFile(homePath, 'utf8')).match(/^#\s+(.+)$/m);
+      if (h1) title = h1[1].trim();
+    }
+
+    const sidebarPath = path.resolve(CWD, '_Sidebar.md');
+    const nav = nativeFs.existsSync(sidebarPath)
+      ? parseMarkdownSummaryNav(await nativeFs.promises.readFile(sidebarPath, 'utf8'))
+      : [];
+
+    const docmdConfig: any = { title, src: 'docs', out: 'site', theme: { appearance: 'system' } };
+    if (nav.length > 0) docmdConfig.navigation = nav;
+
+    if (dryRun) {
+      await printAndExitDryRun('GitHub Wiki', 'github-wiki-backup', docmdConfig);
+      return;
+    }
+
+    await fs.ensureDir(backupDir);
+    await moveFilesToBackup(backupDir);
+    TUI.step('Created backup directory', 'DONE');
+
+    const newDocsDir = path.resolve(CWD, 'docs');
+    const copied = await copyDocsFiltered(backupDir, newDocsDir, {
+      skipFiles: new Set(['_sidebar.md', '_footer.md', '_header.md']),
+      onlyMarkdown: true,
+    });
+    if (nativeFs.existsSync(path.join(newDocsDir, 'Home.md')) && !nativeFs.existsSync(path.join(newDocsDir, 'index.md'))) {
+      await nativeFs.promises.rename(path.join(newDocsDir, 'Home.md'), path.join(newDocsDir, 'index.md'));
+    }
+    TUI.step(`Migrated ${copied} GitHub Wiki page(s)`, 'DONE');
+
+    const stats = await processMigratedDocs(newDocsDir, 'github-wiki');
+    if (stats.syntaxConverted > 0) {
+      TUI.step(`Converted [[Wiki Links]] in ${stats.syntaxConverted} file(s)`, 'DONE');
+    }
+
+    await nativeFs.promises.writeFile(path.resolve(CWD, 'docmd.config.js'), serializeConfig(docmdConfig));
+    TUI.step('Generated docmd.config.js', 'DONE');
+
+    TUI.footer();
+    TUI.success('GitHub Wiki migration complete.');
+    TUI.info(`Original files moved to: ${TUI.cyan('github-wiki-backup/')}`);
     TUI.info(`Run ${TUI.cyan('docmd dev')} to preview your site.`);
 
   // =========================================================================

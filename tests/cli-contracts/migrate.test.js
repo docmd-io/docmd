@@ -334,7 +334,7 @@ export const test = runTestFile({
         code = e.status == null ? -1 : e.status;
       }
       assert(code === 1, 'No flags: exits 1');
-      for (const flag of ['--docusaurus', '--mkdocs', '--vitepress', '--starlight', '--mintlify', '--gitbook', '--nextra', '--fumadocs', '--vocs', '--rspress', '--docsify', '--mdbook', '--hugo', '--readme', '--from', '--auto', '--upgrade', '--dry-run']) {
+      for (const flag of ['--docusaurus', '--mkdocs', '--vitepress', '--starlight', '--mintlify', '--gitbook', '--nextra', '--fumadocs', '--vocs', '--rspress', '--docsify', '--mdbook', '--hugo', '--readme', '--fern', '--redocly', '--vuepress', '--docus', '--jekyll', '--github-wiki', '--from', '--auto', '--upgrade', '--dry-run']) {
         assert(output.includes(flag), `No flags: help output lists ${flag}`);
       }
     }
@@ -430,6 +430,46 @@ export const test = runTestFile({
       execFileSync(process.execPath, [DOCMD, 'migrate', '--readme'], { cwd: readmeDir, stdio: 'pipe' });
       const rmMd = fs.readFileSync(path.join(readmeDir, 'docs/intro.md'), 'utf8');
       assert(rmMd.includes('description: Short desc') && rmMd.includes('::: callout info "Note"'), 'ReadMe: maps excerpt to description and converts emoji callouts');
+
+      // Fern, Redocly, VuePress, Docus, Jekyll, GitHub Wiki
+      const fernDir = setup('migrate-fern');
+      writeFile(fernDir, 'fern/docs.yml', 'title: Fern Docs\n');
+      writeFile(fernDir, 'fern/pages/welcome.mdx', '# Welcome\n\n<Note>From Fern</Note>\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--auto'], { cwd: fernDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(fernDir, 'docs/welcome.mdx'), 'utf8').includes('<Callout type="info">From Fern</Callout>'), 'Fern: auto-detected and converts <Note>');
+
+      const redoclyDir = setup('migrate-redocly');
+      writeFile(redoclyDir, 'redocly.yaml', 'title: Redocly Realm\n');
+      writeFile(redoclyDir, 'docs/index.md', '# API\n\n{% admonition type="warning" name="Rate Limit" %}\n100 rpm\n{% /admonition %}\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--redocly'], { cwd: redoclyDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(redoclyDir, 'docs/index.md'), 'utf8').includes('::: callout warning "Rate Limit"'), 'Redocly: converts {% admonition %} to callout');
+
+      const vp2Dir = setup('migrate-vuepress');
+      writeFile(vp2Dir, '.vuepress/config.js', "module.exports = { title: 'VuePress Docs' };\n");
+      writeFile(vp2Dir, 'README.md', '# Home\n\n::: tip\nVP2 tip\n:::\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--vuepress'], { cwd: vp2Dir, stdio: 'pipe' });
+      assert(fs.existsSync(path.join(vp2Dir, 'docs/index.md')) && fs.readFileSync(path.join(vp2Dir, 'docs/index.md'), 'utf8').includes('::: callout tip'), 'VuePress: renames README.md to index.md and converts containers');
+
+      const docusDir = setup('migrate-docus');
+      writeFile(docusDir, 'nuxt.config.ts', "export default defineNuxtConfig({});\n");
+      writeFile(docusDir, 'app.config.ts', "export default defineAppConfig({ docus: { title: 'Docus Docs' } });\n");
+      writeFile(docusDir, 'content/index.md', '# Docus\n\n:::alert\nHi\n:::\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--docus'], { cwd: docusDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(docusDir, 'docmd.config.js'), 'utf8').includes('Docus Docs'), 'Docus: extracts app.config title and migrates content/');
+
+      const jekyllDir = setup('migrate-jekyll');
+      writeFile(jekyllDir, '_config.yml', 'title: Jekyll Docs\nurl: https://example.org\n');
+      writeFile(jekyllDir, 'docs/guide.md', '---\ntitle: Guide\nlayout: default\nnav_order: 2\n---\n\n# Guide\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--jekyll'], { cwd: jekyllDir, stdio: 'pipe' });
+      assert(fs.readFileSync(path.join(jekyllDir, 'docs/guide.md'), 'utf8').includes('order: 2'), 'Jekyll: maps nav_order to order and drops layout');
+
+      const wikiDir = setup('migrate-github-wiki');
+      writeFile(wikiDir, 'Home.md', '# Project Wiki\n\nSee [[Getting Started]] and [[API|API-Reference]].\n');
+      writeFile(wikiDir, '_Sidebar.md', '* [Home](Home.md)\n* [Getting Started](Getting-Started.md)\n');
+      writeFile(wikiDir, 'Getting-Started.md', '# Getting Started\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--github-wiki'], { cwd: wikiDir, stdio: 'pipe' });
+      const wikiIdx = fs.readFileSync(path.join(wikiDir, 'docs/index.md'), 'utf8');
+      assert(wikiIdx.includes('[Getting Started](/getting-started/)') && wikiIdx.includes('[API](/api-reference/)'), 'GitHub Wiki: renames Home.md and converts [[Wiki Links]]');
     }
   }
 });

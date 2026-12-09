@@ -222,6 +222,12 @@ if (command === 'init') {
     mdbook: { type: 'boolean' },
     hugo: { type: 'boolean' },
     readme: { type: 'boolean' },
+    fern: { type: 'boolean' },
+    redocly: { type: 'boolean' },
+    vuepress: { type: 'boolean' },
+    docus: { type: 'boolean' },
+    jekyll: { type: 'boolean' },
+    'github-wiki': { type: 'boolean' },
     from: { type: 'string' },
     auto: { type: 'boolean' },
     upgrade: { type: 'boolean' },
@@ -248,7 +254,9 @@ if (command === 'init') {
     mv.docusaurus || mv.mkdocs || mv.vitepress || mv.starlight ||
     mv.mintlify || mv.gitbook || mv.nextra || mv.fumadocs ||
     mv.vocs || mv.rspress || mv.docsify || mv.mdbook ||
-    mv.hugo || mv.readme || mv.from || mv.auto || mv.upgrade
+    mv.hugo || mv.readme || mv.fern || mv.redocly ||
+    mv.vuepress || mv.docus || mv.jekyll || mv['github-wiki'] ||
+    mv.from || mv.auto || mv.upgrade
   );
 
   if (!hasSource) {
@@ -273,6 +281,12 @@ if (command === 'init') {
     mdbook: mv.mdbook,
     hugo: mv.hugo,
     readme: mv.readme,
+    fern: mv.fern,
+    redocly: mv.redocly,
+    vuepress: mv.vuepress,
+    docus: mv.docus,
+    jekyll: mv.jekyll,
+    githubWiki: mv['github-wiki'],
     from: mv.from,
     auto: mv.auto,
     upgrade: mv.upgrade,
