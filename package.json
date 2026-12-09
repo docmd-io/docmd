@@ -1,6 +1,6 @@
 {
   "name": "@docmd/monorepo",
-  "version": "0.10.3-beta.0",
+  "version": "0.10.3-beta.1",
   "private": true,
   "description": "Documentation compiler for humans and machines. Monorepo for @docmd/core and ecosystem.",
   "scripts": {
@@ -34,7 +34,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
     "chalk": "^6.0.1",
-    "docmd-search": "^0.1.8",
+    "docmd-search": "^0.1.9",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",

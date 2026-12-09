@@ -26,8 +26,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       docmd-search:
-        specifier: ^0.1.8
-        version: 0.1.8(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
+        specifier: ^0.1.9
+        version: 0.1.9(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -246,11 +246,11 @@ importers:
         specifier: ^0.2.3
         version: 0.2.3
       lite-matter:
-        specifier: ^0.1.3
-        version: 0.1.3
-      lite-template:
         specifier: ^0.1.4
         version: 0.1.4
+      lite-template:
+        specifier: ^0.1.5
+        version: 0.1.5
       lucide-static:
         specifier: ^1.89.0
         version: 1.89.0
@@ -475,7 +475,7 @@ importers:
     dependencies:
       docmd-search:
         specifier: '>=0.1.8'
-        version: 0.1.8(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
+        version: 0.1.9(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11))
       markdown-it:
         specifier: ^15.0.3
         version: 15.0.3
@@ -1275,8 +1275,8 @@ packages:
     resolution: {integrity: sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ==}
     engines: {node: '>=14.0'}
 
-  aiplug@0.2.3:
-    resolution: {integrity: sha512-SCk8JLSlrYSZ8w6XfeAWrvXNKab1e0HYA40+jqWVr040T7ngqfNOvXy/ugPnVpPVJzgmFCpTDg4qhAvYwQy/eQ==}
+  aiplug@0.2.4:
+    resolution: {integrity: sha512-Z8vBD3OhkARlIZi0xEDwbPkEjQWIZoosQNiLyIEPxhpXL0xyFtGMvnFw/41fi382mluWPOW+pkvbVHpZzc+PGg==}
     engines: {node: '>=18.17.0'}
     hasBin: true
 
@@ -1523,8 +1523,8 @@ packages:
     resolution: {integrity: sha512-vcZtwcqUlX5JU6QizqoSb/9iTo0uzslAZjG/WGi/jDTHblvxj96CvGTfd1ImHYKEnhiZp8/Sh1Cd5bXvHlDHsw==}
     engines: {node: '>=20.0.0'}
 
-  docmd-search@0.1.8:
-    resolution: {integrity: sha512-tgjMMSl6cMCZF4Gdwf7HVbUCannxL1KErJlYcnEZHMf0eYwYof59JurDfdLIeOrEEppRCRgFG7X5AxozkUMPZA==}
+  docmd-search@0.1.9:
+    resolution: {integrity: sha512-nho3GTywvfHso+yN7NgJQiK2WW+/dzkU2LK/dp4Q/oO81gd5UviVr/ZWLMWjuP3QpCKRMBI+nfi4cg+2+8nxog==}
     engines: {node: '>=20.0.0'}
     hasBin: true
     peerDependencies:
@@ -1795,14 +1795,14 @@ packages:
   lite-hl@0.2.3:
     resolution: {integrity: sha512-EI7KBuUylxxfWDDBrt5S4DqrcaDOChTNnLkgecyT469rI1dSBmLjMaMtzWnq1OYj23UVy8d6CNWIHIE6pROVeQ==}
 
-  lite-matter@0.1.3:
-    resolution: {integrity: sha512-nRUZFXTuVPSv5ownzj1IYm6+ciKwk30pl7OTyMVEjWsJIZ9K3F+//hKJGr3Op+uJkOGXTQHfBk5hNTvJUYmcSA==}
+  lite-matter@0.1.4:
+    resolution: {integrity: sha512-dilO+ZuobasZ8jeH8AoCb74R+H3c1vU8vMzDjFK3HSXCpMd21riOQ9OupHWJr79r8FWq5naY40+x6+PSvD69Zw==}
 
   lite-mdx@0.1.3:
     resolution: {integrity: sha512-XrAgEJd/67p/S1FRilI2dzvemDhWBC8aNOVQfW3emnBJJ1Pr2imVSBDbwRENnIX+tr1giCp4V6u5M4bBbbHpXA==}
 
-  lite-template@0.1.4:
-    resolution: {integrity: sha512-fcckui4qvRDcT8GRr5abjXjSzXFsPkusGHV6D9aeJVcY9m8g+QQoADv6NwgoQjC52tjy2sniEfbA6qM0qi5+uw==}
+  lite-template@0.1.5:
+    resolution: {integrity: sha512-fvlwOw28M8xeF2NpvaWQKv214Yn/0wRWIHTinDqfMrNCmdVl5Tsi+LfYBeRxc7cv0Y9fFzz+UH4YIrxegUt5bQ==}
 
   locate-path@6.0.0:
     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
@@ -2679,7 +2679,7 @@ snapshots:
   adm-zip@0.6.1:
     optional: true
 
-  aiplug@0.2.3:
+  aiplug@0.2.4:
     dependencies:
       yaml: 2.9.1
 
@@ -2959,9 +2959,9 @@ snapshots:
 
   docmd-assistant@0.1.22:
     dependencies:
-      aiplug: 0.2.3
+      aiplug: 0.2.4
 
-  docmd-search@0.1.8(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11)):
+  docmd-search@0.1.9(@docmd/engine-js@0.10.2)(@docmd/engine-python@0.10.2)(@docmd/engine-rust@0.10.2)(@huggingface/transformers@4.2.0(@types/node@26.6.11))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.11)):
     optionalDependencies:
       '@docmd/engine-js': 0.10.2
       '@docmd/engine-python': 0.10.2
@@ -3236,13 +3236,13 @@ snapshots:
 
   lite-hl@0.2.3: {}
 
-  lite-matter@0.1.3:
+  lite-matter@0.1.4:
     dependencies:
       yaml: 2.9.1
 
   lite-mdx@0.1.3: {}
 
-  lite-template@0.1.4: {}
+  lite-template@0.1.5: {}
 
   locate-path@6.0.0:
     dependencies:
