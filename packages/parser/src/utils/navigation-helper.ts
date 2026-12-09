@@ -21,7 +21,7 @@ function getCanonicalPath(p) {
   let path = p.replace(/^\.?\//, '');
 
   // 2. Remove file extension
-  path = path.replace(/(\.html|\.md)$/, '');
+  path = path.replace(/\.(html|md|markdown|mdx|ejs)$/i, '');
 
   // 3. Remove index/README suffix
   if (path.endsWith('index')) {

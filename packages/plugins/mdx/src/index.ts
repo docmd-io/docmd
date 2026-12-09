@@ -134,8 +134,10 @@ function createDefaultComponents(): Record<string, ComponentRenderer> {
 let pluginOptions: MdxPluginOptions = {};
 
 export function onConfigResolved(config: any): void {
-  if (config.plugins && config.plugins.mdx) {
+  if (config?.plugins?.mdx && typeof config.plugins.mdx === 'object') {
     pluginOptions = config.plugins.mdx;
+  } else {
+    pluginOptions = {};
   }
 }
 

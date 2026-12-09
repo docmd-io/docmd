@@ -42,7 +42,7 @@ export function findMarkdownFiles(dir: string, excludePatterns: string[] = [], p
         if (excludePatterns.length > 0 && isExcludedByPatterns(fullPath, file, excludePatterns, projectRoot)) continue;
 
         results.push(...findMarkdownFiles(fullPath, excludePatterns, projectRoot));
-      } else if (file.endsWith('.md') || file.endsWith('.markdown')) {
+      } else if (file.endsWith('.md') || file.endsWith('.markdown') || file.endsWith('.mdx')) {
         // Apply exclude patterns to individual files
         if (excludePatterns.length > 0 && isExcludedByPatterns(fullPath, file, excludePatterns, projectRoot)) continue;
 
@@ -132,7 +132,7 @@ export function resolveReadDocRoute(
   const outside = { ok: false, error: `Error: Path "${route}" is outside the documentation source directory.` } as const;
   const docsDir = path.resolve(opts.docsDir);
   if (!resolved.startsWith(docsDir + path.sep)) return outside;
-  if (!['.md', '.markdown'].includes(path.extname(resolved))) return outside;
+  if (!['.md', '.markdown', '.mdx'].includes(path.extname(resolved))) return outside;
   // Same hidden-entry rule as list_docs/search_docs, applied to each segment.
   const exclude = opts.exclude || [];
   let current = docsDir;
@@ -264,8 +264,10 @@ export function validateLinks(docsDir: string, excludePatterns: string[] = []): 
             fs.existsSync(stripped) ||
             fs.existsSync(stripped + '.md') ||
             fs.existsSync(stripped + '.markdown') ||
+            fs.existsSync(stripped + '.mdx') ||
             fs.existsSync(path.join(stripped, 'index.md')) ||
-            fs.existsSync(path.join(stripped, 'index.markdown'));
+            fs.existsSync(path.join(stripped, 'index.markdown')) ||
+            fs.existsSync(path.join(stripped, 'index.mdx'));
 
           if (!exists) {
             errors.push({
@@ -626,7 +628,7 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
           }
 
           // Use findFilesRecursive so that config.exclude is honoured
-          const mdFiles = await findFilesRecursive(docsDir, ['.md', '.markdown'], config.exclude || []);
+          const mdFiles = await findFilesRecursive(docsDir, ['.md', '.markdown', '.mdx'], config.exclude || []);
           const matches: string[] = [];
 
           for (const filePath of mdFiles) {
@@ -676,7 +678,7 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
             return;
           }
           // Use findFilesRecursive so that config.exclude is honoured
-          const files = (await findFilesRecursive(listRoot, ['.md', '.markdown'], config.exclude || [])).map(f => path.relative(process.cwd(), f));
+          const files = (await findFilesRecursive(listRoot, ['.md', '.markdown', '.mdx'], config.exclude || [])).map(f => path.relative(process.cwd(), f));
           const sorted = files.sort();
           const textResult = sorted.length > 0
             ? `Documentation files (${sorted.length}):\n${sorted.join('\n')}`
@@ -773,7 +775,7 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
               try {
                 const outMtime = fs.statSync(llmsFullFile).mtimeMs;
                 const mdFiles = fs.existsSync(docsDir)
-                  ? await findFilesRecursive(docsDir, ['.md', '.markdown'], config.exclude || [])
+                  ? await findFilesRecursive(docsDir, ['.md', '.markdown', '.mdx'], config.exclude || [])
                   : [];
                 for (const fp of mdFiles) {
                   if (fs.statSync(fp).mtimeMs > outMtime) {

@@ -159,13 +159,63 @@ function hasMarkdownFiles(dir: string, maxDepth = 2, currentDepth = 0): boolean 
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     for (const entry of entries) {
       if (entry.name === 'node_modules' || entry.name.startsWith('.') || entry.name === 'site' || entry.name === 'dist' || entry.name === 'out') continue;
-      if (entry.isFile() && (entry.name.endsWith('.md') || entry.name.endsWith('.markdown') || entry.name.endsWith('.ejs'))) return true;
+      if (entry.isFile() && (entry.name.endsWith('.md') || entry.name.endsWith('.markdown') || entry.name.endsWith('.mdx') || entry.name.endsWith('.ejs'))) return true;
       if (entry.isDirectory()) {
         if (hasMarkdownFiles(path.join(dir, entry.name), maxDepth, currentDepth + 1)) return true;
       }
     }
   } catch { /* ignore */ }
   return false;
+}
+
+/**
+ * Deep-clone a resolved config object into plain JS structures while preserving
+ * function values (such as custom component renderers in `plugins.mdx.components`).
+ * Undefined object properties are omitted to match JSON-clone normalisation.
+ */
+export function cloneConfigPreservingFunctions<T>(value: T, seen = new WeakSet<object>()): T {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  if (value instanceof Date) {
+    return value.toISOString() as unknown as T;
+  }
+  if (value instanceof RegExp) {
+    return new RegExp(value.source, value.flags) as unknown as T;
+  }
+  if (seen.has(value as object)) {
+    return undefined as unknown as T;
+  }
+  seen.add(value as object);
+  try {
+    if (Array.isArray(value)) {
+      return value.map((item) =>
+        item === undefined ? null : cloneConfigPreservingFunctions(item, seen)
+      ) as unknown as T;
+    }
+    const out: Record<string, any> = {};
+    for (const [k, v] of Object.entries(value as Record<string, any>)) {
+      if (v === undefined) continue;
+      const cloned = cloneConfigPreservingFunctions(v, seen);
+      if (cloned !== undefined) {
+        out[k] = cloned;
+      }
+    }
+    return out as T;
+  } finally {
+    seen.delete(value as object);
+  }
+}
+
+/**
+ * Produce a strictly JSON-serialisable snapshot of a resolved config safe for
+ * passing via `worker_threads` `workerData` (strips runtime handles like
+ * `_workerPool` and any JS function values such as MDX component renderers).
+ */
+export function serializeConfigForWorker(config: any): any {
+  const workerConfig = { ...config };
+  delete workerConfig._workerPool;
+  return JSON.parse(JSON.stringify(workerConfig));
 }
 
 function detectHeuristics(cwd: string, srcDir: string) {
@@ -515,7 +565,7 @@ export async function loadConfig(configPath: string, options: any = {}) {
           (global as any).__DOCMD_NO_CONFIG_LOGGED = true;
         }
         const autoConfig = await buildZeroConfig(cwd, options.isDev, options.quiet, options);
-        return JSON.parse(JSON.stringify(autoConfig));
+        return cloneConfigPreservingFunctions(autoConfig);
       }
     }
   } else if (!fs.existsSync(absoluteConfigPath)) {
@@ -757,9 +807,10 @@ export async function loadConfig(configPath: string, options: any = {}) {
 
       normalized._resolvedPath = absoluteConfigPath;
 
-      // Ensure the final configuration object is completely JSON-serialisable
-      // This is crucial for passing the config to worker threads in the new multi-threaded build engine
-      return JSON.parse(JSON.stringify(normalized));
+      // Clone into plain JS objects while preserving function values (e.g.
+      // `plugins.mdx.components` renderers). Worker pools serialise their own
+      // structured-clone-safe snapshot via `serializeConfigForWorker()`.
+      return cloneConfigPreservingFunctions(normalized);
     } finally {
       if (tempConfigPath && fs.existsSync(tempConfigPath)) {
           fs.unlinkSync(tempConfigPath);

@@ -64,7 +64,7 @@ interface ExtractedMeta {
 // Extract nav metadata (nav_title, title, order/sidebar_position, hidden/draft)
 // from YAML Frontmatter or H1 without loading heavy parsers.
 function extractMetaFromFile(filePath: string, filename: string): ExtractedMeta {
-  const cleanName = filename.replace(/\.(md|ejs)$/i, '');
+  const cleanName = filename.replace(/\.(md|markdown|mdx|ejs)$/i, '');
   const { order: prefixOrder } = parseNumericPrefix(cleanName);
   let fmOrder: number | null = null;
   let hidden = false;
@@ -124,8 +124,8 @@ function buildAutoNavInternal(dir: string, basePath = '/'): any[] { // Default b
   const items = fs.readdirSync(dir, { withFileTypes: true });
   const nav: any[] = [];
 
-  // Handle index.md/index.ejs (or README.md if no index.md) -> maps to the folder root
-  const hasIndex = items.some(i => /^index\.(md|ejs)$/i.test(i.name));
+  // Handle index.md/index.mdx/index.ejs (or README.md/README.mdx if no index) -> maps to the folder root
+  const hasIndex = items.some(i => /^index\.(md|markdown|mdx|ejs)$/i.test(i.name));
 
   for (const item of items) {
     // Skip hidden files, node_modules, and typical output/asset dirs
@@ -195,14 +195,14 @@ function buildAutoNavInternal(dir: string, basePath = '/'): any[] { // Default b
           nav.push(navItem);
         }
       }
-    } else if (item.isFile() && /\.(md|ejs)$/i.test(item.name)) {
+    } else if (item.isFile() && /\.(md|markdown|mdx|ejs)$/i.test(item.name)) {
       const meta = extractMetaFromFile(fullPath, item.name);
       if (meta.hidden) continue;
 
       let linkPath = relPath;
 
-      const isIndex = /^index\.(md|ejs)$/i.test(item.name);
-      const isReadme = item.name.toLowerCase() === 'readme.md';
+      const isIndex = /^index\.(md|markdown|mdx|ejs)$/i.test(item.name);
+      const isReadme = /^readme\.(md|markdown|mdx)$/i.test(item.name);
 
       if (isIndex || (isReadme && !hasIndex)) {
         linkPath = basePath === '/' ? '/' : normalizeInternalHref(basePath);

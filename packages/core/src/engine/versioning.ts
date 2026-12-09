@@ -79,24 +79,32 @@ export function filterNavForVersion(items: any[], vSrcDir: string, fallbackSrcDi
     if (newItem.path && !newItem.path.startsWith('http') && !newItem.external) {
       let relativeFilePath = newItem.path.replace(/^\//, '');
       // Reverse clean-URL normalisation to find the source file
+      const contentExts = ['.md', '.markdown', '.mdx', '.ejs'];
+      const hasContentExt = (p: string) => /\.(md|markdown|mdx|ejs)$/i.test(p);
+      const candidateExists = (c: string) => {
+        if (!c) return false;
+        if (nodeFs.existsSync(path.join(vSrcDir, c))) return true;
+        if (fallbackSrcDir && nodeFs.existsSync(path.join(fallbackSrcDir, c))) return true;
+        return false;
+      };
+
       if (relativeFilePath.endsWith('/') || relativeFilePath === '') {
-        // Trailing slash (or root) → could be folder/index.md or folder/README.md or file.md
+        // Trailing slash (or root) → could be folder/index.*, folder/README.*, or file.*
         const dir = relativeFilePath.replace(/\/$/, '');
-        const fileCandidate = dir ? dir + '.md' : '';
-        const indexCandidates = dir 
-          ? [dir + '/index.md', dir + '/README.md', dir + '/readme.md', fileCandidate]
-          : ['index.md', 'README.md', 'readme.md'];
-        
-        const found = indexCandidates.find(c => {
-          if (!c) return false;
-          const abs = path.join(vSrcDir, c);
-          if (nodeFs.existsSync(abs)) return true;
-          if (fallbackSrcDir && nodeFs.existsSync(path.join(fallbackSrcDir, c))) return true;
-          return false;
-        });
-        relativeFilePath = found || (dir ? dir + '/index.md' : 'index.md');
-      } else if (!relativeFilePath.endsWith('.md')) {
-        relativeFilePath += '.md';
+        const prefix = dir ? dir + '/' : '';
+        const indexCandidates = [
+          ...contentExts.map(ext => `${prefix}index${ext}`),
+          `${prefix}README.md`, `${prefix}readme.md`,
+          `${prefix}README.markdown`, `${prefix}readme.markdown`,
+          `${prefix}README.mdx`, `${prefix}readme.mdx`,
+          ...(dir ? contentExts.map(ext => `${dir}${ext}`) : []),
+        ];
+
+        const found = indexCandidates.find(candidateExists);
+        relativeFilePath = found || `${prefix}index.md`;
+      } else if (!hasContentExt(relativeFilePath)) {
+        const found = contentExts.map(ext => relativeFilePath + ext).find(candidateExists);
+        relativeFilePath = found || (relativeFilePath + '.md');
       }
 
       const absoluteFilePath = path.join(vSrcDir, relativeFilePath);

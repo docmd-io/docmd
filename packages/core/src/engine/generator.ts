@@ -269,11 +269,11 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   };
   if (config.navigation) extractNavIndexes(config.navigation);
 
-  // Find both .md/.markdown files AND .ejs content files (EJS files are pre-rendered before markdown)
+  // Find .md/.markdown/.mdx files AND .ejs content files (EJS files are pre-rendered before markdown)
   // When fallbackSrcDir is set (non-default locale), scan the fallback dir as the canonical
   // file list, then check the locale dir for overrides per file.
   const scanDir = fallbackSrcDir || srcDir;
-  const mdFiles = await findFilesRecursive(scanDir, ['.md', '.markdown', '.ejs'], config.exclude);
+  const mdFiles = await findFilesRecursive(scanDir, ['.md', '.markdown', '.mdx', '.ejs'], config.exclude);
 
   // Build set of locale directory names to skip when scanning a non-locale-specific dir
   // This prevents locale subdirs inside old version dirs from being rendered as regular pages
@@ -322,7 +322,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
 
   // Scan for locale-exclusive pages (exist only in the locale dir, not in fallback)
   if (fallbackSrcDir && nativeFs.existsSync(srcDir)) {
-    const localeFiles = await findFilesRecursive(srcDir, ['.md', '.markdown', '.ejs']);
+    const localeFiles = await findFilesRecursive(srcDir, ['.md', '.markdown', '.mdx', '.ejs']);
     const fallbackRelPaths = new Set(mdFiles.map(f => path.relative(scanDir, f)));
 
     for (const filePath of localeFiles) {
@@ -383,7 +383,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       const filename = path.basename(relativePath).toLowerCase();
       const ext = path.extname(filename);
       const isIndex = filename.startsWith('index.');
-      const isReadme = filename === 'readme.md';
+      const isReadme = /^readme\.(md|markdown|mdx)$/i.test(filename);
 
       // Pre-render .ejs content files through lite-template before passing to markdown
       if (ext === '.ejs') {
@@ -433,7 +433,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       });
 
       // Check if the auto-router designated this file as a folder-level index
-      const relWithoutExt = relativePath.replace(/\.(md|markdown|ejs)$/i, '').replace(/\\/g, '/');
+      const relWithoutExt = relativePath.replace(/\.(md|markdown|mdx|ejs)$/i, '').replace(/\\/g, '/');
       const isNavDesignatedIndex = navDesignatedIndexFiles.has(relWithoutExt);
       const effectivelyIndex = isIndex || (isReadme && !hasIndexInFolder) || (isNavDesignatedIndex && !hasIndexInFolder);
 
@@ -444,7 +444,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       // through env; the markdown post-processor uses these to rewrite
       // internal hrefs for offline builds.
       const withoutExt = slugifyOutputPath(
-        relativePath.replace(/\.(md|markdown|ejs)$/, '').replace(/\\/g, '/')
+        relativePath.replace(/\.(md|markdown|mdx|ejs)$/i, '').replace(/\\/g, '/')
       );
       const slugifiedDir = slugifyOutputPath(
         path.dirname(relativePath).replace(/\\/g, '/')

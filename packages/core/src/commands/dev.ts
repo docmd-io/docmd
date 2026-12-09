@@ -21,7 +21,7 @@ import { createActionHost, type ActionHost } from '../server/action-host.js';
 import { TUI } from '@docmd/api';
 import { buildSite } from './build.js';
 import { createQuietWindow } from './dev-quiet-window.js';
-import { loadConfig } from '../utils/config-loader.js';
+import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
 import { createRequire } from 'module';
 import { wasWrittenByRpc } from '@docmd/api';
 import {
@@ -102,8 +102,7 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
 
   try {
     const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
-    const workerConfig = { ...config };
-    delete workerConfig._workerPool;
+    const workerConfig = serializeConfigForWorker(config);
     workerPool = new WorkerPool(workerScript, { config: workerConfig, cwd: CWD });
     // Clean output dir before initial build to remove stale files from previous builds.
     // Without this, files generated under old URL structures (e.g. from a different
@@ -208,8 +207,7 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
 
         if (workerPool) await workerPool.terminateAll();
         const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
-        const workerConfig = { ...config };
-        delete workerConfig._workerPool;
+        const workerConfig = serializeConfigForWorker(config);
         workerPool = new WorkerPool(workerScript, { config: workerConfig, cwd: CWD });
       });
       buildChain = swap.catch(() => {});
@@ -329,7 +327,7 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
         ) return;
 
         const isAsset = filePath.startsWith(path.resolve(paths.userAssetsDir));
-        const isDocmdMarkdown = filePath.endsWith('.md') || filePath.endsWith('.markdown') || filePath.endsWith('.ejs');
+        const isDocmdMarkdown = filePath.endsWith('.md') || filePath.endsWith('.markdown') || filePath.endsWith('.mdx') || filePath.endsWith('.ejs');
         const isStaticOrAsset = isAsset || !isDocmdMarkdown;
         const isConfigOrNav =
           filename.includes('navigation.json') ||
@@ -371,7 +369,7 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
             rebuildQueued = false;
             watcherBuilding = true;
             try {
-              const allTargetsAreAssets = !fullBuild && targets.every((t) => !(t.endsWith('.md') || t.endsWith('.markdown') || t.endsWith('.ejs')));
+              const allTargetsAreAssets = !fullBuild && targets.every((t) => !(t.endsWith('.md') || t.endsWith('.markdown') || t.endsWith('.mdx') || t.endsWith('.ejs')));
               if (allTargetsAreAssets) {
                 const { prepareAssets } = await import('../engine/assets.js');
                 await prepareAssets(config, paths.outputDir, { isDev: true, cwd: CWD, quiet: true });

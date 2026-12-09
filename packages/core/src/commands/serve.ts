@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { fsUtils as fs, WorkerPool } from '@docmd/utils';
 import { TUI } from '@docmd/api';
 import { buildSite } from './build.js';
-import { loadConfig } from '../utils/config-loader.js';
+import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
 import { exitWithError, exitCodeFor, failWith } from '../utils/exit.js';
 import { formatPathForDisplay, getNetworkIp } from '../utils/dev-utils.js';
 import { createStaticHandler } from '../server/static.js';
@@ -223,8 +223,7 @@ export async function startServe(
   // 6. Clear the output dir (no stale files), then build once.
   const elapsed = TUI.timer();
   const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
-  const workerConfig = { ...config };
-  delete workerConfig._workerPool;
+  const workerConfig = serializeConfigForWorker(config);
   const workerPool = new WorkerPool(workerScript, { config: workerConfig, cwd: CWD });
   try {
     if (await fs.exists(outputDir)) await fs.remove(outputDir);

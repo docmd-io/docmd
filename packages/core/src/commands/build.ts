@@ -16,7 +16,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import nativeFs from 'fs';
 import { fsUtils as fs, WorkerPool } from '@docmd/utils';
-import { loadConfig } from '../utils/config-loader.js';
+import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
 import {
   TUI,
   loadPlugins,
@@ -131,8 +131,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
     
     // Initialize global WorkerPool (or use provided one)
     const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
-    const workerConfig = { ...config };
-    delete workerConfig._workerPool;
+    const workerConfig = serializeConfigForWorker(config);
     const workerPool = opts.workerPool || new WorkerPool(workerScript, { config: workerConfig, cwd: process.cwd() });
     config._workerPool = workerPool;
 

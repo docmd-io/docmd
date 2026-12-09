@@ -141,8 +141,12 @@ function verifyNavigationLinks(nav: any, srcDir: string, cwd: string): Diagnosti
           const rootCandidates = [
             path.resolve(srcDir, 'index.md'),
             path.resolve(srcDir, 'index.markdown'),
+            path.resolve(srcDir, 'index.mdx'),
+            path.resolve(srcDir, 'index.ejs'),
             path.resolve(cwd, 'index.md'),
             path.resolve(cwd, 'index.markdown'),
+            path.resolve(cwd, 'index.mdx'),
+            path.resolve(cwd, 'index.ejs'),
           ];
           if (!rootCandidates.some(c => fs.existsSync(c))) {
             issues.push({
@@ -158,10 +162,20 @@ function verifyNavigationLinks(nav: any, srcDir: string, cwd: string): Diagnosti
             path.resolve(srcDir, `${clean}.md`),
             path.resolve(srcDir, `${clean}.markdown`),
             path.resolve(srcDir, `${clean}.mdx`),
+            path.resolve(srcDir, `${clean}.ejs`),
             path.resolve(srcDir, clean, 'index.md'),
+            path.resolve(srcDir, clean, 'index.markdown'),
+            path.resolve(srcDir, clean, 'index.mdx'),
+            path.resolve(srcDir, clean, 'index.ejs'),
             path.resolve(cwd, clean),
             path.resolve(cwd, `${clean}.md`),
+            path.resolve(cwd, `${clean}.markdown`),
+            path.resolve(cwd, `${clean}.mdx`),
+            path.resolve(cwd, `${clean}.ejs`),
             path.resolve(cwd, clean, 'index.md'),
+            path.resolve(cwd, clean, 'index.markdown'),
+            path.resolve(cwd, clean, 'index.mdx'),
+            path.resolve(cwd, clean, 'index.ejs'),
           ];
           const exists = candidates.some(c => fs.existsSync(c));
           if (!exists) {

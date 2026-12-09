@@ -126,19 +126,11 @@ export function resolveHref(href: string): NormalizedHref {
     href = href.substring(0, queryIndex);
   }
 
-  // 6. Strip .md, .html, .htm, and .ejs extensions
+  // 6. Strip .md, .markdown, .mdx, .html, .htm, and .ejs extensions
   let strippedExtension = false;
-  if (href.endsWith('.md')) {
-    href = href.slice(0, -3);
-    strippedExtension = true;
-  } else if (href.endsWith('.html')) {
-    href = href.slice(0, -5);
-    strippedExtension = true;
-  } else if (href.endsWith('.htm')) {
-    href = href.slice(0, -4);
-    strippedExtension = true;
-  } else if (href.endsWith('.ejs')) {
-    href = href.slice(0, -4);
+  const pageExtMatch = href.match(/\.(md|markdown|mdx|html|htm|ejs)$/i);
+  if (pageExtMatch) {
+    href = href.slice(0, -pageExtMatch[0].length);
     strippedExtension = true;
   }
 
