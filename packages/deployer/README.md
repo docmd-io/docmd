@@ -21,6 +21,7 @@ Generates production-ready deployment files from your `docmd.config.json`. All o
 | `--github-pages` | `.github/workflows/deploy.yml` (GitHub Actions) |
 | `--vercel` | `vercel.json` |
 | `--netlify` | `netlify.toml` |
+| `--floo` | `floo.json` |
 
 ## Usage
 
@@ -36,6 +37,7 @@ docmd deploy --caddy
 docmd deploy --github-pages
 docmd deploy --vercel
 docmd deploy --netlify
+docmd deploy --floo
 
 # Combine targets
 docmd deploy --docker --nginx
@@ -57,6 +59,7 @@ Every run reads your `docmd.config.json` and regenerates the files to match. Zer
       github-pages.ts   GitHub Actions deploy workflow
       vercel.ts         vercel.json
       netlify.ts        netlify.toml
+      floo.ts           floo.json
 ```
 
 Each provider is a pure function `(ctx: DeployContext) => string` - no side effects, no I/O. File writing is handled by the orchestrator. Adding a new provider is a single file with no changes to other providers.

@@ -24,6 +24,7 @@ import { generateCaddy } from './providers/caddy.js';
 import { generateGithubPages } from './providers/github-pages.js';
 import { generateVercel } from './providers/vercel.js';
 import { generateNetlify } from './providers/netlify.js';
+import { generateFloo } from './providers/floo.js';
 
 const pkgUrl = new URL('../package.json', import.meta.url);
 const { version } = JSON.parse(readFileSync(pkgUrl, 'utf-8'));
@@ -35,6 +36,7 @@ export interface DeployOpts {
   githubPages?: boolean;
   vercel?: boolean;
   netlify?: boolean;
+  floo?: boolean;
   force?: boolean;
 }
 
@@ -95,5 +97,9 @@ export async function generateDeployConfigs(ctx: DeployContext, opts: DeployOpts
 
   if (opts.netlify) {
     await write(resolve(cwd, 'netlify.toml'), generateNetlify(ctx), 'netlify.toml', force);
+  }
+
+  if (opts.floo) {
+    await write(resolve(cwd, 'floo.json'), generateFloo(ctx), 'floo.json', force);
   }
 }
