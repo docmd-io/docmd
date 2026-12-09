@@ -392,6 +392,10 @@ function mapCalloutType(rawType: string): 'info' | 'tip' | 'warning' | 'danger' 
   return 'info';
 }
 
+function escapeContainerTitle(title: string): string {
+  return title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
 /**
  * Transform platform-specific callouts/admonitions/MDX tags outside fenced code blocks
  * into native docmd containers or built-in `@docmd/plugin-mdx` components.
@@ -443,10 +447,10 @@ export function transformMarkdownContent(
         const rawType = cMatch[1].toLowerCase();
         const title = (cMatch[2] || cMatch[3] || cMatch[4] || '').trim();
         if (rawType === 'details') {
-          line = title ? `::: collapsible "${title.replace(/"/g, '\\"')}"` : '::: collapsible "Details"';
+          line = title ? `::: collapsible "${escapeContainerTitle(title)}"` : '::: collapsible "Details"';
         } else {
           const mapped = mapCalloutType(rawType);
-          line = title ? `::: callout ${mapped} "${title.replace(/"/g, '\\"')}"` : `::: callout ${mapped}`;
+          line = title ? `::: callout ${mapped} "${escapeContainerTitle(title)}"` : `::: callout ${mapped}`;
         }
         changed = true;
       }
@@ -546,9 +550,9 @@ export function transformMarkdownContent(
         }
         if (bodyLines.length > 0) {
           if (isCollapsible) {
-            out.push(title ? `::: collapsible "${title.replace(/"/g, '\\"')}"` : '::: collapsible "Details"');
+            out.push(title ? `::: collapsible "${escapeContainerTitle(title)}"` : '::: collapsible "Details"');
           } else {
-            out.push(title ? `::: callout ${mapped} "${title.replace(/"/g, '\\"')}"` : `::: callout ${mapped}`);
+            out.push(title ? `::: callout ${mapped} "${escapeContainerTitle(title)}"` : `::: callout ${mapped}`);
           }
           out.push(...bodyLines);
           out.push(':::');
@@ -575,7 +579,7 @@ export function transformMarkdownContent(
           bodyLines.push(lines[j].replace(/^>\s?/, ''));
           j++;
         }
-        out.push(title ? `::: callout ${kind} "${title.replace(/"/g, '\\"')}"` : `::: callout ${kind}`);
+        out.push(title ? `::: callout ${kind} "${escapeContainerTitle(title)}"` : `::: callout ${kind}`);
         out.push(...bodyLines);
         out.push(':::');
         i = j - 1;
@@ -592,7 +596,7 @@ export function transformMarkdownContent(
         const typeAttr = (attrStr.match(/(?:type|color)=["']([^"']+)["']/) || attrStr.match(/^\s*["']?(\w+)["']?/) || [])[1] || 'info';
         const titleAttr = (attrStr.match(/title=["']([^"']+)["']/) || [])[1] || '';
         const mapped = mapCalloutType(typeAttr);
-        line = titleAttr ? `::: callout ${mapped} "${titleAttr.replace(/"/g, '\\"')}"` : `::: callout ${mapped}`;
+        line = titleAttr ? `::: callout ${mapped} "${escapeContainerTitle(titleAttr)}"` : `::: callout ${mapped}`;
         changed = true;
       } else if (/^\s*\{\{[<%]\s*\/\s*(callout|alert|hint|notice)\s*[>%]\}\}\s*$/i.test(line)) {
         line = ':::';

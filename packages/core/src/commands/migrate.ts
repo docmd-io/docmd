@@ -324,8 +324,13 @@ export async function migrateProject(options: MigrateOptions) {
 
     const docmdConfig: any = { title, src: 'docs', out, theme: { appearance: 'system' } };
     const urlMatch = rawConfig.match(/\burl:\s*['"](https?:\/\/[^'"]+)['"]/);
-    if (urlMatch && !urlMatch[1].includes('your-docusaurus-site.example.com')) {
-      docmdConfig.url = urlMatch[1];
+    if (urlMatch) {
+      try {
+        const parsedUrl = new URL(urlMatch[1]);
+        if (parsedUrl.hostname !== 'your-docusaurus-site.example.com') {
+          docmdConfig.url = urlMatch[1];
+        }
+      } catch { /* ignore malformed url */ }
     }
 
     if (dryRun) {
