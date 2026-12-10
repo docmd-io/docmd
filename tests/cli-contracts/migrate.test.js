@@ -17,11 +17,15 @@ import {
   DOCMD,
   setup,
   writeFile,
+  readSite,
   runTestFile
 } from '../shared.js';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const { parseMarkdownSummaryNav } = await import(pathToFileURL(path.resolve(path.dirname(DOCMD), '../commands/migrate-helpers.js')).href);
 
 let passed = 0;
 let failed = 0;
@@ -470,6 +474,42 @@ export const test = runTestFile({
       execFileSync(process.execPath, [DOCMD, 'migrate', '--github-wiki'], { cwd: wikiDir, stdio: 'pipe' });
       const wikiIdx = fs.readFileSync(path.join(wikiDir, 'docs/index.md'), 'utf8');
       assert(wikiIdx.includes('[Getting Started](/getting-started/)') && wikiIdx.includes('[API](/api-reference/)'), 'GitHub Wiki: renames Home.md and converts [[Wiki Links]]');
+    }
+
+    // Nested SUMMARY.md / _sidebar.md entries reach the sidebar of the built site.
+    for (const { source, marker, list, root = '' } of [
+      { source: 'gitbook', marker: ['.gitbook.yaml', 'root: ./\n'], list: 'SUMMARY.md' },
+      { source: 'mdbook', marker: ['book.toml', '[book]\ntitle = "Book"\n'], list: 'SUMMARY.md', root: 'src/' },
+      { source: 'docsify', marker: ['index.html', '<script>window.$docsify = {}</script>\n'], list: '_sidebar.md' },
+      { source: 'github-wiki', marker: ['Home.md', '# Home\n'], list: '_Sidebar.md' },
+    ]) {
+      const dir = setup(`migrate-nested-nav-${source}`);
+      writeFile(dir, ...marker);
+      writeFile(dir, `${root}${list}`, '* [Welcome](README.md)\n* [Guide](guide/README.md)\n  * [Install](guide/install.md)\n');
+      writeFile(dir, `${root}README.md`, '# Welcome\n');
+      writeFile(dir, `${root}guide/README.md`, '# Guide\n');
+      writeFile(dir, `${root}guide/install.md`, '# Install\n');
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--from', source], { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
+      const submenu = (readSite(dir, 'guide/install/index.html') || '').match(/<ul class="submenu">[\s\S]*?<\/ul>/);
+      assert(submenu && submenu[0].includes('Install'), `${source}: nested entry is in the sidebar of the built site`);
+    }
+
+    // Nesting rules of the shared list parser. `A(B)` means B is a child of A.
+    {
+      const outline = (items) => items.map((i) => i.title + (i.children ? `(${outline(i.children)})` : '')).join(' ');
+      for (const [name, list, expected] of [
+        ['three levels, then back to the top', '* [A](a.md)\n  * [B](b.md)\n    * [C](c.md)\n* [D](d.md)', 'A(B(C)) D'],
+        ['4 spaces and blank lines', '- [A](a.md)\n\n    - [B](b.md)\n\n    - [C](c.md)\n', 'A(B C)'],
+        ['a tab is as deep as 4 spaces', '* [A](a.md)\n\t* [B](b.md)\n    * [C](c.md)\n* [D](d.md)\n  * [E](e.md)\n\t* [F](f.md)\n', 'A(B C) D(E(F))'],
+        ['below a heading', '* [A](a.md)\n\n## G\n\n* [B](b.md)\n  * [C](c.md)\n', 'A G(B(C))'],
+        ['below an external link and a draft', '* [A](https://example.com)\n  * [B](b.md)\n* [C]()\n  * [D](d.md)\n', 'A(B) C(D)'],
+        ['a comment or a wrapped line keeps the parent', '* [A](a.md)\n<!--\n  * [Old](old.md)\n-->\n  * [B](b.md)\nmore text\n    * [C](c.md)\n', 'A(B(C))'],
+        ['an item without a link does not give its links to the item above', '* [A](a.md)\n* Text\n  * [B](b.md)\n* [C](c.md)\n  1. [Number](n.md)\n     * [D](d.md)\n', 'A B C(D)'],
+      ]) {
+        const actual = outline(parseMarkdownSummaryNav(list));
+        assert(actual === expected, `Nested nav: ${name} (${actual})`);
+      }
     }
   }
 });

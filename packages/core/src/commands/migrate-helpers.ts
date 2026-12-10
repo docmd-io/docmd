@@ -193,9 +193,11 @@ export function detectSourcePlatform(cwd: string): MigrateSourceId | null {
  * into a docmd navigation array.
  */
 export function parseMarkdownSummaryNav(raw: string): any[] {
-  const lines = raw.split(/\r?\n/);
+  // Commented-out entries are not part of the navigation.
+  const lines = raw.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/);
   const root: any[] = [];
-  const stack: { indent: number; items: any[] }[] = [{ indent: -1, items: root }];
+  // `node` is the entry that gets the items nested below; its `children` is added with the first one.
+  const stack: { indent: number; node: any }[] = [{ indent: -1, node: { children: root } }];
   let currentGroup: any | null = null;
 
   for (const line of lines) {
@@ -207,17 +209,31 @@ export function parseMarkdownSummaryNav(raw: string): any[] {
         currentGroup = { title: groupTitle, children: [] };
         root.push(currentGroup);
         stack.length = 1;
-        stack.push({ indent: -1, items: currentGroup.children });
+        stack.push({ indent: -1, node: currentGroup });
       }
       continue;
     }
 
-    const itemMatch = line.match(/^(\s*)[*-]\s+\[([^\]]+)\]\(([^)]*)\)/);
-    if (!itemMatch) continue;
+    const bulletMatch = line.match(/^(\s*)(?:[*+-]|\d+[.)])(?:\s|$)/);
+    if (!bulletMatch) continue;
 
-    const indent = itemMatch[1].replace(/\t/g, '  ').length;
-    const title = itemMatch[2].trim();
-    const target = itemMatch[3].trim();
+    const indent = bulletMatch[1].replace(/\t/g, '    ').length;
+    const minDepth = currentGroup ? 2 : 1;
+    while (stack.length > minDepth && stack[stack.length - 1].indent >= indent) {
+      stack.pop();
+    }
+    const parent = stack[stack.length - 1].node;
+
+    const itemMatch = line.match(/^\s*[*-]\s+\[([^\]]+)\]\(([^)]*)\)/);
+    if (!itemMatch) {
+      // An item that is not imported (e.g. `* Guide`): links nested below it take
+      // its place, so they do not end up under the item above it.
+      stack.push({ indent, node: parent });
+      continue;
+    }
+
+    const title = itemMatch[1].trim();
+    const target = itemMatch[2].trim();
 
     let item: any;
     if (/^(?:https?:|mailto:|tel:)/i.test(target)) {
@@ -228,23 +244,9 @@ export function parseMarkdownSummaryNav(raw: string): any[] {
       item = { title };
     }
 
-    const minDepth = currentGroup ? 2 : 1;
-    while (stack.length > minDepth && stack[stack.length - 1].indent >= indent) {
-      stack.pop();
-    }
-    const parent = stack[stack.length - 1];
-    parent.items.push(item);
-
-    // Prepare potential child container lazily if next nested item arrives
-    stack.push({
-      indent,
-      items: new Proxy([] as any[], {
-        get(arr, prop) {
-          if (!item.children) item.children = [];
-          return (item.children as any)[prop];
-        }
-      })
-    });
+    if (!parent.children) parent.children = [];
+    parent.children.push(item);
+    stack.push({ indent, node: item });
   }
 
   return root;
