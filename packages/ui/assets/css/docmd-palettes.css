@@ -13,10 +13,10 @@
  */
 
 /* ==========================================================================
-   Default Template Color Palettes & Typography Presets
+   Default Template Palettes & Typography Presets
    Applied via HTML data attributes (`data-palette` and `data-font`) using
-   pure CSS custom properties. Legacy classic palettes (sky, ruby, retro)
-   live inside @docmd/template-classic.
+   pure CSS custom properties. External templates declare their own palettes
+   and lightweight `paletteCss` on their PluginDescriptor.
    ========================================================================== */
 
 /* ── Palette: Indigo ─────────────────────────────────────────────────────── */
@@ -28,9 +28,6 @@
   --link-color-hover: #4338ca;
   --sidebar-link-active-bg: rgba(79, 70, 229, 0.09);
   --sidebar-link-active-text: #4f46e5;
-  --summer-accent: #4f46e5;
-  --summer-accent-hover: #4338ca;
-  --summer-accent-soft: rgba(79, 70, 229, 0.09);
 }
 :root[data-palette="indigo"][data-theme="dark"] {
   --accent-color: #818cf8;
@@ -40,9 +37,6 @@
   --link-color-hover: #a5b4fc;
   --sidebar-link-active-bg: rgba(129, 140, 248, 0.15);
   --sidebar-link-active-text: #818cf8;
-  --summer-accent: #818cf8;
-  --summer-accent-hover: #a5b4fc;
-  --summer-accent-soft: rgba(129, 140, 248, 0.15);
 }
 
 /* ── Palette: Emerald ────────────────────────────────────────────────────── */
@@ -54,9 +48,6 @@
   --link-color-hover: #047857;
   --sidebar-link-active-bg: rgba(5, 150, 105, 0.09);
   --sidebar-link-active-text: #059669;
-  --summer-accent: #059669;
-  --summer-accent-hover: #047857;
-  --summer-accent-soft: rgba(5, 150, 105, 0.09);
 }
 :root[data-palette="emerald"][data-theme="dark"] {
   --accent-color: #34d399;
@@ -66,9 +57,6 @@
   --link-color-hover: #6ee7b7;
   --sidebar-link-active-bg: rgba(52, 211, 153, 0.14);
   --sidebar-link-active-text: #34d399;
-  --summer-accent: #34d399;
-  --summer-accent-hover: #6ee7b7;
-  --summer-accent-soft: rgba(52, 211, 153, 0.14);
 }
 
 /* ── Palette: Amber ──────────────────────────────────────────────────────── */
@@ -80,9 +68,6 @@
   --link-color-hover: #b45309;
   --sidebar-link-active-bg: rgba(217, 119, 6, 0.1);
   --sidebar-link-active-text: #b45309;
-  --summer-accent: #d97706;
-  --summer-accent-hover: #b45309;
-  --summer-accent-soft: rgba(217, 119, 6, 0.1);
 }
 :root[data-palette="amber"][data-theme="dark"] {
   --accent-color: #fbbf24;
@@ -92,9 +77,6 @@
   --link-color-hover: #fcd34d;
   --sidebar-link-active-bg: rgba(251, 191, 36, 0.14);
   --sidebar-link-active-text: #fbbf24;
-  --summer-accent: #fbbf24;
-  --summer-accent-hover: #fcd34d;
-  --summer-accent-soft: rgba(251, 191, 36, 0.14);
 }
 
 /* ── Palette: Rose ───────────────────────────────────────────────────────── */
@@ -106,9 +88,6 @@
   --link-color-hover: #be123c;
   --sidebar-link-active-bg: rgba(225, 29, 72, 0.09);
   --sidebar-link-active-text: #e11d48;
-  --summer-accent: #e11d48;
-  --summer-accent-hover: #be123c;
-  --summer-accent-soft: rgba(225, 29, 72, 0.09);
 }
 :root[data-palette="rose"][data-theme="dark"] {
   --accent-color: #fb7185;
@@ -118,9 +97,6 @@
   --link-color-hover: #fda4af;
   --sidebar-link-active-bg: rgba(251, 113, 133, 0.14);
   --sidebar-link-active-text: #fb7185;
-  --summer-accent: #fb7185;
-  --summer-accent-hover: #fda4af;
-  --summer-accent-soft: rgba(251, 113, 133, 0.14);
 }
 
 /* ── Palette: Violet ─────────────────────────────────────────────────────── */
@@ -132,9 +108,6 @@
   --link-color-hover: #6d28d9;
   --sidebar-link-active-bg: rgba(124, 58, 237, 0.09);
   --sidebar-link-active-text: #7c3aed;
-  --summer-accent: #7c3aed;
-  --summer-accent-hover: #6d28d9;
-  --summer-accent-soft: rgba(124, 58, 237, 0.09);
 }
 :root[data-palette="violet"][data-theme="dark"] {
   --accent-color: #a78bfa;
@@ -144,12 +117,9 @@
   --link-color-hover: #c4b5fd;
   --sidebar-link-active-bg: rgba(167, 139, 250, 0.15);
   --sidebar-link-active-text: #a78bfa;
-  --summer-accent: #a78bfa;
-  --summer-accent-hover: #c4b5fd;
-  --summer-accent-soft: rgba(167, 139, 250, 0.15);
 }
 
-/* ── Palette: Slate (Monochrome neutral) ─────────────────────────────────── */
+/* ── Palette: Slate ──────────────────────────────────────────────────────── */
 :root[data-palette="slate"] {
   --accent-color: #0f172a;
   --accent-hover: #334155;
@@ -158,9 +128,6 @@
   --link-color-hover: #334155;
   --sidebar-link-active-bg: rgba(15, 23, 42, 0.07);
   --sidebar-link-active-text: #0f172a;
-  --summer-accent: #0f172a;
-  --summer-accent-hover: #334155;
-  --summer-accent-soft: rgba(15, 23, 42, 0.07);
 }
 :root[data-palette="slate"][data-theme="dark"] {
   --accent-color: #f1f5f9;
@@ -170,9 +137,6 @@
   --link-color-hover: #ffffff;
   --sidebar-link-active-bg: rgba(241, 245, 249, 0.1);
   --sidebar-link-active-text: #ffffff;
-  --summer-accent: #f1f5f9;
-  --summer-accent-hover: #ffffff;
-  --summer-accent-soft: rgba(241, 245, 249, 0.1);
 }
 
 /* ── Typography Presets (`theme.font`) ───────────────────────────────────── */
@@ -187,7 +151,7 @@
 }
 
 :root[data-font="mono"] {
-  --font-family-heading: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --font-family-heading: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 :root[data-font="mono"] h1,
 :root[data-font="mono"] h2,

@@ -35,6 +35,22 @@
     "capabilities": [
       "template"
     ],
+    "palettes": [
+      "default",
+      "ocean",
+      "emerald",
+      "indigo",
+      "rose",
+      "violet",
+      "amber",
+      "slate"
+    ],
+    "fonts": [
+      "default",
+      "editorial",
+      "mono",
+      "geometric"
+    ],
     "preview": "assets/css/summer.css"
   },
   "keywords": [

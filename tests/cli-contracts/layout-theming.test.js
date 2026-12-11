@@ -227,7 +227,7 @@ export const test = runTestFile({
 
     // 5. v0.10.4 Unified template + theme.palette / theme.font / @docmd/template-classic
     {
-      // 5a. Top-level template: 'classic' + palette preset + font preset
+      // 5a. Top-level template: 'classic' + classic palette + font preset (descriptor-driven paletteCss)
       const proj = setup('v0104-template-classic-palette');
       writeFile(proj, 'docs/index.md', '# Classic Home\n\nPreserved classic layout.\n');
       writeFile(proj, 'docmd.config.json', JSON.stringify({
@@ -236,7 +236,7 @@ export const test = runTestFile({
         out: './site',
         template: 'classic',
         theme: {
-          palette: 'emerald',
+          palette: 'retro',
           font: 'editorial',
           appearance: 'system',
         }
@@ -247,11 +247,12 @@ export const test = runTestFile({
       const html = fs.readFileSync(path.join(proj, 'site/index.html'), 'utf8');
       assert(html.includes('window.DOCMD_TEMPLATE = "classic"'), 'v0.10.4: classic template layout rendered');
       assert(html.includes('docmd-classic.css'), 'v0.10.4: classic CSS bundle injected');
-      assert(html.includes('data-palette="emerald"'), 'v0.10.4: data-palette="emerald" emitted on <html>');
+      assert(html.includes('data-palette="retro"'), 'v0.10.4: data-palette="retro" emitted on <html>');
       assert(html.includes('data-font="editorial"'), 'v0.10.4: data-font="editorial" emitted on <html>');
-      assert(html.includes('docmd-palettes.css'), 'v0.10.4: docmd-palettes.css linked when palette/font set');
+      assert(html.includes('classic-palettes.css'), 'v0.10.4: descriptor-driven classic-palettes.css linked automatically');
+      assert(!html.includes('docmd-palettes.css'), 'v0.10.4: external template with paletteCss does not also link default docmd-palettes.css');
 
-      // 5b. Default template omits docmd-palettes.css (0 extra HTTP requests)
+      // 5b. Default template omits docmd-palettes.css on default palette (0 extra HTTP requests)
       const projDef = setup('v0104-default-zero-extra-css');
       writeFile(projDef, 'docs/index.md', '# Default Home\n\nModern default layout.\n');
       writeFile(projDef, 'docmd.config.json', JSON.stringify({
@@ -264,7 +265,7 @@ export const test = runTestFile({
       const htmlDef = fs.readFileSync(path.join(projDef, 'site/index.html'), 'utf8');
       assert(!htmlDef.includes('docmd-palettes.css'), 'v0.10.4: default palette emits 0 extra palette CSS requests');
 
-      // 5c. Legacy theme.name: "sky" auto-routes to @docmd/template-classic + classic sky palette
+      // 5c. Legacy theme.name: "sky" auto-routes to @docmd/template-classic + descriptor-driven classic-palettes.css
       const projLegacy = setup('v0104-legacy-theme-sky');
       writeFile(projLegacy, 'docs/index.md', '# Sky Legacy\n\nLegacy theme name.\n');
       writeFile(projLegacy, 'docmd.config.json', JSON.stringify({
@@ -277,8 +278,9 @@ export const test = runTestFile({
       assert(resLegacy.ok, 'v0.10.4: legacy theme.name "sky" builds without @docmd/themes');
       const htmlLegacy = fs.readFileSync(path.join(projLegacy, 'site/index.html'), 'utf8');
       assert(htmlLegacy.includes('window.DOCMD_TEMPLATE = "classic"'), 'v0.10.4: legacy theme.name "sky" routes to classic template');
-      assert(htmlLegacy.includes('docmd-classic-sky.css'), 'v0.10.4: legacy theme.name "sky" loads classic sky stylesheet');
-      assert(fs.existsSync(path.join(projLegacy, 'site/assets/template/docmd-classic-sky.css')), 'v0.10.4: classic sky CSS copied into site assets');
+      assert(htmlLegacy.includes('data-palette="sky"'), 'v0.10.4: legacy theme.name "sky" emits data-palette="sky"');
+      assert(htmlLegacy.includes('classic-palettes.css'), 'v0.10.4: legacy theme.name "sky" loads single classic-palettes.css via descriptor');
+      assert(fs.existsSync(path.join(projLegacy, 'site/assets/template/classic-palettes.css')), 'v0.10.4: classic-palettes.css copied into site assets');
       assert(!htmlLegacy.includes('docmd-palettes.css'), 'v0.10.4: classic sky palette does not load default palettes stylesheet');
       assert(!htmlLegacy.includes('docmd-theme-sky.css'), 'v0.10.4: retired docmd-theme-sky.css is no longer emitted');
 

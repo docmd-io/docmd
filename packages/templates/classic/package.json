@@ -32,8 +32,19 @@
     "displayName": "Classic",
     "tagline": "The classic pre-0.10.4 docmd documentation layout with fixed left sidebar and clean typography.",
     "capabilities": [
-      "template",
-      "assets"
+      "template"
+    ],
+    "palettes": [
+      "default",
+      "sky",
+      "ruby",
+      "retro"
+    ],
+    "fonts": [
+      "default",
+      "editorial",
+      "mono",
+      "geometric"
     ],
     "preview": "assets/css/docmd-classic.css"
   },

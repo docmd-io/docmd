@@ -57,14 +57,23 @@ export interface ProjectEntry {
   src: string;
   /** Optional: Display title for the project switcher. */
   title?: string;
-  /** Optional: Group heading label for organizing projects in the switcher dropdown. */
+  /** Internal / optional group label propagated from a ProjectGroupEntry. */
   group?: string;
   /** Optional: Build the project normally without listing it in the switcher (unless currently active). */
   hidden?: boolean;
 }
 
+export interface ProjectGroupEntry {
+  /** Group heading label defined once for all items in this section. */
+  group: string;
+  /** Projects belonging to this group. */
+  items?: ProjectEntry[];
+  /** Alias for `items`. */
+  projects?: ProjectEntry[];
+}
+
 export interface WorkspaceConfig {
-  /** The list of projects in the workspace. */
+  /** Normalized project list (raw config may also supply `{ group, items }` blocks). */
   projects: ProjectEntry[];
   /** Project switcher configuration. */
   switcher?: {
@@ -88,23 +97,53 @@ export interface WorkspaceRootConfig {
 
 /* ── Detection ─────────────────────────────────────────────── */
 
+function isValidProjectEntry(p: any): p is ProjectEntry {
+  return Boolean(p && typeof p === 'object' && typeof p.prefix === 'string' && typeof p.src === 'string');
+}
+
+function isValidProjectGroup(g: any): g is ProjectGroupEntry {
+  if (!g || typeof g !== 'object' || typeof g.group !== 'string') return false;
+  const list = Array.isArray(g.items) ? g.items : (Array.isArray(g.projects) ? g.projects : null);
+  return Boolean(list && list.length > 0 && list.every(isValidProjectEntry));
+}
+
+/**
+ * Flatten a `workspace.projects` array that may contain both flat ProjectEntry
+ * objects and grouped `{ group, items: ProjectEntry[] }` blocks into a single
+ * ordered ProjectEntry list with each entry carrying its parent `group` name.
+ */
+export function flattenWorkspaceProjects(raw: any[]): ProjectEntry[] {
+  const result: ProjectEntry[] = [];
+  for (const entry of raw) {
+    if (isValidProjectGroup(entry)) {
+      const list = Array.isArray(entry.items) ? entry.items : entry.projects!;
+      for (const item of list) {
+        result.push({ ...item, group: entry.group });
+      }
+    } else if (isValidProjectEntry(entry)) {
+      result.push({ ...entry });
+    }
+  }
+  return result;
+}
+
 /**
  * Check if a raw config object is a workspace config.
  */
 export function isWorkspace(rawConfig: any): rawConfig is WorkspaceRootConfig {
   if (!rawConfig) return false;
 
-  // New 'workspace' schema
-  if (rawConfig.workspace && Array.isArray(rawConfig.workspace.projects)) {
+  // New 'workspace' schema (supports flat ProjectEntry or grouped { group, items })
+  if (rawConfig.workspace && Array.isArray(rawConfig.workspace.projects) && rawConfig.workspace.projects.length > 0) {
     return rawConfig.workspace.projects.every((p: any) =>
-      typeof p.prefix === 'string' && typeof p.src === 'string'
+      isValidProjectEntry(p) || isValidProjectGroup(p)
     );
   }
 
   // Legacy 'projects' schema (for backward compatibility)
   if (Array.isArray(rawConfig.projects) && rawConfig.projects.length > 0) {
     return rawConfig.projects.every((p: any) =>
-      typeof p.prefix === 'string' && typeof p.src === 'string'
+      isValidProjectEntry(p) || isValidProjectGroup(p)
     );
   }
 
@@ -168,12 +207,14 @@ export async function detectWorkspace(configPathOption: string): Promise<Workspa
       rawConfig._resolvedPath = absolutePath;
 
       // Internal normalization: map legacy 'projects' to 'workspace.projects'
+      // and flatten grouped `{ group, items }` entries cleanly.
       if (!rawConfig.workspace && rawConfig.projects) {
         rawConfig.workspace = {
-          projects: rawConfig.projects,
+          projects: flattenWorkspaceProjects(rawConfig.projects),
           switcher: { enabled: true, position: 'sidebar-top' }
         };
       } else if (rawConfig.workspace) {
+        rawConfig.workspace.projects = flattenWorkspaceProjects(rawConfig.workspace.projects || []);
         // Ensure default switcher settings
         rawConfig.workspace.switcher = {
           enabled: true,
@@ -268,7 +309,9 @@ export async function buildWorkspace(
   const totalElapsed = TUI.timer();
 
   const workspace = workspaceConfig.workspace!;
-  validateProjects(workspace.projects);
+  const flatProjects = flattenWorkspaceProjects(workspace.projects || []);
+  workspace.projects = flatProjects;
+  validateProjects(flatProjects);
 
   // Extract global defaults
   const globalDefaults: Record<string, any> = {};
@@ -280,7 +323,7 @@ export async function buildWorkspace(
   }
 
   // Sort: root project first, then alphabetical
-  const sorted = [...workspace.projects].sort((a, b) => {
+  const sorted = [...flatProjects].sort((a, b) => {
     if (a.prefix === '/') return -1;
     if (b.prefix === '/') return 1;
     return a.prefix.localeCompare(b.prefix);

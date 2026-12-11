@@ -54,10 +54,6 @@
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%=isDarkDefault ? '' : 'disabled' %>>
     <% } %>
     <%- pluginHeadScriptsHtml || '' %>
-    <% const _classicPalette = String(config.theme?.palette || '').trim().toLowerCase(); %>
-    <% if (_classicPalette === 'sky' || _classicPalette === 'ruby' || _classicPalette === 'retro') { %>
-      <link rel="stylesheet" href="<%= assetBaseUrl %>assets/template/docmd-classic-<%= _classicPalette %>.css?v=<%= buildHash %>" id="docmd-classic-palette">
-    <% } %>
     <% (customCssFiles || []).forEach(cssFile=> { %>
       <link rel="stylesheet" href="<%= assetBaseUrl %><%= cssFile.startsWith('/') ? cssFile.substring(1) : cssFile %>?v=<%= buildHash %>">
     <% }); %>

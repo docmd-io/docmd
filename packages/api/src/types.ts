@@ -76,6 +76,20 @@ export interface PluginDescriptor {
    * and when zero pages match, the build pipeline skips copying its file assets as well.
    */
   triggers?: AssetCondition;
+  /**
+   * Built-in color palette keys supported by a template plugin (e.g. `['default', 'sky', 'ruby', 'retro']`).
+   * Used by docmd for validation, discovery, and auto-loading `paletteCss`.
+   */
+  palettes?: string[];
+  /**
+   * Built-in typography preset keys supported by a template plugin (e.g. `['default', 'editorial', 'mono']`).
+   */
+  fonts?: string[];
+  /**
+   * Optional path to a single lightweight palette/font stylesheet for a template plugin.
+   * Loaded automatically at `maxTemplateCssPriority + 1` ONLY when a non-default palette or font is active.
+   */
+  paletteCss?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -489,6 +503,14 @@ export interface PluginHooks {
   templates: TemplateHook[];
   /** Asset bundles registered by template plugins. */
   templateAssets: TemplateAssetHook[];
+  /** Palette/font metadata registered by template plugins via PluginDescriptor. */
+  templateMeta: Array<{
+    name: string;
+    palettes: string[];
+    fonts: string[];
+    paletteCss?: string;
+    maxCssPriority: number;
+  }>;
   /** Diagnostic tests registered by plugins for docmd doctor. */
   onDoctorCheck: Array<{ pluginName: string; fn: (ctx: DoctorContext) => DoctorCheckResult[] | Promise<DoctorCheckResult[]> }>;
 }

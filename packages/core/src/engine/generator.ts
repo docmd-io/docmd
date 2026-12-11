@@ -214,13 +214,18 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   };
   const conditionalStaticAssets: ResolvedAsset[] = [];
 
-  // Palette & Typography CSS (priority 12 — overrides base & template vars, overridden by user customCss at 15)
-  // Zero extra requests when using default palette & default font, or classic-owned palettes (sky/ruby/retro).
-  const CLASSIC_ONLY_PALETTES = new Set(['sky', 'ruby', 'retro']);
+  // Palette & Typography CSS for the built-in Default template (priority 12).
+  // External templates declare their own lightweight `paletteCss` on their
+  // PluginDescriptor; hooks.ts loads it automatically so @docmd/ui's
+  // docmd-palettes.css is only linked when no external template provides one.
   const rawPalette = config.theme?.palette;
   const paletteName = typeof rawPalette === 'string' ? rawPalette.trim().toLowerCase() : (rawPalette && typeof rawPalette === 'object' ? 'custom' : 'default');
   const fontPreset = typeof config.theme?.font === 'string' ? config.theme.font.trim().toLowerCase() : 'default';
-  const needsPaletteSheet = (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom' && !CLASSIC_ONLY_PALETTES.has(paletteName)) || (fontPreset && fontPreset !== 'default');
+  const externalTemplateOwnsPalettes = Array.isArray(hooks.templateMeta) && hooks.templateMeta.some((m: any) => Boolean(m.paletteCss));
+  const needsPaletteSheet = !externalTemplateOwnsPalettes && (
+    (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom') ||
+    (fontPreset && fontPreset !== 'default')
+  );
   if (needsPaletteSheet) {
     assetTags.head.push({
       priority: 12,

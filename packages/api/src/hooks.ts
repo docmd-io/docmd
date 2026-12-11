@@ -87,6 +87,7 @@ export const hooks: PluginHooks = {
   onPageReady: [],
   templates: [],
   templateAssets: [],
+  templateMeta: [],
   onDoctorCheck: [],
 };
 
@@ -418,6 +419,7 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
   hooks.onPageReady = [];
   hooks.templates = [];
   hooks.templateAssets = [];
+  hooks.templateMeta = [];
   hooks.onDoctorCheck = [];
   pluginErrors.length = 0;
   pluginLoadErrors.length = 0;
@@ -632,6 +634,43 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
       // track load failures so the build can fail
       // loudly instead of silently completing with a missing plugin.
       pluginLoadErrors.push({ plugin: name, message: e.message });
+    }
+  }
+
+  // 3.5. Descriptor-driven template palette/font resolution
+  // Any template (official or custom) can declare `palettes`, `fonts`, and a
+  // single lightweight `paletteCss` on its PluginDescriptor. We load `paletteCss`
+  // automatically ONLY when the site configures a non-default palette or font.
+  const rawPalette = config.theme?.palette;
+  const activePalette = typeof rawPalette === 'string' ? rawPalette.trim().toLowerCase() : (rawPalette && typeof rawPalette === 'object' ? 'custom' : 'default');
+  const activeFont = typeof config.theme?.font === 'string' ? config.theme.font.trim().toLowerCase() : 'default';
+  const hasNonDefaultPalette = Boolean(activePalette && activePalette !== 'default' && activePalette !== 'none' && activePalette !== 'custom');
+  const hasNonDefaultFont = Boolean(activeFont && activeFont !== 'default');
+
+  for (const meta of hooks.templateMeta) {
+    if (hasNonDefaultPalette && meta.palettes.length > 0 && !meta.palettes.includes(activePalette)) {
+      warnOnce(
+        `palette:${meta.name}:${activePalette}`,
+        `Template "${meta.name}" does not declare palette "${activePalette}" (supported: ${meta.palettes.join(', ')}).`
+      );
+    }
+    if (hasNonDefaultFont && meta.fonts.length > 0 && !meta.fonts.includes(activeFont)) {
+      warnOnce(
+        `font:${meta.name}:${activeFont}`,
+        `Template "${meta.name}" does not declare font preset "${activeFont}" (supported: ${meta.fonts.join(', ')}).`
+      );
+    }
+    if (meta.paletteCss && (hasNonDefaultPalette || hasNonDefaultFont)) {
+      const alreadyAdded = hooks.templateAssets.some((a) => a.path === meta.paletteCss);
+      if (!alreadyAdded) {
+        hooks.templateAssets.push({
+          type: 'css',
+          path: meta.paletteCss,
+          priority: meta.maxCssPriority + 1,
+          position: 'head',
+          _pluginName: meta.name,
+        } as TemplateAssetHook);
+      }
     }
   }
 
@@ -886,6 +925,7 @@ function registerPlugin(
   // templateAssets (new in 0.8.7)
   // CSS/JS bundles shipped by a template. Loaded at priority 10 by default
   // so user customCss (priority 15) still wins.
+  let maxTemplateCssPriority = 10;
   if (Array.isArray((plugin as any).templateAssets)) {
     if (hasCapabilityForHook(descriptor, 'templateAssets')) {
       for (const asset of (plugin as any).templateAssets as TemplateAssetHook[]) {
@@ -893,11 +933,15 @@ function registerPlugin(
           TUI.warn(`Plugin "${shortName}" provides a malformed templateAssets[] entry (needs { type, path }) - skipped`);
           continue;
         }
+        const prio = asset.priority !== undefined ? asset.priority : 10;
+        if (asset.type === 'css' && prio > maxTemplateCssPriority) {
+          maxTemplateCssPriority = prio;
+        }
         // Normalise: never mutate the caller's object.
         hooks.templateAssets.push({
           type: asset.type,
           path: asset.path,
-          priority: asset.priority !== undefined ? asset.priority : 10,
+          priority: prio,
           position: asset.position,
           _pluginName: descriptor?.name || shortName,
         } as TemplateAssetHook);
@@ -905,6 +949,17 @@ function registerPlugin(
     } else {
       TUI.warn(`Plugin "${shortName}" exports templateAssets but didn't declare "template" capability - skipped`);
     }
+  }
+
+  // Record descriptor-driven template palette/font metadata (v0.10.4+)
+  if (descriptor && descriptor.capabilities.includes('template')) {
+    hooks.templateMeta.push({
+      name: descriptor.name || shortName,
+      palettes: Array.isArray(descriptor.palettes) ? descriptor.palettes.map((p) => String(p).trim().toLowerCase()) : [],
+      fonts: Array.isArray(descriptor.fonts) ? descriptor.fonts.map((f) => String(f).trim().toLowerCase()) : [],
+      paletteCss: typeof descriptor.paletteCss === 'string' ? descriptor.paletteCss : undefined,
+      maxCssPriority: maxTemplateCssPriority,
+    });
   }
 
   // translations

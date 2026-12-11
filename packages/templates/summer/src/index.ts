@@ -43,6 +43,9 @@ const pathOf = (relPath: string): string => fileURLToPath(urlOf(relPath));
 export const plugin: PluginDescriptor = {
   name: 'template-summer',
   capabilities: ['template'],
+  palettes: ['default', 'ocean', 'emerald', 'indigo', 'rose', 'violet', 'amber', 'slate'],
+  fonts: ['default', 'editorial', 'mono', 'geometric'],
+  paletteCss: pathOf('../assets/css/summer-palettes.css'),
 };
 
 // ── Template file overrides ──────────────────────────────────────────────

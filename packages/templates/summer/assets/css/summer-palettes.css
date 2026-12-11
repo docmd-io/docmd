@@ -1,0 +1,134 @@
+/**
+ * --------------------------------------------------------------------
+ * docmd : the zero-config documentation engine.
+ *
+ * @package     @docmd/template-summer
+ * @website     https://docmd.io
+ * @repository  https://github.com/docmd-io/docmd
+ * @license     MIT
+ * @copyright   Copyright (c) 2025-present docmd.io
+ *
+ * [docmd-source] - Please do not remove this header.
+ * --------------------------------------------------------------------
+ */
+
+/* ==========================================================================
+   Summer Template Palettes & Typography Presets
+   Single lightweight CSS custom-property stylesheet loaded automatically
+   via PluginDescriptor.paletteCss when a non-default palette or font is active.
+   ========================================================================== */
+
+:root[data-palette="ocean"] {
+  --summer-accent: #0284c7;
+  --summer-accent-hover: #0369a1;
+  --summer-accent-soft: #e0f2fe;
+  --summer-accent-faint: #bae6fd;
+  --summer-ring: 0 0 0 3px rgba(2, 132, 199, 0.2);
+}
+:root[data-palette="ocean"][data-theme="dark"] {
+  --summer-accent: #38bdf8;
+  --summer-accent-hover: #7dd3fc;
+  --summer-accent-soft: rgba(56, 189, 248, 0.14);
+  --summer-accent-faint: rgba(56, 189, 248, 0.22);
+}
+
+:root[data-palette="emerald"] {
+  --summer-accent: #059669;
+  --summer-accent-hover: #047857;
+  --summer-accent-soft: #ecfdf5;
+  --summer-accent-faint: #a7f3d0;
+  --summer-ring: 0 0 0 3px rgba(5, 150, 105, 0.2);
+}
+:root[data-palette="emerald"][data-theme="dark"] {
+  --summer-accent: #34d399;
+  --summer-accent-hover: #6ee7b7;
+  --summer-accent-soft: rgba(52, 211, 153, 0.14);
+  --summer-accent-faint: rgba(52, 211, 153, 0.22);
+}
+
+:root[data-palette="indigo"] {
+  --summer-accent: #4f46e5;
+  --summer-accent-hover: #4338ca;
+  --summer-accent-soft: #eef2ff;
+  --summer-accent-faint: #c7d2fe;
+  --summer-ring: 0 0 0 3px rgba(79, 70, 229, 0.2);
+}
+:root[data-palette="indigo"][data-theme="dark"] {
+  --summer-accent: #818cf8;
+  --summer-accent-hover: #a5b4fc;
+  --summer-accent-soft: rgba(129, 140, 248, 0.15);
+  --summer-accent-faint: rgba(129, 140, 248, 0.24);
+}
+
+:root[data-palette="rose"] {
+  --summer-accent: #e11d48;
+  --summer-accent-hover: #be123c;
+  --summer-accent-soft: #fff1f2;
+  --summer-accent-faint: #fecdd3;
+  --summer-ring: 0 0 0 3px rgba(225, 29, 72, 0.2);
+}
+:root[data-palette="rose"][data-theme="dark"] {
+  --summer-accent: #fb7185;
+  --summer-accent-hover: #fda4af;
+  --summer-accent-soft: rgba(251, 113, 133, 0.14);
+  --summer-accent-faint: rgba(251, 113, 133, 0.22);
+}
+
+:root[data-palette="violet"] {
+  --summer-accent: #7c3aed;
+  --summer-accent-hover: #6d28d9;
+  --summer-accent-soft: #f5f3ff;
+  --summer-accent-faint: #ddd6fe;
+  --summer-ring: 0 0 0 3px rgba(124, 58, 237, 0.2);
+}
+:root[data-palette="violet"][data-theme="dark"] {
+  --summer-accent: #a78bfa;
+  --summer-accent-hover: #c4b5fd;
+  --summer-accent-soft: rgba(167, 139, 250, 0.15);
+  --summer-accent-faint: rgba(167, 139, 250, 0.24);
+}
+
+:root[data-palette="amber"] {
+  --summer-accent: #d97706;
+  --summer-accent-hover: #b45309;
+  --summer-accent-soft: #fffbeb;
+  --summer-accent-faint: #fde68a;
+  --summer-ring: 0 0 0 3px rgba(217, 119, 6, 0.2);
+}
+:root[data-palette="amber"][data-theme="dark"] {
+  --summer-accent: #fbbf24;
+  --summer-accent-hover: #fcd34d;
+  --summer-accent-soft: rgba(251, 191, 36, 0.14);
+  --summer-accent-faint: rgba(251, 191, 36, 0.22);
+}
+
+:root[data-palette="slate"] {
+  --summer-accent: #0f172a;
+  --summer-accent-hover: #334155;
+  --summer-accent-soft: #f1f5f9;
+  --summer-accent-faint: #e2e8f0;
+  --summer-ring: 0 0 0 3px rgba(15, 23, 42, 0.14);
+}
+:root[data-palette="slate"][data-theme="dark"] {
+  --summer-accent: #f1f5f9;
+  --summer-accent-hover: #ffffff;
+  --summer-accent-soft: rgba(241, 245, 249, 0.12);
+  --summer-accent-faint: rgba(241, 245, 249, 0.2);
+}
+
+/* ── Typography Presets (`theme.font`) ───────────────────────────────────── */
+:root[data-font="editorial"] h1,
+:root[data-font="editorial"] h2,
+:root[data-font="editorial"] h3 {
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+}
+
+:root[data-font="mono"] h1,
+:root[data-font="mono"] h2,
+:root[data-font="mono"] h3 {
+  font-family: var(--summer-font-mono);
+}
+
+:root[data-font="geometric"] {
+  --summer-font-sans: "Inter", "Plus Jakarta Sans", ui-sans-serif, -apple-system, BlinkMacSystemFont, sans-serif;
+}
