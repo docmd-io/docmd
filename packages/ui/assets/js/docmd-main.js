@@ -43,31 +43,75 @@
     return null;
   }
 
+  let _pendingNavToggleEl = null;
+  let _pendingNavToggleExpanded = null;
+
+  function normalizePathnameForCompare(rawHref) {
+    try {
+      const u = new URL(rawHref, window.location.href);
+      if (u.origin !== window.location.origin) return null;
+      return (u.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '') || '/');
+    } catch {
+      return null;
+    }
+  }
+
   // 1. EVENT DELEGATION
   document.addEventListener('click', (e) => {
-    // Collapsible Navigation
-    // - Chevron (.collapse-icon-wrapper) click: always toggle, preventDefault.
-    // - Dummy <span class="nav-group"> section divider: toggle, preventDefault.
-    // - Real <a class="nav-group"> label click: navigate via SPA. The new
-    //   page's sidebar auto-expands the active group, so parents that are
-    //   pages themselves (e.g. "Syntax" with children) open as pages,
-    //   not as collapsed sections.
-    const navTrigger = e.target.closest('span.nav-group, a.nav-group, .collapse-icon-wrapper');
+    // Universal Collapsible Navigation (works across Default, Classic, Summer, and custom templates)
+    // - Chevron (.collapse-icon-wrapper): toggle accordion only, never navigate.
+    // - Dummy <span class="nav-group">: toggle accordion.
+    // - Linked <a class="nav-group">: toggle accordion AND open the page (skip redundant reload if already on that page).
+    const chevronTrigger = e.target.closest('.collapse-icon-wrapper');
+    const navTrigger = chevronTrigger || e.target.closest('span.nav-group, a.nav-group');
     if (navTrigger) {
       const item = navTrigger.closest('li.collapsible');
-      const isChevron = navTrigger.classList.contains('collapse-icon-wrapper');
-      const isDummySpan = navTrigger.tagName === 'SPAN';
+      if (item) {
+        const nextExpanded = !item.classList.contains('expanded');
+        const isChevron = Boolean(chevronTrigger);
+        const isDummySpan = navTrigger.tagName === 'SPAN';
 
-      const shouldToggle = (isChevron || isDummySpan) && item;
+        if (isChevron || isDummySpan) {
+          e.preventDefault();
+          if (isChevron) e.stopPropagation();
+          item.classList.toggle('expanded', nextExpanded);
+          item.setAttribute('aria-expanded', String(nextExpanded));
+          return;
+        }
 
-      if (shouldToggle) {
-        e.preventDefault();
-        const isExpanded = item.classList.contains('expanded');
-        item.classList.toggle('expanded', !isExpanded);
-        item.setAttribute('aria-expanded', !isExpanded);
-        if (isChevron) return;
+        // Real <a class="nav-group"> (with modifier keys, let browser open new tab undisturbed)
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+          const anchor = navTrigger.closest('a');
+          const hrefAttr = anchor ? anchor.getAttribute('href') : null;
+          const targetAttr = (anchor ? (anchor.getAttribute('target') || '') : '').replace(/^["']|["']$/g, '');
+          if (anchor && hrefAttr && targetAttr !== '_blank') {
+            item.classList.toggle('expanded', nextExpanded);
+            item.setAttribute('aria-expanded', String(nextExpanded));
+
+            const targetNorm = normalizePathnameForCompare(anchor.href);
+            const currentNorm = normalizePathnameForCompare(window.location.href);
+            let hasHashDiff = false;
+            try {
+              const tu = new URL(anchor.href, window.location.href);
+              hasHashDiff = Boolean(tu.hash && tu.hash !== window.location.hash);
+            } catch { /* ignore */ }
+
+            if (targetNorm && currentNorm && targetNorm === currentNorm && !hasHashDiff) {
+              e.preventDefault();
+              return;
+            }
+            _pendingNavToggleEl = item;
+            _pendingNavToggleExpanded = nextExpanded;
+          }
+        }
       }
-      // Real <a class="nav-group">: fall through to the SPA handler.
+    }
+
+    // Auto-close mobile drawer when tapping a real leaf page link inside the sidebar
+    const sidebarLink = e.target.closest('.sidebar-nav a:not(.nav-group)');
+    if (sidebarLink && !e.target.closest('.collapse-icon-wrapper')) {
+      document.querySelector('.sidebar')?.classList.remove('mobile-expanded');
+      document.body.classList.remove('mobile-nav-open');
     }
 
     // Toggles
@@ -483,7 +527,7 @@
         const rawContent = decodeURIComponent(rawEl.getAttribute('data-content') || '');
         const { body } = parseFrontmatter(rawContent);
         navigator.clipboard.writeText(body).then(() => {
-          const btnText = rawCopyBtn.querySelector('.docmd-btn-text');
+          const btnText = rawCopyBtn.querySelector('.docmd-btn-text, .docmd-btn-label');
           const originalText = btnText ? btnText.textContent : 'Copy Markdown';
           const copiedText = rawCopyBtn.getAttribute('data-copied') || 'Copied!';
           if (btnText) btnText.textContent = copiedText;
@@ -520,7 +564,7 @@
         contextStr += `\n---\n\n${body}`;
 
         navigator.clipboard.writeText(contextStr).then(() => {
-          const btnText = contextCopyBtn.querySelector('.docmd-btn-text');
+          const btnText = contextCopyBtn.querySelector('.docmd-btn-text, .docmd-btn-label');
           const originalText = btnText ? btnText.textContent : 'Copy Context';
           const copiedText = contextCopyBtn.getAttribute('data-copied') || 'Copied!';
           if (btnText) btnText.textContent = copiedText;
@@ -1368,7 +1412,10 @@
             oldLi.classList.toggle('active', newLi.classList.contains('active'));
             oldLi.classList.toggle('active-parent', newLi.classList.contains('active-parent'));
 
-            if (newLi.classList.contains('expanded')) {
+            if (oldLi === _pendingNavToggleEl && _pendingNavToggleExpanded !== null) {
+              oldLi.classList.toggle('expanded', _pendingNavToggleExpanded);
+              oldLi.setAttribute('aria-expanded', String(_pendingNavToggleExpanded));
+            } else if (newLi.classList.contains('expanded')) {
               oldLi.classList.add('expanded');
               oldLi.setAttribute('aria-expanded', 'true');
             }
@@ -1612,8 +1659,8 @@
 
     document.querySelectorAll('.theme-toggle-button').forEach(btn => {
       btn.addEventListener('click', () => {
-        const currentTheme = document.documentElement.getAttribute('data-theme');
-        const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
 
         document.documentElement.setAttribute('data-theme', nextTheme);
         document.body.setAttribute('data-theme', nextTheme);
