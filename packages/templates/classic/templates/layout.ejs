@@ -59,10 +59,14 @@
     <% }); %>
     <%
       const _tocDisabled = (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
+      const _tocCount = (Array.isArray(headings) && headings.length > 0)
+        ? headings.filter(h => h.level >= 1 && h.level <= 4).length
+        : (content ? (String(content).match(/<h[1-4]\b/gi) || []).length : 0);
+      const _showTocRail = !_tocDisabled && _tocCount > 1;
     %>
   </head>
   <body
-    class="<%= sidebarConfig?.enabled === false ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= _tocDisabled ? ' toc-disabled' : '' %>"
+    class="<%= sidebarConfig?.enabled === false ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
     data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
     data-copy-code-enabled="<%= config.copyCode === true %>" data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
 
@@ -318,16 +322,14 @@
                 const _hasTocTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-top'] || (config.layout.banner && config.layout.banner.position === 'toc-top')));
                 const _hasTocBottomBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-bottom'] || (config.layout.banner && config.layout.banner.position === 'toc-bottom')));
               %>
-              <% if (!_tocDisabled || _hasTocTopBanner || _hasTocBottomBanner) { %>
+              <% if (_showTocRail) { %>
               <div class="toc-sidebar">
                 <% if (_hasTocTopBanner) { %>
                   <div class="toc-banner-wrapper">
                     <%- await include('partials/banner', { position: 'toc-top', banner: config.layout.banners?.['toc-top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
                   </div>
                 <% } %>
-                <% if (!_tocDisabled) { %>
-                  <%- await include('toc', { content, headings, navigationHtml, isActivePage, t: typeof t === 'function' ? t : null }) %>
-                <% } %>
+                <%- await include('toc', { content, headings, navigationHtml, isActivePage, t: typeof t === 'function' ? t : null }) %>
                 <% if (_hasTocBottomBanner) { %>
                   <div class="toc-banner-wrapper">
                     <%- await include('partials/banner', { position: 'toc-bottom', banner: config.layout.banners?.['toc-bottom'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>

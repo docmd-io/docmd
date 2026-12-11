@@ -72,8 +72,12 @@ export interface ProjectGroupEntry {
   projects?: ProjectEntry[];
 }
 
+export type WorkspaceProjectsInput =
+  | Array<ProjectEntry | ProjectGroupEntry>
+  | Record<string, ProjectEntry[]>;
+
 export interface WorkspaceConfig {
-  /** Normalized project list (raw config may also supply `{ group, items }` blocks). */
+  /** Normalized project list (raw config may supply a `{ "Group": [...] }` map or flat array). */
   projects: ProjectEntry[];
   /** Project switcher configuration. */
   switcher?: {
@@ -107,13 +111,35 @@ function isValidProjectGroup(g: any): g is ProjectGroupEntry {
   return Boolean(list && list.length > 0 && list.every(isValidProjectEntry));
 }
 
+function isValidProjectMap(raw: any): raw is Record<string, ProjectEntry[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const entries = Object.entries(raw);
+  if (entries.length === 0) return false;
+  return entries.every(([group, list]) =>
+    typeof group === 'string' && group.trim().length > 0 && Array.isArray(list) && list.length > 0 && list.every(isValidProjectEntry)
+  );
+}
+
 /**
- * Flatten a `workspace.projects` array that may contain both flat ProjectEntry
- * objects and grouped `{ group, items: ProjectEntry[] }` blocks into a single
- * ordered ProjectEntry list with each entry carrying its parent `group` name.
+ * Flatten a `workspace.projects` declaration into a single ordered ProjectEntry list
+ * with each entry carrying its parent `group` name.
+ *
+ * Accepts:
+ *   1. Grouped object map (recommended): `{ "Core": [...], "Libraries": [...] }`
+ *   2. Flat array: `[{ prefix, src, title }]`
+ *   3. Grouped array blocks: `[{ group: "Core", items: [...] }]`
  */
-export function flattenWorkspaceProjects(raw: any[]): ProjectEntry[] {
+export function flattenWorkspaceProjects(raw: any): ProjectEntry[] {
   const result: ProjectEntry[] = [];
+  if (isValidProjectMap(raw)) {
+    for (const [group, list] of Object.entries(raw)) {
+      for (const item of list) {
+        result.push({ ...item, group });
+      }
+    }
+    return result;
+  }
+  if (!Array.isArray(raw)) return result;
   for (const entry of raw) {
     if (isValidProjectGroup(entry)) {
       const list = Array.isArray(entry.items) ? entry.items : entry.projects!;
@@ -133,18 +159,22 @@ export function flattenWorkspaceProjects(raw: any[]): ProjectEntry[] {
 export function isWorkspace(rawConfig: any): rawConfig is WorkspaceRootConfig {
   if (!rawConfig) return false;
 
-  // New 'workspace' schema (supports flat ProjectEntry or grouped { group, items })
-  if (rawConfig.workspace && Array.isArray(rawConfig.workspace.projects) && rawConfig.workspace.projects.length > 0) {
-    return rawConfig.workspace.projects.every((p: any) =>
-      isValidProjectEntry(p) || isValidProjectGroup(p)
-    );
+  // New 'workspace' schema (grouped object map, flat array, or { group, items } array)
+  if (rawConfig.workspace && rawConfig.workspace.projects) {
+    const p = rawConfig.workspace.projects;
+    if (isValidProjectMap(p)) return true;
+    if (Array.isArray(p) && p.length > 0) {
+      return p.every((entry: any) => isValidProjectEntry(entry) || isValidProjectGroup(entry));
+    }
   }
 
   // Legacy 'projects' schema (for backward compatibility)
-  if (Array.isArray(rawConfig.projects) && rawConfig.projects.length > 0) {
-    return rawConfig.projects.every((p: any) =>
-      isValidProjectEntry(p) || isValidProjectGroup(p)
-    );
+  if (rawConfig.projects) {
+    const p = rawConfig.projects;
+    if (isValidProjectMap(p)) return true;
+    if (Array.isArray(p) && p.length > 0) {
+      return p.every((entry: any) => isValidProjectEntry(entry) || isValidProjectGroup(entry));
+    }
   }
 
   return false;

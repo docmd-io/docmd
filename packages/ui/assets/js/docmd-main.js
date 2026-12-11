@@ -75,7 +75,15 @@
       document.querySelector('.toc-container')?.classList.toggle('mobile-expanded');
     }
     if (e.target.closest('.sidebar-menu-button')) {
-      document.querySelector('.sidebar')?.classList.toggle('mobile-expanded');
+      const sb = document.querySelector('.sidebar');
+      if (sb) {
+        const isOpen = sb.classList.toggle('mobile-expanded');
+        document.body.classList.toggle('mobile-nav-open', isOpen);
+      }
+    }
+    if (e.target.closest('.docmd-sidebar-backdrop')) {
+      document.querySelector('.sidebar')?.classList.remove('mobile-expanded');
+      document.body.classList.remove('mobile-nav-open');
     }
     if (e.target.closest('#sidebar-toggle-button')) {
       document.body.classList.toggle('sidebar-collapsed');

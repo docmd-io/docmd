@@ -13,14 +13,21 @@
     <meta name="color-scheme" content="light dark">
     <meta name="generator" content="docmd v<%= coreVersion %>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <% let versionRoot='/' ; let siteRoot=relativePathToRoot; 
+    <%
+      let versionRoot = '/';
+      let siteRoot = relativePathToRoot;
       const _locPfx = (typeof localePrefix !== 'undefined' && localePrefix) ? localePrefix : '';
       if (config.versions?.current && config._activeVersion?.id) {
-      const isSubVersion=config.versions.current !==config._activeVersion.id; 
-      versionRoot= '/' + _locPfx + (isSubVersion ? config._activeVersion.id + '/' : '');
-      if (isSubVersion) { siteRoot=(relativePathToRoot==='./' ? '' :
-        relativePathToRoot) + '../' ; } } else if (_locPfx) { versionRoot = '/' + _locPfx; }
-      if (locals.isOfflineMode) { versionRoot='' ;
+        const isSubVersion = config.versions.current !== config._activeVersion.id;
+        versionRoot = '/' + _locPfx + (isSubVersion ? config._activeVersion.id + '/' : '');
+        if (isSubVersion) {
+          siteRoot = (relativePathToRoot === './' ? '' : relativePathToRoot) + '../';
+        }
+      } else if (_locPfx) {
+        versionRoot = '/' + _locPfx;
+      }
+      if (locals.isOfflineMode) {
+        versionRoot = '';
       }
     %>
     <script>
@@ -28,47 +35,42 @@
       if (root && !root.endsWith('/')) root += '/';
       if (root === '') root = './';
       window.DOCMD_ROOT = root;
-
       window.DOCMD_SITE_ROOT = "<%= siteRootAbs %>";
-
       window.DOCMD_APPEARANCE = "<%= appearance %>";
       window.DOCMD_VERSION_ROOT = "<%= versionRoot || '/' %>";
       window.DOCMD_BASE = "<%= config.base || '/' %>";
       window.DOCMD_LOCALE = "<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : '' %>";
       window.DOCMD_DEFAULT_LOCALE = "<%= locals.defaultLocale || '' %>";
+      window.DOCMD_TEMPLATE = "default";
     </script>
     <%- themeInitScript %>
     <title><%= locals.fullTitle || (pageTitle + ((siteTitle && pageTitle !== siteTitle && !(frontmatter && frontmatter.titleAppend === false)) ? ((locals.titleSeparator || ' - ') + siteTitle) : '')) %></title>
     <% if (emitBaseTag) { %>
       <base href="<%= assetBaseUrl %>">
     <% } %>
-    <%# The generator's normaliseBaseTag() canonicaliser strips any <base> tag the template emits
-        and replaces it with a single canonical one matched to the deploy location. Templates may
-        still emit one locally for editor previews, but the final build output uses exactly one
-        tag placed by the canonicaliser. %>
 
     <%- faviconLinkHtml || '' %>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-main.css?v=<%= buildHash %>">
-    <% if (config.theme?.codeHighlight !==false) { const isDarkDefault=appearance==='dark' ; %>
-    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%=isDarkDefault ? 'disabled' : '' %>>
-    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%=isDarkDefault ? '' : 'disabled' %>>
+    <% if (config.theme?.codeHighlight !== false) { const isDarkDefault = appearance === 'dark'; %>
+    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%= isDarkDefault ? 'disabled' : '' %>>
+    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%= isDarkDefault ? '' : 'disabled' %>>
     <% } %>
     <%- pluginHeadScriptsHtml || '' %>
-    <% (customCssFiles || []).forEach(cssFile=> { %>
+    <% (customCssFiles || []).forEach(cssFile => { %>
       <link rel="stylesheet" href="<%= assetBaseUrl %><%= cssFile.startsWith('/') ? cssFile.substring(1) : cssFile %>?v=<%= buildHash %>">
     <% }); %>
     <%
       const _tocDisabled = (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
-    %>
-  </head>
-  <body
-    class="<%= sidebarConfig?.enabled === false ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= _tocDisabled ? ' toc-disabled' : '' %>"
-    data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
-    data-copy-code-enabled="<%= config.copyCode === true %>" data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
-
-    <a href="#main-content" class="skip-link"><%= typeof t === 'function' ? t('skipToContent') : 'Skip to content' %></a>
-
-    <%
+      const _tocCount = (Array.isArray(headings) && headings.length > 0)
+        ? headings.filter(h => h.level >= 1 && h.level <= 4).length
+        : (content ? (String(content).match(/<h[1-4]\b/gi) || []).length : 0);
+      const _showTocRail = !_tocDisabled && _tocCount > 1;
+      const _hasSidebar = sidebarConfig?.enabled !== false;
+      const _hasHeader = headerConfig?.enabled !== false;
+      const _hasMenubar = Boolean(locals.menubarConfig && menubarConfig?.enabled !== false);
+      const _hasTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['top'] || (config.layout.banner && (!config.layout.banner.position || config.layout.banner.position === 'top'))));
+      const _hasTocTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-top'] || (config.layout.banner && config.layout.banner.position === 'toc-top')));
+      const _hasTocBottomBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-bottom'] || (config.layout.banner && config.layout.banner.position === 'toc-bottom')));
       const _isFocusEnabled = !!(locals.config && (
         config.layout?.focusMode === true ||
         config.focusMode === true ||
@@ -84,7 +86,17 @@
         config.optionsMenu?.components?.print === true ||
         (locals.optionsMenu && optionsMenu.components?.print === true)
       ));
+      const _showProjectInTopbar = Boolean(locals.workspace && workspace.switcher && workspace.switcher.enabled !== false && workspace.switcher.position !== 'sidebar-bottom' && workspace.switcher.position !== 'options-menu');
     %>
+  </head>
+  <body
+    class="docmd-v2<%= !_hasSidebar ? ' no-sidebar' : (sidebarConfig?.collapsible ? ' sidebar-collapsible' : ' sidebar-not-collapsible') %><%= _hasMenubar ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= !_hasHeader ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
+    data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
+    data-copy-code-enabled="<%= config.copyCode === true %>"
+    data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
+
+    <a href="#main-content" class="skip-link"><%= typeof t === 'function' ? t('skipToContent') : 'Skip to content' %></a>
+
     <% if (_isFocusEnabled) { %>
     <div class="docmd-focus-toolbar" id="docmd-focus-toolbar" aria-label="Focus mode controls">
       <% if (_isPrintEnabled) { %>
@@ -101,61 +113,114 @@
     </div>
     <% } %>
 
-    <% const _hasTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['top'] || (config.layout.banner && (!config.layout.banner.position || config.layout.banner.position === 'top')))); %>
+    <% if (_hasTopBanner) { %>
+      <div class="docmd-top-banner-slot">
+        <%- await include('partials/banner', { position: 'top', banner: config.layout.banners?.['top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
+      </div>
+    <% } %>
 
-    <% if (locals.menubarConfig && menubarConfig?.enabled !==false && menubarConfig.position !=='header' ) { %>
+    <% if (_hasMenubar && menubarConfig.position !== 'header') { %>
       <%- await include('partials/menubar', {
         menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu: locals.optionsMenu, t: typeof t === 'function' ? t : null
       }) %>
     <% } %>
-    <% if (sidebarConfig?.enabled !==false) { %>
-      <aside class="sidebar">
-        <div class="sidebar-header">
+
+    <%# ── Unified Full-Width Sticky Top Bar ─────────────────────────────── %>
+    <% if (_hasHeader) { %>
+    <header class="page-header docmd-topbar">
+      <div class="docmd-topbar-inner">
+        <div class="header-left docmd-topbar-left">
+          <% if (_hasSidebar) { %>
+            <button type="button" class="mobile-view sidebar-menu-button docmd-mobile-menu-btn" aria-label="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle menu' %>">
+              <%- renderIcon('menu') %>
+            </button>
+          <% } %>
+          <% if (_hasSidebar && sidebarConfig?.collapsible) { %>
+            <button id="sidebar-toggle-button" class="sidebar-toggle-button" type="button" aria-label="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle sidebar' %>" title="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle sidebar' %>">
+              <%- renderIcon('panel-left') %>
+            </button>
+          <% } %>
+          <div class="docmd-topbar-brand">
+            <% if (logo && logo.light && logo.dark) { %>
+              <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
+                <img src="<%= assetBaseUrl %><%= logo.light.startsWith('/') ? logo.light.substring(1) : logo.light %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-light light-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+                <img src="<%= assetBaseUrl %><%= logo.dark.startsWith('/') ? logo.dark.substring(1) : logo.dark %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-dark dark-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              </a>
+            <% } else if (logo && (logo.light || logo.dark)) { %>
+              <% const logoSrc = logo.light || logo.dark; %>
+              <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
+                <img src="<%= assetBaseUrl %><%= logoSrc.startsWith('/') ? logoSrc.substring(1) : logoSrc %>" alt="<%= logo.alt || siteTitle %>" class="logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              </a>
+            <% } else { %>
+              <a href="<%= buildRelativeUrl('/') %>" class="docmd-brand-title"><%= siteTitle %></a>
+            <% } %>
+          </div>
+          <% if (_showProjectInTopbar) { %>
+            <span class="docmd-topbar-sep" aria-hidden="true">/</span>
+            <div class="docmd-topbar-project">
+              <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+            </div>
+          <% } %>
+          <span class="header-title sr-only"><%= pageTitle %></span>
+        </div>
+
+        <div class="header-right docmd-topbar-right">
+          <% if (optionsMenu?.position === 'header' || (!optionsMenu?.position && optionsMenu)) { %>
+            <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
+          <% } %>
+        </div>
+      </div>
+    </header>
+    <% } %>
+
+    <% if (_hasMenubar && menubarConfig.position === 'header') { %>
+      <%- await include('partials/menubar', { menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu: locals.optionsMenu, t: typeof t === 'function' ? t : null }) %>
+    <% } %>
+
+    <%# ── Centered 3-Column Sticky Shell ────────────────────────────────── %>
+    <div class="docmd-shell">
+      <div class="docmd-sidebar-backdrop" aria-hidden="true"></div>
+
+      <% if (_hasSidebar) { %>
+      <aside class="sidebar docmd-sidebar" aria-label="<%= typeof t === 'function' ? t('mainNavigation') : 'Sidebar navigation' %>">
+        <div class="sidebar-header docmd-sidebar-mobile-header">
           <% if (logo && logo.light && logo.dark) { %>
-<a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
-              <img
-                src="<%= assetBaseUrl %><%= logo.light.startsWith('/') ? logo.light.substring(1) : logo.light %>"
-                alt="<%= logo.alt || siteTitle %>" class="logo logo-light light-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
-              <img
-                src="<%= assetBaseUrl %><%= logo.dark.startsWith('/') ? logo.dark.substring(1) : logo.dark %>"
-                alt="<%= logo.alt || siteTitle %>" class="logo logo-dark dark-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+            <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
+              <img src="<%= assetBaseUrl %><%= logo.light.startsWith('/') ? logo.light.substring(1) : logo.light %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-light light-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              <img src="<%= assetBaseUrl %><%= logo.dark.startsWith('/') ? logo.dark.substring(1) : logo.dark %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-dark dark-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
             </a>
           <% } else if (logo && (logo.light || logo.dark)) { %>
             <% const logoSrc = logo.light || logo.dark; %>
             <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
-              <img
-                src="<%= assetBaseUrl %><%= logoSrc.startsWith('/') ? logoSrc.substring(1) : logoSrc %>"
-                alt="<%= logo.alt || siteTitle %>" class="logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              <img src="<%= assetBaseUrl %><%= logoSrc.startsWith('/') ? logoSrc.substring(1) : logoSrc %>" alt="<%= logo.alt || siteTitle %>" class="logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
             </a>
           <% } else { %>
-            <h1><a href="<%= buildRelativeUrl('/') %>">
-                <%= siteTitle %>
-              </a></h1>
+            <a href="<%= buildRelativeUrl('/') %>" class="docmd-brand-title"><%= siteTitle %></a>
           <% } %>
-          <span class="mobile-view sidebar-menu-button float-right">
-            <%- renderIcon("menu") %>
-          </span>
+          <button type="button" class="mobile-view sidebar-menu-button docmd-mobile-close-btn" aria-label="Close navigation">
+            <%- renderIcon('x') %>
+          </button>
         </div>
+
         <div class="sidebar-top-group">
           <% if (locals.config && config.layout && (config.layout.banners?.['sidebar-top'] || (config.layout.banner && config.layout.banner.position === 'sidebar-top'))) { %>
             <div class="sidebar-banner-wrapper">
               <%- await include('partials/banner', { position: 'sidebar-top', banner: config.layout.banners?.['sidebar-top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.workspace && workspace.switcher.enabled && workspace.switcher.position === 'sidebar-top') { %>
-            <div class="sidebar-project-switcher-wrapper">
-                <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+          <% if (_showProjectInTopbar) { %>
+            <div class="sidebar-project-switcher-wrapper docmd-mobile-only-switcher">
+              <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.optionsMenu && optionsMenu.position==='sidebar-top' ) { %>
+          <% if (locals.optionsMenu && optionsMenu.position === 'sidebar-top') { %>
             <div class="sidebar-options-wrapper">
               <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (config.versions && config.versions.position==='sidebar-top' ) { %>
+          <% if (config.versions && config.versions.position === 'sidebar-top') { %>
             <div class="sidebar-version-wrapper">
-              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion:
-                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion: config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
           <% if (locals.allLocales && allLocales && allLocales.length > 1 && config.i18n && config.i18n.position === 'sidebar-top') { %>
@@ -164,17 +229,18 @@
             </div>
           <% } %>
         </div>
+
         <%- navigationHtml %>
+
         <div class="sidebar-bottom-group mt-auto">
           <% if (locals.config && config.layout && (config.layout.banners?.['sidebar-bottom'] || (config.layout.banner && config.layout.banner.position === 'sidebar-bottom'))) { %>
             <div class="sidebar-banner-wrapper">
               <%- await include('partials/banner', { position: 'sidebar-bottom', banner: config.layout.banners?.['sidebar-bottom'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (config.versions && config.versions.position==='sidebar-bottom' ) { %>
+          <% if (config.versions && config.versions.position === 'sidebar-bottom') { %>
             <div class="sidebar-version-wrapper">
-              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion:
-                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion: config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
           <% if (locals.allLocales && allLocales && allLocales.length > 1 && config.i18n && config.i18n.position === 'sidebar-bottom') { %>
@@ -182,12 +248,12 @@
               <%- await include('partials/language-switcher', { allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config, renderIcon, compact: false, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.workspace && workspace.switcher.enabled && workspace.switcher.position === 'sidebar-bottom') { %>
+          <% if (locals.workspace && workspace.switcher && workspace.switcher.enabled !== false && workspace.switcher.position === 'sidebar-bottom') { %>
             <div class="sidebar-project-switcher-wrapper">
               <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.optionsMenu && optionsMenu.position==='sidebar-bottom' ) { %>
+          <% if (locals.optionsMenu && optionsMenu.position === 'sidebar-bottom') { %>
             <div class="sidebar-options-wrapper">
               <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
             </div>
@@ -195,36 +261,8 @@
         </div>
       </aside>
       <% } %>
-      <div class="main-content-wrapper">
-        <% if (_hasTopBanner) { %>
-          <%- await include('partials/banner', { position: 'top', banner: config.layout.banners?.['top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
-        <% } %>
-        <% if (locals.menubarConfig && menubarConfig?.enabled !==false && menubarConfig.position==='header' ) { %>
-          <%- await include('partials/menubar', { menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu:
-            locals.optionsMenu, t: typeof t === 'function' ? t : null }) %>
-        <% } %>
-        <% if (headerConfig?.enabled !==false) { %>
-          <header class="page-header">
-            <div class="header-left">
-              <% if (sidebarConfig?.collapsible) { %>
-                <button id="sidebar-toggle-button" class="sidebar-toggle-button"
-                  aria-label="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle sidebar' %>">
-                  <%- renderIcon('chevron-left') %>
-                </button>
-              <% } %>
-              <div class="header-titles-wrapper">
-                <span class="header-title">
-                  <%= pageTitle %>
-                </span>
-              </div>
-            </div>
-            <div class="header-right">
-              <% if (optionsMenu?.position==='header' ) { %>
-                <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
-              <% } %>
-            </div>
-          </header>
-        <% } %>
+
+      <div class="main-content-wrapper docmd-main-shell">
         <div class="content-theme-cover">
           <main class="content-area" id="main-content">
             <div class="content-layout">
@@ -234,7 +272,6 @@
                   <% if (config.layout?.breadcrumbs !== false && locals.breadcrumbs && breadcrumbs.length > 0) { %>
                     <nav aria-label="<%= typeof t === 'function' ? t('breadcrumb') : 'Breadcrumb' %>" class="docmd-breadcrumbs">
                       <ol>
-                        <% const _bcPrefix = (typeof outputPrefix !== 'undefined' && outputPrefix) ? outputPrefix : ''; %>
                         <% breadcrumbs.forEach((crumb, index) => { %>
                           <li class="breadcrumb-item <%= index === breadcrumbs.length - 1 ? 'active' : '' %>" <%- index === breadcrumbs.length - 1 ? 'aria-current="page"' : '' %>>
                             <% if (crumb.path && index < breadcrumbs.length - 1) { %>
@@ -259,151 +296,142 @@
                       <% if (_copyWidgetsConfig?.enabled !== false && _copyWidgetsConfig?.raw !== false) { %>
                         <button class="docmd-copy-btn docmd-copy-raw-btn" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %>" aria-label="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %>">
                           <span class="docmd-btn-icon"><%- renderIcon('copy') %></span>
+                          <span class="docmd-btn-label"><%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %></span>
                         </button>
                       <% } %>
                       <% if (_copyWidgetsConfig?.enabled !== false && _copyWidgetsConfig?.context !== false) { %>
-                        <button class="docmd-copy-btn docmd-copy-context-btn" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('message-square') || renderIcon('copy') %></span>
-                          <span class="docmd-btn-text"><%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %></span>
+                        <button class="docmd-copy-btn docmd-copy-context-btn" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %>" aria-label="<%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %>">
+                          <span class="docmd-btn-icon"><%- renderIcon('sparkles') %></span>
+                          <span class="docmd-btn-label"><%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %></span>
                         </button>
                       <% } %>
                       <% if (_isPrintEnabled) { %>
                         <button class="docmd-copy-btn print-button" type="button" title="<%= typeof t === 'function' ? t('print') : 'Print' %>" aria-label="<%= typeof t === 'function' ? t('print') : 'Print' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('printer', { class: 'icon-print' }) %></span>
-                          <span class="docmd-btn-text"><%= typeof t === 'function' ? t('print') : 'Print' %></span>
+                          <span class="docmd-btn-icon"><%- renderIcon('printer') %></span>
                         </button>
                       <% } %>
                     </div>
                   <% } %>
                 </div>
-                <% if (headerConfig?.enabled===false) { %>
-                  <h1>
-                    <%= pageTitle %>
-                  </h1>
+
+                <% const _hasContentH1 = typeof content === 'string' && /<h1[\s>]/i.test(content); %>
+                <% if (config.autoTitleFromH1 !== false && pageTitle && !_hasContentH1) { %>
+                  <h1><%= pageTitle %></h1>
                 <% } else { %>
-                  <h1 class="docmd-focus-title">
-                    <%= pageTitle %>
-                  </h1>
+                  <h1 class="docmd-focus-title"><%= pageTitle %></h1>
                 <% } %>
-                <%- content %>
+
+                <article class="docmd-prose">
+                  <%- content %>
+                </article>
+
                 <% if (config.pageNavigation && (prevPage || nextPage)) { %>
-                  <div class="page-navigation">
+                  <nav class="page-navigation" aria-label="Page navigation">
                     <% if (prevPage) { %>
                       <a href="<%= prevPage.url %>" class="prev-page">
                         <%- renderIcon('arrow-left', { class: 'page-nav-icon' }) %>
-                        <span><small><%= typeof t === 'function' ? t('previous') : 'Previous' %></small><strong>
-                            <%= prevPage.title %>
-                          </strong></span>
+                        <span>
+                          <small><%= typeof t === 'function' ? t('previous') : 'Previous' %></small>
+                          <strong><%= prevPage.title %></strong>
+                        </span>
                       </a>
                     <% } else { %>
-                      <div class="prev-page-placeholder">
-                      </div>
+                      <div class="prev-page-placeholder"></div>
                     <% } %>
                     <% if (nextPage) { %>
                       <a href="<%= nextPage.url %>" class="next-page">
-                        <span><small><%= typeof t === 'function' ? t('next') : 'Next' %></small>
-                          <strong>
-                            <%= nextPage.title %>
-                          </strong></span>
+                        <span>
+                          <small><%= typeof t === 'function' ? t('next') : 'Next' %></small>
+                          <strong><%= nextPage.title %></strong>
+                        </span>
                         <%- renderIcon('arrow-right', { class: 'page-nav-icon' }) %>
                       </a>
                     <% } else { %>
-                      <div class="next-page-placeholder">
-                      </div>
+                      <div class="next-page-placeholder"></div>
                     <% } %>
-                  </div>
+                  </nav>
                 <% } %>
+
+                <div class="page-footer-actions">
+                  <% if (locals.frontmatter && locals.frontmatter._git && locals.frontmatter._git.lastUpdatedTimestamp) { %>
+                    <span class="git-last-updated" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>">
+                      <svg class="git-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                      <span class="git-label"><%= typeof t === 'function' ? t('lastUpdated') : 'Last updated' %>:</span>
+                      <span class="git-time" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>"></span>
+                      <% if (locals.frontmatter._git.commits && locals.frontmatter._git.commits.length > 0) { %>
+                      <div class="git-commit-tooltip" role="tooltip">
+                        <div class="git-tooltip-title"><%= typeof t === 'function' ? t('recentCommits') : 'Recent commits' %></div>
+                        <ul class="git-commit-list">
+                          <% locals.frontmatter._git.commits.slice(0, 6).forEach(function(commit) { %>
+                            <li class="git-commit-item">
+                              <div class="git-commit-avatar" title="<%= commit.author %>">
+                                <% if (commit.avatarUrl) { %>
+                                  <img src="<%= commit.avatarUrl %>" alt="<%= commit.author %>">
+                                <% } else { %>
+                                  <%= commit.author.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() %>
+                                <% } %>
+                              </div>
+                              <div class="git-commit-details">
+                                <div class="git-commit-message" title="<%= commit.message %>"><%= commit.message.length > 40 ? commit.message.substring(0, 37) + '...' : commit.message %></div>
+                                <div class="git-commit-meta">
+                                  <span class="git-commit-author"><%= commit.author %></span>
+                                  <span class="git-commit-time" data-timestamp="<%= commit.timestamp %>"></span>
+                                </div>
+                              </div>
+                            </li>
+                          <% }); %>
+                        </ul>
+                      </div>
+                      <% } %>
+                    </span>
+                  <% } %>
+                  <% if (editUrl) { %>
+                    <a href="<%= editUrl %>" target="_blank" rel="noopener noreferrer" class="edit-link">
+                      <%- renderIcon('square-pen') %> <%= editLinkText %>
+                    </a>
+                  <% } %>
+                </div>
+
+                <%- await include('partials/footer', { footerConfig: locals.footerConfig, footerHtml: locals.footerHtml, relativePathToRoot, assetBaseUrl, renderIcon, logo: locals.logo, siteTitle: locals.siteTitle, t: typeof t === 'function' ? t : null }) %>
               </div>
-              <% 
-                const _hasTocTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-top'] || (config.layout.banner && config.layout.banner.position === 'toc-top')));
-                const _hasTocBottomBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-bottom'] || (config.layout.banner && config.layout.banner.position === 'toc-bottom')));
-              %>
-              <% if (!_tocDisabled || _hasTocTopBanner || _hasTocBottomBanner) { %>
-              <div class="toc-sidebar">
+
+              <% if (_showTocRail) { %>
+              <aside class="toc-sidebar" aria-label="<%= typeof t === 'function' ? t('onThisPage') : 'On this page' %>">
                 <% if (_hasTocTopBanner) { %>
                   <div class="toc-banner-wrapper">
                     <%- await include('partials/banner', { position: 'toc-top', banner: config.layout.banners?.['toc-top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
                   </div>
                 <% } %>
-                <% if (!_tocDisabled) { %>
-                  <%- await include('toc', { content, headings, navigationHtml, isActivePage, t: typeof t === 'function' ? t : null }) %>
-                <% } %>
+                <%- await include('toc', { content, headings, navigationHtml, isActivePage, t: typeof t === 'function' ? t : null }) %>
                 <% if (_hasTocBottomBanner) { %>
                   <div class="toc-banner-wrapper">
                     <%- await include('partials/banner', { position: 'toc-bottom', banner: config.layout.banners?.['toc-bottom'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
                   </div>
                 <% } %>
-              </div>
-              <% } %>
-            </div>
-            <div class="page-footer-actions">
-              <%# Git Plugin: Last updated timestamp (core plugin, always inject) %>
-              <% if (locals.frontmatter && locals.frontmatter._git && locals.frontmatter._git.lastUpdatedTimestamp) { %>
-                <span class="git-last-updated" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>">
-                  <svg class="git-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 16 14"></polyline>
-                  </svg>
-                  <span class="git-label"><%= typeof t === 'function' ? t('lastUpdated') : 'Last updated' %>:</span>
-                  <span class="git-time" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>"></span>
-                  <% if (locals.frontmatter._git.commits && locals.frontmatter._git.commits.length > 0) { %>
-                  <div class="git-commit-tooltip" role="tooltip">
-                    <div class="git-tooltip-title"><%= typeof t === 'function' ? t('recentCommits') : 'Recent commits' %></div>
-                    <ul class="git-commit-list">
-                      <% locals.frontmatter._git.commits.slice(0, 6).forEach(function(commit) { %>
-                        <li class="git-commit-item">
-                          <div class="git-commit-avatar" title="<%= commit.author %>">
-                            <% if (commit.avatarUrl) { %>
-                              <img src="<%= commit.avatarUrl %>" alt="<%= commit.author %>">
-                            <% } else { %>
-                              <%= commit.author.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() %>
-                            <% } %>
-                          </div>
-                          <div class="git-commit-details">
-                            <div class="git-commit-message" title="<%= commit.message %>"><%= commit.message.length > 40 ? commit.message.substring(0, 37) + '...' : commit.message %></div>
-                            <div class="git-commit-meta">
-                              <span class="git-commit-author"><%= commit.author %></span>
-                              <span class="git-commit-date" data-timestamp="<%= commit.timestamp %>"></span>
-                            </div>
-                          </div>
-                        </li>
-                      <% }); %>
-                    </ul>
-                  </div>
-                  <% } %>
-                </span>
-              <% } %>
-              <span class="git-spacer"></span>
-              <% if (locals.editUrl) { %>
-                <a href="<%= editUrl %>" target="_blank" rel="noopener noreferrer" class="edit-link">
-                  <%- renderIcon('pencil') %>
-                  <%= editLinkText %>
-                </a>
+              </aside>
               <% } %>
             </div>
           </main>
-          <%- await include('partials/footer', { footerConfig, config, relativePathToRoot, assetBaseUrl, logo, siteTitle,
-            footerHtml, t: typeof t === 'function' ? t : null }) %>
         </div>
       </div>
-      <% if (locals.allLocales && allLocales && allLocales.length > 1) { %>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-manifest.js?v=<%= buildHash %>" defer></script>
-      <% } %>
-      <% if (locals.pageVariables && Object.keys(pageVariables).length > 0) { %>
-      <script>window.__DOCMD_VARIABLES__ = <%- JSON.stringify(pageVariables).replace(/</g, '\\u003c') %>;</script>
-      <% } %>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>" defer></script>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>" defer></script>
-      <%- pluginBodyScriptsHtml || '' %>
-      <% (customJsFiles || []).forEach(jsFile=> {
-        if (jsFile && jsFile.trim() !== '') { %>
-        <script
-          src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>" defer></script>
-        <% }
-      }); %>
-      <%# Cookie consent dialog (new in 0.8.7). Rendered only when config.cookie is set. %>
-      <% if (locals.config && config.cookie && config.cookie.enabled !== false) { %>
-        <%- await include('partials/cookie-consent', { config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
-      <% } %>
+    </div>
+
+    <%- await include('partials/cookie-consent', { config, t: typeof t === 'function' ? t : null }) %>
+
+    <script>
+      window.DOCMD_PAGE_VARIABLES = <%- JSON.stringify(locals.pageVariables || {}).replace(/</g, '\\u003c') %>;
+    </script>
+    <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>"></script>
+    <% if (locals.i18nStringMode) { %>
+      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-strings.js?v=<%= buildHash %>"></script>
+    <% } %>
+    <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>"></script>
+    <%- pluginBodyScriptsHtml || '' %>
+    <% (customJsFiles || []).forEach(jsFile => { %>
+      <script src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>"></script>
+    <% }); %>
   </body>
 </html>
