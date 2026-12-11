@@ -384,7 +384,7 @@
               <% } %>
             </div>
           </main>
-          <%- await include('partials/footer', { footerConfig, config, relativePathToRoot, assetBaseUrl, logo, siteTitle,
+          <%- await include('partials/footer', { footerConfig, config, siteRootAbs: locals.siteRootAbs, isOfflineMode: locals.isOfflineMode, relativePathToRoot, assetBaseUrl, logo, siteTitle,
             footerHtml, t: typeof t === 'function' ? t : null }) %>
         </div>
       </div>

@@ -149,43 +149,91 @@
       if (tabPanes[index]) tabPanes[index].classList.add('active');
     }
 
-    function positionDropdown(container) {
-      if (!container) return;
-      const menu = container.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu');
+    function resetDropdownStyles(menu) {
       if (!menu) return;
-      // All sidebar, header, options-menu and menubar dropdowns are cleanly positioned by CSS
-      if (container.closest('.sidebar, .sidebar-top-group, .sidebar-bottom-group, .sidebar-project-switcher-wrapper, .sidebar-version-wrapper, .sidebar-language-wrapper, .docmd-options-menu, .header-right, .menubar-options, .menubar-right, .summer-topbar__right, .summer-subnav__right') ||
-          container.classList.contains('project-compact') ||
-          container.classList.contains('language-compact')) {
-        return;
-      }
-
+      menu.style.position = '';
       menu.style.left = '';
       menu.style.right = '';
       menu.style.top = '';
       menu.style.bottom = '';
+      menu.style.width = '';
+      menu.style.minWidth = '';
+      menu.style.maxHeight = '';
+      menu.style.zIndex = '';
+    }
 
+    function positionDropdown(container) {
+      if (!container) return;
+      const menu = container.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu');
+      const toggle = container.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle');
+      if (!menu || !toggle) return;
+
+      resetDropdownStyles(menu);
       if (!container.classList.contains('open')) return;
 
-      requestAnimationFrame(() => {
-        const rect = menu.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
+      const place = () => {
+        if (!container.classList.contains('open')) {
+          resetDropdownStyles(menu);
+          return;
+        }
+        const toggleRect = toggle.getBoundingClientRect();
         const viewportW = window.innerWidth || document.documentElement.clientWidth;
         const viewportH = window.innerHeight || document.documentElement.clientHeight;
         const margin = 12;
+        const gap = 6;
 
-        if (rect.right > viewportW - margin) {
-          menu.style.left = 'auto';
-          menu.style.right = '0';
-        } else if (rect.left < margin) {
-          menu.style.left = '0';
-          menu.style.right = 'auto';
+        // Float above scrollable sidebars (e.g. Summer/Default sidebar) so menus are never clipped
+        menu.style.position = 'fixed';
+        menu.style.zIndex = '2200';
+        menu.style.right = 'auto';
+        menu.style.bottom = 'auto';
+
+        const desiredMinW = Math.max(toggleRect.width, menu.classList.contains('project-switcher-menu') ? 236 : 168);
+        const maxAllowedW = Math.max(160, viewportW - margin * 2);
+        menu.style.minWidth = Math.min(desiredMinW, maxAllowedW) + 'px';
+
+        // Measure natural size after applying fixed positioning
+        const menuRect = menu.getBoundingClientRect();
+        const menuW = Math.min(Math.max(menuRect.width, desiredMinW), maxAllowedW);
+
+        // Horizontal clamping: align with toggle start (or end for right-side controls) and stay inside viewport
+        const alignRight = Boolean(container.closest('.header-right, .docmd-options-menu, .menubar-right, .summer-topbar__right, .summer-subnav__right'));
+        let left = alignRight ? (toggleRect.right - menuW) : toggleRect.left;
+        if (left + menuW > viewportW - margin) {
+          left = viewportW - margin - menuW;
         }
+        if (left < margin) {
+          left = margin;
+        }
+        menu.style.left = Math.round(left) + 'px';
 
-        if (rect.bottom > viewportH - margin && containerRect.top > rect.height + margin) {
+        // Vertical placement & comfortable scrollable viewport cap (matches project switcher)
+        const spaceBelow = viewportH - toggleRect.bottom - gap - margin;
+        const spaceAbove = toggleRect.top - gap - margin;
+        const openAbove = spaceBelow < 210 && spaceAbove > spaceBelow;
+        const availableH = openAbove ? spaceAbove : spaceBelow;
+        const maxH = Math.max(132, Math.min(360, Math.floor(availableH)));
+        menu.style.maxHeight = maxH + 'px';
+
+        if (openAbove) {
           menu.style.top = 'auto';
-          menu.style.bottom = 'calc(100% + 6px)';
+          menu.style.bottom = Math.round(viewportH - toggleRect.top + gap) + 'px';
+        } else {
+          menu.style.bottom = 'auto';
+          menu.style.top = Math.round(toggleRect.bottom + gap) + 'px';
         }
+      };
+
+      requestAnimationFrame(place);
+    }
+
+    function closeAllSwitchers(exceptContainer) {
+      document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open, .docmd-project-switcher.open').forEach(d => {
+        if (exceptContainer && d === exceptContainer) return;
+        d.classList.remove('open');
+        const t = d.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle');
+        if (t) t.setAttribute('aria-expanded', 'false');
+        resetDropdownStyles(d.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu'));
       });
     }
 
@@ -195,15 +243,10 @@
       e.preventDefault();
       e.stopPropagation();
       const dropdown = versionToggle.closest('.docmd-version-dropdown');
+      closeAllSwitchers(dropdown);
       dropdown.classList.toggle('open');
       versionToggle.setAttribute('aria-expanded', dropdown.classList.contains('open'));
       positionDropdown(dropdown);
-      // Close other switchers when opening version dropdown
-      document.querySelectorAll('.docmd-language-switcher.open, .docmd-project-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        const t = d.querySelector('.language-switcher-toggle, .project-switcher-toggle');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
       return;
     }
 
@@ -274,38 +317,18 @@
     }
 
     // Close Dropdown if clicked outside
-    if (!e.target.closest('.docmd-version-dropdown')) {
-      document.querySelectorAll('.docmd-version-dropdown.open').forEach(d => {
-        d.classList.remove('open');
-        d.querySelector('.version-dropdown-toggle').setAttribute('aria-expanded', 'false');
-      });
-    }
-    if (!e.target.closest('.docmd-language-switcher')) {
-      document.querySelectorAll('.docmd-language-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        d.querySelector('.language-switcher-toggle').setAttribute('aria-expanded', 'false');
-      });
-    }
-    if (!e.target.closest('.docmd-project-switcher')) {
-      document.querySelectorAll('.docmd-project-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        d.querySelector('.project-switcher-toggle').setAttribute('aria-expanded', 'false');
-      });
+    if (!e.target.closest('.docmd-version-dropdown, .docmd-language-switcher, .docmd-project-switcher')) {
+      closeAllSwitchers(null);
     }
     const langToggle = e.target.closest('.language-switcher-toggle');
     if (langToggle) {
       e.preventDefault();
       e.stopPropagation();
       const dropdown = langToggle.closest('.docmd-language-switcher');
+      closeAllSwitchers(dropdown);
       dropdown.classList.toggle('open');
       langToggle.setAttribute('aria-expanded', dropdown.classList.contains('open'));
       positionDropdown(dropdown);
-      // Close version dropdown when opening language switcher
-      document.querySelectorAll('.docmd-version-dropdown.open, .docmd-project-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        const t = d.querySelector('.version-dropdown-toggle, .project-switcher-toggle');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
       return;
     }
 
@@ -314,15 +337,10 @@
       e.preventDefault();
       e.stopPropagation();
       const dropdown = projectToggle.closest('.docmd-project-switcher');
+      closeAllSwitchers(dropdown);
       dropdown.classList.toggle('open');
       projectToggle.setAttribute('aria-expanded', dropdown.classList.contains('open'));
       positionDropdown(dropdown);
-      // Close other dropdowns
-      document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        const t = d.querySelector('.version-dropdown-toggle, .language-switcher-toggle');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
       return;
     }
 
@@ -1345,10 +1363,9 @@
             curDark.disabled = theme === 'light';
           }
         };
+        // Wait for any newly added stylesheets BEFORE running the visual transition
         if (pendingStylesheets.length > 0) {
-          Promise.all(pendingStylesheets).then(removeObsolete);
-        } else {
-          removeObsolete();
+          await Promise.all(pendingStylesheets);
         }
 
         Array.from(doc.querySelectorAll('body > script[src]')).forEach(newScript => {
@@ -1369,208 +1386,226 @@
           document.body.appendChild(fresh);
         });
 
-        // Sync Root Attributes (Theme, Classes) while preserving runtime UI state
-        // classes (sidebar-collapsed, focus-mode) and removing stale attributes (e.g. dir="rtl")
-        const preservedBodyClasses = ['sidebar-collapsed', 'focus-mode'].filter(c => document.body.classList.contains(c));
-        document.documentElement.className = doc.documentElement.className;
-        document.body.className = doc.body.className;
-        preservedBodyClasses.forEach(c => document.body.classList.add(c));
+        const commitDomSwap = () => {
+          removeObsolete();
 
-        const newHtmlAttrNames = new Set(Array.from(doc.documentElement.attributes).map(a => a.name));
-        Array.from(document.documentElement.attributes).forEach(attr => {
-          if (attr.name !== 'class' && attr.name !== 'data-theme' && !newHtmlAttrNames.has(attr.name)) {
-            document.documentElement.removeAttribute(attr.name);
-          }
-        });
-        Array.from(doc.documentElement.attributes).forEach(attr => {
-          if (attr.name !== 'class' && attr.name !== 'data-theme') {
-            document.documentElement.setAttribute(attr.name, attr.value);
-          }
-        });
+          // Sync Root Attributes (Theme, Classes) while preserving runtime UI state
+          // classes (sidebar-collapsed, focus-mode) and removing stale attributes (e.g. dir="rtl")
+          const preservedBodyClasses = ['sidebar-collapsed', 'focus-mode'].filter(c => document.body.classList.contains(c));
+          document.documentElement.className = doc.documentElement.className;
+          document.body.className = doc.body.className;
+          preservedBodyClasses.forEach(c => document.body.classList.add(c));
 
-        const newBodyAttrNames = new Set(Array.from(doc.body.attributes).map(a => a.name));
-        Array.from(document.body.attributes).forEach(attr => {
-          if (attr.name !== 'class' && attr.name !== 'data-theme' && !newBodyAttrNames.has(attr.name)) {
-            document.body.removeAttribute(attr.name);
-          }
-        });
-        Array.from(doc.body.attributes).forEach(attr => {
-          if (attr.name !== 'class' && attr.name !== 'data-theme') {
-            document.body.setAttribute(attr.name, attr.value);
-          }
-        });
-        document.documentElement.setAttribute('data-theme', theme);
-        document.body.setAttribute('data-theme', theme);
-
-        // Sync Sidebar State
-        const oldLis = Array.from(document.querySelectorAll('.sidebar-nav li'));
-        const newLis = Array.from(doc.querySelectorAll('.sidebar-nav li'));
-
-        oldLis.forEach((oldLi, i) => {
-          const newLi = newLis[i];
-          if (newLi) {
-            oldLi.classList.toggle('active', newLi.classList.contains('active'));
-            oldLi.classList.toggle('active-parent', newLi.classList.contains('active-parent'));
-
-            if (oldLi === _pendingNavToggleEl && _pendingNavToggleExpanded !== null) {
-              oldLi.classList.toggle('expanded', _pendingNavToggleExpanded);
-              oldLi.setAttribute('aria-expanded', String(_pendingNavToggleExpanded));
-            } else if (newLi.classList.contains('expanded')) {
-              oldLi.classList.add('expanded');
-              oldLi.setAttribute('aria-expanded', 'true');
-            }
-
-            const oldA = oldLi.querySelector('a');
-            const newA = newLi.querySelector('a');
-            if (oldA && newA) {
-              // Resolve new href to absolute URL to prevent relative path nesting issues
-              // But preserve external URLs (http/https, mailto:, tel:, etc.) as-is
-              const newHref = newA.getAttribute('href');
-              if (newHref !== null && newHref !== undefined && newHref !== '#') {
-                try {
-                  // Check if this is an external URL or special protocol - preserve as-is
-                  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(newHref)) {
-                    oldA.setAttribute('href', newHref);
-                  } else {
-                    // Internal link: resolve relative to the fetched page's URL
-                    const absoluteUrl = new URL(newHref, data.finalUrl || window.location.href);
-                    oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.hash);
-                  }
-                } catch {
-                  oldA.setAttribute('href', newHref);
-                }
-              } else {
-                oldA.setAttribute('href', newHref !== null ? newHref : '#');
-              }
-              oldA.classList.toggle('active', newA.classList.contains('active'));
-            }
-          }
-        });
-
-        // Sync Sidebar Header (Logo and Site Title link)
-        const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
-        const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
-        oldHeaderLinks.forEach((oldA, i) => {
-          const newA = newHeaderLinks[i];
-          if (newA) {
-            const rawHref = newA.getAttribute('href');
-            if (rawHref !== null && rawHref !== undefined && rawHref !== '#') {
-              try {
-                if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(rawHref)) {
-                  oldA.setAttribute('href', rawHref);
-                } else {
-                  const absoluteUrl = new URL(rawHref, data.finalUrl || window.location.href);
-                  oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.search + absoluteUrl.hash);
-                }
-              } catch {
-                oldA.setAttribute('href', rawHref);
-              }
-            } else {
-              oldA.setAttribute('href', rawHref !== null ? rawHref : '#');
-            }
-          }
-        });
-
-        const selectorsToSwap = [
-          '.content-layout',
-          '.docmd-breadcrumbs',
-          '.docmd-menubar',
-          '.docmd-banner',
-          '.docmd-cookie-banner',
-          '.page-header .header-title',
-          '.page-footer',
-          '.footer-complete',
-          '.page-footer-actions',
-          '.docmd-language-switcher',
-          '.docmd-version-dropdown',
-          '.docmd-project-switcher',
-          // Summer template selectors (no-op in classic — they only
-          // exist when the active template is `summer`).
-          '.summer-content__title',
-          '.summer-content',
-          '.summer-toc',
-          '.summer-pageheader',
-          '.summer-pagenav',
-          '.summer-pagefooter',
-          '.summer-footer',
-          '.summer-subnav',
-          '.summer-banner',
-          '#docmd-raw-markdown',
-          '.summer-sidebar nav'
-        ];
-
-        const swappedNodes = new Set();
-        selectorsToSwap.forEach(selector => {
-          const oldEls = document.querySelectorAll(selector);
-          const newEls = doc.querySelectorAll(selector);
-          oldEls.forEach((oldEl, idx) => {
-            const newEl = newEls[idx];
-            if (oldEl && newEl) {
-              let parent = oldEl.parentElement;
-              let parentSwapped = false;
-              while (parent) {
-                if (swappedNodes.has(parent)) {
-                  parentSwapped = true;
-                  break;
-                }
-                parent = parent.parentElement;
-              }
-              if (parentSwapped) return;
-
-              swappedNodes.add(oldEl);
-              oldEl.replaceChildren(...Array.from(newEl.childNodes));
+          const newHtmlAttrNames = new Set(Array.from(doc.documentElement.attributes).map(a => a.name));
+          Array.from(document.documentElement.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme' && !newHtmlAttrNames.has(attr.name)) {
+              document.documentElement.removeAttribute(attr.name);
             }
           });
-        });
+          Array.from(doc.documentElement.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme') {
+              document.documentElement.setAttribute(attr.name, attr.value);
+            }
+          });
 
-        // Scroll after the browser has painted the new content.
-        // requestAnimationFrame ensures the swapped innerHTML is in the layout.
-        requestAnimationFrame(() => {
+          const newBodyAttrNames = new Set(Array.from(doc.body.attributes).map(a => a.name));
+          Array.from(document.body.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme' && !newBodyAttrNames.has(attr.name)) {
+              document.body.removeAttribute(attr.name);
+            }
+          });
+          Array.from(doc.body.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme') {
+              document.body.setAttribute(attr.name, attr.value);
+            }
+          });
+          document.documentElement.setAttribute('data-theme', theme);
+          document.body.setAttribute('data-theme', theme);
+
+          // Sync Sidebar State
+          const oldLis = Array.from(document.querySelectorAll('.sidebar-nav li'));
+          const newLis = Array.from(doc.querySelectorAll('.sidebar-nav li'));
+
+          oldLis.forEach((oldLi, i) => {
+            const newLi = newLis[i];
+            if (newLi) {
+              oldLi.classList.toggle('active', newLi.classList.contains('active'));
+              oldLi.classList.toggle('active-parent', newLi.classList.contains('active-parent'));
+
+              if (oldLi === _pendingNavToggleEl && _pendingNavToggleExpanded !== null) {
+                oldLi.classList.toggle('expanded', _pendingNavToggleExpanded);
+                oldLi.setAttribute('aria-expanded', String(_pendingNavToggleExpanded));
+              } else if (newLi.classList.contains('expanded')) {
+                oldLi.classList.add('expanded');
+                oldLi.setAttribute('aria-expanded', 'true');
+              }
+
+              const oldA = oldLi.querySelector('a');
+              const newA = newLi.querySelector('a');
+              if (oldA && newA) {
+                const newHref = newA.getAttribute('href');
+                if (newHref !== null && newHref !== undefined && newHref !== '#') {
+                  try {
+                    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(newHref)) {
+                      oldA.setAttribute('href', newHref);
+                    } else {
+                      const absoluteUrl = new URL(newHref, data.finalUrl || window.location.href);
+                      oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.hash);
+                    }
+                  } catch {
+                    oldA.setAttribute('href', newHref);
+                  }
+                } else {
+                  oldA.setAttribute('href', newHref !== null ? newHref : '#');
+                }
+                oldA.classList.toggle('active', newA.classList.contains('active'));
+              }
+            }
+          });
+
+          // Sync Sidebar Header (Logo and Site Title link)
+          const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
+          const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
+          oldHeaderLinks.forEach((oldA, i) => {
+            const newA = newHeaderLinks[i];
+            if (newA) {
+              const rawHref = newA.getAttribute('href');
+              if (rawHref !== null && rawHref !== undefined && rawHref !== '#') {
+                try {
+                  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(rawHref)) {
+                    oldA.setAttribute('href', rawHref);
+                  } else {
+                    const absoluteUrl = new URL(rawHref, data.finalUrl || window.location.href);
+                    oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.search + absoluteUrl.hash);
+                  }
+                } catch {
+                  oldA.setAttribute('href', rawHref);
+                }
+              } else {
+                oldA.setAttribute('href', rawHref !== null ? rawHref : '#');
+              }
+            }
+          });
+
+          const selectorsToSwap = [
+            '.content-layout',
+            '.docmd-breadcrumbs',
+            '.docmd-menubar',
+            '.docmd-banner',
+            '.docmd-cookie-banner',
+            '.page-header .header-title',
+            '.page-footer',
+            '.footer-complete',
+            '.page-footer-actions',
+            '.docmd-language-switcher',
+            '.docmd-version-dropdown',
+            '.docmd-project-switcher',
+            '.summer-content__title',
+            '.summer-content',
+            '.summer-toc',
+            '.summer-pageheader',
+            '.summer-pagenav',
+            '.summer-pagefooter',
+            '.summer-footer',
+            '.summer-subnav',
+            '.summer-banner',
+            '#docmd-raw-markdown',
+            '.summer-sidebar nav'
+          ];
+
+          const swappedNodes = new Set();
+          selectorsToSwap.forEach(selector => {
+            const oldEls = document.querySelectorAll(selector);
+            const newEls = doc.querySelectorAll(selector);
+            oldEls.forEach((oldEl, idx) => {
+              const newEl = newEls[idx];
+              if (oldEl && newEl) {
+                let parent = oldEl.parentElement;
+                let parentSwapped = false;
+                while (parent) {
+                  if (swappedNodes.has(parent)) {
+                    parentSwapped = true;
+                    break;
+                  }
+                  parent = parent.parentElement;
+                }
+                if (parentSwapped) return;
+
+                swappedNodes.add(oldEl);
+                oldEl.replaceChildren(...Array.from(newEl.childNodes));
+              }
+            });
+          });
+
+          const curLayout = document.querySelector('.content-layout');
+          if (curLayout) curLayout.style.minHeight = '';
+
+          // Position scroll atomically inside the transition update so there is zero 1-frame snap or banner jump
           if (requestedHash) {
             try {
               const target = findTargetElement(requestedHash);
-              if (target) target.scrollIntoView({ behavior: 'smooth' });
+              if (target) target.scrollIntoView({ behavior: 'instant' });
             } catch { /* invalid selector - ignore */ }
           } else {
-            window.scrollTo(0, 0);
+            // If user already scrolled past a non-fixed top banner, preserve that clean top offset
+            // instead of jerking the sticky topbar downward to re-expose the top announcement bar
+            const topBannerSlot = document.querySelector('.docmd-top-banner-slot');
+            const bannerH = topBannerSlot ? topBannerSlot.offsetHeight : 0;
+            const targetY = (bannerH > 0 && window.scrollY >= bannerH) ? bannerH : 0;
+            window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
           }
-        });
 
-        injectCopyButtons();
-        initializeTableExpand();
-        initializeImageLightbox();
-        initializeScrollSpy();
-        updateTocClass();
-        initializeHeroSliders();
-        const varScript = Array.from(doc.querySelectorAll('script')).find(s => s.textContent && s.textContent.includes('window.__DOCMD_VARIABLES__'));
-        if (varScript) {
-          try {
-            const jsonMatch = varScript.textContent.match(/window\.__DOCMD_VARIABLES__\s*=\s*(\{[\s\S]*?\});/);
-            if (jsonMatch) {
-              const newVars = JSON.parse(jsonMatch[1]);
-              if (window.docmd && window.docmd.var && typeof window.docmd.var.set === 'function') {
-                window.docmd.var.set(newVars);
+          syncBannerOffset();
+          injectCopyButtons();
+          initializeTableExpand();
+          initializeImageLightbox();
+          initializeScrollSpy();
+          updateTocClass();
+          initializeHeroSliders();
+
+          const varScript = Array.from(doc.querySelectorAll('script')).find(s => s.textContent && s.textContent.includes('window.__DOCMD_VARIABLES__'));
+          if (varScript) {
+            try {
+              const jsonMatch = varScript.textContent.match(/window\.__DOCMD_VARIABLES__\s*=\s*(\{[\s\S]*?\});/);
+              if (jsonMatch) {
+                const newVars = JSON.parse(jsonMatch[1]);
+                if (window.docmd && window.docmd.var && typeof window.docmd.var.set === 'function') {
+                  window.docmd.var.set(newVars);
+                }
               }
-            }
-          } catch { /* ignore parse error */ }
+            } catch { /* ignore parse error */ }
+          }
+          if (window.docmd && window.docmd.var && typeof window.docmd.var.hydrate === 'function') {
+            window.docmd.var.hydrate();
+          }
+        };
+
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
+          document.documentElement.classList.add('docmd-spa-transitioning');
+          const transition = document.startViewTransition(() => {
+            commitDomSwap();
+          });
+          transition.finished.finally(() => {
+            document.documentElement.classList.remove('docmd-spa-transitioning');
+          });
+          await transition.updateCallbackDone;
+        } else {
+          commitDomSwap();
+          const newMainContent = document.querySelector('.main-content, .summer-content');
+          if (newMainContent) {
+            newMainContent.classList.remove('docmd-spa-entering');
+            void newMainContent.offsetWidth;
+            newMainContent.classList.add('docmd-spa-entering');
+          }
         }
-        if (window.docmd && window.docmd.var && typeof window.docmd.var.hydrate === 'function') {
-          window.docmd.var.hydrate();
-        }
-        const newMainContent = document.querySelector('.main-content, .summer-content');
-        if (newMainContent) {
-          executeScripts(newMainContent);
-          newMainContent.classList.remove('docmd-spa-entering');
-          void newMainContent.offsetWidth;
-          newMainContent.classList.add('docmd-spa-entering');
+
+        const mountedContent = document.querySelector('.main-content, .summer-content');
+        if (mountedContent) {
+          executeScripts(mountedContent);
         }
 
         document.dispatchEvent(new CustomEvent('docmd:page-mounted', { detail: { url: finalUrl } }));
-
-        setTimeout(() => {
-          const newLayout = document.querySelector('.content-layout');
-          if (newLayout) newLayout.style.minHeight = '';
-        }, 100);
 
       } catch {
         window.location.assign(url);
@@ -1648,6 +1683,69 @@
     });
   }
 
+  // Track visible height of non-fixed top announcement banner so the sticky sidebar
+  // fits the exact viewport height at scrollY=0 AND expands flush to the bottom when scrolled.
+  function syncBannerOffset() {
+    const slot = document.querySelector('.docmd-top-banner-slot');
+    if (!slot || !slot.offsetHeight) {
+      document.documentElement.style.setProperty('--docmd-banner-visible', '0px');
+      return;
+    }
+    const rect = slot.getBoundingClientRect();
+    const visible = Math.max(0, Math.min(rect.height, rect.bottom));
+    document.documentElement.style.setProperty('--docmd-banner-visible', Math.round(visible) + 'px');
+  }
+
+  // Keep open floating dropdowns viewport-anchored on resize or scroll
+  function syncOpenDropdowns() {
+    const openMenus = document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open, .docmd-project-switcher.open');
+    if (!openMenus.length) return;
+    openMenus.forEach((container) => {
+      const toggle = container.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle');
+      const menu = container.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu');
+      if (!toggle || !menu) return;
+      const toggleRect = toggle.getBoundingClientRect();
+      const viewportW = window.innerWidth || document.documentElement.clientWidth;
+      const viewportH = window.innerHeight || document.documentElement.clientHeight;
+      if (toggleRect.bottom < 0 || toggleRect.top > viewportH) {
+        container.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        menu.style.position = '';
+        menu.style.left = '';
+        menu.style.right = '';
+        menu.style.top = '';
+        menu.style.bottom = '';
+        menu.style.minWidth = '';
+        menu.style.maxHeight = '';
+        menu.style.zIndex = '';
+        return;
+      }
+      const margin = 12;
+      const gap = 6;
+      const desiredMinW = Math.max(toggleRect.width, menu.classList.contains('project-switcher-menu') ? 236 : 168);
+      const maxAllowedW = Math.max(160, viewportW - margin * 2);
+      const menuW = Math.min(Math.max(menu.getBoundingClientRect().width, desiredMinW), maxAllowedW);
+      const alignRight = Boolean(container.closest('.header-right, .docmd-options-menu, .menubar-right, .summer-topbar__right, .summer-subnav__right'));
+      let left = alignRight ? (toggleRect.right - menuW) : toggleRect.left;
+      if (left + menuW > viewportW - margin) left = viewportW - margin - menuW;
+      if (left < margin) left = margin;
+      menu.style.left = Math.round(left) + 'px';
+
+      const spaceBelow = viewportH - toggleRect.bottom - gap - margin;
+      const spaceAbove = toggleRect.top - gap - margin;
+      const openAbove = spaceBelow < 210 && spaceAbove > spaceBelow;
+      const availableH = openAbove ? spaceAbove : spaceBelow;
+      menu.style.maxHeight = Math.max(132, Math.min(360, Math.floor(availableH))) + 'px';
+      if (openAbove) {
+        menu.style.top = 'auto';
+        menu.style.bottom = Math.round(viewportH - toggleRect.top + gap) + 'px';
+      } else {
+        menu.style.bottom = 'auto';
+        menu.style.top = Math.round(toggleRect.bottom + gap) + 'px';
+      }
+    });
+  }
+
   // 4. BOOTSTRAP
   function bootstrap() {
     if (document.body.dataset.bootstrapped === 'true') return;
@@ -1662,17 +1760,52 @@
         const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
         const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
 
-        document.documentElement.setAttribute('data-theme', nextTheme);
-        document.body.setAttribute('data-theme', nextTheme);
-        localStorage.setItem('docmd-theme', nextTheme);
+        const applyTheme = () => {
+          document.documentElement.setAttribute('data-theme', nextTheme);
+          document.body.setAttribute('data-theme', nextTheme);
+          localStorage.setItem('docmd-theme', nextTheme);
 
-        const lightLink = document.getElementById('hljs-light');
-        const darkLink = document.getElementById('hljs-dark');
-        if (lightLink && darkLink) {
-          lightLink.disabled = nextTheme === 'dark';
-          darkLink.disabled = nextTheme === 'light';
+          const lightLink = document.getElementById('hljs-light');
+          const darkLink = document.getElementById('hljs-dark');
+          if (lightLink && darkLink) {
+            lightLink.disabled = nextTheme === 'dark';
+            darkLink.disabled = nextTheme === 'light';
+          }
+        };
+
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
+          document.documentElement.classList.add('docmd-theme-transitioning');
+          const vt = document.startViewTransition(() => {
+            applyTheme();
+          });
+          vt.finished.finally(() => {
+            document.documentElement.classList.remove('docmd-theme-transitioning');
+          });
+        } else {
+          document.documentElement.classList.add('docmd-theme-fading');
+          applyTheme();
+          setTimeout(() => {
+            document.documentElement.classList.remove('docmd-theme-fading');
+          }, 320);
         }
       });
+    });
+
+    syncBannerOffset();
+    let _bannerRaf = 0;
+    const onScrollOrResize = () => {
+      if (_bannerRaf) return;
+      _bannerRaf = requestAnimationFrame(() => {
+        _bannerRaf = 0;
+        syncBannerOffset();
+        syncOpenDropdowns();
+      });
+    };
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    document.querySelectorAll('.sidebar, .summer-sidebar').forEach(sb => {
+      sb.addEventListener('scroll', syncOpenDropdowns, { passive: true });
     });
 
     injectCopyButtons();
@@ -1740,6 +1873,7 @@ function initBanner() {
         banner.remove();
         if (pos === 'top') {
           document.body.classList.remove('has-banner');
+          document.documentElement.style.setProperty('--docmd-banner-visible', '0px');
         }
         return;
       }
@@ -1762,6 +1896,7 @@ function initBanner() {
         banner.remove();
         if (pos === 'top') {
           document.body.classList.remove('has-banner');
+          document.documentElement.style.setProperty('--docmd-banner-visible', '0px');
         }
         try {
           sessionStorage.setItem(storageKey, '1');

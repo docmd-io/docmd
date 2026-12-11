@@ -304,15 +304,25 @@ declare const MiniSearch: any;
 
                 const indexData = await response.json();
                 
-                // Extract all versions globally from the raw MiniSearch index data
+                // Extract all versions globally from the raw MiniSearch index data (newest first)
                 const docs = indexData.storedFields || {};
                 globalAllVersions = [...new Set(Object.values(docs).map((d: any) => d.version).filter(Boolean))] as string[];
-                globalAllVersions.sort();
+                globalAllVersions.sort((a, b) => b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' }));
 
-                const huePresets = [210, 150, 30, 330, 270, 60, 180, 0];
+                // Monochrome accent shade gradient: latest version = richest shade, older = progressively lighter
+                const totalVersions = Math.max(1, globalAllVersions.length);
                 globalAllVersions.forEach((v, i) => {
-                    const hue = huePresets[i % huePresets.length];
-                    globalVersionColors[v] = { bg: `hsl(${hue}, 55%, 92%)`, fg: `hsl(${hue}, 60%, 35%)` };
+                    const ratio = totalVersions === 1 ? 1 : (1 - i / (totalVersions - 1));
+                    const strength = Math.round(14 + ratio * 74); // 88% (latest) -> 14% (oldest)
+                    const isDarkFill = i === 0 || ratio >= 0.72;
+                    globalVersionColors[v] = {
+                        bg: isDarkFill
+                            ? `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${strength}%, var(--bg-color, #ffffff))`
+                            : `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${Math.round(8 + ratio * 22)}%, transparent)`,
+                        fg: isDarkFill
+                            ? '#ffffff'
+                            : 'var(--accent-color, var(--summer-accent, var(--link-color, #0369a1)))'
+                    };
                 });
 
                 const CJK_AND_SPACELESS_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0e00-\u0e7f\u0e80-\u0eff\u1780-\u17ff\u1000-\u109f\u0f00-\u0fff]/g;
@@ -346,19 +356,20 @@ declare const MiniSearch: any;
             if (!filterContainer) {
                 filterContainer = document.createElement('div');
                 filterContainer.id = 'docmd-global-search-filters';
-                filterContainer.style.cssText = 'padding: 12px 20px 8px 20px; border-bottom: 1px solid var(--docmd-border); display: flex; flex-wrap: wrap; gap: 8px;';
+                filterContainer.className = 'docmd-search-filters';
                 searchResults.parentNode?.insertBefore(filterContainer, searchResults);
             }
 
-            const sanitized = globalAllVersions.map(v => {
+            const sanitized = globalAllVersions.map((v, idx) => {
                 const vc = globalVersionColors[v];
                 const isActive = activeVersionFilters.has(v);
-                const icon = isActive 
-                    ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>` 
-                    : `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>`;
-                return `<span class="search-filter-tag ${isActive ? 'active' : ''}" data-version="${escapeHtml(v)}" style="background:${vc.bg};color:${vc.fg};cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:12px;font-size:11px;border: 1px solid ${isActive ? vc.fg : 'transparent'}; opacity: ${activeVersionFilters.size > 0 && !isActive ? '0.6' : '1'}; transition: all 0.2s;">
-                    ${icon} ${escapeHtml(v)}
-                </span>`;
+                const isDimmed = activeVersionFilters.size > 0 && !isActive;
+                const icon = isActive
+                    ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`
+                    : '';
+                return `<button type="button" class="search-filter-tag${isActive ? ' active' : ''}${isDimmed ? ' dimmed' : ''}" data-version="${escapeHtml(v)}" data-version-rank="${idx}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};background:${vc.bg};color:${vc.fg};">
+                    ${icon}<span>${escapeHtml(v)}</span>
+                </button>`;
             }).join('');
             filterContainer.innerHTML = sanitized;
 
@@ -423,8 +434,9 @@ declare const MiniSearch: any;
                 // Sanitize: collapse any accidental double slashes (except after protocol)
                 const linkHref = `${ROOT_PATH}${cleanId}`.replace(/([^:])\/\/+/g, '$1/');
                 const vc = result.version ? globalVersionColors[result.version] : null;
-                const versionBadge = result.version
-                    ? `<div class="search-result-meta"><span class="search-result-version" style="background:${vc!.bg};color:${vc!.fg}">${escapeHtml(result.version)}</span></div>`
+                const vRank = result.version ? Math.max(0, globalAllVersions.indexOf(result.version)) : 0;
+                const versionBadge = result.version && vc
+                    ? `<div class="search-result-meta"><span class="search-result-version" data-version-rank="${vRank}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};background:${vc.bg};color:${vc.fg}">${escapeHtml(result.version)}</span></div>`
                     : '';
                 return `
                     <a href="${linkHref}" class="search-result-item" data-index="${index}">

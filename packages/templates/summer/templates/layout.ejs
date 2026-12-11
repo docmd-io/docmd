@@ -708,6 +708,28 @@
       ───────────────────────────────────────────────────────────── %>
   <%
     const _fc = (typeof footerConfig !== 'undefined' ? footerConfig : (locals.footerConfig || {}));
+    const _sPlugins = (config && config.plugins) ? config.plugins : {};
+    const _sShowOutputs = !(_fc && _fc.outputLinks === false);
+    const _sOutBase = (locals.isOfflineMode || !locals.siteRootAbs)
+      ? (typeof relativePathToRoot !== 'undefined' ? relativePathToRoot : './')
+      : (String(locals.siteRootAbs).endsWith('/') ? String(locals.siteRootAbs) : String(locals.siteRootAbs) + '/');
+    const _sOutputSources = [];
+    if (_sShowOutputs) {
+      const _llmsOpt = _sPlugins.llms;
+      if (!(_llmsOpt === false || (_llmsOpt && typeof _llmsOpt === 'object' && _llmsOpt.enabled === false))) {
+        _sOutputSources.push({ label: 'llms.txt', href: _sOutBase + 'llms.txt' });
+      }
+      const _okfOpt = _sPlugins.okf;
+      if (!(_okfOpt === false || (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.enabled === false))) {
+        const _okfDir = (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.outputDir) ? String(_okfOpt.outputDir).replace(/^\/+|\/+$/g, '') : 'okf';
+        const _okfGraph = Boolean(_okfOpt && typeof _okfOpt === 'object' && (_okfOpt.graph === true || (_okfOpt.graph === undefined && _okfOpt.generateGraphViewer === true)));
+        _sOutputSources.push({ label: 'OKF', href: _sOutBase + _okfDir + (_okfGraph ? '/' : '/okf.yaml') });
+      }
+      const _smOpt = _sPlugins.sitemap;
+      if (!(_smOpt === false || (_smOpt && typeof _smOpt === 'object' && _smOpt.enabled === false)) && config && config.url) {
+        _sOutputSources.push({ label: 'Sitemap', href: _sOutBase + 'sitemap.xml' });
+      }
+    }
   %>
   <% if (_fc?.style === 'complete' && Array.isArray(_fc.columns) && _fc.columns.length) { %>
     <footer class="summer-footer summer-footer--complete">
@@ -740,6 +762,13 @@
       </div>
       <div class="summer-footer__inner">
         <div class="summer-footer__user"><%- footerHtml || (_fc.copyright ? _fc.copyright : '') %></div>
+        <% if (_sOutputSources.length > 0) { %>
+          <nav class="summer-footer__outputs" aria-label="Machine-readable outputs">
+            <% _sOutputSources.forEach(src => { %>
+              <a href="<%= src.href %>" class="summer-footer__output-link" target="_blank" rel="noopener" data-spa-ignore><%= src.label %></a>
+            <% }) %>
+          </nav>
+        <% } %>
         <% if (_fc.branding !== false) { %>
           <div class="summer-footer__branding">
             <span><%= typeof t === 'function' ? t('builtWith') : 'Built with' %></span>
@@ -760,6 +789,13 @@
     <footer class="summer-footer">
       <div class="summer-footer__inner">
         <div class="summer-footer__user"><%- footerHtml || (_fc?.copyright ? _fc.copyright : '') %></div>
+        <% if (_sOutputSources.length > 0) { %>
+          <nav class="summer-footer__outputs" aria-label="Machine-readable outputs">
+            <% _sOutputSources.forEach(src => { %>
+              <a href="<%= src.href %>" class="summer-footer__output-link" target="_blank" rel="noopener" data-spa-ignore><%= src.label %></a>
+            <% }) %>
+          </nav>
+        <% } %>
         <% if (_fc?.branding !== false) { %>
           <div class="summer-footer__branding">
             <span><%= typeof t === 'function' ? t('builtWith') : 'Built with' %></span>

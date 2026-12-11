@@ -86,10 +86,19 @@ export async function loadSemanticIndex(ctx: SemanticSearchContext): Promise<boo
                 ctx.globalAllVersions.push(...vData.map(v => v.label));
                 // Store pathPrefix alongside label for filtering
                 (ctx.globalVersionColors as any).__semanticVersions = vData;
-                const huePresets = [210, 150, 30, 330, 270, 60, 180, 0];
+                const totalVersions = Math.max(1, ctx.globalAllVersions.length);
                 ctx.globalAllVersions.forEach((label, i) => {
-                    const hue = huePresets[i % huePresets.length];
-                    ctx.globalVersionColors[label] = { bg: `hsl(${hue}, 55%, 92%)`, fg: `hsl(${hue}, 60%, 35%)` };
+                    const ratio = totalVersions === 1 ? 1 : (1 - i / (totalVersions - 1));
+                    const strength = Math.round(14 + ratio * 74);
+                    const isDarkFill = i === 0 || ratio >= 0.72;
+                    ctx.globalVersionColors[label] = {
+                        bg: isDarkFill
+                            ? `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${strength}%, var(--bg-color, #ffffff))`
+                            : `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${Math.round(8 + ratio * 22)}%, transparent)`,
+                        fg: isDarkFill
+                            ? '#ffffff'
+                            : 'var(--accent-color, var(--summer-accent, var(--link-color, #0369a1)))'
+                    };
                 });
             }
         }
@@ -209,6 +218,7 @@ export function performSemanticSearch(query: string, ctx: SemanticSearchContext)
                     if (vc) {
                         const badge = document.createElement('span');
                         badge.className = 'search-result-version';
+                        badge.dataset.versionRank = String(Math.max(0, ctx.globalAllVersions.indexOf(verLabel)));
                         badge.style.background = vc.bg;
                         badge.style.color = vc.fg;
                         badge.textContent = verLabel;
