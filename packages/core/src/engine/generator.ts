@@ -215,11 +215,12 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   const conditionalStaticAssets: ResolvedAsset[] = [];
 
   // Palette & Typography CSS (priority 12 — overrides base & template vars, overridden by user customCss at 15)
-  // Zero extra requests when using default palette & default font.
+  // Zero extra requests when using default palette & default font, or classic-owned palettes (sky/ruby/retro).
+  const CLASSIC_ONLY_PALETTES = new Set(['sky', 'ruby', 'retro']);
   const rawPalette = config.theme?.palette;
   const paletteName = typeof rawPalette === 'string' ? rawPalette.trim().toLowerCase() : (rawPalette && typeof rawPalette === 'object' ? 'custom' : 'default');
   const fontPreset = typeof config.theme?.font === 'string' ? config.theme.font.trim().toLowerCase() : 'default';
-  const needsPaletteSheet = (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom') || (fontPreset && fontPreset !== 'default');
+  const needsPaletteSheet = (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom' && !CLASSIC_ONLY_PALETTES.has(paletteName)) || (fontPreset && fontPreset !== 'default');
   if (needsPaletteSheet) {
     assetTags.head.push({
       priority: 12,
@@ -946,7 +947,8 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       // with zero per-link hardcoding.
       const spaTemplateKey = page.frontmatter.noStyle
         ? 'no-style'
-        : (resolvedTemplateInfo?.name
+        : (resolvedTemplateInfo?.pluginName
+          || resolvedTemplateInfo?.name
           || (resolvedTemplateInfo?.source === 'frontmatter' && resolvedTemplateInfo?.templatePath
             ? `custom:${sha256String(resolvedTemplateInfo.templatePath).slice(0, 8)}`
             : 'default'));

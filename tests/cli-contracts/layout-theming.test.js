@@ -264,7 +264,7 @@ export const test = runTestFile({
       const htmlDef = fs.readFileSync(path.join(projDef, 'site/index.html'), 'utf8');
       assert(!htmlDef.includes('docmd-palettes.css'), 'v0.10.4: default palette emits 0 extra palette CSS requests');
 
-      // 5c. Legacy theme.name: "sky" auto-maps to data-palette="sky" without @docmd/themes
+      // 5c. Legacy theme.name: "sky" auto-routes to @docmd/template-classic + classic sky palette
       const projLegacy = setup('v0104-legacy-theme-sky');
       writeFile(projLegacy, 'docs/index.md', '# Sky Legacy\n\nLegacy theme name.\n');
       writeFile(projLegacy, 'docmd.config.json', JSON.stringify({
@@ -276,7 +276,10 @@ export const test = runTestFile({
       const resLegacy = build(projLegacy);
       assert(resLegacy.ok, 'v0.10.4: legacy theme.name "sky" builds without @docmd/themes');
       const htmlLegacy = fs.readFileSync(path.join(projLegacy, 'site/index.html'), 'utf8');
-      assert(htmlLegacy.includes('data-palette="sky"'), 'v0.10.4: legacy theme.name "sky" maps to data-palette="sky"');
+      assert(htmlLegacy.includes('window.DOCMD_TEMPLATE = "classic"'), 'v0.10.4: legacy theme.name "sky" routes to classic template');
+      assert(htmlLegacy.includes('docmd-classic-sky.css'), 'v0.10.4: legacy theme.name "sky" loads classic sky stylesheet');
+      assert(fs.existsSync(path.join(projLegacy, 'site/assets/template/docmd-classic-sky.css')), 'v0.10.4: classic sky CSS copied into site assets');
+      assert(!htmlLegacy.includes('docmd-palettes.css'), 'v0.10.4: classic sky palette does not load default palettes stylesheet');
       assert(!htmlLegacy.includes('docmd-theme-sky.css'), 'v0.10.4: retired docmd-theme-sky.css is no longer emitted');
 
       // 5d. Custom palette object injects inline CSS custom properties

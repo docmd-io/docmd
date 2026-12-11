@@ -13,97 +13,11 @@
  */
 
 /* ==========================================================================
-   Universal Color Palettes & Typography Presets
-   Works across all docmd templates (default, classic, summer, and custom)
-   via HTML data attributes (`data-palette` and `data-font`) using pure CSS
-   custom properties — zero extra theme packages required.
+   Default Template Color Palettes & Typography Presets
+   Applied via HTML data attributes (`data-palette` and `data-font`) using
+   pure CSS custom properties. Legacy classic palettes (sky, ruby, retro)
+   live inside @docmd/template-classic.
    ========================================================================== */
-
-/* ── Palette: Sky (legacy theme.name: "sky") ─────────────────────────────── */
-:root[data-palette="sky"] {
-  --accent-color: #0284c7;
-  --accent-hover: #0369a1;
-  --accent-soft: rgba(2, 132, 199, 0.1);
-  --link-color: #0284c7;
-  --link-color-hover: #0369a1;
-  --sidebar-link-active-bg: rgba(2, 132, 199, 0.1);
-  --sidebar-link-active-text: #0284c7;
-  --summer-accent: #0284c7;
-  --summer-accent-hover: #0369a1;
-  --summer-accent-soft: rgba(2, 132, 199, 0.1);
-}
-:root[data-palette="sky"][data-theme="dark"] {
-  --accent-color: #38bdf8;
-  --accent-hover: #7dd3fc;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --link-color: #38bdf8;
-  --link-color-hover: #7dd3fc;
-  --sidebar-link-active-bg: rgba(56, 189, 248, 0.14);
-  --sidebar-link-active-text: #38bdf8;
-  --summer-accent: #38bdf8;
-  --summer-accent-hover: #7dd3fc;
-  --summer-accent-soft: rgba(56, 189, 248, 0.14);
-}
-
-/* ── Palette: Ruby (legacy theme.name: "ruby") ───────────────────────────── */
-:root[data-palette="ruby"] {
-  --accent-color: #be123c;
-  --accent-hover: #9f1239;
-  --accent-soft: rgba(190, 18, 60, 0.09);
-  --link-color: #be123c;
-  --link-color-hover: #9f1239;
-  --sidebar-link-active-bg: rgba(190, 18, 60, 0.09);
-  --sidebar-link-active-text: #be123c;
-  --summer-accent: #be123c;
-  --summer-accent-hover: #9f1239;
-  --summer-accent-soft: rgba(190, 18, 60, 0.09);
-}
-:root[data-palette="ruby"][data-theme="dark"] {
-  --accent-color: #fb7185;
-  --accent-hover: #fda4af;
-  --accent-soft: rgba(251, 113, 133, 0.14);
-  --link-color: #fb7185;
-  --link-color-hover: #fda4af;
-  --sidebar-link-active-bg: rgba(251, 113, 133, 0.14);
-  --sidebar-link-active-text: #fb7185;
-  --summer-accent: #fb7185;
-  --summer-accent-hover: #fda4af;
-  --summer-accent-soft: rgba(251, 113, 133, 0.14);
-}
-
-/* ── Palette: Retro (legacy theme.name: "retro") ─────────────────────────── */
-:root[data-palette="retro"] {
-  --accent-color: #9a6700;
-  --accent-hover: #7d5300;
-  --accent-soft: rgba(154, 103, 0, 0.12);
-  --bg-color: #fdf8eb;
-  --sidebar-bg: #f8f1de;
-  --border-color: #e6d6ae;
-  --link-color: #9a6700;
-  --link-color-hover: #7d5300;
-  --sidebar-link-active-bg: rgba(154, 103, 0, 0.14);
-  --sidebar-link-active-text: #7d5300;
-  --summer-accent: #9a6700;
-  --summer-accent-hover: #7d5300;
-  --summer-accent-soft: rgba(154, 103, 0, 0.12);
-  --radius-sm: 3px;
-  --radius-md: 4px;
-}
-:root[data-palette="retro"][data-theme="dark"] {
-  --accent-color: #4ade80;
-  --accent-hover: #86efac;
-  --accent-soft: rgba(74, 222, 128, 0.14);
-  --bg-color: #0d100e;
-  --sidebar-bg: #080a09;
-  --border-color: #1f2a22;
-  --link-color: #4ade80;
-  --link-color-hover: #86efac;
-  --sidebar-link-active-bg: rgba(74, 222, 128, 0.14);
-  --sidebar-link-active-text: #4ade80;
-  --summer-accent: #4ade80;
-  --summer-accent-hover: #86efac;
-  --summer-accent-soft: rgba(74, 222, 128, 0.14);
-}
 
 /* ── Palette: Indigo ─────────────────────────────────────────────────────── */
 :root[data-palette="indigo"] {
@@ -207,6 +121,32 @@
   --summer-accent: #fb7185;
   --summer-accent-hover: #fda4af;
   --summer-accent-soft: rgba(251, 113, 133, 0.14);
+}
+
+/* ── Palette: Violet ─────────────────────────────────────────────────────── */
+:root[data-palette="violet"] {
+  --accent-color: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, 0.09);
+  --link-color: #7c3aed;
+  --link-color-hover: #6d28d9;
+  --sidebar-link-active-bg: rgba(124, 58, 237, 0.09);
+  --sidebar-link-active-text: #7c3aed;
+  --summer-accent: #7c3aed;
+  --summer-accent-hover: #6d28d9;
+  --summer-accent-soft: rgba(124, 58, 237, 0.09);
+}
+:root[data-palette="violet"][data-theme="dark"] {
+  --accent-color: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-soft: rgba(167, 139, 250, 0.15);
+  --link-color: #a78bfa;
+  --link-color-hover: #c4b5fd;
+  --sidebar-link-active-bg: rgba(167, 139, 250, 0.15);
+  --sidebar-link-active-text: #a78bfa;
+  --summer-accent: #a78bfa;
+  --summer-accent-hover: #c4b5fd;
+  --summer-accent-soft: rgba(167, 139, 250, 0.15);
 }
 
 /* ── Palette: Slate (Monochrome neutral) ─────────────────────────────────── */

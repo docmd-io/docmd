@@ -17,20 +17,31 @@ import { normalizeServeConfig } from '../server/serve-config.js';
 import { normalizeNavPaths, normalizeMenubarPaths } from '@docmd/parser';
 
 /**
- * Built-in CSS color palettes (replaces the retired @docmd/themes package).
- * Any non-palette value in legacy `theme.name` is auto-promoted to a template name.
+ * Legacy classic palettes (now owned by @docmd/template-classic).
  */
-const KNOWN_PALETTES: ReadonlySet<string> = new Set([
-    'default',
+const CLASSIC_PALETTES: ReadonlySet<string> = new Set([
     'sky',
     'ruby',
     'retro',
+]);
+
+/**
+ * Built-in CSS color palettes for the default template (@docmd/ui).
+ */
+const DEFAULT_PALETTES: ReadonlySet<string> = new Set([
+    'default',
     'indigo',
     'emerald',
     'amber',
     'rose',
+    'violet',
     'slate',
     'none',
+]);
+
+const KNOWN_PALETTES: ReadonlySet<string> = new Set([
+    ...DEFAULT_PALETTES,
+    ...CLASSIC_PALETTES,
 ]);
 
 /**
@@ -541,11 +552,13 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
     // --- 4.0. Template & Palette Resolution (0.10.4 unified model) ---
     // Preferred schema:
     //   template: "default" | "classic" | "summer" | "@docmd/template-..."
-    //   theme: { palette: "default" | "indigo" | "sky" | ..., appearance, font, codeHighlight, customCss }
+    //   theme: { palette: "default" | "indigo" | "emerald" | ..., appearance, font, codeHighlight, customCss }
     //
     // Full backwards compatibility:
     //   - `theme.template` falls back into top-level `config.template`
-    //   - Legacy `theme.name` in KNOWN_PALETTES ('sky', 'ruby', 'retro') maps into `theme.palette`
+    //   - Legacy `theme.name` in CLASSIC_PALETTES ('sky', 'ruby', 'retro') auto-routes
+    //     to `template: "classic"` + `theme.palette = name` (when no explicit template was set)
+    //   - Legacy `theme.name` in DEFAULT_PALETTES maps into `theme.palette`
     //   - Legacy `theme.name` outside KNOWN_PALETTES (e.g. 'summer', 'classic') promotes into `template`
     if (!config.template && config.theme.template) {
         config.template = config.theme.template;
@@ -553,7 +566,13 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
     if (config.template && !config.theme.template) {
         config.theme.template = config.template;
     }
-    if (config.theme.name && !config.template && !KNOWN_PALETTES.has(config.theme.name)) {
+    if (config.theme.name && !config.template && CLASSIC_PALETTES.has(config.theme.name)) {
+        config.template = 'classic';
+        config.theme.template = 'classic';
+        if (!config.theme.palette) {
+            config.theme.palette = config.theme.name;
+        }
+    } else if (config.theme.name && !config.template && !KNOWN_PALETTES.has(config.theme.name)) {
         config.template = config.theme.name;
         config.theme.template = config.theme.name;
         config.theme._noCssOverlay = true;

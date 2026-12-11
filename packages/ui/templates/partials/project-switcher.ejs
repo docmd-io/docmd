@@ -41,6 +41,7 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
     <% workspace.projects.forEach(project => { 
       const itemPfx = project.prefix === '/' ? '/' : project.prefix.replace(/\/$/, '');
       const isCurrentActive = itemPfx === currentPrefix;
+      if (project.hidden && !isCurrentActive) return;
       
       // Calculate Workspace Base (Domain Root -> Workspace Root)
       // config.base includes the current project's prefix. We need to strip it to find the workspace root.

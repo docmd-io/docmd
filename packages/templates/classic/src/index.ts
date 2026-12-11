@@ -25,7 +25,7 @@ function pathOf(rel: string): string {
 
 export const plugin: PluginDescriptor = {
   name: 'template-classic',
-  capabilities: ['template'],
+  capabilities: ['template', 'assets'],
 };
 
 const templates: TemplateHook[] = [
@@ -41,10 +41,25 @@ const templateAssets: TemplateAssetHook[] = [
   },
 ];
 
-const classicTemplate: PluginModule & { templates: TemplateHook[]; templateAssets: TemplateAssetHook[] } = {
+const CLASSIC_PALETTES = ['sky', 'ruby', 'retro'] as const;
+
+export function getAssets() {
+  return CLASSIC_PALETTES.map((name) => ({
+    type: 'static' as const,
+    src: pathOf(`../assets/css/docmd-classic-${name}.css`),
+    dest: `assets/template/docmd-classic-${name}.css`,
+  }));
+}
+
+const classicTemplate: PluginModule & {
+  templates: TemplateHook[];
+  templateAssets: TemplateAssetHook[];
+  getAssets: typeof getAssets;
+} = {
   plugin,
   templates,
   templateAssets,
+  getAssets,
 };
 
 export default classicTemplate;
