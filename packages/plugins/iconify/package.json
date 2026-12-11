@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-iconify",
-  "version": "0.10.3",
+  "version": "0.10.4-beta.0",
   "description": "Optional Iconify icon integration for docmd documentation containers.",
   "type": "module",
   "main": "dist/index.js",
@@ -26,7 +26,9 @@
     "node": ">=20.0.0"
   },
   "peerDependencies": {
-    "@docmd/api": "workspace:*"
+    "@docmd/api": "workspace:*",
+    "@docmd/parser": "workspace:*",
+    "@docmd/tui": "workspace:*"
   },
   "devDependencies": {
     "@docmd/api": "workspace:*",

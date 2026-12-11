@@ -32,34 +32,63 @@ interface SourceFileInfo {
   filename: string;
 }
 
+const DENIED_SECRET_BASENAMES = new Set([
+  '.env', '.npmrc', '.yarnrc', '.yarnrc.yml', '.pypirc', '.netrc',
+  'id_rsa', 'id_ed25519', 'id_ecdsa', 'id_dsa',
+]);
+const DENIED_SECRET_EXTS = new Set(['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore']);
+
+function isSecretFile(filePath: string): boolean {
+  const norm = filePath.replace(/\\/g, '/');
+  const base = path.basename(norm).toLowerCase();
+  if (DENIED_SECRET_BASENAMES.has(base) || base.startsWith('.env.') || base.startsWith('id_rsa') || base.startsWith('id_ed25519')) {
+    return true;
+  }
+  if (DENIED_SECRET_EXTS.has(path.extname(base))) return true;
+  if (/(?:^|\/)\.git\/(?:config|credentials|hooks(?:\/|$))/.test(norm)) return true;
+  return false;
+}
+
 /**
- * Resolves a source file path from document relative directory or workspace root.
+ * Resolves a source file path strictly inside the project root (CWE-22 / CWE-59).
  */
 function resolveSourceFile(srcPath: string, envFilePath?: string): SourceFileInfo | null {
-  if (!srcPath) return null;
+  if (!srcPath || typeof fs?.existsSync !== 'function') return null;
   const cleanPath = srcPath.replace(/^[<'"]+|[>'"]+$/g, '').trim();
   if (!cleanPath) return null;
 
+  const projectRoot = path.resolve(process.cwd());
+  const realRoot = typeof fs.realpathSync === 'function' ? (() => { try { return fs.realpathSync(projectRoot); } catch { return projectRoot; } })() : projectRoot;
+  const rootPrefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep;
+
   const docDir = envFilePath ? path.dirname(envFilePath) : '';
-  const candidates = [
+  const rawCandidates = [
     docDir ? path.resolve(docDir, cleanPath) : null,
-    path.resolve(process.cwd(), cleanPath),
+    path.resolve(projectRoot, cleanPath),
     docDir ? path.resolve(docDir, '..', cleanPath) : null,
   ].filter(Boolean) as string[];
 
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) {
-      try {
-        const stat = fs.statSync(candidate);
-        if (stat.isFile()) {
-          const code = fs.readFileSync(candidate, 'utf8');
-          const ext = path.extname(candidate).toLowerCase().replace(/^\./, '');
-          const filename = path.basename(candidate);
-          return { code, ext, filename };
-        }
-      } catch {
-        // continue search
+  for (const rawCandidate of rawCandidates) {
+    if (!fs.existsSync(rawCandidate)) continue;
+    let realCandidate: string;
+    try {
+      realCandidate = typeof fs.realpathSync === 'function' ? fs.realpathSync(rawCandidate) : path.resolve(rawCandidate);
+    } catch {
+      continue;
+    }
+    if (realCandidate !== realRoot && !realCandidate.startsWith(rootPrefix)) continue;
+    if (isSecretFile(rawCandidate) || isSecretFile(realCandidate)) continue;
+
+    try {
+      const stat = fs.statSync(realCandidate);
+      if (stat.isFile()) {
+        const code = fs.readFileSync(realCandidate, 'utf8');
+        const ext = path.extname(realCandidate).toLowerCase().replace(/^\./, '');
+        const filename = path.basename(realCandidate);
+        return { code, ext, filename };
       }
+    } catch {
+      // continue search
     }
   }
   return null;
@@ -80,7 +109,7 @@ function renderPlaygroundHtml(
   defaultTab?: string,
   hideCode?: boolean
 ): string {
-  const safeLang = (lang || 'js').toLowerCase();
+  const safeLang = (lang || 'js').toLowerCase().replace(/[^a-z0-9+#_-]/g, '') || 'js';
   const displayTitle = title || (safeLang === 'html' ? 'Live HTML Preview' : `${safeLang.toUpperCase()} Playground`);
   const escapedCode = md.utils.escapeHtml(code);
   const liveAttr = isLive ? ' data-live="true"' : '';
@@ -88,10 +117,12 @@ function renderPlaygroundHtml(
   const nocodeAttr = hideCode ? ' data-nocode="true"' : '';
   const activeView = (hideCode || initialView !== 'code') ? 'live' : 'code';
   const modeAttr = ` data-mode="tabs" data-active-view="${activeView}"`;
-  const layoutClass = layout ? ` docmd-playground-layout-${layout}` : '';
+  const cleanLayout = layout ? layout.toLowerCase().replace(/[^a-z0-9_-]/g, '') : '';
+  const layoutClass = cleanLayout ? ` docmd-playground-layout-${cleanLayout}` : '';
 
   const isMarkup = safeLang === 'html' || safeLang === 'svg' || safeLang === 'xml';
-  const activeTab = (defaultTab || (isMarkup ? 'preview' : 'console')).toLowerCase();
+  const rawTab = (defaultTab || (isMarkup ? 'preview' : 'console')).toLowerCase();
+  const activeTab = (rawTab === 'preview' || rawTab === 'console' || rawTab === 'code') ? rawTab : (isMarkup ? 'preview' : 'console');
   const defaultTabAttr = ` data-default-tab="${activeTab}"`;
 
   const iconName = (icon || 'play').trim();

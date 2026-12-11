@@ -1,6 +1,6 @@
 {
   "name": "@docmd/live",
-  "version": "0.10.3",
+  "version": "0.10.4-beta.0",
   "description": "Interactive in-browser live editor and realtime preview runtime for docmd.",
   "type": "module",
   "main": "dist/index.js",
@@ -24,11 +24,11 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
+    "@docmd/api": "workspace:*",
     "@docmd/parser": "workspace:*",
     "@docmd/plugin-math": "workspace:*",
     "@docmd/plugin-mermaid": "workspace:*",
     "@docmd/plugin-playground": "workspace:*",
-    "@docmd/themes": "workspace:*",
     "@docmd/tui": "workspace:*",
     "@docmd/ui": "workspace:*",
     "buffer": "^6.0.3",
@@ -37,7 +37,6 @@
     "markdown-it-texmath": "^1.0.0"
   },
   "devDependencies": {
-    "@docmd/api": "workspace:*",
     "@types/node": "^26.6.11"
   },
   "keywords": [

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -28,9 +29,35 @@ export function asUserPath(value: string): UserPath {
 }
 
 /**
+ * Resolve the canonical realpath of `targetPath`, or if `targetPath` does not
+ * exist yet, resolve the nearest existing ancestor and rejoin the remaining tail.
+ */
+function resolveRealPath(targetPath: string): string {
+  if (!fs || typeof fs.realpathSync !== 'function') return targetPath;
+  try {
+    return fs.realpathSync(targetPath);
+  } catch {
+    const tail: string[] = [];
+    let cursor = targetPath;
+    while (true) {
+      const parent = path.dirname(cursor);
+      if (parent === cursor) return targetPath;
+      tail.unshift(path.basename(cursor));
+      cursor = parent;
+      try {
+        const realAncestor = fs.realpathSync(cursor);
+        return path.join(realAncestor, ...tail);
+      } catch {
+        // Keep walking up
+      }
+    }
+  }
+}
+
+/**
  * Resolve a relative path against the project root, rejecting any path
- * that would escape the root directory. The returned value is a plain
- * absolute path string, safe to pass to fs.* APIs.
+ * (including symlinks) that would escape the root directory.
+ * The returned value is a plain absolute path string, safe to pass to fs.* APIs.
  */
 export function safePath(root: string, relativePath: string): string {
   const normRoot = path.resolve(root);
@@ -39,5 +66,14 @@ export function safePath(root: string, relativePath: string): string {
   if (!resolved.startsWith(prefix) && resolved !== normRoot) {
     throw new Error(`Path escapes project root: ${relativePath}`);
   }
+
+  // Symlink escape guard (CWE-59): verify canonical realpaths also stay within root
+  const realRoot = resolveRealPath(normRoot);
+  const realResolved = resolveRealPath(resolved);
+  const realPrefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep;
+  if (!realResolved.startsWith(realPrefix) && realResolved !== realRoot) {
+    throw new Error(`Path escapes project root via symlink: ${relativePath}`);
+  }
+
   return resolved;
 }

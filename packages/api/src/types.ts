@@ -445,7 +445,7 @@ export interface PostBuildContext {
    */
   readonly resolvedAssets: readonly ResolvedAsset[];
   tui: any; // @docmd/tui instance for progress bars and spinners
-  log: (msg: string) => void;
+  log: (msg: string, status?: 'DONE' | 'SKIP' | 'FAIL' | 'WAIT') => void;
   options: any;
   /** Sandboxed, capability-aware build engine scoped to this project and plugin. */
   engine?: Engine;

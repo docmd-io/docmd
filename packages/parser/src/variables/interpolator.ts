@@ -84,7 +84,13 @@ export function interpolateVariables(
 
     if (isDynamic && options.wrapDynamic) {
       const displayVal = resolved !== undefined ? String(resolved) : (fallback !== undefined ? fallback : '');
-      return `<span data-docmd-var="${key}" class="docmd-var">${displayVal}</span>`;
+      const escapedVal = displayVal
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+      return `<span data-docmd-var="${key}" class="docmd-var">${escapedVal}</span>`;
     }
 
     if (resolved !== undefined) {

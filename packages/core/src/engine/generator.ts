@@ -28,6 +28,7 @@ function slugifyOutputPath(p: string): string {
   return p.split('/').map(slugifyPathSegment).join('/');
 }
 import { generateAssetTag, findFilesRecursive } from './assets.js';
+import { resolveTemplate } from './template-resolver.js';
 import { generateHreflangTags } from './i18n.js';
 import { buildAutoNav } from '../utils/auto-router.js';
 import nativeFs from 'fs';
@@ -37,7 +38,7 @@ import * as parser from '@docmd/parser';
 import { TUI } from '@docmd/tui';
 import { findPageNeighbors, findBreadcrumbs, normalizeNavPaths, createUrlContext, buildContextualUrl, buildAbsoluteContextualUrl, computePageUrls, sanitizeUrl, normaliseBaseTag, VariableRegistry, interpolateConfigVariables, slugifyPathSegment } from '@docmd/parser';
 import * as ui from '@docmd/ui';
-import type { ResolvedAsset } from '@docmd/api';
+import { sha256String, type ResolvedAsset } from '@docmd/api';
 
 
 
@@ -213,18 +214,37 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   };
   const conditionalStaticAssets: ResolvedAsset[] = [];
 
-  // Theme CSS (priority 5 — overrides base, overridden by template & customCss)
-  // Skipped when:
-  //   - name is 'default' (no overlay) or 'none' (explicitly disabled)
-  //   - name was promoted to a template name (see config-schema §4.0)
-  //   - the template opted out of CSS overlay via _noCssOverlay
-  const themeName = config.theme.name;
-  const themeIsTemplate = config.theme._noCssOverlay === true;
-  if (themeName && themeName !== 'default' && themeName !== 'none' && !themeIsTemplate) {
+  // Palette & Typography CSS (priority 12 — overrides base & template vars, overridden by user customCss at 15)
+  // Zero extra requests when using default palette & default font.
+  const rawPalette = config.theme?.palette;
+  const paletteName = typeof rawPalette === 'string' ? rawPalette.trim().toLowerCase() : (rawPalette && typeof rawPalette === 'object' ? 'custom' : 'default');
+  const fontPreset = typeof config.theme?.font === 'string' ? config.theme.font.trim().toLowerCase() : 'default';
+  const needsPaletteSheet = (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom') || (fontPreset && fontPreset !== 'default');
+  if (needsPaletteSheet) {
     assetTags.head.push({
-      priority: 5,
-      gen: (rel: string) => generateAssetTag(`${rel}assets/css/docmd-theme-${themeName}.css?v=${buildHash}`, 'css', {}, 'head'),
+      priority: 12,
+      gen: (rel: string) => generateAssetTag(`${rel}assets/css/docmd-palettes.css?v=${buildHash}`, 'css', {}, 'head'),
     });
+  }
+  // Custom palette object support: theme: { palette: { accent: '#7c3aed', accentDark: '#a78bfa' } }
+  let customPaletteStyleTag = '';
+  if (rawPalette && typeof rawPalette === 'object') {
+    const safeColor = (v: unknown) => (typeof v === 'string' && /^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([a-zA-Z0-9#%,.\s\/-]+\))$/.test(v.trim())) ? v.trim() : '';
+    const lightVars: string[] = [];
+    const darkVars: string[] = [];
+    const accent = safeColor((rawPalette as any).accent);
+    const accentDark = safeColor((rawPalette as any).accentDark || (rawPalette as any).accent);
+    const bg = safeColor((rawPalette as any).bg || (rawPalette as any).background);
+    const bgDark = safeColor((rawPalette as any).bgDark || (rawPalette as any).backgroundDark);
+    if (accent) lightVars.push(`--accent-color:${accent}`, `--link-color:${accent}`, `--sidebar-link-active-text:${accent}`, `--summer-accent:${accent}`);
+    if (bg) lightVars.push(`--bg-color:${bg}`);
+    if (accentDark) darkVars.push(`--accent-color:${accentDark}`, `--link-color:${accentDark}`, `--sidebar-link-active-text:${accentDark}`, `--summer-accent:${accentDark}`);
+    if (bgDark) darkVars.push(`--bg-color:${bgDark}`);
+    const rules = [
+      lightVars.length ? `:root{${lightVars.join(';')}}` : '',
+      darkVars.length ? `:root[data-theme="dark"]{${darkVars.join(';')}}` : '',
+    ].filter(Boolean).join('');
+    if (rules) customPaletteStyleTag = `<style id="docmd-custom-palette">${rules}</style>`;
   }
   // Lightbox (priority 20 — always last, no theme/template should override it)
   assetTags.body.push({
@@ -642,7 +662,10 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
         html: page.htmlContent,
         urlContext,
         config,
-        breadcrumbs
+        breadcrumbs,
+        localeId: config._activeLocale?.id,
+        versionId: config._activeVersion?.id,
+        relativePathToRoot,
       };
 
       if (hooks.onBeforeRender) {
@@ -704,7 +727,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       const assetBodyHtml = renderAssetList(assetTags.body);
 
       const headInjections = await Promise.all(hooks.injectHead.map((fn: any) => fn(config, pageContext, relativePathToRoot)));
-      const bodyInjections = await Promise.all(hooks.injectBody.map((fn: any) => fn(config, pageContext)));
+      const bodyInjections = await Promise.all(hooks.injectBody.map((fn: any) => fn(config, pageContext, relativePathToRoot)));
 
       // Phase 1.B (T-S7): the framework does NOT auto-sanitize plugin output.
       // Plugins are npm-installed and audited per the trust model
@@ -717,6 +740,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       const fullHeadHtml = [
         headInjections.join('\n'),
         assetHeadHtml,
+        customPaletteStyleTag,
         generateHreflangTags(config, page.outputPath)
       ].join('\n');
 
@@ -776,7 +800,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
         templateString = templates.noStyle;
       } else {
         try {
-          const resolved = ui.resolveTemplate({
+          const resolved = resolveTemplate({
             type: 'layout',
             pagePath: page.outputPath,
             frontmatter: page.frontmatter,
@@ -912,6 +936,54 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       //   siteRootAbs === '/'   (root deploy)         → no <base>
       //   siteRootAbs !== '/'   (subpath deploy)      → <base href="siteRootAbs">
       fullHtml = normaliseBaseTag(fullHtml, !!options.offline, siteRootAbs);
+
+      // ── Centralised SPA shell boundary token (single source of truth) ──
+      // Encodes the project base, active template, version, locale/dir, and
+      // structural shell config into a compact meta tag. docmd-main.js compares
+      // this token BEFORE mutating history/CSS/DOM so same-scope links do
+      // instant SPA swaps while cross-project, cross-version, cross-locale, or
+      // cross-template links hand off cleanly to a native browser navigation
+      // with zero per-link hardcoding.
+      const spaTemplateKey = page.frontmatter.noStyle
+        ? 'no-style'
+        : (resolvedTemplateInfo?.name
+          || (resolvedTemplateInfo?.source === 'frontmatter' && resolvedTemplateInfo?.templatePath
+            ? `custom:${sha256String(resolvedTemplateInfo.templatePath).slice(0, 8)}`
+            : 'default'));
+      const spaVersionId = config._activeVersion?.id || '';
+      const spaLocaleId = config._activeLocale?.id || '';
+      const spaDir = config._activeLocale?.dir || (config.i18n?.rtl ? 'rtl' : 'ltr');
+      const spaShellHash = sha256String(JSON.stringify({
+        palette: paletteName,
+        font: fontPreset,
+        footerStyle: config.footer?.style || 'minimal',
+        menubar: !!config.menubar?.enabled,
+        sidebar: config.sidebar?.enabled !== false,
+        customCss: config.theme?.customCss || [],
+        customJs: config.customJs || [],
+      })).slice(0, 8);
+      const spaScope = `${siteRootAbs}|${spaTemplateKey}|${spaVersionId}|${spaLocaleId}:${spaDir}|${spaShellHash}`;
+      const escapedSpaScope = spaScope.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      fullHtml = fullHtml.replace(/<meta\s+name=["']docmd-spa-scope["'][^>]*>\s*/gi, '');
+      if (/<head(?:\s[^>]*)?>/i.test(fullHtml)) {
+        fullHtml = fullHtml.replace(/<head(?:\s[^>]*)?>/i, (m) => `${m}\n  <meta name="docmd-spa-scope" content="${escapedSpaScope}">`);
+      }
+
+      // Inject data-palette and data-font onto <html> so every template (default,
+      // classic, summer, and third-party) gets instant palette/font support automatically.
+      const htmlDataAttrs: string[] = [];
+      if (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom') {
+        htmlDataAttrs.push(`data-palette="${paletteName.replace(/[^a-z0-9_-]/g, '')}"`);
+      }
+      if (fontPreset && fontPreset !== 'default') {
+        htmlDataAttrs.push(`data-font="${fontPreset.replace(/[^a-z0-9_-]/g, '')}"`);
+      }
+      if (htmlDataAttrs.length > 0) {
+        fullHtml = fullHtml.replace(/<html\b([^>]*)>/i, (match, attrs) => {
+          const filtered = htmlDataAttrs.filter(a => !attrs.includes(a.split('=')[0] + '='));
+          return filtered.length ? `<html${attrs} ${filtered.join(' ')}>` : match;
+        });
+      }
 
       // Queue the write
       writeQueue.push({ finalPath, html: fullHtml });

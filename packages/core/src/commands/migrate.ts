@@ -12,7 +12,7 @@
  * --------------------------------------------------------------------
  */
 
-import { fsUtils as fs } from '@docmd/utils';
+import { fsUtils as fs, safePath } from '@docmd/utils';
 import path from 'path';
 import nativeFs from 'fs';
 import { TUI } from '@docmd/api';
@@ -429,7 +429,7 @@ export async function migrateProject(options: MigrateOptions) {
     await moveFilesToBackup(backupDir);
     TUI.step('Created backup directory', 'DONE');
 
-    const backupDocsDir = path.resolve(backupDir, srcFolder);
+    const backupDocsDir = safePath(backupDir, srcFolder);
     const newDocsDir = path.resolve(CWD, 'docs');
     if (nativeFs.existsSync(backupDocsDir)) {
       await fs.copy(backupDocsDir, newDocsDir);

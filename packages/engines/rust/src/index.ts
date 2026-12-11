@@ -72,20 +72,43 @@ function detectPlatform(): PlatformId | null {
 // Binary Loading
 // ---------------------------------------------------------------------------
 
-function resolveBinaryPath(platformId: PlatformId): string {
+function findBinaryPath(platformId: PlatformId): string | null {
   const name = BINARY_NAMES[platformId];
-  // bin/ is sibling to dist/ (both under package root)
   const pkgRoot = path.join(__dirname, '..');
-  const binaryPath = path.join(pkgRoot, 'bin', name);
-  
-  if (!fs.existsSync(binaryPath)) {
+
+  // 1. Optional per-platform npm package (e.g. @docmd/engine-rust-darwin-arm64)
+  try {
+    const perPlatformPkg = `@docmd/engine-rust-${platformId}/${name}`;
+    const resolved = require.resolve(perPlatformPkg);
+    if (fs.existsSync(resolved)) return resolved;
+  } catch { /* not installed */ }
+
+  // 2. Installed @docmd/engine-rust-binaries package (zero postinstall, verified via npm tarball)
+  try {
+    const resolved = require.resolve(`@docmd/engine-rust-binaries/bin/${name}`);
+    if (fs.existsSync(resolved)) return resolved;
+  } catch { /* not installed */ }
+
+  // 3. Monorepo sibling packages/engines/rust-binaries/bin/<name>
+  const siblingPath = path.join(pkgRoot, '..', 'rust-binaries', 'bin', name);
+  if (fs.existsSync(siblingPath)) return siblingPath;
+
+  // 4. Legacy local bin/ directory (if manually placed)
+  const localPath = path.join(pkgRoot, 'bin', name);
+  if (fs.existsSync(localPath)) return localPath;
+
+  return null;
+}
+
+function resolveBinaryPath(platformId: PlatformId): string {
+  const binaryPath = findBinaryPath(platformId);
+  if (!binaryPath) {
     throw new Error(
-      `Rust engine binary not found: ${binaryPath}\n\n` +
-      `Run: pnpm --filter @docmd/engine-rust run postinstall\n` +
+      `Rust engine binary not found for ${platformId}.\n\n` +
+      `Install @docmd/engine-rust-binaries or build locally with: pnpm --filter @docmd/engine-rust-binaries run build\n` +
       `Or the JS engine will be used as fallback.`
     );
   }
-  
   return binaryPath;
 }
 
@@ -110,9 +133,7 @@ export function isRustEngineAvailable(): boolean {
   const platformId = detectPlatform();
   if (!platformId) return false;
   try {
-    const name = BINARY_NAMES[platformId];
-    const pkgRoot = path.join(__dirname, '..');
-    return fs.existsSync(path.join(pkgRoot, 'bin', name));
+    return findBinaryPath(platformId) !== null;
   } catch {
     return false;
   }

@@ -20,34 +20,40 @@
 
 :root {
     --bg-color: #ffffff;
-    --text-color: #1f1f20;
-    --text-muted: #6b6b75;
+    --surface-subtle: #fafaf9;
+    --surface-elevated: #f5f5f4;
+    --text-color: #1e2028;
+    --text-muted: #646771;
     --text-heading: #09090b;
-    --link-color: #068ad5;
-    --link-color-hover: #0b76b3;
-    --border-color: #e4e4e7;
-    --border-color-codeblock: #0a0a0a17;
-    --border-color-hover: #dedee0;
-    --header-bg: rgba(255, 255, 255, 0.8);
-    --header-border: #e4e4e7;
-    --sidebar-bg: #fafafa;
-    --sidebar-text: #3f3f46;
-    --sidebar-link-active-bg: #55bbf91c;
-    --sidebar-link-active-text: #18181b;
-    --code-bg: #fafafa;
-    --code-text: #27272a;
+    --accent-color: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.08);
+    --link-color: var(--accent-color);
+    --link-color-hover: var(--accent-hover);
+    --border-color: #e6e7eb;
+    --border-color-codeblock: rgba(15, 23, 42, 0.09);
+    --border-color-hover: #d1d5db;
+    --header-bg: rgba(255, 255, 255, 0.84);
+    --header-border: rgba(15, 23, 42, 0.08);
+    --sidebar-bg: #fafaf9;
+    --sidebar-text: #3f424b;
+    --sidebar-link-active-bg: var(--accent-soft);
+    --sidebar-link-active-text: var(--accent-color);
+    --code-bg: #f6f7f9;
+    --code-text: #18181b;
     --sponsor-red: #f43f5e;
     --font-family-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-family-mono: "JetBrains Mono", SFMono-Regular, Consolas, Menlo, monospace;
-    --font-size-base: 16px;
-    --line-height-relaxed: 1.625;
-    --radius-sm: 4px;
-    --radius-md: 6px;
+    --font-family-heading: var(--font-family-sans);
+    --font-family-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+    --font-size-base: 15.5px;
+    --line-height-relaxed: 1.72;
+    --radius-sm: 5px;
+    --radius-md: 8px;
     --radius-lg: 12px;
     --radius-xl: 16px;
-    --shadow-sm: 0 2px 5px -3px #00000026;
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 18px 40px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -56,50 +62,57 @@
     --space-8: 2rem;
     --space-12: 3rem;
     --ui-element-size: 32px;
-    --sidebar-width: 260px;
-    --menubar-h: 44px;
-    --header-h: 44px;
-    --scrollbar-thumb: #e4e4e7;
-    --scrollbar-thumb-hover: #a1a1aa;
-    --sidebar-group-bg: #3352660d;
+    --sidebar-width: 268px;
+    --menubar-h: 46px;
+    --header-h: 52px;
+    --scrollbar-thumb: rgba(15, 23, 42, 0.14);
+    --scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
+    --sidebar-group-bg: transparent;
     --sidebar-group-border: transparent;
     color-scheme: light;
-    --image-shadow: 0 0 10px -3px rgb(0 0 0 / 13%);
-    --image-border-radius: 12px;
-    --image-border-color: #ededed;
-    --glow-color: rgba(6, 138, 213, 0.10);
-    --glow-color-strong: rgba(6, 138, 213, 0.18);
-    --halo-soft: 0 0 0 4px rgba(6, 138, 213, 0.10);
-    --docmd-tooltip-bg: #1e293b;
+    --image-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.1);
+    --image-border-radius: 10px;
+    --image-border-color: rgba(15, 23, 42, 0.08);
+    --glow-color: rgba(37, 99, 235, 0.1);
+    --glow-color-strong: rgba(37, 99, 235, 0.18);
+    --halo-soft: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    --docmd-tooltip-bg: #111318;
     --docmd-tooltip-color: #f8fafc;
-    --docmd-tooltip-border: #334155;
+    --docmd-tooltip-border: #272a33;
 }
 
 :root[data-theme=dark] {
-    --bg-color: #0d0d0f;
-    --text-color: #d4d4d8;
-    --text-muted: #94949e;
-    --text-heading: #fafafa;
-    --link-color: #38bdf8;
-    --border-color: #27272a;
-    --border-color-codeblock: #fafafa17;
-    --header-bg: rgb(20 20 22 / 68%);
-    --header-border: #27272a;
-    --sidebar-bg: #111113;
-    --sidebar-text: #d4d4d8;
-    --sidebar-link-active-bg: #1e1e22;
-    --sidebar-link-active-text: #ffffff;
-    --code-bg: #16161a;
-    --code-text: #e4e4e7;
-    --sponsor-red: #e11d48;
-    --scrollbar-thumb: #27272a;
-    --scrollbar-thumb-hover: #52525b;
-    --glow-color: rgba(56, 189, 248, 0.18);
-    --glow-color-strong: rgba(56, 189, 248, 0.28);
-    --halo-soft: 0 0 0 4px rgba(56, 189, 248, 0.18);
-    --docmd-tooltip-bg: #0f172a;
+    --bg-color: #0b0c0e;
+    --surface-subtle: #111317;
+    --surface-elevated: #171a20;
+    --text-color: #d4d6dc;
+    --text-muted: #8b909c;
+    --text-heading: #f8fafc;
+    --accent-color: #60a5fa;
+    --accent-hover: #93c5fd;
+    --accent-soft: rgba(96, 165, 250, 0.12);
+    --link-color: var(--accent-color);
+    --link-color-hover: var(--accent-hover);
+    --border-color: rgba(255, 255, 255, 0.09);
+    --border-color-codeblock: rgba(255, 255, 255, 0.09);
+    --border-color-hover: rgba(255, 255, 255, 0.18);
+    --header-bg: rgba(11, 12, 14, 0.8);
+    --header-border: rgba(255, 255, 255, 0.08);
+    --sidebar-bg: #0f1013;
+    --sidebar-text: #b8bcc6;
+    --sidebar-link-active-bg: var(--accent-soft);
+    --sidebar-link-active-text: var(--accent-color);
+    --code-bg: #13151a;
+    --code-text: #e4e6ec;
+    --sponsor-red: #fb7185;
+    --scrollbar-thumb: rgba(255, 255, 255, 0.12);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+    --glow-color: rgba(96, 165, 250, 0.16);
+    --glow-color-strong: rgba(96, 165, 250, 0.26);
+    --halo-soft: 0 0 0 3px rgba(96, 165, 250, 0.16);
+    --docmd-tooltip-bg: #181b22;
     --docmd-tooltip-color: #f8fafc;
-    --docmd-tooltip-border: #334155;
+    --docmd-tooltip-border: rgba(255, 255, 255, 0.12);
     color-scheme: dark;
 }
 
@@ -4550,6 +4563,403 @@ body.focus-mode .docmd-focus-title {
     margin-bottom: 2rem;
     padding-bottom: 1rem;
     border-bottom: 1px solid var(--border-color);
+}
+
+/* ==========================================================================
+   docmd v0.10.4 Modern Default UI Layer
+   Architectural clarity, optical typography, crisp hairlines, RTL-native
+   logical properties, and palette-aware CSS custom properties.
+   ========================================================================== */
+
+body {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+/* Smooth, subtle SPA page mount transition */
+@keyframes docmd-page-enter {
+    from {
+        opacity: 0.35;
+        transform: translateY(3px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.main-content.docmd-spa-entering {
+    animation: docmd-page-enter 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-content.docmd-spa-entering {
+        animation: none;
+    }
+}
+
+/* ── Sticky Translucent Header ───────────────────────────────────────────── */
+.page-header {
+    height: var(--header-h);
+    background: var(--header-bg);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--header-border);
+    padding-inline: 1.5rem;
+}
+
+.page-header .header-title {
+    font-size: 0.9125rem;
+    font-weight: 550;
+    letter-spacing: -0.012em;
+    color: var(--text-heading);
+}
+
+.sidebar-toggle-button {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.sidebar-toggle-button:hover {
+    background-color: var(--surface-elevated);
+    border-color: var(--border-color);
+}
+
+/* ── Refined Left Sidebar ────────────────────────────────────────────────── */
+.sidebar {
+    background-color: var(--sidebar-bg);
+    border-inline-end: 1px solid var(--border-color);
+}
+
+.sidebar-header {
+    min-height: var(--header-h);
+    padding-inline: 1.125rem;
+    border-bottom: 1px solid transparent;
+}
+
+.sidebar-header h1 a {
+    font-size: 0.975rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--text-heading);
+}
+
+.sidebar-nav {
+    padding-inline: 0.75rem;
+    padding-block: 0.5rem 1.5rem;
+}
+
+.sidebar nav li a,
+.sidebar nav li .nav-label {
+    font-size: 0.865rem;
+    line-height: 1.4;
+    padding: 0.42rem 0.65rem;
+    border-radius: 7px;
+    color: var(--sidebar-text);
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sidebar nav li.nav-group {
+    background: transparent;
+    border: none;
+    margin-block-start: 0.85rem;
+    padding-block-start: 0;
+}
+
+.sidebar nav li.nav-group > .nav-label,
+.sidebar nav li.nav-group > a {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--text-heading);
+}
+
+.sidebar nav .submenu {
+    margin-inline-start: 0.7rem;
+    padding-inline-start: 0.55rem;
+    border-inline-start: 1px solid var(--border-color);
+}
+
+.sidebar nav li a:hover {
+    background-color: var(--surface-elevated);
+    color: var(--text-heading);
+}
+
+.sidebar nav li > a.active {
+    background-color: var(--sidebar-link-active-bg);
+    color: var(--sidebar-link-active-text);
+    font-weight: 560;
+    position: relative;
+}
+
+.sidebar nav li > a.active::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: -1px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 2.5px;
+    height: 58%;
+    border-radius: 99px;
+    background-color: var(--accent-color, var(--link-color));
+}
+
+/* ── Reading Measure & Editorial Typography ──────────────────────────────── */
+.content-layout {
+    gap: 2.75rem;
+}
+
+.main-content {
+    max-width: 760px;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-relaxed);
+}
+
+.main-content h1,
+.docmd-focus-title {
+    font-family: var(--font-family-heading);
+    font-size: clamp(1.85rem, 2.4vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    color: var(--text-heading);
+    margin-block-end: 1rem;
+}
+
+.main-content h2 {
+    font-family: var(--font-family-heading);
+    font-size: 1.375rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--text-heading);
+    margin-block-start: 2.4rem;
+    margin-block-end: 0.85rem;
+    padding-block-start: 1.25rem;
+    border-top: 1px solid var(--border-color);
+}
+
+.main-content h3 {
+    font-family: var(--font-family-heading);
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.38;
+    color: var(--text-heading);
+    margin-block-start: 1.75rem;
+    margin-block-end: 0.6rem;
+}
+
+.main-content p {
+    margin-block-end: 1.1rem;
+}
+
+.main-content a:not(.docmd-button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.prev-page):not(.next-page) {
+    color: var(--link-color);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--link-color) 35%, transparent);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.main-content a:not(.docmd-button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.prev-page):not(.next-page):hover {
+    color: var(--link-color-hover);
+    text-decoration-color: currentColor;
+}
+
+/* ── Breadcrumbs & Copy Context Pill Bar ─────────────────────────────────── */
+.docmd-breadcrumbs-row {
+    margin-block-end: 1.25rem;
+    gap: 0.75rem;
+}
+
+.docmd-breadcrumbs ol {
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+}
+
+.docmd-breadcrumbs .active {
+    color: var(--text-heading);
+    font-weight: 500;
+}
+
+.docmd-copy-btn {
+    height: 28px;
+    padding: 0 0.6rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    border-radius: 7px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.docmd-copy-btn:hover {
+    background: var(--surface-elevated);
+    border-color: var(--border-color-hover);
+    color: var(--text-heading);
+}
+
+/* ── Right-Rail Table of Contents ────────────────────────────────────────── */
+.toc-sidebar {
+    width: 228px;
+}
+
+.toc-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
+    color: var(--text-heading);
+    margin-block-end: 0.65rem;
+}
+
+.toc-list {
+    border-inline-start: 1px solid var(--border-color);
+    padding-inline-start: 0;
+}
+
+.toc-list a {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    padding-block: 0.28rem;
+    padding-inline-start: 0.875rem;
+    margin-inline-start: -1px;
+    border-inline-start: 2px solid transparent;
+    color: var(--text-muted);
+    transition: color 120ms ease, border-color 120ms ease;
+}
+
+.toc-list a:hover {
+    color: var(--text-heading);
+}
+
+.toc-list a.active {
+    color: var(--accent-color, var(--link-color));
+    border-inline-start-color: var(--accent-color, var(--link-color));
+    font-weight: 550;
+}
+
+/* ── Inline Code & Fenced Code Blocks ────────────────────────────────────── */
+.main-content :not(pre) > code {
+    font-family: var(--font-family-mono);
+    font-size: 0.84em;
+    padding: 0.14em 0.42em;
+    border-radius: 5px;
+    background-color: var(--code-bg);
+    border: 1px solid var(--border-color-codeblock);
+    color: var(--code-text);
+}
+
+.main-content pre,
+.docmd-code-block-wrapper {
+    border-radius: 10px;
+    border: 1px solid var(--border-color-codeblock);
+    background-color: var(--code-bg);
+    box-shadow: var(--shadow-sm);
+}
+
+.docmd-code-block-wrapper pre {
+    border: none;
+    box-shadow: none;
+    border-radius: 0 0 10px 10px;
+}
+
+.docmd-code-block-header {
+    background-color: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-color-codeblock);
+    padding: 0.5rem 0.9rem;
+    font-family: var(--font-family-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    border-radius: 10px 10px 0 0;
+}
+
+/* ── Callouts, Cards, Tables & Tabs ──────────────────────────────────────── */
+.docmd-container.callout {
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    border-inline-start-width: 3px;
+    padding: 0.95rem 1.15rem;
+    box-shadow: none;
+}
+
+.docmd-container.card {
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+}
+
+a.docmd-container.card:hover {
+    border-color: var(--accent-color, var(--link-color));
+    background-color: var(--surface-subtle);
+    transform: translateY(-1px);
+}
+
+.table-wrapper {
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    overflow-x: auto;
+}
+
+.main-content table {
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.main-content table thead th {
+    background-color: var(--surface-subtle);
+    font-weight: 600;
+    color: var(--text-heading);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.65rem 0.9rem;
+    text-align: start;
+}
+
+.main-content table td {
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.main-content table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.main-content table tbody tr:hover {
+    background-color: var(--surface-subtle);
+}
+
+/* ── Prev / Next Navigation Cards ────────────────────────────────────────── */
+.page-navigation a.prev-page,
+.page-navigation a.next-page {
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-color);
+    padding: 0.9rem 1.1rem;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.page-navigation a.prev-page:hover,
+.page-navigation a.next-page:hover {
+    border-color: var(--accent-color, var(--link-color));
+    background: var(--surface-subtle);
+}
+
+/* ── Command Palette Search Modal ────────────────────────────────────────── */
+.docmd-search-modal-content {
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
 }
 
 /* ==========================================================================

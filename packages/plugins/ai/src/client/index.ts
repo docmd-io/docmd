@@ -119,9 +119,23 @@ export class DocmdAIAssistantUI {
       },
       async (pagePath: string) => {
         try {
-          let targetUrl = pagePath;
-          const isHttp = /^https?:\/\//i.test(pagePath);
-          if (isHttp) {
+          const trimmedPath = (pagePath || '').trim();
+          let parsedUrl: URL | null = null;
+          let isExternal = /^https?:\/\//i.test(trimmedPath) || trimmedPath.startsWith('//');
+          if (typeof location !== 'undefined') {
+            try {
+              parsedUrl = new URL(trimmedPath, location.origin);
+              if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+                return { title: pagePath, content: `Error: Unsupported URL protocol for "${pagePath}".` };
+              }
+              isExternal = parsedUrl.origin !== location.origin;
+            } catch {
+              return { title: pagePath, content: `Error: Invalid URL "${pagePath}".` };
+            }
+          }
+
+          let targetUrl = parsedUrl ? parsedUrl.href : trimmedPath;
+          if (isExternal) {
             // Check if external URL fetching is enabled (from docmd.config.json or Cloud Relay override)
             if (!this.fetchExternalUrls) {
               return {
@@ -130,9 +144,29 @@ export class DocmdAIAssistantUI {
               };
             }
 
+            // Block private, loopback, and cloud metadata endpoints (CWE-918)
+            const host = parsedUrl ? parsedUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '') : '';
+            if (
+              host === 'localhost' ||
+              host.endsWith('.local') ||
+              host === '::1' ||
+              host === '0.0.0.0' ||
+              /^127\./.test(host) ||
+              /^10\./.test(host) ||
+              /^169\.254\./.test(host) ||
+              /^192\.168\./.test(host) ||
+              /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+              host === 'metadata.google.internal'
+            ) {
+              return {
+                title: pagePath,
+                content: `Error: Blocked private, loopback, or metadata network address "${pagePath}".`
+              };
+            }
+
             // 1. First attempt direct browser fetch (for CORS-enabled endpoints, public APIs, or raw files)
             try {
-              const directRes = await fetch(targetUrl);
+              const directRes = await fetch(targetUrl, { credentials: 'omit', referrerPolicy: 'no-referrer' });
               if (directRes.ok) {
                 const html = await directRes.text();
                 if (typeof DOMParser !== 'undefined') {
@@ -1103,7 +1137,7 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
         <ul class="docmd-ai-unconfigured-list">
           ${featureItemsHtml}
         </ul>
-        <a href="${this.escapeHtml(configUrl)}" target="_blank" rel="noopener" class="docmd-ai-unconfigured-btn">
+        <a href="${this.escapeHtml(/^https?:\/\//i.test(configUrl) ? configUrl : 'https://docmd.io/cloud')}" target="_blank" rel="noopener noreferrer" class="docmd-ai-unconfigured-btn">
           Connect on docmd Cloud →
         </a>
       </div>
@@ -1330,7 +1364,9 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     return (raw || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   private formatMarkdown(raw: string): string {
@@ -1369,6 +1405,11 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     const resolveCanonicalUrl = (href: string): string => {
       if (!href) return '#';
       let targetUrl = href.trim();
+      // Block javascript:, vbscript:, data: schemes (CWE-79)
+      const cleanedScheme = Array.from(targetUrl).filter(ch => ch.charCodeAt(0) > 32).join('');
+      if (/^(?:javascript|vbscript|data):/i.test(cleanedScheme)) {
+        return '#';
+      }
       const subpathBase = (cfg.siteBase || '').replace(/^\/|\/$/g, '');
       const isLocal = typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
 
@@ -1380,9 +1421,13 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
       if (targetUrl.startsWith('#')) return `${siteBaseUrl}${targetUrl}`;
       try {
         const cleanHref = targetUrl.startsWith('/') ? targetUrl.slice(1) : targetUrl;
-        return new URL(cleanHref, siteBaseUrl).href;
+        const resolved = new URL(cleanHref, siteBaseUrl);
+        if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:' && resolved.protocol !== 'mailto:' && resolved.protocol !== 'tel:') {
+          return '#';
+        }
+        return resolved.href;
       } catch {
-        return targetUrl;
+        return '#';
       }
     };
 
@@ -1390,7 +1435,7 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     const codeBlocks: string[] = [];
     const copySvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>`;
     const renderCodeBlock = (lang: string, code: string) => {
-      const cleanLang = (lang || '').trim().toLowerCase();
+      const cleanLang = this.escapeHtml((lang || '').trim().toLowerCase());
       const langSpan = cleanLang
         ? `<span class="docmd-ai-code-lang">${cleanLang}</span>`
         : `<span class="docmd-ai-code-lang">code</span>`;
@@ -1523,8 +1568,8 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
     text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
     text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, link) => {
-      const finalUrl = resolveCanonicalUrl(link.trim());
-      return `<a href="${finalUrl}" target="_blank" rel="noopener">${label}</a>`;
+      const finalUrl = this.escapeHtml(resolveCanonicalUrl(link.trim()));
+      return `<a href="${finalUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     });
 
     // Split into blocks by double linebreaks for clean paragraph flow

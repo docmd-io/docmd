@@ -52,12 +52,16 @@ function parseButtonArgs(rawInput: string): { text: string; link: string; icon: 
   return { text, link, icon, color };
 }
 
+const SAFE_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{2,30}|(?:rgb|rgba|hsl|hsla|oklch|oklab|color-mix|var)\([a-zA-Z0-9#%,.\s\/-]+\))$/;
+
 function renderButtonHtml(text: string, link: string, icon: string, color: string, state: any): string {
   const { href, isExternal } = processHref(link, state);
+  const safeHref = state.md.utils.escapeHtml(href);
 
   let styleAttr = '';
-  if (color) {
-    styleAttr = ` style="background-color: ${color}; border-color: ${color}; color: #fff;"`;
+  if (color && SAFE_CSS_COLOR_RE.test(color.trim())) {
+    const safeColor = state.md.utils.escapeHtml(color.trim());
+    styleAttr = ` style="background-color: ${safeColor}; border-color: ${safeColor}; color: #fff;"`;
   }
 
   const targetAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
@@ -67,7 +71,7 @@ function renderButtonHtml(text: string, link: string, icon: string, color: strin
     iconHtml = renderIcon(icon, { class: 'button-icon' });
   }
 
-  return `<a href="${href}" class="docmd-button"${styleAttr}${targetAttr}>${iconHtml}${state.md.renderInline(text)}</a>`;
+  return `<a href="${safeHref}" class="docmd-button"${styleAttr}${targetAttr}>${iconHtml}${state.md.renderInline(text)}</a>`;
 }
 
 function buttonRule(state: any, startLine: number, endLine: number, silent: boolean) {

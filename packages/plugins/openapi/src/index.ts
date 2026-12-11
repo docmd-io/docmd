@@ -379,7 +379,9 @@ function renderExamples(
         example.value !== undefined
           ? formatExampleValue(example.value)
           : example.externalValue
-            ? `<p><a href="${esc(example.externalValue)}" target="_blank" rel="noopener noreferrer">${esc(example.externalValue)}</a></p>`
+            ? (/^https?:\/\//i.test(String(example.externalValue).trim())
+                ? `<p><a href="${esc(example.externalValue)}" target="_blank" rel="noopener noreferrer">${esc(example.externalValue)}</a></p>`
+                : `<p>${esc(example.externalValue)}</p>`)
             : ''
       }
     </details>`

@@ -26,7 +26,7 @@ import nativeFs from 'node:fs';
 import process from 'node:process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { safePath, asUserPath } from '@docmd/utils';
+import { safePath, asUserPath, findMonorepoRoot, resolveMonorepoPackageEntry } from '@docmd/utils';
 import type { PluginDescriptor, PluginHooks, PluginModule, Capability, ServerHandle, TemplateHook, TemplateAssetHook, DoctorCheckResult, DoctorContext } from './types.js';
 import {
   loadRuntimeRegistry,
@@ -38,8 +38,8 @@ import {
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Monorepo root - two levels up from packages/api/dist/
-const __monorepoRoot = path.resolve(__dirname, '..', '..', '..');
+// Monorepo root via centralised workspace-resolver
+const __monorepoRoot = findMonorepoRoot(__dirname) || path.resolve(__dirname, '..', '..', '..');
 
 // ---------------------------------------------------------------------------
 // Capability → Hook mapping (§3)
@@ -458,18 +458,14 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
     });
   }
 
-  // B'. Auto-include the active template (new in 0.8.7)
-  // If `config.theme.template` is set, make sure the corresponding
-  // `@docmd/template-*` package is in the plugin map. The user does not
-  // need to also list it in `config.plugins`. Explicit user entries win.
-  if (config.theme && config.theme.template) {
-    const tplName = String(config.theme.template).trim();
-    if (tplName) {
-      const resolvedTemplate = resolveTemplateName(tplName);
-      // Only add if not already present (user might have set explicit options).
-      if (!pluginMap.has(resolvedTemplate)) {
-        pluginMap.set(resolvedTemplate, {});
-      }
+  // B'. Auto-include the active template
+  // Supports top-level `config.template` (preferred) and legacy `config.theme.template`.
+  // Built-in 'default' lives in @docmd/ui and needs no external template plugin.
+  const rawActiveTemplate = (config.template || config.theme?.template || '').toString().trim();
+  if (rawActiveTemplate && rawActiveTemplate !== 'default') {
+    const resolvedTemplate = resolveTemplateName(rawActiveTemplate);
+    if (!pluginMap.has(resolvedTemplate)) {
+      pluginMap.set(resolvedTemplate, {});
     }
   }
 
@@ -512,18 +508,9 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
         // binary (e.g. via `node ../docmd/.../docmd.js`) don't accidentally load
         // from the monorepo source and bypass auto-install.
         const isCoreOrMonorepo = isMonorepoContext || (name.startsWith('@docmd/plugin-') && isCorePlugin(name.replace('@docmd/plugin-', '')));
-        if (isCoreOrMonorepo && name.startsWith('@docmd/plugin-')) {
-          const id = name.replace('@docmd/plugin-', '');
-          const localPath = path.resolve(__monorepoRoot, 'packages/plugins', id, 'dist/index.js');
-          if (nativeFs.existsSync(localPath)) {
-            rawModule = await import(pathToFileURL(localPath).href);
-            loadedFromMonorepo = true;
-          }
-        } else if (isMonorepoContext && name.startsWith('@docmd/template-')) {
-          // Templates live under packages/templates/<name>/ in the monorepo.
-          const id = name.replace('@docmd/template-', '');
-          const localPath = path.resolve(__monorepoRoot, 'packages/templates', id, 'dist/index.js');
-          if (nativeFs.existsSync(localPath)) {
+        if ((isCoreOrMonorepo && name.startsWith('@docmd/plugin-')) || (isMonorepoContext && name.startsWith('@docmd/template-'))) {
+          const localPath = resolveMonorepoPackageEntry(name, __dirname);
+          if (localPath) {
             rawModule = await import(pathToFileURL(localPath).href);
             loadedFromMonorepo = true;
           }
@@ -612,20 +599,12 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
           rawModule = reloaded;
         } else {
           // Fallback: if auto-install failed (e.g. pre-release version not yet published on npm),
-          // check if the package is available in the local monorepo
-          const shortName = name.replace(/^@docmd\/(plugin|template)-/, '');
-          const localPluginDir = path.join(__monorepoRoot, 'packages/plugins', shortName);
-          const localTemplateDir = path.join(__monorepoRoot, 'packages/templates', shortName);
-          const fallbackDir = nativeFs.existsSync(localPluginDir) ? localPluginDir : (nativeFs.existsSync(localTemplateDir) ? localTemplateDir : null);
-          if (fallbackDir) {
-            const entryPath = path.join(fallbackDir, 'dist/index.js');
-            if (nativeFs.existsSync(entryPath)) {
-              try {
-                rawModule = await import(pathToFileURL(entryPath).href);
-              } catch {
-                continue;
-              }
-            } else {
+          // check if the package is available in the local monorepo via centralised resolver
+          const entryPath = resolveMonorepoPackageEntry(name, __dirname);
+          if (entryPath) {
+            try {
+              rawModule = await import(pathToFileURL(entryPath).href);
+            } catch {
               continue;
             }
           } else {
@@ -1022,7 +1001,8 @@ function registerPlugin(
       const fn = plugin.onBeforeParse;
       hooks.onBeforeParse.push(async (src: string, frontmatter: any, filePath?: string) => {
         try {
-          return await fn(src, frontmatter, filePath) ?? src;
+          const res = await fn(src, frontmatter, filePath);
+          return typeof res === 'string' ? res : src;
         } catch (err: any) {
           const loc = filePath ? ` in ${filePath}` : '';
           TUI.error(`Plugin "${name}" threw in onBeforeParse${loc}`, err.message);
@@ -1041,7 +1021,8 @@ function registerPlugin(
       const fn = plugin.onAfterParse;
       hooks.onAfterParse.push(async (html: string, frontmatter: any, filePath?: string) => {
         try {
-          return await fn(html, frontmatter, filePath) ?? html;
+          const res = await fn(html, frontmatter, filePath);
+          return typeof res === 'string' ? res : html;
         } catch (err: any) {
           const loc = filePath ? ` in ${filePath}` : '';
           TUI.error(`Plugin "${name}" threw in onAfterParse${loc}`, err.message);
@@ -1058,14 +1039,16 @@ function registerPlugin(
   if (typeof (plugin as any).onBeforeBuild === 'function') {
     if (hasCapabilityForHook(descriptor, 'onBeforeBuild')) {
       const fn = (plugin as any).onBeforeBuild;
-      hooks.onBeforeBuild.push(async (ctx: any) => {
+      const wrappedBeforeBuild = async (ctx: any) => {
         try {
           await fn(ctx);
         } catch (err: any) {
           TUI.error(`Plugin "${name}" threw in onBeforeBuild`, err.message);
           pluginErrors.push({ plugin: name, hook: 'onBeforeBuild', message: err.message });
         }
-      });
+      };
+      (wrappedBeforeBuild as any)._pluginName = name;
+      hooks.onBeforeBuild.push(wrappedBeforeBuild);
     } else {
       TUI.warn(`Plugin "${shortName}" exports onBeforeBuild but didn't declare "build" capability - skipped`);
     }

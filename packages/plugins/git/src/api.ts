@@ -382,7 +382,13 @@ export function createCredentialHelper(
   tokenEnvVar: string = 'DOCMD_GIT_TOKEN',
   username: string = 'x-access-token'
 ): string {
-  return `!f(){ echo username=${username}; echo "password=$${tokenEnvVar}"; }; f`;
+  if (typeof tokenEnvVar !== 'string' || !/^[A-Z_][A-Z0-9_]*$/i.test(tokenEnvVar)) {
+    throw new Error(`Invalid git tokenEnvVar name: "${tokenEnvVar}"`);
+  }
+  if (typeof username !== 'string' || !/^[a-zA-Z0-9._@-]+$/.test(username)) {
+    throw new Error(`Invalid git credential username: "${username}"`);
+  }
+  return `!f(){ printf 'username=%s\\n' '${username}'; printf 'password=%s\\n' "$${tokenEnvVar}"; }; f`;
 }
 
 /**

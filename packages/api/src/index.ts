@@ -96,6 +96,7 @@ export {
   getAvailableEngines,
   runTask,
   createScopedEngine,
+  isDeniedSecretPath,
   discoverFiles,
   readFilesBatch,
   getGitLog,
@@ -113,6 +114,8 @@ export type {
   // Plugin system
   PluginDescriptor,
   PluginModule,
+  DocConfigShape,
+  DocConfigShape as UserConfig,
   PluginHooks,
   Capability,
   PageContext,

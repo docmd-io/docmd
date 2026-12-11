@@ -63,7 +63,14 @@ async function start() {
   // 2. Native HTTP Server
   const server = http.createServer(async (req, res) => {
     // Normalize path and prevent directory traversal attacks
-    const rawPath = decodeURIComponent(req.url!).split('?')[0].split('#')[0];
+    let rawPath: string;
+    try {
+      rawPath = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+      res.end('Bad Request');
+      return;
+    }
     const safePathStr = rawPath.replace(/^[\\/]+/, '') || 'index.html';
 
     let filePath: string;
@@ -71,19 +78,21 @@ async function start() {
       filePath = canonicalSafePath(publicDir, safePathStr);
     } catch (e: any) {
       console.error('[LIVE 403 ERROR]', e.message, { publicDir, safePathStr });
-      res.writeHead(403, { 'Content-Type': 'text/plain' });
+      res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
       res.end('Forbidden');
       return;
     }
 
-    // Dynamic routing for project-local user assets (bypassing the precompiled bundle)
+    // Dynamic routing for project-local user assets — strictly confined to <cwd>/assets (CWE-22)
     if (safePathStr.startsWith('assets/')) {
       try {
-        const userAssetPath = canonicalSafePath(process.cwd(), safePathStr);
+        const userAssetsDir = path.join(process.cwd(), 'assets');
+        const assetRel = safePathStr.slice('assets/'.length);
+        const userAssetPath = canonicalSafePath(userAssetsDir, assetRel);
         await fs.stat(userAssetPath);
         filePath = userAssetPath;
       } catch {
-        // fallback to bundled assets if not found locally
+        // fallback to bundled assets if not found locally or escaped assets/
       }
     }
 
@@ -100,7 +109,7 @@ async function start() {
       const contentType = MIME_TYPES[ext] || 'application/octet-stream';
       const content = await fs.readFile(filePath);
 
-      res.writeHead(200, { 'Content-Type': contentType });
+      res.writeHead(200, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff' });
       res.end(content);
 
     } catch (err: any) {

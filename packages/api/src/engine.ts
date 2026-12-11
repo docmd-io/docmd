@@ -12,6 +12,7 @@
  * --------------------------------------------------------------------
  */
 
+import fs from 'node:fs';
 import path from 'path';
 import type { Engine, EngineResult, EngineTask } from './types.js';
 import { engineRegistry, registerEngine } from './types.js';
@@ -75,8 +76,7 @@ const SECRET_FILE_BASENAMES = new Set([
 
 const SECRET_FILE_EXTENSIONS = new Set(['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore']);
 
-/** True if `filePath` targets a sensitive secret/credential file that plugins must never read or write. */
-function isDeniedSecretPath(filePath: string): boolean {
+function matchesDeniedSecretPattern(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/');
   const base = path.posix.basename(normalized).toLowerCase();
   if (SECRET_FILE_BASENAMES.has(base)) return true;
@@ -85,6 +85,18 @@ function isDeniedSecretPath(filePath: string): boolean {
   const ext = path.posix.extname(base);
   if (SECRET_FILE_EXTENSIONS.has(ext)) return true;
   if (/(?:^|\/)\.git\/(?:config|credentials|hooks(?:\/|$))/.test(normalized)) return true;
+  return false;
+}
+
+/** True if `filePath` (or its symlink target) targets a sensitive secret/credential file. */
+export function isDeniedSecretPath(filePath: string): boolean {
+  if (matchesDeniedSecretPattern(filePath)) return true;
+  try {
+    const real = fs.realpathSync(filePath);
+    if (real !== filePath && matchesDeniedSecretPattern(real)) return true;
+  } catch {
+    // Non-existent path; lexical check above already applied
+  }
   return false;
 }
 

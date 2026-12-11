@@ -90,7 +90,7 @@
                     <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                 </button>
             </div>
-            <iframe id="preview"></iframe>
+            <iframe id="preview" sandbox="allow-scripts allow-popups"></iframe>
         </div>
     </div>
 
@@ -208,15 +208,32 @@
 
         let currentRenderId = 0;
 
+        let lastPreviewScrollY = 0;
+        let currentPreviewTheme = 'light';
+        try {
+            if (localStorage.getItem('docmd-live-theme') === 'dark') {
+                currentPreviewTheme = 'dark';
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        } catch (e) {}
+
+        window.addEventListener('message', (e) => {
+            if (e.source === preview.contentWindow && e.data && e.data.type === 'docmd-live:scroll') {
+                if (typeof e.data.y === 'number' && Number.isFinite(e.data.y)) {
+                    lastPreviewScrollY = e.data.y;
+                }
+            }
+        });
+
         async function render() {
             const renderId = ++currentRenderId;
             try {
-                const scrollY = preview.contentWindow ? preview.contentWindow.scrollY : 0;
+                const scrollY = lastPreviewScrollY;
 
                 let html = await docmd.compile(input.value, {
                     siteTitle: 'Live Preview',
                     search: false,
-                    theme: { name: 'default', appearance: 'light' },
+                    theme: { name: 'default', appearance: currentPreviewTheme },
                     sidebar: { collapsible: false }
                 });
 
@@ -225,21 +242,22 @@
 
                 html = html.replace('<head>', '<head><base target="_blank">');
 
-                const scrollScript = `
+                const bridgeScript = `
                     <script>
-                        if (window) window.scrollTo(0, ${scrollY});
+                        window.scrollTo(0, ${Math.max(0, Math.floor(scrollY))});
+                        window.addEventListener('scroll', function () {
+                            parent.postMessage({ type: 'docmd-live:scroll', y: window.scrollY }, '*');
+                        }, { passive: true });
+                        window.addEventListener('message', function (e) {
+                            if (e.data && e.data.type === 'docmd-live:theme') {
+                                document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+                            }
+                        });
                     <\/script>
                 `;
-                html = html.replace('</body>', `${scrollScript}</body>`);
+                html = html.replace('</body>', `${bridgeScript}</body>`);
 
-                if ('srcdoc' in preview) {
-                    preview.srcdoc = html;
-                } else if (preview.contentWindow && preview.contentWindow.document) {
-                    const doc = preview.contentWindow.document;
-                    doc.open();
-                    doc.write(html);
-                    doc.close();
-                }
+                preview.srcdoc = html;
             } catch (e) { console.error(e); }
         }
 
@@ -292,20 +310,13 @@
         // so it defaults to light unless the user manually chose dark.
         const previewThemeToggle = document.getElementById('previewThemeToggle');
         if (previewThemeToggle) {
-          try {
-            if (localStorage.getItem('docmd-live-theme') === 'dark') {
-              document.documentElement.setAttribute('data-theme', 'dark');
-            }
-          } catch (e) {}
-
           previewThemeToggle.addEventListener('click', () => {
-            const doc = preview.contentWindow && preview.contentWindow.document;
-            if (!doc) return;
-            const html = doc.documentElement;
-            const current = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-            const next = current === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', next);
+            const next = currentPreviewTheme === 'dark' ? 'light' : 'dark';
+            currentPreviewTheme = next;
             document.documentElement.setAttribute('data-theme', next);
+            if (preview.contentWindow) {
+              preview.contentWindow.postMessage({ type: 'docmd-live:theme', theme: next }, '*');
+            }
             try { localStorage.setItem('docmd-live-theme', next); } catch (e) {}
           });
         }

@@ -43,10 +43,16 @@
  * will refuse to start. That is the structural fence.
  */
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
 import { loadPlugins } from '@docmd/api';
 import { createMarkdownProcessor, processContentAsync } from '@docmd/parser';
+import { safePath } from '@docmd/utils';
 import * as ui from '@docmd/ui';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // ─────────────────────────────────────────────────────────────────────
 // Per-worker state — `let` is intentional; these are populated by
@@ -143,7 +149,35 @@ parentPort?.on('message', async (task) => {
     // Support generic tasks for plugins leveraging the WorkerPool
     if (task.payload && task.payload.type === 'plugin-task') {
       const { modulePath, functionName, args } = task.payload;
+      if (typeof modulePath !== 'string' || typeof functionName !== 'string' || !Array.isArray(args)) {
+        throw new Error('Invalid plugin-task payload');
+      }
+      if (/^(?:data|http|https|node):/i.test(modulePath.trim())) {
+        throw new Error(`Refusing to dynamically import disallowed scheme: ${modulePath}`);
+      }
+      // Confine file-path imports to project root or docmd package installation tree
+      const rawPath = modulePath.startsWith('file://') ? fileURLToPath(modulePath) : modulePath;
+      const isFileRef = path.isAbsolute(rawPath) || rawPath.startsWith('./') || rawPath.startsWith('../');
+      if (isFileRef) {
+        const allowedRoots = [process.cwd(), path.resolve(__dirname, '../../..')];
+        let permitted = false;
+        for (const root of allowedRoots) {
+          try {
+            safePath(root, path.relative(root, path.resolve(rawPath)));
+            permitted = true;
+            break;
+          } catch {
+            // Try next root
+          }
+        }
+        if (!permitted) {
+          throw new Error(`Refusing to dynamically import module outside allowed workspace roots: ${modulePath}`);
+        }
+      }
       const mod = await import(modulePath);
+      if (typeof mod[functionName] !== 'function') {
+        throw new Error(`Exported task function '${functionName}' not found`);
+      }
       const result = await mod[functionName](...args);
       parentPort?.postMessage({
         taskId: task.id,

@@ -96,18 +96,45 @@
       }
     }
 
-    // data-i18n-html → innerHTML (use cautiously with sanitization)
+    // data-i18n-html → sanitized DOM insertion (blocks script/svg/iframe/on*/javascript:)
+    function sanitizeI18nHtml(rawHtml) {
+      if (typeof DOMParser !== 'undefined') {
+        var parsed = new DOMParser().parseFromString(String(rawHtml || ''), 'text/html');
+        var blocked = parsed.body.querySelectorAll('script, iframe, object, embed, svg, math, style, link, meta, base, form');
+        for (var b = 0; b < blocked.length; b++) {
+          blocked[b].remove();
+        }
+        var nodes = parsed.body.querySelectorAll('*');
+        for (var n = 0; n < nodes.length; n++) {
+          var nodeAttrs = nodes[n].attributes;
+          for (var ai = nodeAttrs.length - 1; ai >= 0; ai--) {
+            var name = nodeAttrs[ai].name.toLowerCase();
+            var rawVal = nodeAttrs[ai].value || '';
+            var val = '';
+            for (var ci = 0; ci < rawVal.length; ci++) {
+              if (rawVal.charCodeAt(ci) > 32) val += rawVal.charAt(ci);
+            }
+            val = val.toLowerCase();
+            if (name.indexOf('on') === 0 || name === 'srcdoc') {
+              nodes[n].removeAttribute(nodeAttrs[ai].name);
+            } else if ((name === 'href' || name === 'src' || name === 'action' || name === 'formaction') &&
+              (val.indexOf('javascript:') === 0 || val.indexOf('vbscript:') === 0 || val.indexOf('data:') === 0)) {
+              nodes[n].removeAttribute(nodeAttrs[ai].name);
+            }
+          }
+        }
+        return parsed.body.innerHTML;
+      }
+      return String(rawHtml || '').replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
     var htmlEls = document.querySelectorAll('[data-i18n-html]');
     for (var j = 0; j < htmlEls.length; j++) {
       var htmlKey = htmlEls[j].getAttribute('data-i18n-html');
       if (htmlKey && strings[htmlKey] !== undefined) {
-        var rawHtml = strings[htmlKey];
-        // Basic sanitization: strip script and event handlers
-        var sanitized = rawHtml
-          .replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gim, "")
-          .replace(/on\w+="[^"]*"/gim, "")
-          .replace(/on\w+='[^']*'/gim, "");
-        htmlEls[j].innerHTML = sanitized;
+        htmlEls[j].innerHTML = sanitizeI18nHtml(strings[htmlKey]);
       }
     }
 

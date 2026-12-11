@@ -27,6 +27,8 @@ declare global {
 declare const MiniSearch: any;
 
 (function () {
+    if ((window as any).__docmdSearchLoaded) return;
+    (window as any).__docmdSearchLoaded = true;
     let miniSearch: any = null;
     let isSemanticMode = false;  // Track if semantic search is active
     let isIndexLoaded = false;

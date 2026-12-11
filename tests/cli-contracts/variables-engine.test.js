@@ -73,18 +73,22 @@ export const test = runTestFile({
       assert(registry.get('site.base') === '/docs/', 'Built-in site.base matches');
     }
 
-    // 3. System environment variables
+    // 3. System environment variables (strict opt-in to prevent secret exfiltration)
     {
       process.env.DOCMD_VAR_SERVER_PORT = '8080';
       process.env.CUSTOM_CI_BUILD_ID = 'build-49281';
+      process.env.SECRET_API_TOKEN = 'sk-should-never-leak';
 
-      const registry = new VariableRegistry();
+      const registry = new VariableRegistry({ allowEnv: ['CUSTOM_CI_BUILD_ID'] });
       assert(registry.get('SERVER_PORT') === '8080', 'DOCMD_VAR_* promoted directly');
       assert(registry.get('DOCMD_VAR_SERVER_PORT') === '8080', 'DOCMD_VAR_* accessible with full name');
-      assert(registry.get('env.CUSTOM_CI_BUILD_ID') === 'build-49281', 'env.* resolves environment variables');
+      assert(registry.get('env.DOCMD_VAR_SERVER_PORT') === '8080', 'env.DOCMD_VAR_* resolves');
+      assert(registry.get('env.CUSTOM_CI_BUILD_ID') === 'build-49281', 'Explicitly allowlisted env.* resolves');
+      assert(registry.get('env.SECRET_API_TOKEN') === undefined, 'Unlisted process.env secrets are NOT exposed');
 
       delete process.env.DOCMD_VAR_SERVER_PORT;
       delete process.env.CUSTOM_CI_BUILD_ID;
+      delete process.env.SECRET_API_TOKEN;
     }
 
     // 4. Markdown interpolation with static variables and defaults

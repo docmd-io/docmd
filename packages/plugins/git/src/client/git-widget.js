@@ -13,6 +13,8 @@
  */
 
 (function () {
+  if (window.__docmdGitLoaded) return;
+  window.__docmdGitLoaded = true;
   const i18n = window.__git_i18n || {};
 
   /**

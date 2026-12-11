@@ -16,7 +16,6 @@ import path from 'path';
 import fs from 'fs/promises';
 import esbuild from 'esbuild';
 import * as ui from '@docmd/ui';
-import * as themes from '@docmd/themes';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import { TUI } from '@docmd/tui';
@@ -246,6 +245,7 @@ async function build(outputPath?: string) {
         };
 
         await copy(path.join(ui.getAssetsDir(), 'css/docmd-main.css'), 'docmd-main.css');
+        await copy(path.join(ui.getAssetsDir(), 'css/docmd-palettes.css'), 'docmd-palettes.css');
         await copy(path.join(ui.getAssetsDir(), 'css/docmd-highlight-light.css'), 'docmd-highlight-light.css');
         await copy(path.join(ui.getAssetsDir(), 'css/docmd-highlight-dark.css'), 'docmd-highlight-dark.css');
         await copy(path.join(ui.getAssetsDir(), 'js/docmd-main.js'), 'docmd-main.js');
@@ -259,15 +259,6 @@ async function build(outputPath?: string) {
         const playgroundDir = path.dirname(playgroundPkgPath);
         await copy(path.join(playgroundDir, 'assets/css/playground.css'), 'docmd-playground.css');
         await copy(path.join(playgroundDir, 'assets/js/playground.js'), 'docmd-playground.js');
-
-        const themesDir = themes.getThemesDir();
-        const themeFiles = await fs.readdir(themesDir);
-        for (const t of themeFiles) {
-            if (t.endsWith('.css')) {
-                const cleanName = t.replace('docmd-theme-', '');
-                await copy(path.join(themesDir, t), `docmd-theme-${cleanName}`);
-            }
-        }
 
         try {
             await fs.copyFile(path.join(ui.getAssetsDir(), 'favicon.ico'), path.join(finalOutputDir, 'favicon.ico'));

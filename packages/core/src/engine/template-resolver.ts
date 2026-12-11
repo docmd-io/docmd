@@ -15,33 +15,32 @@
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import * as ui from '@docmd/ui';
+import { resolveMonorepoPackageDir } from '@docmd/utils';
 import {
   hooks,
+  safePath,
   type TemplateSlot,
   type TemplateResolutionContext,
   type ResolvedTemplate,
 } from '@docmd/api';
 
-// Re-export the public types so consumers can `import { ResolvedTemplate } from '@docmd/ui'`.
+// Re-export the public types.
 export type { TemplateSlot, TemplateHook, TemplateResolutionContext, ResolvedTemplate } from '@docmd/api';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // ---------------------------------------------------------------------------
-// Default template location (this package ships the default theme).
+// Default template location (@docmd/ui ships the default template).
 // ---------------------------------------------------------------------------
-
-/** Directory containing the default `.ejs` templates shipped with @docmd/ui. */
-const DEFAULT_TEMPLATES_DIR = path.join(__dirname, '..', 'templates');
 
 /** Files in the default templates dir, keyed by slot (file name without `.ejs`). */
 function readDefaultTemplate(slot: TemplateSlot): string | null {
-  // The default templates are stored at <pkg>/templates/<slot>.ejs,
-  // except partials which live under <pkg>/templates/partials/<slot>.ejs.
+  const defaultTemplatesDir = ui.getTemplatesDir();
   const candidates = [
-    path.join(DEFAULT_TEMPLATES_DIR, `${slot}.ejs`),
-    path.join(DEFAULT_TEMPLATES_DIR, 'partials', `${slot}.ejs`),
+    path.join(defaultTemplatesDir, `${slot}.ejs`),
+    path.join(defaultTemplatesDir, 'partials', `${slot}.ejs`),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) return candidate;
@@ -149,7 +148,8 @@ export function resolveTemplate(ctx: TemplateResolutionContext): ResolvedTemplat
   const candidates: { ref: ReturnType<typeof normaliseTemplateRef>; source: ResolvedTemplate['source'] }[] = [
     { ref: normaliseTemplateRef(frontmatter?.template),        source: 'frontmatter' },
     { ref: matchSectionTemplate(config?.templates, pathKey),  source: 'config' },
-    { ref: normaliseTemplateRef(config?.theme?.template),     source: 'config' },
+    { ref: normaliseTemplateRef(config?.template),             source: 'config' },
+    { ref: normaliseTemplateRef(config?.theme?.template),      source: 'config' },
   ];
 
   for (const { ref, source } of candidates) {
@@ -170,9 +170,12 @@ export function resolveTemplate(ctx: TemplateResolutionContext): ResolvedTemplat
       }
       if (!fs.existsSync(resolvedPath)) {
         const slug = String(ref.name || '').replace(/^@docmd\//, '').replace(/^template-/, '');
-        const monorepoCandidate = path.resolve(__dirname, '../../templates', slug, 'templates', `${type}.ejs`);
-        if (fs.existsSync(monorepoCandidate)) {
-          resolvedPath = monorepoCandidate;
+        const tplDir = resolveMonorepoPackageDir('templates', slug, __dirname);
+        if (tplDir) {
+          const monorepoCandidate = path.join(tplDir, 'templates', `${type}.ejs`);
+          if (fs.existsSync(monorepoCandidate)) {
+            resolvedPath = monorepoCandidate;
+          }
         }
       }
       if (fs.existsSync(resolvedPath)) {
@@ -183,12 +186,20 @@ export function resolveTemplate(ctx: TemplateResolutionContext): ResolvedTemplat
       break;
     }
 
-    // 2. No plugin matched. If the ref explicitly named a slot override path
-    //    (advanced), allow resolving against the default templates dir.
+    // 2. No plugin matched. If the ref explicitly named a local slot override path
+    //    (advanced), confine it strictly within the project root (CWE-22 / CWE-94).
     if (ref.name.startsWith('./') || ref.name.startsWith('/')) {
-      const abs = path.isAbsolute(ref.name) ? ref.name : path.join(process.cwd(), ref.name);
-      if (fs.existsSync(abs)) {
-        return { templatePath: abs, source, type };
+      const projectRoot = process.cwd();
+      const relCandidate = path.isAbsolute(ref.name)
+        ? path.relative(projectRoot, ref.name)
+        : ref.name;
+      try {
+        const abs = safePath(projectRoot, relCandidate);
+        if (fs.existsSync(abs) && abs.endsWith('.ejs')) {
+          return { templatePath: abs, source, type };
+        }
+      } catch {
+        // Path escaped project root — ignore untrusted override and fall through
       }
     }
   }

@@ -13,15 +13,14 @@
  */
 
 import path from 'path';
-import { fsUtils as fs } from '@docmd/utils';
+import { fsUtils as fs, safePath, resolveMonorepoPackageDir } from '@docmd/utils';
 import esbuild from 'esbuild';
 import { createRequire } from 'module';
 import nativeFs from 'fs';
 import { TUI } from '@docmd/tui';
-import { getProjectStore, sha256String, type Asset, type AssetKind, type ResolvedAsset, type TemplateAssetHook } from '@docmd/api';
+import { getProjectStore, isDeniedSecretPath, sha256String, type Asset, type AssetKind, type ResolvedAsset, type TemplateAssetHook } from '@docmd/api';
 
 const _require = createRequire(import.meta.url);
-import * as themes from '@docmd/themes';
 import * as ui from '@docmd/ui';
 
 const pkgUrl = new URL('../../package.json', import.meta.url);
@@ -398,11 +397,7 @@ export async function prepareAssets(config: any, outputDir: string, options: any
     }
   }
 
-  // 2. Theme Assets
-  const themesDir = themes.getThemesDir();
-  if (await fs.exists(themesDir)) await fs.copy(themesDir, path.join(outputDir, 'assets/css'));
-
-  // 3. User Assets (Root)
+  // 2. User Assets (Root)
   const userAssets = path.resolve(CWD, 'assets');
   if (await fs.exists(userAssets)) await fs.copy(userAssets, path.join(outputDir, 'assets'));
 
@@ -546,17 +541,21 @@ export async function copyResolvedAssets(
     let sourcePath = asset.sourcePath;
     if (asset.provider.kind === 'template' && !await fs.exists(sourcePath)) {
       const slug = String(asset.provider.name || '').replace(/^@docmd\//, '').replace(/^template-/, '');
-      const monorepoDist = path.resolve(__dirname, '../../..', 'templates', slug, 'dist/assets', asset.type, path.basename(sourcePath));
-      const monorepoSrc = path.resolve(__dirname, '../../..', 'templates', slug, 'assets', asset.type, path.basename(sourcePath));
-      if (await fs.exists(monorepoDist)) {
+      const tplDir = resolveMonorepoPackageDir('templates', slug, __dirname);
+      const monorepoDist = tplDir ? path.join(tplDir, 'dist/assets', asset.type, path.basename(sourcePath)) : '';
+      const monorepoSrc = tplDir ? path.join(tplDir, 'assets', asset.type, path.basename(sourcePath)) : '';
+      if (monorepoDist && await fs.exists(monorepoDist)) {
         sourcePath = monorepoDist;
-      } else if (await fs.exists(monorepoSrc)) {
+      } else if (monorepoSrc && await fs.exists(monorepoSrc)) {
         sourcePath = monorepoSrc;
       } else {
         continue;
       }
     }
-    const destPath = path.join(outputDir, asset.outputPath);
+    if (isDeniedSecretPath(sourcePath)) {
+      throw new Error(`[docmd:assets] Refusing to copy sensitive file '${path.basename(sourcePath)}' from ${asset.provider.name}`);
+    }
+    const destPath = safePath(outputDir, asset.outputPath);
     await fs.ensureDir(path.dirname(destPath));
 
     // Preserve the existing plugin-copy behaviour: vendored JavaScript often

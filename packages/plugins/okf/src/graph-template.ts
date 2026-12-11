@@ -35,13 +35,23 @@ export const TYPE_COLORS: Record<string, string> = {
   table:     '#0f766e'  // teal
 };
 
+function escapeHtml(str: string): string {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function graphHtml(name: string, count: number): string {
+  const safeName = escapeHtml(name);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>${name} — OKF Graph</title>
+  <title>${safeName} - OKF Graph</title>
   <link rel="stylesheet" href="graph.css">
 </head>
 <body>
@@ -49,7 +59,7 @@ export function graphHtml(name: string, count: number): string {
     <div class="okf-stage">
       <div class="okf-toolbar">
         <div class="okf-title">
-          <h1>${name}</h1>
+          <h1>${safeName}</h1>
           <div class="okf-sub">${count} concepts</div>
         </div>
         <label class="okf-search">

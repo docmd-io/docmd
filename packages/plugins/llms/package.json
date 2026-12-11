@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-llms",
-  "version": "0.10.3",
+  "version": "0.10.4-beta.0",
   "description": "Generates llms.txt and llms-full.txt context files for AI agents at build time.",
   "type": "module",
   "main": "dist/index.js",
@@ -55,5 +55,8 @@
   },
   "homepage": "https://docmd.io",
   "funding": "https://github.com/sponsors/docmd-io",
-  "license": "MIT"
+  "license": "MIT",
+  "peerDependencies": {
+    "@docmd/api": "workspace:*"
+  }
 }

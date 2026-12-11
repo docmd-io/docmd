@@ -415,28 +415,17 @@
           worker.postMessage({ code: cleanJs, docmdData: docmdSnapshot });
           return;
         } catch (workerErr) {
-          // Fallback to inline AsyncFunction if Worker/Blob is blocked by strict CSP
+          const msg = 'Sandboxed Web Worker execution is blocked by this page\'s Content Security Policy.';
+          this.renderErrorNotice(msg);
+          this.appendLog('error', `SandboxError: ${msg}`);
+          return;
         }
       }
 
-      // 2. Fallback AsyncFunction runner (used when Worker is unavailable or blocked by strict CSP)
-      try {
-        const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-        const runner = new AsyncFunction('console', 'docmd', cleanJs);
-
-        const result = await runner(customConsole, window.docmd || {});
-        if (result !== undefined) {
-          this.appendLog('return', `=> ${formatValue(result)}`);
-        }
-      } catch (err) {
-        const errMsg = err?.message || String(err);
-        this.renderErrorNotice(errMsg);
-        this.appendLog('error', `RuntimeError: ${errMsg}`);
-        if (err?.stack) {
-          const relevantStack = String(err.stack).split('\n').slice(0, 3).join('\n');
-          this.appendLog('error', relevantStack);
-        }
-      }
+      // Never fall back to main-thread eval/AsyncFunction (prevents DOM/cookie access — CWE-79)
+      const unsupportedMsg = 'Sandboxed Web Worker execution is unavailable in this browser.';
+      this.renderErrorNotice(unsupportedMsg);
+      this.appendLog('error', `SandboxError: ${unsupportedMsg}`);
     }
 
     renderHtmlPreview(html) {

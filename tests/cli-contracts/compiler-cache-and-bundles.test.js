@@ -62,7 +62,8 @@ export const test = runTestFile({
       const t0 = performance.now();
       const verOut = execFileSync(process.execPath, [DOCMD, '--version'], { encoding: 'utf8' }).trim();
       const ms = performance.now() - t0;
-      assert(verOut.startsWith('0.10.3'), `CC-1: docmd --version outputs version (${verOut})`);
+      const expectedVer = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8')).version;
+      assert(verOut === expectedVer, `CC-1: docmd --version outputs version (${verOut} === ${expectedVer})`);
       assert(ms < 250, `CC-1: docmd --version cold-start is fast (${Math.round(ms)}ms < 250ms)`);
     }
 

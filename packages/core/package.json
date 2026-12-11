@@ -1,6 +1,6 @@
 {
   "name": "@docmd/core",
-  "version": "0.10.3",
+  "version": "0.10.4-beta.0",
   "description": "Documentation for humans and AI agents. One Markdown source, one command: generates website, search, AI context, and knowledge formats together.",
   "type": "module",
   "browser": false,
@@ -37,7 +37,6 @@
     "@docmd/plugin-search": "workspace:*",
     "@docmd/plugin-seo": "workspace:*",
     "@docmd/plugin-sitemap": "workspace:*",
-    "@docmd/themes": "workspace:*",
     "@docmd/tui": "workspace:*",
     "@docmd/ui": "workspace:*",
     "@docmd/utils": "workspace:*",

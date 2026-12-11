@@ -17,16 +17,19 @@ import { normalizeServeConfig } from '../server/serve-config.js';
 import { normalizeNavPaths, normalizeMenubarPaths } from '@docmd/parser';
 
 /**
- * CSS themes shipped with @docmd/themes. Any other value of `theme.name`
- * is treated as a template name (see Section 4.0 of normalizeConfig).
- *
- * The "none" sentinel value suppresses the CSS overlay entirely.
+ * Built-in CSS color palettes (replaces the retired @docmd/themes package).
+ * Any non-palette value in legacy `theme.name` is auto-promoted to a template name.
  */
-const KNOWN_CSS_THEMES: ReadonlySet<string> = new Set([
+const KNOWN_PALETTES: ReadonlySet<string> = new Set([
     'default',
     'sky',
     'ruby',
     'retro',
+    'indigo',
+    'emerald',
+    'amber',
+    'rose',
+    'slate',
     'none',
 ]);
 
@@ -535,17 +538,34 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
     // Ensure defaultMode is still available for legacy templates/plugins
     config.theme.defaultMode = config.theme.appearance;
 
-    // --- 4.0. Theme name → Template auto-promotion (new in 0.8.7) ---
-    // The CSS themes shipped with @docmd/themes are a known, short list.
-    // Any other value in `theme.name` is treated as a template name (so
-    // users only need to learn ONE key: `theme.name`).
-    // Explicit `theme.template` always wins.
-    if (config.theme.name && !config.theme.template && !KNOWN_CSS_THEMES.has(config.theme.name)) {
+    // --- 4.0. Template & Palette Resolution (0.10.4 unified model) ---
+    // Preferred schema:
+    //   template: "default" | "classic" | "summer" | "@docmd/template-..."
+    //   theme: { palette: "default" | "indigo" | "sky" | ..., appearance, font, codeHighlight, customCss }
+    //
+    // Full backwards compatibility:
+    //   - `theme.template` falls back into top-level `config.template`
+    //   - Legacy `theme.name` in KNOWN_PALETTES ('sky', 'ruby', 'retro') maps into `theme.palette`
+    //   - Legacy `theme.name` outside KNOWN_PALETTES (e.g. 'summer', 'classic') promotes into `template`
+    if (!config.template && config.theme.template) {
+        config.template = config.theme.template;
+    }
+    if (config.template && !config.theme.template) {
+        config.theme.template = config.template;
+    }
+    if (config.theme.name && !config.template && !KNOWN_PALETTES.has(config.theme.name)) {
+        config.template = config.theme.name;
         config.theme.template = config.theme.name;
-        // Keep `theme.name` so the original intent is preserved, but
-        // mark the theme as "no CSS overlay" so the generator does not
-        // try to load `docmd-theme-${name}.css` (which would 404).
         config.theme._noCssOverlay = true;
+    }
+    if (!config.theme.palette && config.theme.name && KNOWN_PALETTES.has(config.theme.name)) {
+        config.theme.palette = config.theme.name;
+    }
+    if (!config.theme.palette) {
+        config.theme.palette = 'default';
+    }
+    if (!config.theme.font) {
+        config.theme.font = 'default';
     }
 
     // --- 4.1. Cookie Consent (new in 0.8.7) ---

@@ -134,7 +134,9 @@ export async function onConfigResolved(config: any): Promise<void> {
     fetchExternalUrls: pluginOptions.fetchExternalUrls ?? pluginOptions.allowExternalUrls ?? false
   };
 
-  config._aiConfig = _resolvedOptions;
+  // Never expose resolved API keys on shared mutable config object (CWE-200)
+  const { apiKey: _redactedApiKey, ...publicAiConfig } = _resolvedOptions;
+  config._aiConfig = publicAiConfig;
 }
 
 /** Load translation strings */
@@ -297,13 +299,13 @@ export const actions = {
       throw new Error('Message payload is required');
     }
 
-    const opts = ctx.config._aiConfig || _resolvedOptions;
+    const opts = { ...(ctx.config._aiConfig || {}), ..._resolvedOptions };
     if (opts.enabled === false) {
       throw new Error('AI Assistant plugin is disabled in config.');
     }
 
     // Rate Limiting Protection
-    const clientId = (ctx as any).clientIp || 'default_client';
+    const clientId = ctx.caller?.remoteAddress || ctx.caller?.connectionId || (ctx as any).clientIp || 'default_client';
     const maxReq = opts.rateLimit?.maxRequests || 10;
     const windowMs = opts.rateLimit?.windowMs || 60000;
     if (!checkRateLimit(clientId, maxReq, windowMs)) {

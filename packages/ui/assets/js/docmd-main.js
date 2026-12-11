@@ -203,32 +203,22 @@
           let targetHref = normTargetRoot + suffix + window.location.hash;
           targetHref = targetHref.replace(/([^:])\/{2,}/g, '$1/'); // Prevent double slashes
 
-          // Smart Switcher: Check if the exact page exists in the target version
+          // Smart Switcher: Check if the exact page exists in the target version.
+          // Version switches cross a shell boundary (different sidebar/banners/search),
+          // so perform a direct navigation rather than an SPA partial swap.
           fetch(targetHref, { method: 'HEAD' })
             .then(response => {
               const finalHref = response.ok ? targetHref : normTargetRoot;
-              if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-                window.docmdNavigate(finalHref);
-              } else {
-                window.location.href = finalHref;
-              }
+              window.location.href = finalHref;
             })
             .catch(() => {
-              if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-                window.docmdNavigate(normTargetRoot);
-              } else {
-                window.location.href = normTargetRoot;
-              }
+              window.location.href = normTargetRoot;
             });
           return;
         }
       }
       // If we are outside the root (or targetRoot is missing), just use the href defined in the link
-      if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-        window.docmdNavigate(versionLink.href);
-      } else {
-        window.location.href = versionLink.href;
-      }
+      window.location.href = versionLink.href;
     }
 
     // Close Dropdown if clicked outside
@@ -368,11 +358,9 @@
       }
 
       const finalHref = targetHref + window.location.hash;
-      if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-        window.docmdNavigate(finalHref);
-      } else {
-        window.location.href = finalHref;
-      }
+      // Locale switches cross a shell boundary (translated sidebar, RTL dir, plugin UI strings),
+      // so perform a clean direct navigation.
+      window.location.href = finalHref;
       return;
     }
 
@@ -957,10 +945,62 @@
       pageCache.set(key, value);
     }
 
+    const SPA_LINK_SELECTOR = '.sidebar-nav a, .summer-sidebar a, .page-navigation a, .summer-pagenav a, .page-footer a, .summer-footer a, .footer-complete a, .main-content a, .summer-content a';
+
+    /**
+     * Compute the canonical SPA shell scope for a live or parsed Document.
+     * Prefers the build-emitted `<meta name="docmd-spa-scope">` token, falling
+     * back to structural inspection for older builds so cross-project,
+     * cross-template, cross-version, and cross-locale boundaries are ALWAYS
+     * detected with zero per-link hardcoding.
+     */
+    function getSpaScope(docRef) {
+      if (!docRef) return '';
+      const meta = docRef.querySelector('meta[name="docmd-spa-scope"]');
+      if (meta) {
+        const val = meta.getAttribute('content');
+        if (val) return val;
+      }
+      // Structural fallback when meta tag is absent (older builds / custom HTML)
+      let base = '';
+      let tpl = '';
+      const inlineScripts = docRef.head ? docRef.head.querySelectorAll('script:not([src])') : [];
+      for (const s of inlineScripts) {
+        const txt = s.textContent || '';
+        if (!base) {
+          const m = txt.match(/DOCMD_(?:SITE_ROOT|BASE)\s*=\s*["']([^"']*)["']/);
+          if (m) base = m[1];
+        }
+        if (!tpl) {
+          const m = txt.match(/DOCMD_TEMPLATE\s*=\s*["']([^"']*)["']/);
+          if (m) tpl = m[1];
+        }
+      }
+      const shell = tpl || (docRef.querySelector('.summer-content') ? 'summer' : (docRef.querySelector('.content-layout') ? 'default' : 'unknown'));
+      const lang = (docRef.documentElement && docRef.documentElement.getAttribute('lang')) || '';
+      const dir = (docRef.documentElement && docRef.documentElement.getAttribute('dir')) || 'ltr';
+      return `${base}|${shell}|${lang}:${dir}`;
+    }
+
+    function getCurrentSiteRoot() {
+      const raw = window.DOCMD_SITE_ROOT || window.DOCMD_BASE || '/';
+      if (!raw || raw === '.' || raw === './') return '/';
+      let norm = raw.startsWith('/') ? raw : '/' + raw;
+      if (!norm.endsWith('/')) norm += '/';
+      return norm;
+    }
+
     function isSpaNavigable(url) {
       if (!url) return false;
       if (url.origin !== location.origin) return false;
       if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
+
+      // Zero-fetch fast path: when leaving a non-root sub-project (e.g. /lite-hl/ -> /),
+      // bypass SPA immediately without wasting a fetch.
+      const siteRoot = getCurrentSiteRoot();
+      if (siteRoot !== '/' && !url.pathname.startsWith(siteRoot) && (url.pathname + '/') !== siteRoot) {
+        return false;
+      }
 
       // Bypass static non-HTML assets (e.g. .txt, .pdf, .json, .zip, .png, etc.)
       const pathname = url.pathname.replace(/\/+$/, '');
@@ -977,7 +1017,7 @@
 
     // Intent-based Hover Prefetching
     document.addEventListener('mouseover', (e) => {
-      const link = e.target.closest('.sidebar-nav a, .page-navigation a, .page-footer a, .main-content a');
+      const link = e.target.closest(SPA_LINK_SELECTOR);
       if (!link) return;
       const rawTarget = (link.getAttribute('target') || link.target || '').replace(/^["']|["']$/g, '');
       const rel = link.getAttribute('rel') || '';
@@ -1004,11 +1044,13 @@
     document.addEventListener('mouseout', () => clearTimeout(prefetchTimer));
 
     document.addEventListener('click', async (e) => {
+      // Preserve native browser behavior for modified/non-primary clicks (Cmd/Ctrl/Shift/middle-click)
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if (e.target.closest('.collapse-icon-wrapper')) return;
 
       if (e.target.closest('[data-spa-ignore], .language-switcher-item, .version-dropdown-item')) return;
 
-      const link = e.target.closest('.sidebar-nav a, .page-navigation a, .page-footer a, .main-content a');
+      const link = e.target.closest(SPA_LINK_SELECTOR);
       if (!link) return;
       const rawTarget = (link.getAttribute('target') || link.target || '').replace(/^["']|["']$/g, '');
       const rel = link.getAttribute('rel') || '';
@@ -1085,16 +1127,37 @@
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, 'text/html');
 
-        // If target page is not SPA-compatible or lacks docmd content structure, do a full redirect
+        // If target page is not SPA-compatible, lacks docmd content, or crosses a
+        // project/template/version/locale/shell boundary, hand off cleanly BEFORE
+        // pushState or any CSS/DOM mutation so assets and scripts never desync.
         const hasDocmdContent = !!doc.querySelector('.main-content, .summer-content, .content-layout');
-        if (!hasDocmdContent || doc.body?.dataset.spaEnabled === 'false') {
-          window.location.assign(url);
+        const currentScope = getSpaScope(document);
+        const targetScope = getSpaScope(doc);
+        if (!hasDocmdContent || doc.body?.dataset.spaEnabled === 'false' || currentScope !== targetScope) {
+          if (layout) layout.style.minHeight = '';
+          if (pushHistory) {
+            window.location.assign(finalUrl);
+          } else {
+            window.location.reload();
+          }
           return;
         }
 
         if (pushHistory) history.pushState({}, '', finalUrl);
         currentPath = new URL(finalUrl).pathname;
         document.title = doc.title;
+
+        // Sync page-level <meta name="description"> and <link rel="canonical">
+        const newDesc = doc.head.querySelector('meta[name="description"]');
+        const oldDesc = document.head.querySelector('meta[name="description"]');
+        if (newDesc && oldDesc) {
+          oldDesc.setAttribute('content', newDesc.getAttribute('content') || '');
+        }
+        const newCanonical = doc.head.querySelector('link[rel="canonical"]');
+        const oldCanonical = document.head.querySelector('link[rel="canonical"]');
+        if (newCanonical && oldCanonical) {
+          oldCanonical.setAttribute('href', newCanonical.getAttribute('href') || '');
+        }
 
         // Sync head inline scripts to update DOCMD_ROOT, DOCMD_BASE, etc. without eval/new Function (CSP compliant)
         const inlineScripts = doc.head.querySelectorAll('script:not([src])');
@@ -1220,7 +1283,16 @@
           }
         });
 
-        const removeObsolete = () => obsoleteAssets.forEach(oldAsset => oldAsset.remove());
+        const removeObsolete = () => {
+          obsoleteAssets.forEach(oldAsset => oldAsset.remove());
+          // Re-apply hljs light/dark state after new stylesheets are attached
+          const curLight = document.getElementById('hljs-light');
+          const curDark = document.getElementById('hljs-dark');
+          if (curLight && curDark) {
+            curLight.disabled = theme === 'dark';
+            curDark.disabled = theme === 'light';
+          }
+        };
         if (pendingStylesheets.length > 0) {
           Promise.all(pendingStylesheets).then(removeObsolete);
         } else {
@@ -1245,15 +1317,38 @@
           document.body.appendChild(fresh);
         });
 
-        // Sync Root Attributes (Theme, Classes)
+        // Sync Root Attributes (Theme, Classes) while preserving runtime UI state
+        // classes (sidebar-collapsed, focus-mode) and removing stale attributes (e.g. dir="rtl")
+        const preservedBodyClasses = ['sidebar-collapsed', 'focus-mode'].filter(c => document.body.classList.contains(c));
         document.documentElement.className = doc.documentElement.className;
         document.body.className = doc.body.className;
+        preservedBodyClasses.forEach(c => document.body.classList.add(c));
+
+        const newHtmlAttrNames = new Set(Array.from(doc.documentElement.attributes).map(a => a.name));
+        Array.from(document.documentElement.attributes).forEach(attr => {
+          if (attr.name !== 'class' && attr.name !== 'data-theme' && !newHtmlAttrNames.has(attr.name)) {
+            document.documentElement.removeAttribute(attr.name);
+          }
+        });
         Array.from(doc.documentElement.attributes).forEach(attr => {
-          if (attr.name !== 'class') document.documentElement.setAttribute(attr.name, attr.value);
+          if (attr.name !== 'class' && attr.name !== 'data-theme') {
+            document.documentElement.setAttribute(attr.name, attr.value);
+          }
+        });
+
+        const newBodyAttrNames = new Set(Array.from(doc.body.attributes).map(a => a.name));
+        Array.from(document.body.attributes).forEach(attr => {
+          if (attr.name !== 'class' && attr.name !== 'data-theme' && !newBodyAttrNames.has(attr.name)) {
+            document.body.removeAttribute(attr.name);
+          }
         });
         Array.from(doc.body.attributes).forEach(attr => {
-          if (attr.name !== 'class') document.body.setAttribute(attr.name, attr.value);
+          if (attr.name !== 'class' && attr.name !== 'data-theme') {
+            document.body.setAttribute(attr.name, attr.value);
+          }
         });
+        document.documentElement.setAttribute('data-theme', theme);
+        document.body.setAttribute('data-theme', theme);
 
         // Sync Sidebar State
         const oldLis = Array.from(document.querySelectorAll('.sidebar-nav li'));
@@ -1336,11 +1431,15 @@
           '.docmd-project-switcher',
           // Summer template selectors (no-op in classic — they only
           // exist when the active template is `summer`).
+          '.summer-content__title',
           '.summer-content',
           '.summer-toc',
           '.summer-pageheader',
           '.summer-pagenav',
           '.summer-pagefooter',
+          '.summer-footer',
+          '.summer-subnav',
+          '.summer-banner',
           '#docmd-raw-markdown',
           '.summer-sidebar nav'
         ];
@@ -1403,8 +1502,13 @@
         if (window.docmd && window.docmd.var && typeof window.docmd.var.hydrate === 'function') {
           window.docmd.var.hydrate();
         }
-        const newMainContent = document.querySelector('.main-content');
-        if (newMainContent) executeScripts(newMainContent);
+        const newMainContent = document.querySelector('.main-content, .summer-content');
+        if (newMainContent) {
+          executeScripts(newMainContent);
+          newMainContent.classList.remove('docmd-spa-entering');
+          void newMainContent.offsetWidth;
+          newMainContent.classList.add('docmd-spa-entering');
+        }
 
         document.dispatchEvent(new CustomEvent('docmd:page-mounted', { detail: { url: finalUrl } }));
 

@@ -26,6 +26,7 @@ import path from 'path';
 import { createSourceTools } from './source.js';
 import { TUI } from '@docmd/tui';
 import { safePath } from '@docmd/utils';
+import { isDeniedSecretPath } from './engine.js';
 import type {
   ActionCaller,
   ActionContext,
@@ -121,6 +122,9 @@ export function createActionDispatcher(hooks: DispatcherHooks, options: Dispatch
 
   const resolveProjectFile = (relativePath: string): string => {
     const direct = safePath(projectRoot, relativePath);
+    if (isDeniedSecretPath(direct)) {
+      throw new Error(`Access to sensitive file '${path.basename(direct)}' is denied`);
+    }
     if (fs.existsSync(direct)) return direct;
 
     // In workspace mode, search project src directories
@@ -129,6 +133,9 @@ export function createActionDispatcher(hooks: DispatcherHooks, options: Dispatch
       for (const p of ws.projects) {
         if (p.src) {
           const candidate = safePath(projectRoot, path.join(p.src, relativePath));
+          if (isDeniedSecretPath(candidate)) {
+            throw new Error(`Access to sensitive file '${path.basename(candidate)}' is denied`);
+          }
           if (fs.existsSync(candidate)) return candidate;
         }
       }

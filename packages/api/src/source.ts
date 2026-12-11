@@ -409,14 +409,14 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
       const filePath = safePath(projectRoot, file);
       const raw = await fs.promises.readFile(filePath, 'utf8');
       const fmOffset = computeFrontmatterOffset(raw);
-      const lines = raw.split('\n');
+      const lines = raw.split('\n').slice(fmOffset);
 
       const blocks: BlockInfo[] = [];
       let blockStart: number | null = null;
       const flush = (endLineExclusive: number) => {
         if (blockStart === null) return;
-        // Convert 0-based start / end back to the [start, end] shape
-        // other methods use, where `end` is exclusive (next-line index).
+        // Convert 0-based body start / end to 0-based file line indices matching
+        // replaceBlock / removeBlock / insertAfter.
         const absStart = fmOffset + blockStart;
         const absEnd = fmOffset + endLineExclusive;
         if (absEnd > absStart) {

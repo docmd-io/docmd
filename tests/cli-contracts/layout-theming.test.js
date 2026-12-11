@@ -224,6 +224,75 @@ export const test = runTestFile({
       // No Meta: components.meta: false suppresses SEO meta tags
       assert(!noMetaHtml.includes('<meta property="og:title"'), 'Title & SEO: components.meta: false suppresses SEO meta tags');
     }
+
+    // 5. v0.10.4 Unified template + theme.palette / theme.font / @docmd/template-classic
+    {
+      // 5a. Top-level template: 'classic' + palette preset + font preset
+      const proj = setup('v0104-template-classic-palette');
+      writeFile(proj, 'docs/index.md', '# Classic Home\n\nPreserved classic layout.\n');
+      writeFile(proj, 'docmd.config.json', JSON.stringify({
+        title: 'Classic Palette Docs',
+        src: './docs',
+        out: './site',
+        template: 'classic',
+        theme: {
+          palette: 'emerald',
+          font: 'editorial',
+          appearance: 'system',
+        }
+      }, null, 2) + '\n');
+
+      const res = build(proj);
+      assert(res.ok, 'v0.10.4: template "classic" with palette + font builds cleanly');
+      const html = fs.readFileSync(path.join(proj, 'site/index.html'), 'utf8');
+      assert(html.includes('window.DOCMD_TEMPLATE = "classic"'), 'v0.10.4: classic template layout rendered');
+      assert(html.includes('docmd-classic.css'), 'v0.10.4: classic CSS bundle injected');
+      assert(html.includes('data-palette="emerald"'), 'v0.10.4: data-palette="emerald" emitted on <html>');
+      assert(html.includes('data-font="editorial"'), 'v0.10.4: data-font="editorial" emitted on <html>');
+      assert(html.includes('docmd-palettes.css'), 'v0.10.4: docmd-palettes.css linked when palette/font set');
+
+      // 5b. Default template omits docmd-palettes.css (0 extra HTTP requests)
+      const projDef = setup('v0104-default-zero-extra-css');
+      writeFile(projDef, 'docs/index.md', '# Default Home\n\nModern default layout.\n');
+      writeFile(projDef, 'docmd.config.json', JSON.stringify({
+        title: 'Default Docs',
+        src: './docs',
+        out: './site',
+      }, null, 2) + '\n');
+      const resDef = build(projDef);
+      assert(resDef.ok, 'v0.10.4: default template builds cleanly');
+      const htmlDef = fs.readFileSync(path.join(projDef, 'site/index.html'), 'utf8');
+      assert(!htmlDef.includes('docmd-palettes.css'), 'v0.10.4: default palette emits 0 extra palette CSS requests');
+
+      // 5c. Legacy theme.name: "sky" auto-maps to data-palette="sky" without @docmd/themes
+      const projLegacy = setup('v0104-legacy-theme-sky');
+      writeFile(projLegacy, 'docs/index.md', '# Sky Legacy\n\nLegacy theme name.\n');
+      writeFile(projLegacy, 'docmd.config.json', JSON.stringify({
+        title: 'Sky Docs',
+        src: './docs',
+        out: './site',
+        theme: { name: 'sky' }
+      }, null, 2) + '\n');
+      const resLegacy = build(projLegacy);
+      assert(resLegacy.ok, 'v0.10.4: legacy theme.name "sky" builds without @docmd/themes');
+      const htmlLegacy = fs.readFileSync(path.join(projLegacy, 'site/index.html'), 'utf8');
+      assert(htmlLegacy.includes('data-palette="sky"'), 'v0.10.4: legacy theme.name "sky" maps to data-palette="sky"');
+      assert(!htmlLegacy.includes('docmd-theme-sky.css'), 'v0.10.4: retired docmd-theme-sky.css is no longer emitted');
+
+      // 5d. Custom palette object injects inline CSS custom properties
+      const projCustom = setup('v0104-custom-palette-obj');
+      writeFile(projCustom, 'docs/index.md', '# Custom Palette\n\nCustom accent.\n');
+      writeFile(projCustom, 'docmd.config.json', JSON.stringify({
+        title: 'Custom Palette Docs',
+        src: './docs',
+        out: './site',
+        theme: { palette: { accent: '#7c3aed', accentDark: '#a78bfa' } }
+      }, null, 2) + '\n');
+      const resCustom = build(projCustom);
+      assert(resCustom.ok, 'v0.10.4: custom palette object builds cleanly');
+      const htmlCustom = fs.readFileSync(path.join(projCustom, 'site/index.html'), 'utf8');
+      assert(htmlCustom.includes('id="docmd-custom-palette"') && htmlCustom.includes('--accent-color:#7c3aed'), 'v0.10.4: custom palette object emits CSS custom properties');
+    }
   }
 });
 
