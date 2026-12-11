@@ -322,6 +322,7 @@ export async function buildWorkspace(
     semanticSearch: false,
   };
 
+  if (globalDefaults.template) preflightReqs.templates!.push(globalDefaults.template);
   if (globalDefaults.theme?.template) preflightReqs.templates!.push(globalDefaults.theme.template);
   if (globalDefaults.site?.template) preflightReqs.templates!.push(globalDefaults.site.template);
   if (globalDefaults.engine) preflightReqs.engines!.push(globalDefaults.engine);
@@ -345,6 +346,7 @@ export async function buildWorkspace(
         try {
           if (c.endsWith('.json') || c.endsWith('.jsonc')) {
             const parsed = parseJsonc(nativeFs.readFileSync(p, 'utf8'));
+            if (parsed.template) preflightReqs.templates!.push(parsed.template);
             if (parsed.theme?.template) preflightReqs.templates!.push(parsed.theme.template);
             if (parsed.site?.template) preflightReqs.templates!.push(parsed.site.template);
             if (parsed.engine) preflightReqs.engines!.push(parsed.engine);

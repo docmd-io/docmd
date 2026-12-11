@@ -20,40 +20,44 @@
 
 :root {
     --bg-color: #ffffff;
-    --surface-subtle: #fafaf9;
-    --surface-elevated: #f5f5f4;
-    --text-color: #1e2028;
-    --text-muted: #646771;
-    --text-heading: #09090b;
-    --accent-color: #2563eb;
-    --accent-hover: #1d4ed8;
-    --accent-soft: rgba(37, 99, 235, 0.08);
+    --surface-subtle: #f8f9fb;
+    --surface-elevated: #f1f3f6;
+    --text-color: #27303f;
+    --text-muted: #5c6678;
+    --text-heading: #0f172a;
+    --accent-color: #0969da;
+    --accent-hover: #0550ae;
+    --accent-soft: rgba(9, 105, 218, 0.08);
     --link-color: var(--accent-color);
     --link-color-hover: var(--accent-hover);
-    --border-color: #e6e7eb;
+    --border-color: #e5e8ee;
     --border-color-codeblock: rgba(15, 23, 42, 0.09);
-    --border-color-hover: #d1d5db;
-    --header-bg: rgba(255, 255, 255, 0.84);
+    --border-color-hover: #cdd4e0;
+    --header-bg: rgba(255, 255, 255, 0.86);
     --header-border: rgba(15, 23, 42, 0.08);
-    --sidebar-bg: #fafaf9;
-    --sidebar-text: #3f424b;
+    --sidebar-bg: #f8f9fb;
+    --sidebar-text: #465062;
     --sidebar-link-active-bg: var(--accent-soft);
     --sidebar-link-active-text: var(--accent-color);
-    --code-bg: #f6f7f9;
-    --code-text: #18181b;
-    --sponsor-red: #f43f5e;
+    --code-bg: #f6f8fa;
+    --code-text: #18202c;
+    --sponsor-red: #e11d48;
+    --callout-info: #0969da;
+    --callout-tip: #059669;
+    --callout-warning: #d97706;
+    --callout-danger: #dc2626;
     --font-family-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-family-heading: var(--font-family-sans);
     --font-family-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
     --font-size-base: 15.5px;
     --line-height-relaxed: 1.72;
-    --radius-sm: 5px;
+    --radius-sm: 6px;
     --radius-md: 8px;
     --radius-lg: 12px;
     --radius-xl: 16px;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.07), 0 1px 3px rgba(15, 23, 42, 0.04);
-    --shadow-lg: 0 18px 40px -12px rgba(15, 23, 42, 0.14), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 20px 44px -12px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -62,55 +66,59 @@
     --space-8: 2rem;
     --space-12: 3rem;
     --ui-element-size: 32px;
-    --sidebar-width: 268px;
-    --menubar-h: 46px;
-    --header-h: 52px;
-    --scrollbar-thumb: rgba(15, 23, 42, 0.14);
-    --scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
+    --sidebar-width: 272px;
+    --menubar-h: 48px;
+    --header-h: 56px;
+    --scrollbar-thumb: rgba(15, 23, 42, 0.16);
+    --scrollbar-thumb-hover: rgba(15, 23, 42, 0.3);
     --sidebar-group-bg: transparent;
     --sidebar-group-border: transparent;
     color-scheme: light;
-    --image-shadow: 0 2px 12px -4px rgba(15, 23, 42, 0.1);
+    --image-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.1);
     --image-border-radius: 10px;
     --image-border-color: rgba(15, 23, 42, 0.08);
-    --glow-color: rgba(37, 99, 235, 0.1);
-    --glow-color-strong: rgba(37, 99, 235, 0.18);
-    --halo-soft: 0 0 0 3px rgba(37, 99, 235, 0.12);
-    --docmd-tooltip-bg: #111318;
+    --glow-color: rgba(9, 105, 218, 0.1);
+    --glow-color-strong: rgba(9, 105, 218, 0.18);
+    --halo-soft: 0 0 0 3px rgba(9, 105, 218, 0.14);
+    --docmd-tooltip-bg: #0f172a;
     --docmd-tooltip-color: #f8fafc;
-    --docmd-tooltip-border: #272a33;
+    --docmd-tooltip-border: #1e293b;
 }
 
 :root[data-theme=dark] {
-    --bg-color: #0b0c0e;
-    --surface-subtle: #111317;
-    --surface-elevated: #171a20;
-    --text-color: #d4d6dc;
-    --text-muted: #8b909c;
-    --text-heading: #f8fafc;
-    --accent-color: #60a5fa;
-    --accent-hover: #93c5fd;
-    --accent-soft: rgba(96, 165, 250, 0.12);
+    --bg-color: #0c0e12;
+    --surface-subtle: #11141b;
+    --surface-elevated: #181c26;
+    --text-color: #cbd3df;
+    --text-muted: #8590a3;
+    --text-heading: #f1f5f9;
+    --accent-color: #58a6ff;
+    --accent-hover: #79c0ff;
+    --accent-soft: rgba(88, 166, 255, 0.13);
     --link-color: var(--accent-color);
     --link-color-hover: var(--accent-hover);
-    --border-color: rgba(255, 255, 255, 0.09);
+    --border-color: rgba(255, 255, 255, 0.085);
     --border-color-codeblock: rgba(255, 255, 255, 0.09);
     --border-color-hover: rgba(255, 255, 255, 0.18);
-    --header-bg: rgba(11, 12, 14, 0.8);
+    --header-bg: rgba(12, 14, 18, 0.84);
     --header-border: rgba(255, 255, 255, 0.08);
-    --sidebar-bg: #0f1013;
-    --sidebar-text: #b8bcc6;
+    --sidebar-bg: #090b0e;
+    --sidebar-text: #a5b0c2;
     --sidebar-link-active-bg: var(--accent-soft);
     --sidebar-link-active-text: var(--accent-color);
-    --code-bg: #13151a;
-    --code-text: #e4e6ec;
+    --code-bg: #12161e;
+    --code-text: #e2e8f0;
     --sponsor-red: #fb7185;
-    --scrollbar-thumb: rgba(255, 255, 255, 0.12);
-    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
-    --glow-color: rgba(96, 165, 250, 0.16);
-    --glow-color-strong: rgba(96, 165, 250, 0.26);
-    --halo-soft: 0 0 0 3px rgba(96, 165, 250, 0.16);
-    --docmd-tooltip-bg: #181b22;
+    --callout-info: #58a6ff;
+    --callout-tip: #34d399;
+    --callout-warning: #fbbf24;
+    --callout-danger: #f87171;
+    --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+    --glow-color: rgba(88, 166, 255, 0.16);
+    --glow-color-strong: rgba(88, 166, 255, 0.26);
+    --halo-soft: 0 0 0 3px rgba(88, 166, 255, 0.18);
+    --docmd-tooltip-bg: #181c26;
     --docmd-tooltip-color: #f8fafc;
     --docmd-tooltip-border: rgba(255, 255, 255, 0.12);
     color-scheme: dark;
@@ -4566,10 +4574,34 @@ body.focus-mode .docmd-focus-title {
 }
 
 /* ==========================================================================
-   docmd v0.10.4 Modern Default UI Layer
-   Architectural clarity, optical typography, crisp hairlines, RTL-native
-   logical properties, and palette-aware CSS custom properties.
+   docmd v0.10.4 Architectural Paper & Ink Default UI
+   Quiet editorial-engineering precision, modern browser surfaces, native
+   cross-document view transitions, structured sidebar controls, hairline
+   components, and palette-aware CSS custom properties.
    ========================================================================== */
+
+/* Native cross-document View Transitions for cross-project / cross-template jumps */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+
+html {
+    accent-color: var(--accent-color);
+    caret-color: var(--accent-color);
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::selection {
+    background-color: color-mix(in srgb, var(--accent-color) 20%, transparent);
+    color: var(--text-heading);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
 
 body {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -4600,40 +4632,113 @@ body {
     }
 }
 
-/* ── Sticky Translucent Header ───────────────────────────────────────────── */
+/* ── Sticky Translucent Header & Cohesive Controls ───────────────────────── */
 .page-header {
     height: var(--header-h);
     background: var(--header-bg);
-    backdrop-filter: saturate(180%) blur(12px);
-    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
     border-bottom: 1px solid var(--header-border);
     padding-inline: 1.5rem;
 }
 
 .page-header .header-title {
-    font-size: 0.9125rem;
-    font-weight: 550;
-    letter-spacing: -0.012em;
-    color: var(--text-heading);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--text-muted);
 }
 
 .sidebar-toggle-button {
     width: 30px;
     height: 30px;
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
     border: 1px solid transparent;
+    color: var(--text-muted);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .sidebar-toggle-button:hover {
     background-color: var(--surface-elevated);
     border-color: var(--border-color);
+    color: var(--text-heading);
 }
 
-/* ── Refined Left Sidebar ────────────────────────────────────────────────── */
+.docmd-options-menu {
+    gap: 0.4rem;
+}
+
+.docmd-options-menu .docmd-search-trigger {
+    height: 34px;
+    min-width: 210px;
+    justify-content: space-between;
+    padding: 0 0.55rem 0 0.7rem;
+    border-radius: var(--radius-md);
+    background-color: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.docmd-options-menu .docmd-search-trigger:hover {
+    background-color: var(--bg-color);
+    border-color: var(--border-color-hover);
+    color: var(--text-heading);
+}
+
+.docmd-search-trigger .search-label {
+    font-weight: 450;
+    color: var(--text-muted);
+}
+
+.docmd-search-trigger .search-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0.1rem 0.35rem;
+    border-radius: 5px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    color: var(--text-muted);
+    font-family: var(--font-family-mono);
+    font-size: 0.7rem;
+    line-height: 1.2;
+}
+
+.docmd-options-menu .theme-toggle-button,
+.docmd-options-menu .print-button,
+.docmd-options-menu .focus-mode-toggle-button,
+.docmd-options-menu .sponsor-link-button {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background-color: transparent;
+    color: var(--text-muted);
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.docmd-options-menu .theme-toggle-button:hover,
+.docmd-options-menu .print-button:hover,
+.docmd-options-menu .focus-mode-toggle-button:hover {
+    background-color: var(--surface-elevated);
+    border-color: var(--border-color);
+    color: var(--text-heading);
+}
+
+.docmd-options-menu .sponsor-link-button:hover {
+    background-color: color-mix(in srgb, var(--sponsor-red) 10%, transparent);
+    border-color: color-mix(in srgb, var(--sponsor-red) 28%, transparent);
+    color: var(--sponsor-red);
+}
+
+/* ── Architectural Left Sidebar & Compact Top Switcher Grid ──────────────── */
 .sidebar {
     background-color: var(--sidebar-bg);
     border-inline-end: 1px solid var(--border-color);
+    scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .sidebar-header {
@@ -4649,16 +4754,102 @@ body {
     color: var(--text-heading);
 }
 
+/* Compact architectural control deck: Project switcher full width, Version + Language share row */
+.sidebar-top-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.45rem;
+    padding: 0.35rem 0.875rem 0.75rem;
+    border-bottom: 1px solid var(--border-color);
+    margin-block-end: 0.35rem;
+}
+
+.sidebar-top-group .sidebar-project-switcher-wrapper {
+    flex: 1 0 100%;
+    width: 100%;
+}
+
+.sidebar-top-group .sidebar-version-wrapper,
+.sidebar-top-group .sidebar-language-wrapper {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+}
+
+.sidebar-top-group .docmd-project-switcher,
+.sidebar-top-group .docmd-version-dropdown,
+.sidebar-top-group .docmd-language-switcher {
+    width: 100%;
+}
+
+.sidebar-top-group .project-switcher-toggle,
+.sidebar-top-group .version-dropdown-toggle,
+.sidebar-top-group .language-switcher-toggle {
+    width: 100%;
+    height: 32px;
+    justify-content: space-between;
+    padding: 0 0.65rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-heading);
+    font-size: 0.78rem;
+    font-weight: 500;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.sidebar-top-group .project-switcher-toggle {
+    height: 34px;
+    font-weight: 550;
+}
+
+.sidebar-top-group .project-switcher-toggle:hover,
+.sidebar-top-group .version-dropdown-toggle:hover,
+.sidebar-top-group .language-switcher-toggle:hover {
+    border-color: var(--border-color-hover);
+    background-color: var(--surface-subtle);
+}
+
+.sidebar-top-group .project-label,
+.sidebar-top-group .version-label,
+.sidebar-top-group .language-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.version-dropdown-menu,
+.language-switcher-menu,
+.project-switcher-menu {
+    min-width: 100%;
+    padding: 0.3rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-md);
+}
+
+.version-dropdown-item,
+.language-switcher-item,
+.project-switcher-item {
+    margin: 0;
+    padding: 0.42rem 0.6rem;
+    font-size: 0.8125rem;
+    border-radius: 6px;
+}
+
 .sidebar-nav {
     padding-inline: 0.75rem;
-    padding-block: 0.5rem 1.5rem;
+    padding-block: 0.5rem 1.75rem;
 }
 
 .sidebar nav li a,
 .sidebar nav li .nav-label {
-    font-size: 0.865rem;
+    font-size: 0.855rem;
     line-height: 1.4;
-    padding: 0.42rem 0.65rem;
+    padding: 0.4rem 0.65rem;
     border-radius: 7px;
     color: var(--sidebar-text);
     transition: background-color 120ms ease, color 120ms ease;
@@ -4667,20 +4858,24 @@ body {
 .sidebar nav li.nav-group {
     background: transparent;
     border: none;
-    margin-block-start: 0.85rem;
+    margin-block-start: 0.9rem;
     padding-block-start: 0;
+}
+
+.sidebar nav li.nav-group:first-child {
+    margin-block-start: 0.15rem;
 }
 
 .sidebar nav li.nav-group > .nav-label,
 .sidebar nav li.nav-group > a {
-    font-size: 0.78rem;
+    font-size: 0.775rem;
     font-weight: 600;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.005em;
     color: var(--text-heading);
 }
 
 .sidebar nav .submenu {
-    margin-inline-start: 0.7rem;
+    margin-inline-start: 0.65rem;
     padding-inline-start: 0.55rem;
     border-inline-start: 1px solid var(--border-color);
 }
@@ -4704,83 +4899,122 @@ body {
     top: 50%;
     transform: translateY(-50%);
     width: 2.5px;
-    height: 58%;
+    height: 54%;
     border-radius: 99px;
     background-color: var(--accent-color, var(--link-color));
 }
 
-/* ── Reading Measure & Editorial Typography ──────────────────────────────── */
+/* ── Editorial Reading Measure & Typography ──────────────────────────────── */
+.content-area {
+    padding-inline: clamp(1.25rem, 3.5vw, 3rem);
+    padding-block: 1.75rem 3rem;
+}
+
 .content-layout {
-    gap: 2.75rem;
+    gap: 3rem;
 }
 
 .main-content {
-    max-width: 760px;
+    max-width: 740px;
     font-size: var(--font-size-base);
     line-height: var(--line-height-relaxed);
+    color: var(--text-color);
+}
+
+.main-content h1,
+.main-content h2,
+.main-content h3,
+.main-content h4 {
+    font-family: var(--font-family-heading);
+    color: var(--text-heading);
+    text-wrap: balance;
+    scroll-margin-top: calc(var(--header-h) + 1.5rem);
 }
 
 .main-content h1,
 .docmd-focus-title {
-    font-family: var(--font-family-heading);
-    font-size: clamp(1.85rem, 2.4vw, 2.25rem);
+    font-size: 2.125rem;
     font-weight: 700;
     letter-spacing: -0.03em;
     line-height: 1.18;
-    color: var(--text-heading);
-    margin-block-end: 1rem;
+    margin-block-start: 0;
+    margin-block-end: 1.1rem;
 }
 
 .main-content h2 {
-    font-family: var(--font-family-heading);
     font-size: 1.375rem;
     font-weight: 650;
     letter-spacing: -0.02em;
     line-height: 1.3;
-    color: var(--text-heading);
-    margin-block-start: 2.4rem;
+    margin-block-start: 2.5rem;
     margin-block-end: 0.85rem;
-    padding-block-start: 1.25rem;
+    padding-block-start: 1.35rem;
     border-top: 1px solid var(--border-color);
 }
 
+.main-content h1 + h2 {
+    margin-block-start: 1.5rem;
+    padding-block-start: 0;
+    border-top: none;
+}
+
 .main-content h3 {
-    font-family: var(--font-family-heading);
     font-size: 1.125rem;
     font-weight: 600;
     letter-spacing: -0.015em;
     line-height: 1.38;
-    color: var(--text-heading);
-    margin-block-start: 1.75rem;
+    margin-block-start: 1.85rem;
     margin-block-end: 0.6rem;
 }
 
-.main-content p {
-    margin-block-end: 1.1rem;
+.main-content h4 {
+    font-size: 0.975rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-block-start: 1.4rem;
+    margin-block-end: 0.45rem;
 }
 
-.main-content a:not(.docmd-button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.prev-page):not(.next-page) {
+.main-content p {
+    margin-block-end: 1.15rem;
+}
+
+.main-content blockquote {
+    margin-block: 1.4rem;
+    padding: 0.75rem 1.15rem;
+    border-inline-start: 2.5px solid var(--border-color-hover);
+    background-color: var(--surface-subtle);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    color: var(--text-muted);
+}
+
+.main-content blockquote p:last-child {
+    margin-block-end: 0;
+}
+
+.main-content a:not(.docmd-button):not(.button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.prev-page):not(.next-page) {
     color: var(--link-color);
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--link-color) 35%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--link-color) 32%, transparent);
     text-underline-offset: 3px;
     text-decoration-thickness: 1px;
     transition: color 120ms ease, text-decoration-color 120ms ease;
 }
 
-.main-content a:not(.docmd-button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.prev-page):not(.next-page):hover {
+.main-content a:not(.docmd-button):not(.button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.prev-page):not(.next-page):hover {
     color: var(--link-color-hover);
     text-decoration-color: currentColor;
 }
 
-/* ── Breadcrumbs & Copy Context Pill Bar ─────────────────────────────────── */
+/* ── Breadcrumbs & Segmented Copy Action Pill Bar ────────────────────────── */
 .docmd-breadcrumbs-row {
-    margin-block-end: 1.25rem;
+    margin-block-end: 1.15rem;
     gap: 0.75rem;
+    align-items: center;
 }
 
 .docmd-breadcrumbs ol {
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
     color: var(--text-muted);
 }
 
@@ -4789,31 +5023,38 @@ body {
     font-weight: 500;
 }
 
+.docmd-copy-widgets {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
 .docmd-copy-btn {
     height: 28px;
     padding: 0 0.6rem;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 500;
     border-radius: 7px;
     border: 1px solid var(--border-color);
     background: var(--surface-subtle);
     color: var(--text-muted);
+    box-shadow: var(--shadow-sm);
     transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
 .docmd-copy-btn:hover {
-    background: var(--surface-elevated);
+    background: var(--bg-color);
     border-color: var(--border-color-hover);
     color: var(--text-heading);
 }
 
-/* ── Right-Rail Table of Contents ────────────────────────────────────────── */
+/* ── Right-Rail Table of Contents & TOC Banners ──────────────────────────── */
 .toc-sidebar {
-    width: 228px;
+    width: 232px;
 }
 
 .toc-title {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 600;
     letter-spacing: 0.01em;
     text-transform: none;
@@ -4828,7 +5069,7 @@ body {
 
 .toc-list a {
     display: block;
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
     line-height: 1.45;
     padding-block: 0.28rem;
     padding-inline-start: 0.875rem;
@@ -4848,10 +5089,29 @@ body {
     font-weight: 550;
 }
 
+/* Refined banners (top + TOC cards) */
+.docmd-banner {
+    font-size: 0.85rem;
+}
+
+.toc-sidebar .docmd-banner {
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: var(--surface-subtle);
+    margin-block-end: 1.1rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.toc-sidebar .docmd-banner__inner {
+    padding: 0.8rem 0.9rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
 /* ── Inline Code & Fenced Code Blocks ────────────────────────────────────── */
 .main-content :not(pre) > code {
     font-family: var(--font-family-mono);
-    font-size: 0.84em;
+    font-size: 0.835em;
     padding: 0.14em 0.42em;
     border-radius: 5px;
     background-color: var(--code-bg);
@@ -4865,11 +5125,13 @@ body {
     border: 1px solid var(--border-color-codeblock);
     background-color: var(--code-bg);
     box-shadow: var(--shadow-sm);
+    margin-block: 1.35rem;
 }
 
 .docmd-code-block-wrapper pre {
     border: none;
     box-shadow: none;
+    margin-block: 0;
     border-radius: 0 0 10px 10px;
 }
 
@@ -4878,47 +5140,155 @@ body {
     border-bottom: 1px solid var(--border-color-codeblock);
     padding: 0.5rem 0.9rem;
     font-family: var(--font-family-mono);
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--text-muted);
     border-radius: 10px 10px 0 0;
 }
 
-/* ── Callouts, Cards, Tables & Tabs ──────────────────────────────────────── */
-.docmd-container.callout {
-    border-radius: 10px;
+.copy-code-button {
+    border-radius: 6px;
     border: 1px solid var(--border-color);
-    border-inline-start-width: 3px;
+    background-color: var(--bg-color);
+    color: var(--text-muted);
+    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.copy-code-button:hover {
+    background-color: var(--surface-elevated);
+    border-color: var(--border-color-hover);
+    color: var(--text-heading);
+}
+
+/* ── Modern Hairline Callouts (no thick left bar!) ───────────────────────── */
+.callout,
+.docmd-container.callout {
+    --callout-tone: var(--callout-info);
+    border-radius: 10px;
+    border: 1px solid color-mix(in srgb, var(--callout-tone) 24%, var(--border-color));
+    background-color: color-mix(in srgb, var(--callout-tone) 5.5%, var(--bg-color));
     padding: 0.95rem 1.15rem;
+    margin-block: 1.35rem;
     box-shadow: none;
 }
 
-.docmd-container.card {
+:root[data-theme=dark] .callout,
+:root[data-theme=dark] .docmd-container.callout {
+    border-color: color-mix(in srgb, var(--callout-tone) 30%, var(--border-color));
+    background-color: color-mix(in srgb, var(--callout-tone) 8.5%, var(--bg-color));
+}
+
+.callout-info { --callout-tone: var(--callout-info); --callout-color: var(--callout-info); }
+.callout-tip,
+.callout-success { --callout-tone: var(--callout-tip); --callout-color: var(--callout-tip); }
+.callout-warning { --callout-tone: var(--callout-warning); --callout-color: var(--callout-warning); }
+.callout-danger { --callout-tone: var(--callout-danger); --callout-color: var(--callout-danger); }
+
+.callout-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--callout-tone);
+    margin-block-end: 0.45rem;
+    gap: 0.45rem;
+}
+
+.callout-content {
+    font-size: 0.9375rem;
+    color: var(--text-color);
+}
+
+.callout-content > :last-child {
+    margin-block-end: 0;
+}
+
+/* ── Architectural Cards, Tabs, Steps & Tables ───────────────────────────── */
+.docmd-container.card,
+.card {
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.card .card-title {
+    margin: 0 0 0.45rem;
+    padding: 0;
+    border-bottom: none;
+    background: transparent;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-heading);
+}
+
+a.docmd-container.card:hover,
+a.card:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 48%, var(--border-color));
+    background-color: var(--surface-subtle);
+    box-shadow: var(--shadow-md);
+    transform: none;
+}
+
+.docmd-tabs {
     border-radius: 10px;
     border: 1px solid var(--border-color);
     background-color: var(--bg-color);
     box-shadow: var(--shadow-sm);
-    transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+    margin-block: 1.4rem;
+    overflow: hidden;
 }
 
-a.docmd-container.card:hover {
-    border-color: var(--accent-color, var(--link-color));
+.docmd-tabs-nav {
+    display: flex;
+    gap: 0.15rem;
+    padding: 0 0.5rem;
     background-color: var(--surface-subtle);
-    transform: translateY(-1px);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.docmd-tabs-nav-item {
+    padding: 0.6rem 0.9rem;
+    font-size: 0.835rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    transition: color 130ms ease, border-color 130ms ease;
+}
+
+.docmd-tabs-nav-item:hover {
+    color: var(--text-heading);
+    background: transparent;
+}
+
+.docmd-tabs-nav-item.active {
+    color: var(--accent-color);
+    border-bottom-color: var(--accent-color);
+    background-color: transparent;
+    font-weight: 600;
+}
+
+.docmd-tabs-content {
+    padding: 1.15rem 1.25rem;
 }
 
 .table-wrapper {
     border-radius: 10px;
     border: 1px solid var(--border-color);
     overflow-x: auto;
+    margin-block: 1.4rem;
+    box-shadow: var(--shadow-sm);
 }
 
 .main-content table {
     border-collapse: collapse;
-    font-size: 0.9rem;
+    font-size: 0.89rem;
+    font-variant-numeric: tabular-nums;
 }
 
 .main-content table thead th {
     background-color: var(--surface-subtle);
+    font-size: 0.8125rem;
     font-weight: 600;
     color: var(--text-heading);
     border-bottom: 1px solid var(--border-color);
@@ -4940,26 +5310,77 @@ a.docmd-container.card:hover {
 }
 
 /* ── Prev / Next Navigation Cards ────────────────────────────────────────── */
+.page-navigation {
+    margin-block-start: 3rem;
+    padding-block-start: 1.5rem;
+    border-top: 1px solid var(--border-color);
+    gap: 1rem;
+}
+
 .page-navigation a.prev-page,
 .page-navigation a.next-page {
     border-radius: 10px;
     border: 1px solid var(--border-color);
     background: var(--bg-color);
-    padding: 0.9rem 1.1rem;
+    padding: 0.9rem 1.15rem;
+    box-shadow: var(--shadow-sm);
     transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .page-navigation a.prev-page:hover,
 .page-navigation a.next-page:hover {
-    border-color: var(--accent-color, var(--link-color));
+    border-color: color-mix(in srgb, var(--accent-color) 48%, var(--border-color));
     background: var(--surface-subtle);
 }
 
 /* ── Command Palette Search Modal ────────────────────────────────────────── */
+.docmd-search-modal {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+
 .docmd-search-modal-content {
     border-radius: 14px;
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-lg);
+    background-color: var(--bg-color);
+}
+
+/* ── Footer ──────────────────────────────────────────────────────────────── */
+.footer-complete {
+    background-color: var(--surface-subtle);
+    border-top: 1px solid var(--border-color);
+}
+
+/* ── Mobile Polish ───────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .page-header {
+        padding-inline: 1rem;
+    }
+
+    .docmd-options-menu .docmd-search-trigger {
+        min-width: auto;
+        padding: 0 0.5rem;
+    }
+
+    .main-content h1,
+    .docmd-focus-title {
+        font-size: 1.75rem;
+    }
+
+    .content-area {
+        padding-inline: 1.1rem;
+        padding-block: 1.25rem 2.25rem;
+    }
+}
+
+/* Legacy WebKit scrollbar fallback only when standard scrollbar-color is unsupported */
+@supports not (scrollbar-color: auto) {
+    html,
+    .sidebar,
+    .toc-list {
+        scrollbar-width: auto;
+    }
 }
 
 /* ==========================================================================

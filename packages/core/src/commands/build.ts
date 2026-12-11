@@ -142,6 +142,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
       engines: [],
       semanticSearch: false,
     };
+    if (config.template) preflightReqs.templates!.push(config.template);
     if (config.theme?.template) preflightReqs.templates!.push(config.theme.template);
     if (config.site?.template) preflightReqs.templates!.push(config.site.template);
     if (config.engine) preflightReqs.engines!.push(config.engine);
