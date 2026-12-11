@@ -57,6 +57,10 @@ export interface ProjectEntry {
   src: string;
   /** Optional: Display title for the project switcher. */
   title?: string;
+  /** Optional: Group heading label for organizing projects in the switcher dropdown. */
+  group?: string;
+  /** Optional: Build the project normally without listing it in the switcher (unless currently active). */
+  hidden?: boolean;
 }
 
 export interface WorkspaceConfig {

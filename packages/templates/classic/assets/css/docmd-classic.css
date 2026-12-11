@@ -1173,6 +1173,9 @@ blockquote.docmd-embed {
     transform: translateY(-4px);
     min-width: max-content;
     max-width: calc(var(--sidebar-width, 260px) - 1.5rem);
+    max-height: min(26rem, 65vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     margin: 0;
     padding: 0.35rem;
     background-color: var(--bg-color);
@@ -1184,6 +1187,22 @@ blockquote.docmd-embed {
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.project-switcher-group-label {
+    padding: 0.35rem 0.6rem 0.2rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+    user-select: none;
+    list-style: none;
+}
+
+.project-switcher-group-label.has-divider {
+    margin-top: 0.3rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--border-color);
 }
 
 .docmd-version-dropdown.open .version-dropdown-menu,

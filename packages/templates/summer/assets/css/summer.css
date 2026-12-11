@@ -1211,8 +1211,25 @@ html[data-theme="dark"] .summer-logo__light {
   margin: 4px 0 0 0;
   list-style: none;
   z-index: var(--summer-z-dropdown);
-  max-height: 240px;
+  max-height: min(26rem, 65vh);
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.project-switcher-group-label {
+  padding: 6px 10px 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--summer-ink-muted, #64748b);
+  user-select: none;
+  list-style: none;
+}
+
+.project-switcher-group-label.has-divider {
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--summer-border);
 }
 
 .summer-sidebar-widget .docmd-version-dropdown.open .version-dropdown-menu,

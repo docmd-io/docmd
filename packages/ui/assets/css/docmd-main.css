@@ -4824,11 +4824,30 @@ body {
 .language-switcher-menu,
 .project-switcher-menu {
     min-width: 100%;
-    padding: 0.3rem;
+    max-height: min(26rem, 65vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.35rem;
     border-radius: 10px;
     border: 1px solid var(--border-color);
     background-color: var(--bg-color);
     box-shadow: var(--shadow-md);
+}
+
+.project-switcher-group-label {
+    padding: 0.38rem 0.6rem 0.22rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    user-select: none;
+    list-style: none;
+}
+
+.project-switcher-group-label.has-divider {
+    margin-top: 0.35rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--border-color);
 }
 
 .version-dropdown-item,
