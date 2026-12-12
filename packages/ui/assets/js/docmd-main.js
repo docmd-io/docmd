@@ -108,10 +108,64 @@
     }
 
     // Auto-close mobile drawer when tapping a real leaf page link inside the sidebar
+    // Also clear any stale parent nav toggle intent so clicking a child NEVER collapses its parent
     const sidebarLink = e.target.closest('.sidebar-nav a:not(.nav-group)');
     if (sidebarLink && !e.target.closest('.collapse-icon-wrapper')) {
+      _pendingNavToggleEl = null;
+      _pendingNavToggleExpanded = null;
       document.querySelector('.sidebar')?.classList.remove('mobile-expanded');
       document.body.classList.remove('mobile-nav-open');
+    }
+
+    // Morphing Circular Page-Action Pills (Copy, Export, Ask AI)
+    const actionTrigger = e.target.closest('.docmd-action-trigger');
+    if (actionTrigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      const pill = actionTrigger.closest('.docmd-action-pill');
+      const wasOpen = pill.classList.contains('open');
+      document.querySelectorAll('.docmd-action-pill.open').forEach(p => {
+        p.classList.remove('open');
+        const btn = p.querySelector('.docmd-action-trigger');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        pill.classList.add('open');
+        actionTrigger.setAttribute('aria-expanded', 'true');
+      }
+      return;
+    }
+
+    if (!e.target.closest('.docmd-action-pill')) {
+      document.querySelectorAll('.docmd-action-pill.open').forEach(p => {
+        p.classList.remove('open');
+        const btn = p.querySelector('.docmd-action-trigger');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    // TOC Bottom Utility Dock: Git Commit History inline view + Back button + Scroll-to-Top
+    const tocGitBtn = e.target.closest('.toc-git-trigger');
+    if (tocGitBtn) {
+      e.preventDefault();
+      const dock = tocGitBtn.closest('.toc-bottom-dock');
+      if (dock) dock.setAttribute('data-dock-view', 'history');
+      return;
+    }
+
+    const tocBackBtn = e.target.closest('.toc-dock-back-btn');
+    if (tocBackBtn) {
+      e.preventDefault();
+      const dock = tocBackBtn.closest('.toc-bottom-dock');
+      if (dock) dock.setAttribute('data-dock-view', 'main');
+      return;
+    }
+
+    const scrollTopBtn = e.target.closest('.docmd-scroll-top-btn');
+    if (scrollTopBtn) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
 
     // Toggles
@@ -593,6 +647,104 @@
           }, 2000);
         });
       }
+    }
+
+    // Copy Page URL Button
+    const copyUrlBtn = e.target.closest('.docmd-copy-url-btn');
+    if (copyUrlBtn) {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const btnText = copyUrlBtn.querySelector('.docmd-btn-text, .docmd-btn-label');
+        const originalText = btnText ? btnText.textContent : 'Copy Page URL';
+        const copiedText = copyUrlBtn.getAttribute('data-copied') || 'Copied!';
+        if (btnText) btnText.textContent = copiedText;
+        copyUrlBtn.classList.add('copied');
+        setTimeout(() => {
+          if (btnText) btnText.textContent = originalText;
+          copyUrlBtn.classList.remove('copied');
+        }, 1800);
+      });
+      return;
+    }
+
+    // Helper for client-side file downloads (Export Markdown / Plain Text / JSON Context)
+    function triggerClientDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    }
+
+    function getExportSlug() {
+      const segs = window.location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+      const raw = segs[segs.length - 1] || document.title || 'document';
+      return raw.replace(/\.html$/i, '').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'document';
+    }
+
+    const exportMdBtn = e.target.closest('.docmd-export-md-btn');
+    if (exportMdBtn) {
+      const rawEl = document.getElementById('docmd-raw-markdown');
+      const rawContent = rawEl ? decodeURIComponent(rawEl.getAttribute('data-content') || '') : '';
+      const { body } = parseFrontmatter(rawContent);
+      triggerClientDownload(getExportSlug() + '.md', body || (document.querySelector('.docmd-prose, .main-content')?.innerText || ''), 'text/markdown;charset=utf-8');
+      exportMdBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
+    }
+
+    const exportTxtBtn = e.target.closest('.docmd-export-txt-btn');
+    if (exportTxtBtn) {
+      const prose = document.querySelector('.docmd-prose, .main-content');
+      const title = document.title || '';
+      const textOut = `${title}\n${window.location.href}\n\n${prose ? prose.innerText.trim() : ''}\n`;
+      triggerClientDownload(getExportSlug() + '.txt', textOut, 'text/plain;charset=utf-8');
+      exportTxtBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
+    }
+
+    const exportJsonBtn = e.target.closest('.docmd-export-json-btn');
+    if (exportJsonBtn) {
+      const rawEl = document.getElementById('docmd-raw-markdown');
+      const rawContent = rawEl ? decodeURIComponent(rawEl.getAttribute('data-content') || '') : '';
+      const { meta, body } = parseFrontmatter(rawContent);
+      const descMeta = document.querySelector('meta[name="description"]');
+      const payload = {
+        url: window.location.href,
+        title: document.title || '',
+        description: descMeta ? descMeta.getAttribute('content') || '' : '',
+        metadata: meta,
+        markdown: body
+      };
+      triggerClientDownload(getExportSlug() + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+      exportJsonBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
+    }
+
+    // Open current docs page directly in AI agent chat providers
+    const aiShareBtn = e.target.closest('.docmd-ai-share-btn');
+    if (aiShareBtn) {
+      const provider = aiShareBtn.getAttribute('data-ai-provider');
+      const pageUrl = window.location.href;
+      const pageTitle = document.title || 'this documentation page';
+      const prompt = `Read ${pageUrl} (${pageTitle}) and help me understand and answer questions about it.`;
+      const encoded = encodeURIComponent(prompt);
+      const providerUrls = {
+        chatgpt: `https://chatgpt.com/?q=${encoded}`,
+        claude: `https://claude.ai/new?q=${encoded}`,
+        perplexity: `https://www.perplexity.ai/search?q=${encoded}`,
+        gemini: `https://gemini.google.com/app?q=${encoded}`,
+        grok: `https://x.com/i/grok?text=${encoded}`,
+        mistral: `https://chat.mistral.ai/chat?q=${encoded}`
+      };
+      const target = providerUrls[provider];
+      if (target) {
+        window.open(target, '_blank', 'noopener,noreferrer');
+      }
+      aiShareBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
     }
 
     // Heading Anchor / Permalink copy-to-clipboard
@@ -1435,7 +1587,7 @@
               if (oldLi === _pendingNavToggleEl && _pendingNavToggleExpanded !== null) {
                 oldLi.classList.toggle('expanded', _pendingNavToggleExpanded);
                 oldLi.setAttribute('aria-expanded', String(_pendingNavToggleExpanded));
-              } else if (newLi.classList.contains('expanded')) {
+              } else if (newLi.classList.contains('active-parent') || newLi.classList.contains('expanded')) {
                 oldLi.classList.add('expanded');
                 oldLi.setAttribute('aria-expanded', 'true');
               }
@@ -1462,6 +1614,9 @@
               }
             }
           });
+          // Always clear one-shot parent toggle intent after applying it so future child clicks never re-collapse the parent
+          _pendingNavToggleEl = null;
+          _pendingNavToggleExpanded = null;
 
           // Sync Sidebar Header (Logo and Site Title link)
           const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
@@ -1486,6 +1641,14 @@
               }
             }
           });
+
+          // Preserve docked AI Assistant prompt bar before swapping .content-layout so SPA navigation never destroys it
+          const activeAiBar = document.getElementById('docmd-ai-bar-wrap');
+          const activeAiRoot = document.getElementById('docmd-ai-plugin-root');
+          if (activeAiBar && activeAiRoot && activeAiBar.parentElement !== activeAiRoot) {
+            activeAiBar.classList.remove('docmd-ai-bar-docked');
+            activeAiRoot.appendChild(activeAiBar);
+          }
 
           const selectorsToSwap = [
             '.content-layout',
@@ -1556,6 +1719,8 @@
           }
 
           syncBannerOffset();
+          syncAiBarDock();
+          syncScrollTopButton();
           injectCopyButtons();
           initializeTableExpand();
           initializeImageLightbox();
@@ -1746,6 +1911,42 @@
     });
   }
 
+  // Dock AI Assistant prompt bar into the fixed bottom TOC utility dock on desktop (>1240px),
+  // and cleanly restore it to the floating bottom container on narrow screens or TOC-less pages.
+  function syncAiBarDock() {
+    const aiRoot = document.getElementById('docmd-ai-plugin-root');
+    const barWrap = document.getElementById('docmd-ai-bar-wrap');
+    if (!aiRoot || !barWrap) return;
+
+    const slot = document.getElementById('docmd-toc-ai-slot');
+    const tocSidebar = slot ? slot.closest('.toc-sidebar') : null;
+    const canCheck = Boolean(slot && tocSidebar && document.body.classList.contains('docmd-v2') && window.innerWidth > 1240);
+    let isTocVisible = false;
+    if (canCheck) {
+      const st = getComputedStyle(tocSidebar);
+      isTocVisible = st.display !== 'none' && st.visibility !== 'hidden';
+    }
+
+    if (isTocVisible) {
+      if (barWrap.parentElement !== slot) {
+        slot.appendChild(barWrap);
+      }
+      barWrap.classList.add('docmd-ai-bar-docked');
+    } else {
+      barWrap.classList.remove('docmd-ai-bar-docked');
+      if (barWrap.parentElement !== aiRoot) {
+        aiRoot.appendChild(barWrap);
+      }
+    }
+  }
+
+  function syncScrollTopButton() {
+    const scrolled = window.scrollY > 220;
+    document.querySelectorAll('.docmd-scroll-top-btn').forEach(btn => {
+      btn.classList.toggle('is-visible', scrolled);
+    });
+  }
+
   // 4. BOOTSTRAP
   function bootstrap() {
     if (document.body.dataset.bootstrapped === 'true') return;
@@ -1755,6 +1956,7 @@
       document.body.classList.add('sidebar-collapsed');
     }
 
+    let _themeCascadeTimer = null;
     document.querySelectorAll('.theme-toggle-button').forEach(btn => {
       btn.addEventListener('click', () => {
         const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
@@ -1774,38 +1976,61 @@
         };
 
         const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
-          document.documentElement.classList.add('docmd-theme-transitioning');
-          const vt = document.startViewTransition(() => {
-            applyTheme();
-          });
-          vt.finished.finally(() => {
-            document.documentElement.classList.remove('docmd-theme-transitioning');
-          });
-        } else {
-          document.documentElement.classList.add('docmd-theme-fading');
+        if (prefersReducedMotion) {
           applyTheme();
-          setTimeout(() => {
-            document.documentElement.classList.remove('docmd-theme-fading');
-          }, 320);
+          return;
         }
+
+        // Section-by-section staggered melting transition (header -> sidebar -> body -> TOC -> footer)
+        if (_themeCascadeTimer) clearTimeout(_themeCascadeTimer);
+        document.documentElement.classList.add('docmd-theme-cascade');
+        requestAnimationFrame(() => {
+          applyTheme();
+        });
+        _themeCascadeTimer = setTimeout(() => {
+          document.documentElement.classList.remove('docmd-theme-cascade');
+          _themeCascadeTimer = null;
+        }, 560);
       });
     });
 
     syncBannerOffset();
+    syncScrollTopButton();
+    syncAiBarDock();
+
+    // Watch body + #docmd-ai-plugin-root so lazy AI loader and full core bundle re-dock cleanly
+    if (typeof window.MutationObserver === 'function' && document.body.classList.contains('docmd-v2')) {
+      const aiDockObserver = new window.MutationObserver(() => {
+        syncAiBarDock();
+      });
+      aiDockObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
     let _bannerRaf = 0;
     const onScrollOrResize = () => {
       if (_bannerRaf) return;
       _bannerRaf = requestAnimationFrame(() => {
         _bannerRaf = 0;
         syncBannerOffset();
+        syncScrollTopButton();
         syncOpenDropdowns();
+        syncAiBarDock();
       });
     };
     window.addEventListener('scroll', onScrollOrResize, { passive: true });
     window.addEventListener('resize', onScrollOrResize, { passive: true });
     document.querySelectorAll('.sidebar, .summer-sidebar').forEach(sb => {
       sb.addEventListener('scroll', syncOpenDropdowns, { passive: true });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.docmd-action-pill.open').forEach(p => {
+          p.classList.remove('open');
+          const b = p.querySelector('.docmd-action-trigger');
+          if (b) b.setAttribute('aria-expanded', 'false');
+        });
+      }
     });
 
     injectCopyButtons();

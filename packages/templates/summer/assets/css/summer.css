@@ -5209,6 +5209,45 @@ body.summer-template.focus-mode .docmd-focus-title {
   border-bottom: 1px solid var(--summer-border) !important;
 }
 
+/* Inline footer output pills alongside branding */
+.summer-footer__meta-right {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.9rem;
+}
+
+/* Smart bottom-aligned buttons inside equal-height grid cards */
+.docmd-container.grids .grid-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.docmd-container.grids .card,
+.docmd-container.grids .docmd-container.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.docmd-container.grids .card .card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 1 auto;
+}
+
+.docmd-container.grids .card .card-content > .docmd-button:last-child,
+.docmd-container.grids .card .card-content > a.docmd-button:last-child {
+  margin-top: auto;
+}
+
+.docmd-container.grids .card .card-content > p:last-child:has(> .docmd-button:only-child),
+.docmd-container.grids .card .card-content > p:last-child:has(> a.docmd-button) {
+  margin-top: auto;
+  padding-top: 0.5rem;
+}
+
 /* Print stylesheet for Summer template */
 @media print {
   .summer-topbar,
