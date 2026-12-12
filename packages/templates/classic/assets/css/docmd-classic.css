@@ -4929,20 +4929,20 @@ body.layout-reference .toc-sidebar {
 .docmd-diff-row.is-remove .docmd-diff-sign, .docmd-diff-split-row td.docmd-diff-sign.is-remove { color: #dc2626; }
 .docmd-diff-split-row td.is-empty { background: color-mix(in srgb, var(--code-bg) 60%, transparent); }
 
-.docmd-filetree { margin: 1.4rem 0; border-radius: var(--radius-lg, 12px); border: 1px solid var(--border-color); background: var(--code-bg); overflow: hidden; font-family: var(--font-family-mono); font-size: 0.83rem; }
+.docmd-filetree { margin: 1.4rem 0; padding: 0 !important; border-radius: var(--radius-lg, 12px); border: 1px solid var(--border-color); background: var(--code-bg); overflow: hidden; font-family: var(--font-family-mono); font-size: 0.83rem; }
 .docmd-ft-header { display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--border-color); font-family: var(--font-family-sans); font-size: 0.8rem; font-weight: 600; color: var(--text-heading); background: var(--sidebar-bg); }
-.docmd-ft-list { list-style: none; margin: 0; padding: 0; }
+.docmd-ft-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
 .docmd-ft-root { padding: 0.6rem 0.85rem; }
-.docmd-ft-item > .docmd-ft-list { margin-inline-start: 0.55rem; padding-inline-start: 0.9rem; border-inline-start: 1px solid var(--border-color); }
+.docmd-ft-item > .docmd-ft-list { margin-top: 3px; margin-inline-start: 0.55rem; padding-inline-start: 0.9rem; border-inline-start: 1px solid var(--border-color); }
 .docmd-ft-row { display: flex; align-items: center; gap: 0.45rem; padding: 0.22rem 0.45rem; border-radius: 6px; }
 .docmd-ft-item.is-highlighted > .docmd-ft-row { background: color-mix(in srgb, var(--link-color) 12%, transparent); color: var(--link-color); font-weight: 600; }
 .docmd-ft-icon { flex-shrink: 0; color: var(--text-muted); }
 .docmd-ft-icon.is-folder { color: var(--link-color); }
 .docmd-ft-comment { margin-inline-start: auto; padding-inline-start: 1rem; font-family: var(--font-family-sans); font-size: 0.78rem; color: var(--text-muted); }
 
-.docmd-param { padding: 0.95rem 0; border-bottom: 1px solid var(--border-color); }
-.docmd-param:first-of-type { border-top: 1px solid var(--border-color); }
-.docmd-param-body .docmd-param { margin-inline-start: 0.75rem; padding-inline-start: 0.85rem; border-inline-start: 2px solid var(--border-color); border-top: none; }
+.docmd-param { padding: 0.95rem 1.1rem; margin: 0.65rem 0; border: none; border-radius: var(--radius-lg, 12px); background: var(--code-bg); }
+.docmd-param:first-of-type { border-top: none; }
+.docmd-param-body .docmd-param { margin: 0.6rem 0 0; padding: 0.8rem 0.95rem; border: none; border-inline-start: 2.5px solid color-mix(in srgb, var(--link-color) 40%, transparent); border-radius: 10px; background: var(--bg-color); }
 .docmd-param-header { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.35rem; }
 .docmd-param-name { font-family: var(--font-family-mono); font-size: 0.875rem; font-weight: 650; color: var(--text-heading); background: transparent; padding: 0; }
 .docmd-param-meta { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -4980,7 +4980,7 @@ body.layout-reference .toc-sidebar {
 .docmd-colors.is-compact .docmd-color-copy-hint, .docmd-colors.is-compact .docmd-color-rgb, .docmd-colors.is-compact .docmd-color-note { display: none; }
 .docmd-colors.is-compact .docmd-color-info { padding: 0; gap: 0.08rem; }
 
-.docmd-tile { --tile-bg: var(--code-bg); display: flex; flex-direction: column; margin: 1.2rem 0; border-radius: var(--radius-lg, 12px); border: 1px solid var(--border-color); background: var(--tile-bg); color: inherit; text-decoration: none; overflow: hidden; transition: border-color 150ms ease; }
+.docmd-tile { --tile-bg: var(--code-bg); display: flex; flex-direction: column; margin: 1.2rem 0; padding: 0 !important; border-radius: var(--radius-lg, 12px); border: 1px solid var(--border-color); background: var(--tile-bg); color: inherit; text-decoration: none; overflow: hidden; transition: border-color 150ms ease; }
 .grids .docmd-tile, .grid-item > .docmd-tile { margin: 0; height: 100%; }
 .docmd-tile.has-link:hover { border-color: var(--link-color); }
 .docmd-tile-media { position: relative; width: 100%; flex: 1 1 auto; min-height: 148px; aspect-ratio: 16 / 9; overflow: hidden; }

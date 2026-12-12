@@ -5270,7 +5270,11 @@ body.docmd-v2 .sidebar-nav {
 }
 
 body.docmd-v2 .sidebar nav li {
-    margin: 2px 0;
+    margin: 3px 0;
+}
+
+body.docmd-v2 .sidebar nav > ul > li {
+    margin: 4px 0;
 }
 
 body.docmd-v2 .sidebar nav li a,
@@ -5308,10 +5312,11 @@ body.docmd-v2 .sidebar-nav .collapse-icon-wrapper .collapse-icon {
     opacity: 0.65;
 }
 
+/* Universal top-level rhythm: collapsible parents and leaf/external links share identical spacing */
 body.docmd-v2 .sidebar nav li.nav-group {
     background: transparent;
     border: none;
-    margin-block-start: 0.8rem;
+    margin: 4px 0;
     padding-block-start: 0;
 }
 
@@ -5321,7 +5326,7 @@ body.docmd-v2 .sidebar nav li.nav-group:first-child {
 
 /* Nested sub-groups inside submenus stay tight */
 body.docmd-v2 .sidebar nav .submenu li.nav-group {
-    margin-block-start: 0.2rem;
+    margin: 2px 0;
 }
 
 body.docmd-v2 .sidebar nav li.nav-group > .nav-label,
@@ -5405,8 +5410,8 @@ body.docmd-v2 .content-area::before {
 
 body.docmd-v2 .content-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 248px;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 1.75rem;
     align-items: start;
     width: 100%;
 }
@@ -5943,9 +5948,9 @@ body.docmd-v2 .toc-sidebar {
     top: var(--sticky-top-offset, var(--header-h));
     height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
     max-height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
-    width: 248px;
+    width: 280px;
     overflow: hidden;
-    padding: 1.35rem clamp(0.85rem, 1.8vw, 1.35rem) 1.05rem 0;
+    padding: 1.35rem 1.2rem 1.05rem 0;
     margin: 0;
     flex-shrink: 0;
     display: flex;
@@ -5981,6 +5986,7 @@ body.docmd-v2 .toc-scroll-area {
 
 body.docmd-v2 .toc-banner-wrapper {
     margin: 0;
+    width: 100%;
 }
 
 body.docmd-v2 .toc-container {
@@ -5988,6 +5994,7 @@ body.docmd-v2 .toc-container {
     border: none;
     padding: 0;
     margin: 0;
+    max-width: 224px;
 }
 
 body.docmd-v2 .toc-title {
@@ -8610,8 +8617,10 @@ body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-bl
 }
 
 /* 3. Filetree Container */
-.docmd-filetree {
+.docmd-filetree,
+body.docmd-v2 .docmd-container.docmd-filetree {
     margin: 1.5rem 0;
+    padding: 0;
     border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
     background-color: color-mix(in srgb, var(--bg-subtle) 65%, var(--bg-color));
@@ -8637,6 +8646,9 @@ body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-bl
     list-style: none !important;
     margin: 0 !important;
     padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
 .docmd-ft-root {
@@ -8644,6 +8656,7 @@ body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-bl
 }
 
 .docmd-ft-item > .docmd-ft-list {
+    margin-top: 3px !important;
     margin-inline-start: 0.55rem !important;
     padding-inline-start: 0.95rem !important;
     border-inline-start: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
@@ -8706,22 +8719,34 @@ body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-bl
     color: var(--text-muted);
 }
 
-/* 4. Param / Field / Response-Field Container */
-.docmd-param {
-    margin: 0;
-    padding: 1rem 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+/* 4. Param / Field / Response-Field Container (Borderless Tonal Surfaces) */
+.docmd-param,
+body.docmd-v2 .docmd-container.docmd-param {
+    margin: 0.7rem 0;
+    padding: 0.95rem 1.15rem;
+    border: none;
+    border-radius: 12px;
+    background-color: var(--surface-subtle, var(--bg-subtle));
 }
 
-.docmd-param:first-of-type {
-    border-top: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
-}
-
-.docmd-param-body .docmd-param {
-    margin-inline-start: 0.75rem;
-    padding-inline-start: 0.9rem;
-    border-inline-start: 2px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+.docmd-param:first-of-type,
+body.docmd-v2 .docmd-container.docmd-param:first-of-type {
     border-top: none;
+}
+
+.docmd-param-body .docmd-param,
+body.docmd-v2 .docmd-param-body .docmd-container.docmd-param {
+    margin: 0.65rem 0 0;
+    padding: 0.8rem 1rem;
+    border: none;
+    border-inline-start: 2.5px solid color-mix(in srgb, var(--accent-color) 35%, transparent);
+    border-radius: 10px;
+    background-color: var(--bg-color);
+}
+
+.docmd-param-body .docmd-param .docmd-param-body .docmd-param,
+body.docmd-v2 .docmd-param-body .docmd-param .docmd-param-body .docmd-container.docmd-param {
+    background-color: var(--surface-subtle, var(--bg-subtle));
 }
 
 .docmd-param-header {
@@ -9013,6 +9038,7 @@ body.docmd-v2 .docmd-container.docmd-tile {
     display: flex;
     flex-direction: column;
     margin: 1.25rem 0;
+    padding: 0 !important;
     border-radius: 14px;
     border: 1px solid color-mix(in srgb, var(--text-heading) 7.5%, transparent);
     background-color: var(--tile-bg);
