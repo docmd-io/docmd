@@ -24,7 +24,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const plugin: PluginDescriptor = {
   name: 'openapi',
   capabilities: ['markdown', 'assets'],
-  triggers: { pageHtmlMatches: ['class="oa-spec"', 'class="oa-error"'] }
+  triggers: { pageHtmlMatches: ['class="oa-spec"', 'class="oa-spec ', 'class="oa-error"'] }
 };
 
 // ---------------------------------------------------------------------------
@@ -120,6 +120,7 @@ interface OAPathItem {
 interface OASpec {
   openapi?: string;
   info?: { title?: string; version?: string; description?: string };
+  servers?: Array<{ url?: string; description?: string }>;
   paths?: Record<string, OAPathItem>;
   components?: {
     schemas?: Record<string, OASchema>;
@@ -491,13 +492,230 @@ function renderSchemaTable(schema: OASchema | undefined, spec: OASpec, options: 
   return html;
 }
 
+/** Safely serialize JSON inside a <script type="application/json"> tag */
+function safeJsonScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+/** Synthesize a realistic example value from an OpenAPI schema (used for Mock responses & Try It request defaults). */
+function synthesizeExample(schema: OASchema | undefined, spec: OASpec, depth = 0): unknown {
+  if (!schema || depth > 5) return undefined;
+  const resolved = expandSchema(schema, spec);
+  if (resolved.example !== undefined) return resolved.example;
+  if (resolved.examples && resolved.examples.length > 0) return resolved.examples[0];
+  if (resolved.default !== undefined) return resolved.default;
+  if (resolved.enum && resolved.enum.length > 0) return resolved.enum[0];
+  if (resolved.oneOf && resolved.oneOf.length > 0) return synthesizeExample(resolved.oneOf[0], spec, depth + 1);
+  if (resolved.anyOf && resolved.anyOf.length > 0) return synthesizeExample(resolved.anyOf[0], spec, depth + 1);
+
+  if (resolved.type === 'object' || resolved.properties) {
+    const out: Record<string, unknown> = {};
+    if (resolved.properties) {
+      for (const [k, prop] of Object.entries(resolved.properties)) {
+        const val = synthesizeExample(prop, spec, depth + 1);
+        out[k] = val !== undefined ? val : 'string';
+      }
+    }
+    return out;
+  }
+
+  if (resolved.type === 'array') {
+    const item = synthesizeExample(resolved.items, spec, depth + 1);
+    return item !== undefined ? [item] : [];
+  }
+
+  if (resolved.type === 'boolean') return true;
+  if (resolved.type === 'integer') return 42;
+  if (resolved.type === 'number') return 99.5;
+  if (resolved.type === 'string') {
+    if (resolved.format === 'uuid') return '550e8400-e29b-41d4-a716-446655440000';
+    if (resolved.format === 'email') return 'dev@example.com';
+    if (resolved.format === 'date-time') return '2026-01-15T10:30:00Z';
+    if (resolved.format === 'date') return '2026-01-15';
+    if (resolved.format === 'uri' || resolved.format === 'url') return 'https://example.com';
+    return 'string';
+  }
+  return undefined;
+}
+
+function extractMediaExample(media: OAMediaType | undefined, spec: OASpec): unknown {
+  if (!media) return undefined;
+  if (media.examples && Object.keys(media.examples).length > 0) {
+    const first = Object.values(media.examples)[0];
+    if (first && first.value !== undefined) return first.value;
+  }
+  if (media.example !== undefined) return media.example;
+  return synthesizeExample(media.schema, spec);
+}
+
+function buildCodeSnippets(
+  method: string,
+  path_: string,
+  baseServer: string,
+  op: OAOperation,
+  requestSample: unknown
+): string {
+  const upper = method.toUpperCase();
+  const base = (baseServer || 'https://api.example.com').replace(/\/+$/, '');
+  const fullUrl = `${base}${path_.startsWith('/') ? path_ : '/' + path_}`;
+  const hasBody = requestSample !== undefined && !['GET', 'HEAD'].includes(upper);
+  const jsonBody = hasBody ? JSON.stringify(requestSample, null, 2) : '';
+
+  const headerParams = (op.parameters || []).filter((p) => p.in === 'header');
+  const curlHeaders = [
+    ...headerParams.map((p) => `  -H "${p.name}: ${String(p.example ?? `<${p.name}>`)}"`),
+    ...(hasBody ? ['  -H "Content-Type: application/json"'] : []),
+  ];
+
+  const curlLines = [`curl -X ${upper} "${fullUrl}"`];
+  for (const h of curlHeaders) curlLines.push(h);
+  if (hasBody) curlLines.push(`  -d '${JSON.stringify(requestSample)}'`);
+  const curlCode = curlLines.join(' \\\n');
+
+  const jsHeaders: Record<string, string> = {};
+  for (const p of headerParams) jsHeaders[p.name] = String(p.example ?? `<${p.name}>`);
+  if (hasBody) jsHeaders['Content-Type'] = 'application/json';
+  const jsOpts: string[] = [`  method: '${upper}'`];
+  if (Object.keys(jsHeaders).length) jsOpts.push(`  headers: ${JSON.stringify(jsHeaders)}`);
+  if (hasBody) jsOpts.push(`  body: JSON.stringify(${jsonBody.replace(/\n/g, '\n  ')})`);
+  const jsCode = `const res = await fetch('${fullUrl}', {\n${jsOpts.join(',\n')}\n});\nconst data = await res.json();`;
+
+  const pyLines = ['import requests', ''];
+  const pyArgs: string[] = [`    "${fullUrl}"`];
+  if (Object.keys(jsHeaders).length) pyArgs.push(`    headers=${JSON.stringify(jsHeaders)}`);
+  if (hasBody) pyArgs.push(`    json=${jsonBody.replace(/\n/g, '\n    ')}`);
+  pyLines.push(`response = requests.${method.toLowerCase()}(\n${pyArgs.join(',\n')}\n)`);
+  pyLines.push('print(response.json())');
+  const pyCode = pyLines.join('\n');
+
+  const goBodyLine = hasBody
+    ? `payload := strings.NewReader(${JSON.stringify(JSON.stringify(requestSample))})\nreq, _ := http.NewRequest("${upper}", "${fullUrl}", payload)`
+    : `req, _ := http.NewRequest("${upper}", "${fullUrl}", nil)`;
+  const goCode = `${goBodyLine}\n${hasBody ? 'req.Header.Set("Content-Type", "application/json")\n' : ''}resp, err := http.DefaultClient.Do(req)`;
+
+  const tabs: Array<[string, string, string]> = [
+    ['curl', 'cURL', curlCode],
+    ['javascript', 'JavaScript', jsCode],
+    ['python', 'Python', pyCode],
+    ['go', 'Go', goCode],
+  ];
+
+  const navHtml = tabs
+    .map(([key, label], idx) =>
+      `<button type="button" class="docmd-tabs-nav-item${idx === 0 ? ' active' : ''}" role="tab" aria-selected="${idx === 0 ? 'true' : 'false'}" data-tab-label="${key}"><span>${label}</span></button>`
+    )
+    .join('');
+
+  const panesHtml = tabs
+    .map(([key, _label, code], idx) =>
+      `<div class="docmd-tab-pane${idx === 0 ? ' active' : ''}" role="tabpanel" data-tab-label="${key}"><pre class="oa-snippet-pre"><code>${esc(code)}</code></pre></div>`
+    )
+    .join('');
+
+  return `<div class="docmd-tabs docmd-code-group oa-snippets" data-tab-sync="api-lang">` +
+    `<div class="docmd-tabs-nav" role="tablist">${navHtml}</div>` +
+    `<div class="docmd-tabs-content">${panesHtml}</div>` +
+  `</div>`;
+}
+
+function renderTryItPanel(
+  method: string,
+  path_: string,
+  op: OAOperation,
+  spec: OASpec,
+  baseServer: string,
+  requestSample: unknown,
+  requestContentType: string
+): string {
+  const upper = method.toUpperCase();
+  const params = op.parameters || [];
+
+  // Choose primary 2xx response for Mock mode
+  let mockStatus = 200;
+  let mockResponse: unknown = undefined;
+  if (op.responses) {
+    const entries = Object.entries(op.responses);
+    const preferred = entries.find(([code]) => code.startsWith('2')) || entries[0];
+    if (preferred) {
+      const parsedCode = parseInt(preferred[0], 10);
+      if (!Number.isNaN(parsedCode)) mockStatus = parsedCode;
+      const firstMedia = preferred[1]?.content ? Object.values(preferred[1].content)[0] : undefined;
+      mockResponse = extractMediaExample(firstMedia, spec);
+    }
+  }
+
+  const servers = (spec.servers || [])
+    .map((s) => (s && s.url ? s.url.trim() : ''))
+    .filter((u) => /^https?:\/\//i.test(u));
+  const defaultServer = servers[0] || baseServer || 'https://api.example.com';
+  const defaultMode = servers.length > 0 && !/example\.com/i.test(defaultServer) ? 'live' : 'mock';
+
+  const paramInputsHtml = params.length > 0
+    ? `<div class="oa-tryit-section"><div class="oa-tryit-label">Parameters</div>${params.map((p) => {
+        const paramSchema = p.schema ? expandSchema(p.schema, spec) : undefined;
+        const placeholder = String(p.example ?? paramSchema?.example ?? paramSchema?.default ?? p.name);
+        return `<label class="oa-tryit-field">` +
+          `<span class="oa-tryit-field-meta"><code>${esc(p.name)}</code><span class="oa-tryit-field-in">${esc(p.in)}</span>${p.required ? '<span class="oa-required">*</span>' : ''}</span>` +
+          `<input type="text" class="oa-tryit-input oa-tryit-param" data-name="${esc(p.name)}" data-in="${esc(p.in)}" placeholder="${esc(placeholder)}" value="${p.in === 'path' ? esc(placeholder) : ''}" />` +
+        `</label>`;
+      }).join('')}</div>`
+    : '';
+
+  const hasBody = !['GET', 'HEAD'].includes(upper) && (Boolean(op.requestBody) || requestSample !== undefined);
+  const bodyHtml = hasBody
+    ? `<div class="oa-tryit-section"><label class="oa-tryit-label">Request Body (<code>${esc(requestContentType || 'application/json')}</code>)</label>` +
+      `<textarea class="oa-tryit-textarea oa-tryit-body-input" rows="5" spellcheck="false">${esc(requestSample !== undefined ? JSON.stringify(requestSample, null, 2) : '{}')}</textarea></div>`
+    : '';
+
+  const payloadJson = safeJsonScript({
+    method: upper,
+    path: path_,
+    server: defaultServer,
+    contentType: requestContentType || 'application/json',
+    mockStatus,
+    mockResponse,
+  });
+
+  return `<div class="oa-tryit" data-tryit-mode="${defaultMode}">` +
+    `<script type="application/json" class="oa-tryit-data">${payloadJson}</script>` +
+    `<div class="oa-tryit-header">` +
+      `<span class="oa-tryit-title">Try It</span>` +
+      `<div class="oa-tryit-modes" role="group" aria-label="Request mode">` +
+        `<button type="button" class="oa-tryit-mode-btn${defaultMode === 'mock' ? ' active' : ''}" data-mode="mock">Mock</button>` +
+        `<button type="button" class="oa-tryit-mode-btn${defaultMode === 'live' ? ' active' : ''}" data-mode="live">Live</button>` +
+      `</div>` +
+    `</div>` +
+    `<div class="oa-tryit-body">` +
+      `<div class="oa-tryit-row">` +
+        `<input type="url" class="oa-tryit-input oa-tryit-server" value="${esc(defaultServer)}" aria-label="Base server URL" />` +
+      `</div>` +
+      `<div class="oa-tryit-row">` +
+        `<input type="password" class="oa-tryit-input oa-tryit-bearer" placeholder="Bearer token (optional)" autocomplete="off" aria-label="Bearer token" />` +
+      `</div>` +
+      `${paramInputsHtml}` +
+      `${bodyHtml}` +
+      `<div class="oa-tryit-actions">` +
+        `<code class="oa-tryit-url-preview">${esc(defaultServer + path_)}</code>` +
+        `<button type="button" class="oa-tryit-send">Send Request</button>` +
+      `</div>` +
+      `<div class="oa-tryit-response" hidden></div>` +
+    `</div>` +
+  `</div>`;
+}
+
 /** Render a single operation */
 function renderOperation(method: string, path_: string, op: OAOperation, spec: OASpec, options: any): string {
   const color = METHOD_COLORS[method] || '#6b7280';
   const deprecated = op.deprecated ? '<span class="oa-deprecated">DEPRECATED</span>' : '';
   const summaryOnly = options?.summaryOnly === true;
   const collapseInitialState = options?.collapseOperationsInitialState;
-  const isInitiallyOpen = collapseInitialState === 'expanded' || collapseInitialState === false;
+  const isInitiallyOpen = collapseInitialState === 'expanded' || collapseInitialState === false || options?._singleOperation === true;
+  const baseServer = (spec.servers && spec.servers[0]?.url) ? spec.servers[0].url : 'https://api.example.com';
 
   // Parameters
   let paramsHtml = '';
@@ -527,9 +745,15 @@ function renderOperation(method: string, path_: string, op: OAOperation, spec: O
 
   // Request body
   let requestHtml = '';
+  let requestSample: unknown = undefined;
+  let requestContentType = 'application/json';
   const requestBody = resolveRequestBody(op.requestBody, spec);
   if (requestBody?.content) {
     const entries = Object.entries(requestBody.content);
+    if (entries.length > 0) {
+      requestContentType = entries[0][0];
+      requestSample = extractMediaExample(entries[0][1], spec);
+    }
     requestHtml = `<h5>Request Body${requestBody.required ? ' <span class="oa-required">*</span>' : ''}</h5>`;
     for (const [contentType, media] of entries) {
       requestHtml += `<p class="oa-content-type"><code>${esc(contentType)}</code></p>`;
@@ -588,7 +812,7 @@ function renderOperation(method: string, path_: string, op: OAOperation, spec: O
 
   const id = `oa-${method}-${path_.replace(/[^a-z0-9]/gi, '-').toLowerCase()}`;
   const tocLabel = op.summary ? `${method.toUpperCase()} ${path_} - ${op.summary}` : `${method.toUpperCase()} ${path_}`;
-  const bodyHtml = `
+  const docsColHtml = `
     ${op.summary ? `<p class="oa-summary">${esc(op.summary)}</p>` : ''}
     ${op.description ? `<p class="oa-description">${describe(op.description, options)}</p>` : ''}
     ${paramsHtml}
@@ -596,15 +820,32 @@ function renderOperation(method: string, path_: string, op: OAOperation, spec: O
     ${responsesHtml}
   `;
 
+  const showPlayground = !summaryOnly && options?.tryIt !== false;
+  const playgroundHtml = showPlayground
+    ? `<div class="oa-endpoint-playground">` +
+        `${buildCodeSnippets(method, path_, baseServer, op, requestSample)}` +
+        `${renderTryItPanel(method, path_, op, spec, baseServer, requestSample, requestContentType)}` +
+      `</div>`
+    : '';
+
+  const copyPathBtn = `<button type="button" class="oa-copy-path-btn" data-copy-path="${esc(path_)}" aria-label="Copy endpoint path" title="Copy path">` +
+    `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>` +
+  `</button>`;
+
   return `<h3 class="oa-operation-toc-heading" id="${esc(id)}">${esc(tocLabel)}</h3>
 <details class="oa-operation oa-operation-collapsible"${isInitiallyOpen ? ' open' : ''}>
   <summary class="oa-operation-header">
     <span class="oa-method" style="background:${color}">${method.toUpperCase()}</span>
     <code class="oa-path">${esc(path_)}</code>
+    ${copyPathBtn}
+    ${op.summary ? `<span class="oa-header-summary">${esc(op.summary)}</span>` : ''}
     ${deprecated}
   </summary>
   <div class="oa-operation-body">
-    ${bodyHtml}
+    <div class="oa-endpoint-grid${showPlayground ? ' has-playground' : ''}">
+      <div class="oa-endpoint-docs">${docsColHtml}</div>
+      ${playgroundHtml}
+    </div>
   </div>
 </details>`;
 }
@@ -735,12 +976,19 @@ function resolveSpecFile(specPath: string, rootDir: string, env: any): { absPath
   };
 }
 
-/** Render full spec as HTML */
-function renderSpec(rawContent: string, rootDir: string, options: any, env?: any): string {
+/** Render full spec or filtered single operation as HTML */
+function renderSpec(
+  rawContent: string,
+  rootDir: string,
+  options: any,
+  env?: any,
+  filter?: { method?: string; path?: string }
+): string {
   const trimmed = rawContent.trim();
 
   let spec: OASpec;
   let specPathForDownload = '';
+  let effectiveFilter = filter;
 
   // 1. Check if inline JSON/YAML spec
   if (trimmed.startsWith('{') || trimmed.startsWith('openapi:') || trimmed.startsWith('swagger:')) {
@@ -750,24 +998,33 @@ function renderSpec(rawContent: string, rootDir: string, options: any, env?: any
       return `<div class="oa-error">Failed to parse OpenAPI spec: ${esc(String(e.message))}</div>`;
     }
   } else {
-    // 2. Treat as spec file path
-    const { absPath, error } = resolveSpecFile(trimmed, rootDir, env);
+    // 2. Treat as spec file path (optionally followed by METHOD /path filter)
+    let specTarget = trimmed;
+    if (!effectiveFilter) {
+      const filterMatch = trimmed.match(/^(\S+)\s+(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\S+)$/i);
+      if (filterMatch) {
+        specTarget = filterMatch[1];
+        effectiveFilter = { method: filterMatch[2].toLowerCase(), path: filterMatch[3] };
+      }
+    }
+    const { absPath, error } = resolveSpecFile(specTarget, rootDir, env);
     if (error || !absPath) {
-      return error || `<div class="oa-error">OpenAPI spec not found: <code>${esc(trimmed)}</code></div>`;
+      return error || `<div class="oa-error">OpenAPI spec not found: <code>${esc(specTarget)}</code></div>`;
     }
     try {
       // eslint-disable-next-line docmd/no-unsafe-fs-read -- validated by safePath in resolveSpecFile
       spec = parseSpecContent(fs.readFileSync(absPath, 'utf8'), absPath);
-      specPathForDownload = trimmed;
+      specPathForDownload = specTarget;
     } catch (e: any) {
       return `<div class="oa-error">Failed to parse OpenAPI spec: ${esc(String(e.message))}</div>`;
     }
   }
 
   const info = spec.info || {};
-  let html = `<div class="oa-spec">`;
+  const isSingleFilter = Boolean(effectiveFilter && effectiveFilter.method && effectiveFilter.path);
+  let html = `<div class="oa-spec${isSingleFilter ? ' oa-spec-single' : ''}">`;
 
-  if (options?.info !== false && info.title) {
+  if (!isSingleFilter && options?.info !== false && info.title) {
     // Convert the spec path to a root-relative URL so the link resolves
     // correctly regardless of which page depth it is rendered on.
     // e.g. "./api-specs/my-api.yaml" -> "/api-specs/my-api.yaml"
@@ -784,19 +1041,28 @@ function renderSpec(rawContent: string, rootDir: string, options: any, env?: any
       </div>
     </div>`;
   }
-  if (info.description) {
+  if (!isSingleFilter && info.description) {
     html += `<p class="oa-spec-description">${describe(info.description, options)}</p>`;
   }
 
+  let matchedCount = 0;
   if (spec.paths) {
+    const opOptions = isSingleFilter ? { ...options, _singleOperation: true } : options;
     for (const [pathStr, pathItem] of Object.entries(spec.paths)) {
+      if (effectiveFilter?.path && pathStr !== effectiveFilter.path) continue;
       for (const method of HTTP_METHODS) {
+        if (effectiveFilter?.method && method !== effectiveFilter.method) continue;
         const op = pathItem[method];
         if (op) {
-          html += renderOperation(method, pathStr, op, spec, options);
+          matchedCount++;
+          html += renderOperation(method, pathStr, op, spec, opOptions);
         }
       }
     }
+  }
+
+  if (isSingleFilter && matchedCount === 0) {
+    html += `<div class="oa-error">OpenAPI endpoint not found: <code>${esc((effectiveFilter?.method || '').toUpperCase())} ${esc(effectiveFilter?.path || '')}</code></div>`;
   }
 
   html += '</div>';
@@ -808,16 +1074,63 @@ function renderSpec(rawContent: string, rootDir: string, options: any, env?: any
 // ---------------------------------------------------------------------------
 
 /**
- * Extend markdown-it to handle ```openapi fences.
- * Usage in markdown:
+ * Extend markdown-it to handle both ```openapi fences AND ::: openapi containers.
+ * Supports full spec OR single endpoint filter:
  *
- * ```openapi
- * ./path/to/spec.json
- * ```
+ * ::: openapi ./openapi.yaml
+ * :::
+ *
+ * ::: openapi ./openapi.yaml POST /v1/users /:::
  */
 export function markdownSetup(md: any, options: any): void {
   const srcDir: string = options?.config?.src ? path.resolve(process.cwd(), options.config.src) : process.cwd();
+  const resolvePluginOptions = () =>
+    options?.config?.plugins?.openapi || (typeof options === 'object' && options !== null ? options : {}) || {};
 
+  // 1. Register ::: openapi container rule (block and single-line self-closing)
+  md.block.ruler.before('fence', 'docmd_openapi_container', (state: any, startLine: number, endLine: number, silent: boolean) => {
+    const start = state.bMarks[startLine] + state.tShift[startLine];
+    const max = state.eMarks[startLine];
+    const lineContent = state.src.slice(start, max).trim();
+    const openMatch = lineContent.match(/^:::\s*openapi(?:\s+(.*))?$/i);
+    if (!openMatch) return false;
+    if (silent) return true;
+
+    let headerRest = (openMatch[1] || '').trim();
+    const isSelfClosing = /(?:\s|^)(?:\/:::|:::|\/openapi)\s*$/i.test(headerRest);
+    if (isSelfClosing) {
+      headerRest = headerRest.replace(/(?:\s|^)(?:\/:::|:::|\/openapi)\s*$/i, '').trim();
+    }
+
+    let nextLine = startLine;
+    let bodyContent = '';
+    if (!isSelfClosing) {
+      let found = false;
+      while (nextLine < endLine) {
+        nextLine++;
+        if (nextLine >= endLine) break;
+        const nextStart = state.bMarks[nextLine] + state.tShift[nextLine];
+        const nextMax = state.eMarks[nextLine];
+        const nextContent = state.src.slice(nextStart, nextMax).trim();
+        if (/^:::\s*(?:\/openapi|endopenapi|\/)?$/i.test(nextContent)) {
+          found = true;
+          break;
+        }
+      }
+      if (!found) return false;
+      for (let i = startLine + 1; i < nextLine; i++) {
+        bodyContent += state.src.slice(state.bMarks[i], state.eMarks[i]) + '\n';
+      }
+    }
+
+    const rawSpecInput = (headerRest || bodyContent).trim();
+    const token = state.push('html_block', '', 0);
+    token.content = renderSpec(rawSpecInput, srcDir, resolvePluginOptions(), state.env) + '\n';
+    state.line = nextLine + 1;
+    return true;
+  }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
+
+  // 2. Preserve ```openapi fenced block syntax
   const originalFence =
     md.renderer.rules.fence ||
     ((tokens: any[], idx: number, opts: any, _env: any, self: any) => self.renderToken(tokens, idx, opts));
@@ -831,31 +1144,41 @@ export function markdownSetup(md: any, options: any): void {
     }
 
     const rawContent = token.content.trim();
-    // options IS the plugin's own config sub-object (e.g. { download: true });
-    // fallback to options?.config?.plugins?.openapi if passed full config
-    const pluginOptions =
-      options?.config?.plugins?.openapi || (typeof options === 'object' && options !== null ? options : {}) || {};
-    return renderSpec(rawContent, srcDir, pluginOptions, env);
+    return renderSpec(rawContent, srcDir, resolvePluginOptions(), env);
   };
 }
 
 /**
- * Provide OpenAPI CSS asset.
+ * Provide OpenAPI CSS & interactive Try It JS assets (loaded only on OpenAPI pages).
  */
 export function getAssets(_options?: any): any[] {
+  const assets: any[] = [];
   const distCssPath = path.resolve(__dirname, '..', 'dist', 'openapi.css');
   const srcCssPath = path.resolve(__dirname, '..', 'src', 'openapi.css');
   const cssPath = fs.existsSync(distCssPath) ? distCssPath : srcCssPath;
 
-  // Only inject if our bundled CSS exists
-  if (!fs.existsSync(cssPath)) return [];
-
-  return [
-    {
+  if (fs.existsSync(cssPath)) {
+    assets.push({
       src: cssPath,
       dest: 'assets/css/docmd-openapi.css',
       type: 'css',
       location: 'head'
-    }
-  ];
+    });
+  }
+
+  const distJsPath = path.resolve(__dirname, '..', 'dist', 'openapi-client.js');
+  const srcJsPath = path.resolve(__dirname, '..', 'src', 'openapi-client.js');
+  const jsPath = fs.existsSync(distJsPath) ? distJsPath : srcJsPath;
+
+  if (fs.existsSync(jsPath)) {
+    assets.push({
+      src: jsPath,
+      dest: 'assets/js/docmd-openapi.js',
+      type: 'js',
+      location: 'body',
+      attributes: { defer: true }
+    });
+  }
+
+  return assets;
 }

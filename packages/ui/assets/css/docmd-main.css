@@ -8278,6 +8278,10 @@ body.docmd-v2.focus-mode .content-layout {
    ========================================================================== */
 
 /* 1. Code Group (Synced Multi-Ecosystem Code Tabs) */
+:root {
+    --bg-subtle: var(--code-bg, #f5f7fb);
+}
+
 .docmd-code-group {
     margin: 1.5rem 0;
     border-radius: 12px;
@@ -9168,6 +9172,21 @@ body.docmd-v2.focus-mode .content-layout {
 .docmd-kbd-sep {
     font-size: 0.7rem;
     color: var(--text-muted);
+}
+
+/* 9. API Reference Mode (layout: reference / auto-detected OpenAPI pages) */
+body.docmd-v2.layout-reference .content-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-width: 1240px;
+}
+
+body.docmd-v2.layout-reference .main-content {
+    max-width: 100%;
+    padding-inline: clamp(1.25rem, 3vw, 2.75rem);
+}
+
+body.docmd-v2.layout-reference .toc-sidebar {
+    display: none !important;
 }
 
 /* ==========================================================================
