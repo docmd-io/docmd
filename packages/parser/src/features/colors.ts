@@ -12,8 +12,6 @@
  * --------------------------------------------------------------------
  */
 
-import { stripContainerComment } from '../utils/container-helper.js';
-
 const SAFE_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([a-zA-Z0-9#%,.\s\/-]+\))$/;
 
 function parseHexToRgb(color: string): [number, number, number] | null {
@@ -48,7 +46,7 @@ function getContrastTone(color: string): 'light' | 'dark' {
   return luminance > 0.42 ? 'dark' : 'light';
 }
 
-interface SwatchEntry {
+interface ColorEntry {
   color: string;
   label: string;
   note: string;
@@ -56,11 +54,10 @@ interface SwatchEntry {
   tone: 'light' | 'dark';
 }
 
-function parseSwatchLine(line: string): SwatchEntry | null {
+function parseColorLine(line: string): ColorEntry | null {
   const trimmed = line.trim().replace(/^[-*]\s+/, '');
   if (!trimmed) return null;
 
-  // Match first token: hex (#...) or css color func (rgb(...), oklch(...), etc.)
   const colorMatch = trimmed.match(/^(#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([^)]+\))(?:\s+(.*))?$/);
   if (!colorMatch) return null;
 
@@ -96,50 +93,56 @@ function parseSwatchLine(line: string): SwatchEntry | null {
   };
 }
 
-function renderSwatches(entries: SwatchEntry[], escapeHtml: (s: string) => string): string {
+function renderColors(entries: ColorEntry[], isCompact: boolean, escapeHtml: (s: string) => string): string {
   const cards = entries.map((entry) => {
     const safeColor = escapeHtml(entry.color);
     const safeLabel = escapeHtml(entry.label);
-    const safeNote = entry.note ? `<span class="docmd-swatch-note">${escapeHtml(entry.note)}</span>` : '';
-    const safeRgb = entry.rgbLabel ? `<span class="docmd-swatch-rgb">${escapeHtml(entry.rgbLabel)}</span>` : '';
+    const safeNote = entry.note ? `<span class="docmd-color-note">${escapeHtml(entry.note)}</span>` : '';
+    const safeRgb = entry.rgbLabel ? `<span class="docmd-color-rgb">${escapeHtml(entry.rgbLabel)}</span>` : '';
     const toneClass = entry.tone === 'light' ? 'tone-light' : 'tone-dark';
 
-    return `<button type="button" class="docmd-swatch-card" data-copy-color="${safeColor}" aria-label="Copy ${safeLabel} (${safeColor})">` +
-      `<span class="docmd-swatch-chip ${toneClass}" style="background-color: ${safeColor};">` +
-        `<span class="docmd-swatch-copy-hint">Copy</span>` +
+    return `<button type="button" class="docmd-color-card" data-copy-color="${safeColor}" aria-label="Copy ${safeLabel} (${safeColor})">` +
+      `<span class="docmd-color-chip ${toneClass}" style="background-color: ${safeColor};">` +
+        `<span class="docmd-color-copy-hint">Copy</span>` +
       `</span>` +
-      `<span class="docmd-swatch-info">` +
-        `<span class="docmd-swatch-name">${safeLabel}</span>` +
-        `<span class="docmd-swatch-values"><code class="docmd-swatch-hex">${safeColor}</code>${safeRgb}</span>` +
+      `<span class="docmd-color-info">` +
+        `<span class="docmd-color-name">${safeLabel}</span>` +
+        `<span class="docmd-color-values"><code class="docmd-color-hex">${safeColor}</code>${safeRgb}</span>` +
         `${safeNote}` +
       `</span>` +
     `</button>`;
   }).join('');
 
-  return `<div class="docmd-container docmd-swatches">${cards}</div>\n`;
+  const compactClass = isCompact ? ' is-compact' : '';
+  return `<div class="docmd-container docmd-colors${compactClass}">${cards}</div>\n`;
 }
 
-function swatchRule(state: any, startLine: number, endLine: number, silent: boolean) {
+function colorsRule(state: any, startLine: number, endLine: number, silent: boolean) {
   const start = state.bMarks[startLine] + state.tShift[startLine];
   const max = state.eMarks[startLine];
   const lineContent = state.src.slice(start, max).trim();
-  const cleanContent = stripContainerComment(lineContent);
 
-  const openMatch = cleanContent.match(/^:::\s*(?:swatch|swatches|colors)(?:\s+(.*))?$/i);
+  const openMatch = lineContent.match(/^:::\s*(?:colors?|swatch(?:es)?)(?:\s+(.*))?$/i);
   if (!openMatch) return false;
   if (silent) return true;
 
   let headerRest = (openMatch[1] || '').trim();
-  const isInlineSelfClose = /(?:\s|^)(?:\/:::|:::|\/(?:swatch|swatches|colors))\s*$/i.test(headerRest);
+  const isInlineSelfClose = /(?:\s|^)(?:\/:::|:::|\/(?:colors?|swatch(?:es)?))\s*$/i.test(headerRest);
   if (isInlineSelfClose) {
-    headerRest = headerRest.replace(/(?:\s|^)(?:\/:::|:::|\/(?:swatch|swatches|colors))\s*$/i, '').trim();
+    headerRest = headerRest.replace(/(?:\s|^)(?:\/:::|:::|\/(?:colors?|swatch(?:es)?))\s*$/i, '').trim();
+  }
+
+  let isCompact = false;
+  if (/^compact(?:\s|$)/i.test(headerRest)) {
+    isCompact = true;
+    headerRest = headerRest.replace(/^compact\s*/i, '').trim();
   }
 
   let nextLine = startLine;
-  const entries: SwatchEntry[] = [];
+  const entries: ColorEntry[] = [];
 
   if (headerRest) {
-    const inlineEntry = parseSwatchLine(headerRest);
+    const inlineEntry = parseColorLine(headerRest);
     if (inlineEntry) entries.push(inlineEntry);
   }
 
@@ -151,7 +154,7 @@ function swatchRule(state: any, startLine: number, endLine: number, silent: bool
       const nextStart = state.bMarks[nextLine] + state.tShift[nextLine];
       const nextMax = state.eMarks[nextLine];
       const nextContent = state.src.slice(nextStart, nextMax).trim();
-      if (/^:::\s*(?:\/(?:swatch|swatches|colors)|end(?:swatch|swatches|colors)|\/)?$/i.test(nextContent)) {
+      if (/^:::\s*(?:\/(?:colors?|swatch(?:es)?)|end(?:colors?|swatch(?:es)?)|\/)?$/i.test(nextContent)) {
         found = true;
         break;
       }
@@ -160,7 +163,7 @@ function swatchRule(state: any, startLine: number, endLine: number, silent: bool
 
     for (let i = startLine + 1; i < nextLine; i++) {
       const line = state.src.slice(state.bMarks[i], state.eMarks[i]);
-      const parsed = parseSwatchLine(line);
+      const parsed = parseColorLine(line);
       if (parsed) entries.push(parsed);
     }
   }
@@ -168,16 +171,16 @@ function swatchRule(state: any, startLine: number, endLine: number, silent: bool
   if (entries.length === 0) return false;
 
   const token = state.push('html_block', '', 0);
-  token.content = renderSwatches(entries, state.md.utils.escapeHtml);
+  token.content = renderColors(entries, isCompact, state.md.utils.escapeHtml);
 
   state.line = nextLine + 1;
   return true;
 }
 
 export default {
-  name: 'swatch',
+  name: 'colors',
   setup(md: any) {
-    md.block.ruler.before('fence', 'docmd_swatch', swatchRule, {
+    md.block.ruler.before('fence', 'docmd_colors', colorsRule, {
       alt: ['paragraph', 'reference', 'blockquote', 'list']
     });
   }

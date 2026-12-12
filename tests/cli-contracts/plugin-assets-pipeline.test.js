@@ -286,8 +286,13 @@ export const test = runTestFile({
         'PAA-4: copy-only static asset is never injected into a page');
 
       const summerAssets = report.resolvedAssets.filter((asset) => asset.provider.name === 'template-summer');
-      assert(summerAssets.length === 2 && summerAssets.every((asset) => asset.kind === 'file' && fs.existsSync(path.join(proj, 'site', asset.outputPath))),
-        'PAA-4: template assets share the same resolved and copied contract');
+      assert(
+        summerAssets.length >= 2 &&
+        summerAssets.some((asset) => asset.outputPath.endsWith('summer.css')) &&
+        summerAssets.some((asset) => asset.outputPath.endsWith('summer.js')) &&
+        summerAssets.every((asset) => asset.kind === 'file' && fs.existsSync(path.join(proj, 'site', asset.outputPath))),
+        'PAA-4: template assets share the same resolved and copied contract'
+      );
       assert(report.deeplyFrozen && report.itemMutationRejected && report.bindingMutationRejected && !report.resolvedAssets.some((asset) => asset.outputPath === 'asset-observer.json'),
         'PAA-4: post-build hooks receive an immutable declaration snapshot, not an output manifest');
     }

@@ -19,7 +19,7 @@ import codeGroup from './code-group.js';
 import diff from './diff.js';
 import filetree from './filetree.js';
 import param from './param.js';
-import swatch from './swatch.js';
+import colors from './colors.js';
 import tile from './tile.js';
 import steps from './steps.js';
 import changelog from './changelog.js';
@@ -42,7 +42,7 @@ const FEATURES = [
   diff,
   filetree,
   param,
-  swatch,
+  colors,
   tile,
   steps,
   changelog,

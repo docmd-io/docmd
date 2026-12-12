@@ -1659,8 +1659,8 @@ packages:
     resolution: {integrity: sha512-XxwI8EOhVQgWp6iDL+3b0r86f4d6AX6zSU55HfB4ydCEuXLXc5FcYeOu+nnGftS4TEju/11rt4KJPTMgbfmv4A==}
     engines: {node: '>=10.13.0'}
 
-  global-agent@4.1.8:
-    resolution: {integrity: sha512-w0d9uka6hldJV85fYj/FsKNsGoUNQzJiWdUxWYYbIlHZVoZEhybFJO4XlkJ6uhAG2qytMfNOyLhN8zQxXYjfjg==}
+  global-agent@4.1.10:
+    resolution: {integrity: sha512-6F/ezEc7abURVy4k1c2845oPZIanlDukw0sQFZZpqp7ep4zv+FnveY9Bl0G+n0qklm1sc8xgtgGVGFVSfFzjAw==}
     engines: {node: '>=10.0'}
 
   globals@17.15.0:
@@ -3100,7 +3100,7 @@ snapshots:
     dependencies:
       is-glob: 4.0.3
 
-  global-agent@4.1.8:
+  global-agent@4.1.10:
     dependencies:
       globalthis: 1.0.4
       matcher: 4.0.0
@@ -3313,7 +3313,7 @@ snapshots:
   onnxruntime-node@1.29.0:
     dependencies:
       adm-zip: 0.6.1
-      global-agent: 4.1.8
+      global-agent: 4.1.10
       onnxruntime-common: 1.29.0
     optional: true
 

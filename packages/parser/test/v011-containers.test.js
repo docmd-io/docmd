@@ -149,20 +149,41 @@ Answer two.
   assert.ok(html.includes('<details class="docmd-container collapsible" open>'));
 });
 
-test('swatch: renders palette cards with auto contrast and rejects unsafe colors', () => {
+test('colors: renders palette cards, compact pills, single-line color, swatch alias, and rejects unsafe colors', () => {
   const html = render(`
-::: swatch
+::: colors
 #0369a1 "Ocean Primary" "Primary actions"
 #f8fafc "Light Surface"
 javascript:alert(1) "Bad"
 :::
 `);
-  assert.ok(html.includes('docmd-swatches'));
+  assert.ok(html.includes('docmd-colors'));
   assert.ok(html.includes('data-copy-color="#0369a1"'));
   assert.ok(html.includes('rgb(3, 105, 161)'));
   assert.ok(html.includes('tone-light'));
   assert.ok(html.includes('tone-dark'));
   assert.ok(!html.includes('javascript:alert(1)'));
+
+  const compactHtml = render(`
+::: colors compact
+#0ea5e9 "Sky"
+#10b981 "Emerald"
+:::
+`);
+  assert.ok(compactHtml.includes('docmd-colors is-compact'));
+  assert.ok(compactHtml.includes('data-copy-color="#0ea5e9"'));
+
+  const inlineHtml = render(`::: color #6366f1 "Indigo" /:::`);
+  assert.ok(inlineHtml.includes('docmd-colors'));
+  assert.ok(inlineHtml.includes('data-copy-color="#6366f1"'));
+
+  const aliasHtml = render(`
+::: swatch
+#14b8a6 "Teal"
+:::
+`);
+  assert.ok(aliasHtml.includes('docmd-colors'));
+  assert.ok(aliasHtml.includes('data-copy-color="#14b8a6"'));
 });
 
 test('tile: renders icon/image tiles, links safely, and blocks javascript: URLs', () => {

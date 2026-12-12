@@ -114,22 +114,21 @@ function addStat(label, value, severity = 'ok') {
     stats.push({ label, value, severity });
 }
 
-// ── TUI design tokens (no emojis, only [WAIT] / [DONE] / [ FAIL ]) ──
+// ── TUI design tokens (minimal accent + semantic green/yellow/red/dim) ──
 const C = {
     reset:  '\x1b[0m',
     bold:   '\x1b[1m',
     dim:    '\x1b[2m',
-    blue:   '\x1b[34m',
-    cyan:   '\x1b[36m',
+    accent: '\x1b[38;5;39m',
+    blue:   '\x1b[38;5;39m',
+    cyan:   '\x1b[38;5;39m',
     green:  '\x1b[32m',
     yellow: '\x1b[33m',
     red:    '\x1b[31m'
 };
 
 // ── TUI primitives ────────────────────────────────────────────────────
-// section() and footer() pair up to produce exactly one blank line
-// between groups: footer ends with \n, section starts without \n.
-function section(label, color = C.cyan) {
+function section(label, color = C.accent) {
     console.log(`\n${color}${C.bold}${label.toUpperCase()}${C.reset}\n`);
 }
 
@@ -139,7 +138,7 @@ function footer() {
 
 function startStep(label) {
     const text = `${C.dim}${label}${C.reset}`;
-    const tag = `${C.blue}[ WAIT ]${C.reset}`;
+    const tag = `${C.accent}[ WAIT ]${C.reset}`;
     process.stdout.write(`${tag} ${text}\n`);
     return { label, startMs: Date.now(), text };
 }
@@ -318,14 +317,14 @@ function runTestStep(label, cmd, statLabel = label) {
             // eslint-disable-next-line no-control-regex
             const stripped = line.replace(/\x1b\[[0-9;]*m/g, '');
             const m = stripped.match(/^\s*┌─\s+(.+?)\s*$/) ||
-                      stripped.match(/^\s*\[\s*\d+\/\d+\]\s*\(\s*(\d+%)\)\s*\[\s*PASS\s*\]\s+(.+?)\s*•/);
+                      stripped.match(/^\s*\[\s*\d+\/\d+\]\s*\(\s*(\d+%)\)\s*\[\s*(PASS|FAIL)\s*\]\s+(.+?)\s*•/);
             if (m) {
-                const label = m[2] ? `${m[2].trim()} (${m[1]})` : m[1].trim();
-                // Print as a small progress marker under the WAIT line.
-                // Use a subtle "next" arrow so the operator knows it's
-                // progress, not a new step.
+                const isFail = m[2] === 'FAIL';
+                const itemLabel = m[3] ? `${m[3].trim()} (${m[1]})` : m[1].trim();
+                const arrow = isFail ? `${C.red}✕${C.reset}` : `${C.accent}→${C.reset}`;
+                const txtColor = isFail ? C.red : C.dim;
                 process.stdout.write(
-                    `${C.dim}│   ${C.cyan}→${C.reset} ${C.dim}${label}${C.reset}\n`
+                    `${C.dim}│   ${arrow} ${txtColor}${itemLabel}${C.reset}\n`
                 );
                 numProgressLines++;
             }
@@ -351,13 +350,19 @@ function runTestStep(label, cmd, statLabel = label) {
             } else {
                 summary = `failed (exit ${exitCode})`;
                 addStat(statLabel, summary, 'fail');
-                addIssue('error', label, 'test command failed', [
-                    `runner exited with status ${exitCode}`,
+                // eslint-disable-next-line no-control-regex
+                const stripAnsi = (str) => str.replace(/\x1b\[[0-9;]*m/g, '');
+                const outLines = stripAnsi(stdoutBuf).split('\n').filter(Boolean);
+                const errLines = stripAnsi(stderrBuf).split('\n').filter(Boolean);
+                const failIdx = outLines.findIndex((l) => /^Failures:/.test(l.trim()));
+                const failMarkers = outLines.filter((l) => /\[\s*FAIL\s*\]|❌/.test(l));
+                const extracted = failIdx !== -1
+                    ? [...failMarkers, ...outLines.slice(failIdx)]
+                    : (failMarkers.length > 0 ? failMarkers : outLines.slice(-20));
+                addIssue('error', label, `runner exited with status ${exitCode}`, [
                     're-run with --expand to see the full failure output inline',
-                    '--- last 30 lines of captured stdout ---',
-                    ...stdoutBuf.split('\n').slice(-30),
-                    '--- last 30 lines of captured stderr ---',
-                    ...stderrBuf.split('\n').slice(-30),
+                    ...extracted,
+                    ...(errLines.length > 0 ? ['--- stderr ---', ...errLines.slice(-15)] : []),
                 ]);
             }
 
@@ -405,7 +410,7 @@ function printSummary() {
     const errors   = issues.filter(i => i.severity === 'error').length;
     const warnings = issues.filter(i => i.severity === 'warning').length;
     const color    = errors > 0 ? C.red : C.yellow;
-    const head     = `Issues — ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}`;
+    const head     = `Issues: ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}`;
     section(head, color);
 
     const bySection = new Map();
@@ -420,7 +425,7 @@ function printSummary() {
         console.log(`${tag} ${C.bold}${name}${C.reset}`);
         for (const item of items) {
             console.log(`  ${item.message}`);
-            const detailCap = 8;
+            const detailCap = 16;
             for (const detail of item.details.slice(0, detailCap)) {
                 console.log(`    ${C.dim}${detail}${C.reset}`);
             }

@@ -260,18 +260,23 @@
       return;
     }
 
-    // Swatch color card click-to-copy
-    const swatchCard = e.target.closest('.docmd-swatch-card[data-copy-color]');
-    if (swatchCard) {
-      const colorVal = swatchCard.getAttribute('data-copy-color') || '';
-      const hint = swatchCard.querySelector('.docmd-swatch-copy-hint');
+    // Color block click-to-copy (::: color / ::: colors)
+    const colorCard = e.target.closest('.docmd-color-card[data-copy-color]');
+    if (colorCard) {
+      const colorVal = colorCard.getAttribute('data-copy-color') || '';
+      const hint = colorCard.querySelector('.docmd-color-copy-hint');
+      const hexEl = colorCard.querySelector('.docmd-color-hex');
+      const isCompact = Boolean(colorCard.closest('.docmd-colors.is-compact'));
       if (colorVal) {
+        const prevHex = hexEl ? hexEl.textContent : '';
         const done = () => {
-          swatchCard.classList.add('is-copied');
+          colorCard.classList.add('is-copied');
           if (hint) hint.textContent = 'Copied';
+          if (isCompact && hexEl) hexEl.textContent = 'Copied!';
           setTimeout(() => {
-            swatchCard.classList.remove('is-copied');
+            colorCard.classList.remove('is-copied');
             if (hint) hint.textContent = 'Copy';
+            if (isCompact && hexEl) hexEl.textContent = prevHex;
           }, 1500);
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {

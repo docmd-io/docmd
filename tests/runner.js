@@ -52,7 +52,8 @@ if (fs.existsSync(siblingDocmdSearch)) {
 }
 process.env.DOCMD_TEST_SEARCH_PATH = testPaths.join(path.delimiter);
 
-const CYAN = (s) => `\x1b[36m${s}\x1b[0m`;
+const ACCENT = (s) => `\x1b[38;5;39m${s}\x1b[0m`;
+const CYAN = ACCENT;
 const GREEN = (s) => `\x1b[32m${s}\x1b[0m`;
 const RED = (s) => `\x1b[31m${s}\x1b[0m`;
 const DIM = (s) => `\x1b[2m${s}\x1b[0m`;
@@ -265,6 +266,11 @@ addInProcess(
   'action-host',
   'Action host: caller, origin allowlist, rebuild, onServerReady, close',
   await import('./cli-contracts/action-host.test.js')
+);
+addInProcess(
+  'v011-features',
+  'v0.11.0 features (containers, reference layout, OpenAPI Try It, deep doctor, Cloudflare deploy)',
+  await import('./cli-contracts/v011-features.test.js')
 );
 
 // --- Section 2: Container parser (Phase 2 PR 1+2+3) ----------------------
@@ -566,10 +572,11 @@ console.log('');
   }
 
   const totalMs = Date.now() - startTime;
-  console.log(CYAN(BOLD('TEST SUMMARY')));
+  const totalSec = totalMs < 1000 ? `${totalMs}ms` : `${(totalMs / 1000).toFixed(1)}s`;
   console.log('');
-  console.log(CYAN(BOLD(`Test summary: ${totalPassed} passed, ${totalFailed} failed across ${testFiles.length} files`)));
-  console.log(DIM(`Total time: ${totalMs}ms`));
+  const summaryColor = totalFailed > 0 ? RED : GREEN;
+  console.log(summaryColor(BOLD(`Test summary: ${totalPassed} passed, ${totalFailed} failed across ${testFiles.length} files`)));
+  console.log(DIM(`Total time: ${totalSec}`));
   if (allFailures.length > 0) {
     console.log('');
     console.log(RED('Failures:'));
