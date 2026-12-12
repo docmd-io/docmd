@@ -117,7 +117,7 @@
       document.body.classList.remove('mobile-nav-open');
     }
 
-    // Morphing Circular Page-Action Pills (Copy, Export, Ask AI)
+    // Morphing Circular Page-Action Pills (Copy, Export, Ask AI) with viewport-safe clamping
     const actionTrigger = e.target.closest('.docmd-action-trigger');
     if (actionTrigger) {
       e.preventDefault();
@@ -128,10 +128,21 @@
         p.classList.remove('open');
         const btn = p.querySelector('.docmd-action-trigger');
         if (btn) btn.setAttribute('aria-expanded', 'false');
+        const m = p.querySelector('.docmd-action-menu');
+        if (m) {
+          m.style.position = '';
+          m.style.left = '';
+          m.style.right = '';
+          m.style.top = '';
+          m.style.bottom = '';
+          m.style.maxHeight = '';
+          m.style.zIndex = '';
+        }
       });
       if (!wasOpen) {
         pill.classList.add('open');
         actionTrigger.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => syncOpenDropdowns());
       }
       return;
     }
@@ -141,6 +152,16 @@
         p.classList.remove('open');
         const btn = p.querySelector('.docmd-action-trigger');
         if (btn) btn.setAttribute('aria-expanded', 'false');
+        const m = p.querySelector('.docmd-action-menu');
+        if (m) {
+          m.style.position = '';
+          m.style.left = '';
+          m.style.right = '';
+          m.style.top = '';
+          m.style.bottom = '';
+          m.style.maxHeight = '';
+          m.style.zIndex = '';
+        }
       });
     }
 
@@ -1861,14 +1882,15 @@
     document.documentElement.style.setProperty('--docmd-banner-visible', Math.round(visible) + 'px');
   }
 
-  // Keep open floating dropdowns viewport-anchored on resize or scroll
+  // Keep open floating dropdowns & action menus viewport-anchored on open, resize, or scroll
   function syncOpenDropdowns() {
-    const openMenus = document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open, .docmd-project-switcher.open');
+    const openMenus = document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open, .docmd-project-switcher.open, .docmd-action-pill.open');
     if (!openMenus.length) return;
     openMenus.forEach((container) => {
-      const toggle = container.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle');
-      const menu = container.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu');
+      const toggle = container.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle, .docmd-action-trigger');
+      const menu = container.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu, .docmd-action-menu');
       if (!toggle || !menu) return;
+      const isActionPill = container.classList.contains('docmd-action-pill');
       const toggleRect = toggle.getBoundingClientRect();
       const viewportW = window.innerWidth || document.documentElement.clientWidth;
       const viewportH = window.innerHeight || document.documentElement.clientHeight;
@@ -1886,11 +1908,17 @@
         return;
       }
       const margin = 12;
-      const gap = 6;
-      const desiredMinW = Math.max(toggleRect.width, menu.classList.contains('project-switcher-menu') ? 236 : 168);
+      const gap = 7;
+      menu.style.position = 'fixed';
+      menu.style.zIndex = '2200';
+      menu.style.right = 'auto';
+
+      const desiredMinW = isActionPill
+        ? 248
+        : Math.max(toggleRect.width, menu.classList.contains('project-switcher-menu') ? 236 : 168);
       const maxAllowedW = Math.max(160, viewportW - margin * 2);
       const menuW = Math.min(Math.max(menu.getBoundingClientRect().width, desiredMinW), maxAllowedW);
-      const alignRight = Boolean(container.closest('.header-right, .docmd-options-menu, .menubar-right, .summer-topbar__right, .summer-subnav__right'));
+      const alignRight = isActionPill || Boolean(container.closest('.header-right, .docmd-options-menu, .menubar-right, .summer-topbar__right, .summer-subnav__right'));
       let left = alignRight ? (toggleRect.right - menuW) : toggleRect.left;
       if (left + menuW > viewportW - margin) left = viewportW - margin - menuW;
       if (left < margin) left = margin;
@@ -1900,7 +1928,7 @@
       const spaceAbove = toggleRect.top - gap - margin;
       const openAbove = spaceBelow < 210 && spaceAbove > spaceBelow;
       const availableH = openAbove ? spaceAbove : spaceBelow;
-      menu.style.maxHeight = Math.max(132, Math.min(360, Math.floor(availableH))) + 'px';
+      menu.style.maxHeight = Math.max(132, Math.min(420, Math.floor(availableH))) + 'px';
       if (openAbove) {
         menu.style.top = 'auto';
         menu.style.bottom = Math.round(viewportH - toggleRect.top + gap) + 'px';
@@ -1915,8 +1943,15 @@
   // and cleanly restore it to the floating bottom container on narrow screens or TOC-less pages.
   function syncAiBarDock() {
     const aiRoot = document.getElementById('docmd-ai-plugin-root');
-    const barWrap = document.getElementById('docmd-ai-bar-wrap');
-    if (!aiRoot || !barWrap) return;
+    const allBars = Array.from(document.querySelectorAll('#docmd-ai-bar-wrap'));
+    if (!aiRoot || !allBars.length) return;
+
+    // Deduplicate if lazy shell + core bundle ever raced
+    while (allBars.length > 1) {
+      const stale = allBars.shift();
+      stale?.remove();
+    }
+    const barWrap = allBars[0];
 
     const slot = document.getElementById('docmd-toc-ai-slot');
     const tocSidebar = slot ? slot.closest('.toc-sidebar') : null;
@@ -1956,7 +1991,7 @@
       document.body.classList.add('sidebar-collapsed');
     }
 
-    let _themeCascadeTimer = null;
+    let _themeFadeTimer = null;
     document.querySelectorAll('.theme-toggle-button').forEach(btn => {
       btn.addEventListener('click', () => {
         const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
@@ -1981,16 +2016,24 @@
           return;
         }
 
-        // Section-by-section staggered melting transition (header -> sidebar -> body -> TOC -> footer)
-        if (_themeCascadeTimer) clearTimeout(_themeCascadeTimer);
-        document.documentElement.classList.add('docmd-theme-cascade');
-        requestAnimationFrame(() => {
+        // Smooth, slow melting crossfade across the entire viewport (including gradients and syntax blocks)
+        if (typeof document.startViewTransition === 'function') {
+          document.documentElement.classList.add('docmd-theme-transitioning');
+          const vt = document.startViewTransition(() => {
+            applyTheme();
+          });
+          vt.finished.finally(() => {
+            document.documentElement.classList.remove('docmd-theme-transitioning');
+          });
+        } else {
+          if (_themeFadeTimer) clearTimeout(_themeFadeTimer);
+          document.documentElement.classList.add('docmd-theme-fading');
           applyTheme();
-        });
-        _themeCascadeTimer = setTimeout(() => {
-          document.documentElement.classList.remove('docmd-theme-cascade');
-          _themeCascadeTimer = null;
-        }, 560);
+          _themeFadeTimer = setTimeout(() => {
+            document.documentElement.classList.remove('docmd-theme-fading');
+            _themeFadeTimer = null;
+          }, 460);
+        }
       });
     });
 

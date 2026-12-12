@@ -113,7 +113,7 @@ export function resolveHref(href: string): NormalizedHref {
   // 1. Handle `raw:` prefix - bypass all normalisation, keep extension (still block dangerous schemes)
   if (href.startsWith('raw:')) {
     const rawTarget = href.slice(4);
-    if (/^(?:javascript|vbscript|data):/i.test(stripCtl(rawTarget))) {
+    if (/^(?:javascript|vbscript|data|file):/i.test(stripCtl(rawTarget))) {
       return { href: '#', isExternal: false, isRaw: true };
     }
     return { href: rawTarget, isExternal: false, isRaw: true };
@@ -128,7 +128,7 @@ export function resolveHref(href: string): NormalizedHref {
   }
 
   // Block dangerous URI schemes (CWE-79) even with leading whitespace/control characters
-  if (/^(?:javascript|vbscript|data):/i.test(stripCtl(href))) {
+  if (/^(?:javascript|vbscript|data|file):/i.test(stripCtl(href))) {
     return { href: '#', isExternal: false, isRaw: false };
   }
 

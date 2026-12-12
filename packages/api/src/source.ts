@@ -24,6 +24,7 @@ import fs from 'fs';
 import path from 'path';
 import { createMarkdownProcessor } from '@docmd/parser';
 import { safePath } from '@docmd/utils';
+import { isDeniedSecretPath } from './engine.js';
 import type { BlockInfo, InlineSegment, SourceTools, TextLocation } from './types.js';
 
 // ---------------------------------------------------------------------------
@@ -195,6 +196,14 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
   // Normalise projectRoot to an absolute path without trailing separator
   projectRoot = path.resolve(projectRoot);
 
+  const resolveSafeSource = (file: string): string => {
+    const resolved = safePath(projectRoot, file);
+    if (isDeniedSecretPath(resolved)) {
+      throw new Error(`Access denied for protected file: ${file}`);
+    }
+    return resolved;
+  };
+
   // Create a markdown-it instance once (no dev features needed for parsing)
   const md = createMarkdownProcessor({ isDev: false }, () => {});
 
@@ -209,7 +218,7 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
       blockRef: [number, number],
       options?: { textOffset?: number },
     ): Promise<BlockInfo> {
-      const filePath = safePath(projectRoot, file);
+      const filePath = resolveSafeSource(file);
       const raw = await fs.promises.readFile(filePath, 'utf8');
       const fmOffset = computeFrontmatterOffset(raw);
 
@@ -265,7 +274,7 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
           const rawStartInBlock = seg.rawOffset + idx;
           const rawEndInBlock = rawStartInBlock + text.length;
 
-          const filePath = safePath(projectRoot, file);
+          const filePath = resolveSafeSource(file);
           const raw = await fs.promises.readFile(filePath, 'utf8');
           const fmOffset = computeFrontmatterOffset(raw);
           const absLine = fmOffset + blockRef[0];
@@ -300,7 +309,7 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
       const loc = await tools.findText(file, blockRef, text, textOffset);
       if (!loc) throw new Error(`Text "${text}" not found in block`);
 
-      const filePath = safePath(projectRoot, file);
+      const filePath = resolveSafeSource(file);
       const raw = await fs.promises.readFile(filePath, 'utf8');
       const allLines = raw.split('\n');
 
@@ -325,7 +334,7 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
       blockRef: [number, number],
       content: string,
     ): Promise<void> {
-      const filePath = safePath(projectRoot, file);
+      const filePath = resolveSafeSource(file);
       const raw = await fs.promises.readFile(filePath, 'utf8');
       const fmOffset = computeFrontmatterOffset(raw);
       const absEnd = fmOffset + blockRef[1];
@@ -348,7 +357,7 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
       blockRef: [number, number],
       content: string,
     ): Promise<void> {
-      const filePath = safePath(projectRoot, file);
+      const filePath = resolveSafeSource(file);
       const raw = await fs.promises.readFile(filePath, 'utf8');
       const fmOffset = computeFrontmatterOffset(raw);
 
@@ -370,7 +379,7 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
       file: string,
       blockRef: [number, number],
     ): Promise<void> {
-      const filePath = safePath(projectRoot, file);
+      const filePath = resolveSafeSource(file);
       const raw = await fs.promises.readFile(filePath, 'utf8');
       const fmOffset = computeFrontmatterOffset(raw);
 
@@ -406,7 +415,7 @@ export function createSourceTools({ projectRoot }: { projectRoot: string }): Sou
     // but blank-line splitting matches what 95% of live-edit UIs need
     // and is robust to every existing docmd file.
     async getBlocks(file: string): Promise<BlockInfo[]> {
-      const filePath = safePath(projectRoot, file);
+      const filePath = resolveSafeSource(file);
       const raw = await fs.promises.readFile(filePath, 'utf8');
       const fmOffset = computeFrontmatterOffset(raw);
       const lines = raw.split('\n').slice(fmOffset);

@@ -126,14 +126,33 @@
       </div>
     `;
 
+    const tocSlot = document.getElementById('docmd-toc-ai-slot');
+    const tocSidebar = tocSlot?.closest('.toc-sidebar') as HTMLElement | null;
+    if (
+      tocSlot &&
+      tocSidebar &&
+      document.body.classList.contains('docmd-v2') &&
+      window.innerWidth > 1240
+    ) {
+      const st = getComputedStyle(tocSidebar);
+      if (st.display !== 'none' && st.visibility !== 'hidden') {
+        const barWrap = container.querySelector('#docmd-ai-bar-wrap');
+        if (barWrap) {
+          barWrap.classList.add('docmd-ai-bar-docked');
+          tocSlot.appendChild(barWrap);
+        }
+      }
+    }
+
     document.body.appendChild(container);
 
-    // Preload core bundle on hover or focus so submit is instantaneous
-    container.addEventListener('pointerenter', () => { loadCore(); }, { once: true });
-    const shellInput = container.querySelector('#docmd-ai-bar-input') as HTMLInputElement | null;
+    // Preload core bundle on hover or focus so submit is instantaneous (attach directly on barWrap too in case docked)
+    const activeBarWrap = document.getElementById('docmd-ai-bar-wrap') || container;
+    activeBarWrap.addEventListener('pointerenter', () => { loadCore(); }, { once: true });
+    const shellInput = activeBarWrap.querySelector('#docmd-ai-bar-input') as HTMLInputElement | null;
     shellInput?.addEventListener('focus', () => { loadCore({ focusBar: true }); }, { once: true });
 
-    const shellForm = container.querySelector('#docmd-ai-bar-form');
+    const shellForm = activeBarWrap.querySelector('#docmd-ai-bar-form');
     shellForm?.addEventListener('submit', (e) => {
       e.preventDefault();
       const q = shellInput?.value.trim() || '';

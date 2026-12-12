@@ -58,7 +58,7 @@ import { fixSvgNamespaces } from './svg-utils.js';
 
       try {
         const elemTheme = getThemeForElement(el);
-        mermaid.initialize({ startOnLoad: false, theme: elemTheme as any, securityLevel: 'loose' });
+        mermaid.initialize({ startOnLoad: false, theme: elemTheme as any, securityLevel: 'strict' });
         const id = `mermaid-svg-${counter++}`;
         const { svg } = await mermaid.render(id, code);
 

@@ -29,7 +29,7 @@ import { VariableRegistry, interpolateVariables, type VariableContext } from './
 // future refactor of the parser pipeline cannot accidentally re-introduce them.
 const DANGEROUS_URL_SCHEMES = new Set([
   'javascript:',
-  'data:text/html',
+  'data:',
   'vbscript:',
   'file:'
 ]);
@@ -42,11 +42,64 @@ const DANGEROUS_URL_SCHEMES = new Set([
 const PLAIN_TEXT_LANGUAGES = new Set(['plaintext', 'text', 'txt', 'none', 'raw', 'nohighlight', 'no-highlight']);
 
 function isDangerousHref(href: string): boolean {
-  const lower = href.trim().toLowerCase();
+  let cleaned = '';
+  for (let i = 0; i < href.length; i++) {
+    if (href.charCodeAt(i) > 32) cleaned += href[i];
+  }
+  const lower = cleaned.toLowerCase();
   for (const prefix of DANGEROUS_URL_SCHEMES) {
     if (lower.startsWith(prefix)) return true;
   }
   return false;
+}
+
+/**
+ * Mask `::: threads` blocks before variable interpolation so user-authored
+ * discussion comments cannot interpolate `{{ env.* }}`, `{{ frontmatter.* }}`,
+ * or `{{ user.* }}` expressions into rendered HTML.
+ */
+function interpolateExcludingThreads(
+  markdown: string,
+  registry: VariableRegistry,
+  varContext: VariableContext
+): string {
+  if (!markdown || !markdown.includes('{{')) return markdown;
+  if (!/^[ \t]*:::\s*threads\b/m.test(markdown)) {
+    return interpolateVariables(markdown, registry, varContext);
+  }
+  const lines = markdown.split('\n');
+  const maskedBlocks: string[] = [];
+  const outLines: string[] = [];
+  const nonce = `DOCMD_THREADS_MASK_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  let i = 0;
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (/^:::\s*threads(?:\s|$)/.test(trimmed)) {
+      const start = i;
+      let depth = 1;
+      i++;
+      while (i < lines.length && depth > 0) {
+        const cur = lines[i].trim();
+        if (cur === ':::') {
+          depth--;
+        } else if (/^:::\s*\S/.test(cur)) {
+          depth++;
+        }
+        i++;
+      }
+      const placeholder = `<!--${nonce}_${maskedBlocks.length}-->`;
+      maskedBlocks.push(lines.slice(start, i).join('\n'));
+      outLines.push(placeholder);
+    } else {
+      outLines.push(lines[i]);
+      i++;
+    }
+  }
+  let interpolated = interpolateVariables(outLines.join('\n'), registry, varContext);
+  for (let idx = 0; idx < maskedBlocks.length; idx++) {
+    interpolated = interpolated.replace(`<!--${nonce}_${idx}-->`, () => maskedBlocks[idx]);
+  }
+  return interpolated;
 }
 
 /**
@@ -656,7 +709,7 @@ function processContent(rawString: any, mdInstance: any, config: any, env: any =
     frontmatter.description = interpolateVariables(frontmatter.description, registry, varContext, { wrapDynamic: false });
   }
 
-  markdownContent = interpolateVariables(markdownContent, registry, varContext);
+  markdownContent = interpolateExcludingThreads(markdownContent, registry, varContext);
 
   // Phase 2 (F1–F5): rewrite unbalanced `:::` containers so the existing
   // depth-tracking block rule in features/common-containers.ts always sees
@@ -721,7 +774,7 @@ async function processContentAsync(rawString: string, mdInstance: any, config: a
     frontmatter.description = interpolateVariables(frontmatter.description, registryAsync, varContextAsync, { wrapDynamic: false });
   }
 
-  markdownContent = interpolateVariables(markdownContent, registryAsync, varContextAsync);
+  markdownContent = interpolateExcludingThreads(markdownContent, registryAsync, varContextAsync);
 
   // Phase 2 (F1–F5): rewrite unbalanced `:::` containers BEFORE user plugins
   // so they always see balanced input, and BEFORE markdown-it so the

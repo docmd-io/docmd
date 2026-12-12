@@ -41,11 +41,23 @@ const DENIED_SECRET_EXTS = new Set(['.pem', '.key', '.p12', '.pfx', '.jks', '.ke
 function isSecretFile(filePath: string): boolean {
   const norm = filePath.replace(/\\/g, '/');
   const base = path.basename(norm).toLowerCase();
-  if (DENIED_SECRET_BASENAMES.has(base) || base.startsWith('.env.') || base.startsWith('id_rsa') || base.startsWith('id_ed25519')) {
+  if (
+    DENIED_SECRET_BASENAMES.has(base) ||
+    base.startsWith('.env.') ||
+    base.startsWith('id_rsa') ||
+    base.startsWith('id_ed25519') ||
+    base === 'docmd.config.js' ||
+    base === 'docmd.config.ts' ||
+    base === 'docmd.config.mjs' ||
+    base === 'docmd.config.json' ||
+    base === 'package.json' ||
+    base === 'package-lock.json' ||
+    base === 'pnpm-lock.yaml'
+  ) {
     return true;
   }
   if (DENIED_SECRET_EXTS.has(path.extname(base))) return true;
-  if (/(?:^|\/)\.git\/(?:config|credentials|hooks(?:\/|$))/.test(norm)) return true;
+  if (/(?:^|\/)\.(?:git|threads)(?:\/|$)/.test(norm)) return true;
   return false;
 }
 
@@ -60,6 +72,7 @@ function resolveSourceFile(srcPath: string, envFilePath?: string): SourceFileInf
   const projectRoot = path.resolve(process.cwd());
   const realRoot = typeof fs.realpathSync === 'function' ? (() => { try { return fs.realpathSync(projectRoot); } catch { return projectRoot; } })() : projectRoot;
   const rootPrefix = realRoot.endsWith(path.sep) ? realRoot : realRoot + path.sep;
+  const logicalPrefix = projectRoot.endsWith(path.sep) ? projectRoot : projectRoot + path.sep;
 
   const docDir = envFilePath ? path.dirname(envFilePath) : '';
   const rawCandidates = [
@@ -69,6 +82,9 @@ function resolveSourceFile(srcPath: string, envFilePath?: string): SourceFileInf
   ].filter(Boolean) as string[];
 
   for (const rawCandidate of rawCandidates) {
+    // Enforce lexical boundary and denylist BEFORE touching the filesystem
+    if (rawCandidate !== projectRoot && !rawCandidate.startsWith(logicalPrefix)) continue;
+    if (isSecretFile(rawCandidate)) continue;
     if (!fs.existsSync(rawCandidate)) continue;
     let realCandidate: string;
     try {
@@ -77,7 +93,7 @@ function resolveSourceFile(srcPath: string, envFilePath?: string): SourceFileInf
       continue;
     }
     if (realCandidate !== realRoot && !realCandidate.startsWith(rootPrefix)) continue;
-    if (isSecretFile(rawCandidate) || isSecretFile(realCandidate)) continue;
+    if (isSecretFile(realCandidate)) continue;
 
     try {
       const stat = fs.statSync(realCandidate);

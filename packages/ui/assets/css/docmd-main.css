@@ -4592,79 +4592,18 @@ body.focus-mode .docmd-focus-title {
 
     html.docmd-theme-transitioning::view-transition-old(root),
     html.docmd-theme-transitioning::view-transition-new(root) {
-        animation-duration: 320ms;
+        animation-duration: 420ms;
         animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 }
 
-/* Section-by-section staggered melting theme transition (header -> sidebar -> body -> TOC -> footer) */
-html.docmd-theme-cascade .docmd-top-banner-slot,
-html.docmd-theme-cascade .docmd-top-banner-slot *,
-html.docmd-theme-cascade .docmd-topbar,
-html.docmd-theme-cascade .docmd-topbar *,
-html.docmd-theme-cascade .docmd-menubar,
-html.docmd-theme-cascade .docmd-menubar * {
-    transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
-                color 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
-                border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
-                box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
-                fill 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
-                stroke 260ms cubic-bezier(0.22, 1, 0.36, 1) 0ms !important;
-}
-
-html.docmd-theme-cascade .docmd-shell::before,
-html.docmd-theme-cascade .docmd-sidebar,
-html.docmd-theme-cascade .docmd-sidebar * {
-    transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 45ms,
-                color 260ms cubic-bezier(0.22, 1, 0.36, 1) 45ms,
-                border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 45ms,
-                box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1) 45ms,
-                fill 260ms cubic-bezier(0.22, 1, 0.36, 1) 45ms,
-                stroke 260ms cubic-bezier(0.22, 1, 0.36, 1) 45ms !important;
-}
-
-html.docmd-theme-cascade body.docmd-v2,
-html.docmd-theme-cascade .main-content,
-html.docmd-theme-cascade .docmd-breadcrumbs-row,
-html.docmd-theme-cascade .docmd-breadcrumbs-row *,
-html.docmd-theme-cascade .docmd-prose,
-html.docmd-theme-cascade .docmd-prose * {
-    transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 95ms,
-                color 260ms cubic-bezier(0.22, 1, 0.36, 1) 95ms,
-                border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 95ms,
-                box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1) 95ms,
-                fill 260ms cubic-bezier(0.22, 1, 0.36, 1) 95ms,
-                stroke 260ms cubic-bezier(0.22, 1, 0.36, 1) 95ms !important;
-}
-
-html.docmd-theme-cascade .toc-sidebar,
-html.docmd-theme-cascade .toc-sidebar *,
-html.docmd-theme-cascade #docmd-ai-bar-wrap,
-html.docmd-theme-cascade #docmd-ai-bar-wrap *,
-html.docmd-theme-cascade .docmd-ai-drawer,
-html.docmd-theme-cascade .docmd-ai-drawer * {
-    transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-                color 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-                border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-                box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-                fill 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms,
-                stroke 260ms cubic-bezier(0.22, 1, 0.36, 1) 140ms !important;
-}
-
-html.docmd-theme-cascade .page-navigation,
-html.docmd-theme-cascade .page-navigation *,
-html.docmd-theme-cascade .page-footer-actions,
-html.docmd-theme-cascade .page-footer-actions *,
-html.docmd-theme-cascade .page-footer,
-html.docmd-theme-cascade .page-footer *,
-html.docmd-theme-cascade .footer-complete,
-html.docmd-theme-cascade .footer-complete * {
-    transition: background-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 185ms,
-                color 260ms cubic-bezier(0.22, 1, 0.36, 1) 185ms,
-                border-color 260ms cubic-bezier(0.22, 1, 0.36, 1) 185ms,
-                box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1) 185ms,
-                fill 260ms cubic-bezier(0.22, 1, 0.36, 1) 185ms,
-                stroke 260ms cubic-bezier(0.22, 1, 0.36, 1) 185ms !important;
+/* Smooth uniform melting fade fallback when View Transitions API is unavailable */
+html.docmd-theme-fading,
+html.docmd-theme-fading * {
+    transition: background-color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 400ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 html {
@@ -5640,7 +5579,7 @@ body.docmd-v2 .docmd-prose a:not(.docmd-button):not(.button):not(.card):not(.doc
     text-decoration-color: color-mix(in srgb, var(--link-color-hover) 55%, transparent);
 }
 
-/* ── Modern Default Template Images, Figures & Galleries ─────────────────── */
+/* ── Modern Default Template Images, Figures & Galleries (Shadow-Free Default) */
 body.docmd-v2 .docmd-prose > p > img,
 body.docmd-v2 .docmd-prose figure img,
 body.docmd-v2 .docmd-prose .image-gallery img,
@@ -5650,14 +5589,12 @@ body.docmd-v2 .docmd-prose img.with-shadow {
     display: block;
     max-width: 100%;
     height: auto;
-    border-radius: 13px;
+    border-radius: 12px;
     border: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
     background-color: var(--surface-subtle);
-    box-shadow: 0 12px 30px -16px rgba(15, 23, 42, 0.16);
+    box-shadow: none;
     margin-block: 1.4rem;
-    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-                box-shadow 200ms ease,
-                border-color 200ms ease;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 :root[data-theme="dark"] body.docmd-v2 .docmd-prose > p > img,
@@ -5667,7 +5604,7 @@ body.docmd-v2 .docmd-prose img.with-shadow {
 :root[data-theme="dark"] body.docmd-v2 .docmd-prose img.with-border,
 :root[data-theme="dark"] body.docmd-v2 .docmd-prose img.with-shadow {
     border-color: rgba(255, 255, 255, 0.08);
-    box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.65);
+    box-shadow: none;
 }
 
 body.docmd-v2 .docmd-prose figure img,
@@ -5680,17 +5617,23 @@ body.docmd-v2 .docmd-prose img.lightbox {
 }
 
 body.docmd-v2 .docmd-prose img.lightbox:hover {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--accent-color) 30%, transparent);
-    box-shadow: 0 18px 36px -16px rgba(15, 23, 42, 0.22);
+    border-color: color-mix(in srgb, var(--accent-color) 32%, transparent);
 }
 
 body.docmd-v2 .docmd-prose img.with-border {
-    border: 1px solid color-mix(in srgb, var(--text-heading) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 14%, transparent);
+}
+
+body.docmd-v2 .docmd-prose img:not(.with-shadow) {
+    box-shadow: none;
 }
 
 body.docmd-v2 .docmd-prose img.with-shadow {
-    box-shadow: 0 20px 44px -18px rgba(15, 23, 42, 0.24);
+    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.22);
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose img.with-shadow {
+    box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.65);
 }
 
 body.docmd-v2 .docmd-prose figure {
@@ -5722,12 +5665,20 @@ body.docmd-v2 .docmd-prose .image-gallery figure {
     margin: 0;
 }
 
-/* ── Breadcrumbs & Morphing Circular Page-Action Pills ───────────────────── */
+/* ── Breadcrumbs & Zero-Jitter Morphing Circular Page-Action Pills ───────── */
 body.docmd-v2 .docmd-breadcrumbs-row {
-    margin-block-end: 1.1rem;
-    gap: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
+    margin-block-end: 1.1rem;
+    gap: 0.5rem 0.75rem;
     min-height: 32px;
+}
+
+body.docmd-v2 .docmd-breadcrumbs {
+    min-width: 0;
+    flex: 1 1 auto;
 }
 
 body.docmd-v2 .docmd-breadcrumbs,
@@ -5754,11 +5705,14 @@ body.docmd-v2 .docmd-breadcrumbs .active {
     font-weight: 560;
 }
 
+/* Zero dead-gap outer hitboxes so gliding across adjacent pills swaps smoothly without jitter */
 body.docmd-v2 .docmd-copy-widgets,
 body.docmd-v2 .docmd-page-actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.38rem;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+    gap: 0;
     background: transparent;
     border: none;
     border-radius: 0;
@@ -5772,6 +5726,15 @@ body.docmd-v2 .docmd-action-pill {
     position: relative;
     display: inline-flex;
     align-items: center;
+    padding-inline: 3px;
+}
+
+body.docmd-v2 .docmd-action-pill:first-child {
+    padding-inline-start: 0;
+}
+
+body.docmd-v2 .docmd-action-pill:last-child {
+    padding-inline-end: 0;
 }
 
 body.docmd-v2 .docmd-action-trigger {
@@ -5789,7 +5752,7 @@ body.docmd-v2 .docmd-action-trigger {
     font-family: var(--font-family-sans);
     transition: background-color 160ms ease,
                 color 160ms ease,
-                padding 220ms cubic-bezier(0.22, 1, 0.36, 1);
+                padding 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.docmd-v2 .docmd-action-icon {
@@ -5815,9 +5778,9 @@ body.docmd-v2 .docmd-action-label {
     font-weight: 540;
     line-height: 1;
     white-space: nowrap;
-    transition: grid-template-columns 220ms cubic-bezier(0.22, 1, 0.36, 1),
-                opacity 170ms ease,
-                margin-inline-start 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: grid-template-columns 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms ease,
+                margin-inline-start 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body.docmd-v2 .docmd-action-label > span {
@@ -5845,13 +5808,16 @@ body.docmd-v2 .docmd-action-menu {
     position: absolute;
     top: calc(100% + 7px);
     inset-inline-end: 0;
-    min-width: 248px;
+    min-width: 244px;
+    max-width: calc(100vw - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.35rem;
     border-radius: 13px;
     border: 1px solid var(--border-color);
     background-color: var(--bg-color);
     box-shadow: var(--shadow-lg);
-    z-index: 1450;
+    z-index: 2200;
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -6283,14 +6249,21 @@ body.docmd-v2 .docmd-scroll-top-btn.is-visible {
     pointer-events: auto;
 }
 
-/* Inline Commit History View inside TOC Bottom Dock */
+/* Inline Commit History Card inside TOC Bottom Dock */
+body.docmd-v2 .toc-dock-history {
+    background-color: var(--surface-subtle);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+    border-radius: 12px;
+    padding: 0.6rem 0.65rem;
+}
+
 body.docmd-v2 .toc-dock-history-header {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
-    padding-bottom: 0.5rem;
-    margin-bottom: 0.4rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+    gap: 0.5rem;
+    padding: 0 0.1rem 0.5rem;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
 }
 
 body.docmd-v2 .toc-dock-back-btn {
@@ -6299,7 +6272,7 @@ body.docmd-v2 .toc-dock-back-btn {
     padding: 0;
     border: none;
     border-radius: 999px;
-    background-color: color-mix(in srgb, var(--text-heading) 5%, transparent);
+    background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
     color: var(--text-muted);
     display: inline-flex;
     align-items: center;
@@ -6332,8 +6305,8 @@ body.docmd-v2 .toc-dock-commit-list {
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    max-height: 224px;
+    gap: 0.15rem;
+    max-height: 236px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -6343,14 +6316,14 @@ body.docmd-v2 .toc-dock-commit-list {
 body.docmd-v2 .toc-dock-commit-item {
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
-    padding: 0.42rem 0.45rem;
+    gap: 0.55rem;
+    padding: 0.45rem 0.4rem;
     border-radius: 8px;
     transition: background-color 120ms ease;
 }
 
 body.docmd-v2 .toc-dock-commit-item:hover {
-    background-color: var(--surface-subtle);
+    background-color: color-mix(in srgb, var(--text-heading) 4.2%, transparent);
 }
 
 body.docmd-v2 .toc-dock-commit-avatar {
@@ -6366,7 +6339,8 @@ body.docmd-v2 .toc-dock-commit-avatar {
     justify-content: center;
     overflow: hidden;
     flex-shrink: 0;
-    margin-top: 1px;
+    margin-top: 2px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-heading) 8%, transparent);
 }
 
 body.docmd-v2 .toc-dock-commit-avatar img {
@@ -6382,12 +6356,14 @@ body.docmd-v2 .toc-dock-commit-body {
 
 body.docmd-v2 .toc-dock-commit-msg {
     font-size: 0.78125rem;
-    font-weight: 520;
-    line-height: 1.35;
+    font-weight: 530;
+    line-height: 1.38;
     color: var(--text-heading);
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 body.docmd-v2 .toc-dock-commit-meta {
@@ -6395,7 +6371,7 @@ body.docmd-v2 .toc-dock-commit-meta {
     align-items: center;
     justify-content: space-between;
     gap: 0.4rem;
-    margin-top: 2px;
+    margin-top: 3px;
     font-size: 0.7rem;
     line-height: 1.3;
     color: var(--text-muted);
@@ -6414,7 +6390,7 @@ body.docmd-v2 .toc-dock-commit-date {
     color: var(--text-muted);
 }
 
-/* ── Docked AI Assistant Bar & Redesigned Default Template AI Drawer ─────── */
+/* ── Docked AI Assistant Bar & Anchored Expanded Chat Popover Card ───────── */
 body.docmd-v2 .toc-dock-ai-slot {
     width: 100%;
     margin-top: 0.55rem;
@@ -6430,6 +6406,12 @@ body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked {
     transform: none !important;
     width: 100% !important;
     z-index: auto;
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.97) !important;
 }
 
 body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-prompt-bar {
@@ -6490,45 +6472,208 @@ body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-submit-btn {
     color: #08111d;
 }
 
-/* Harmonize AI Assistant Drawer & Mobile Floating Bar with Default Template */
+/* Complete Default Template Redesign: Anchored Floating Chat Popover expanding from bottom-right */
 body.docmd-v2 #docmd-ai-plugin-root {
     font-family: var(--font-family-sans);
     --ai-primary: var(--accent-color);
     --ai-primary-hover: var(--accent-hover);
     --ai-bg: var(--bg-color);
-    --ai-header-bg: var(--surface-subtle);
-    --ai-border: color-mix(in srgb, var(--text-heading) 8%, transparent);
+    --ai-header-bg: var(--bg-color);
+    --ai-border: color-mix(in srgb, var(--text-heading) 7.5%, transparent);
     --ai-text: var(--text-heading);
     --ai-text-muted: var(--text-muted);
-    --ai-radius: 14px;
+    --ai-radius: 16px;
     --ai-bubble-user: var(--accent-color);
     --ai-bubble-assistant: var(--surface-subtle);
     --ai-input-bg: var(--surface-subtle);
-    --ai-shadow: var(--shadow-lg);
+    --ai-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.24), 0 0 0 1px color-mix(in srgb, var(--text-heading) 7%, transparent);
+}
+
+:root[data-theme="dark"] body.docmd-v2 #docmd-ai-plugin-root {
+    --ai-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer {
-    border-radius: 16px;
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-lg);
+    position: fixed;
+    top: auto;
+    bottom: 18px;
+    right: 20px;
+    left: auto;
+    width: 460px;
+    max-width: calc(100vw - 32px);
+    height: min(560px, 68dvh);
+    border-radius: 18px;
+    border: 1px solid var(--ai-border);
+    background-color: var(--bg-color);
+    box-shadow: var(--ai-shadow);
+    transform-origin: bottom right;
+    transform: translateY(14px) scale(0.95);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease;
+}
+
+[dir="rtl"] body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer {
+    right: auto;
+    left: 20px;
+    transform-origin: bottom left;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer.open {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
 }
 
 body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-header {
-    background-color: var(--surface-subtle);
+    background-color: var(--bg-color);
     border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
-    padding: 0.85rem 1.05rem;
+    padding: 0.78rem 0.95rem 0.78rem 1.05rem;
 }
 
-body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-badge-tag {
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-title-text {
+    font-size: 0.875rem;
+    font-weight: 620;
+    letter-spacing: -0.01em;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-icon-action {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    padding: 0;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-icon-action:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 5.5%, transparent);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-messages-list {
+    padding: 1rem 1.05rem;
+    gap: 0.8rem;
+    background-color: var(--bg-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble {
+    font-size: 0.84375rem;
+    line-height: 1.58;
+    border-radius: 14px;
+    padding: 0.75rem 0.95rem;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble.assistant {
+    background-color: var(--surface-subtle);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 4.5%, transparent);
+    border-bottom-left-radius: 5px;
+    color: var(--text-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble.user {
+    background-color: var(--accent-color);
+    color: #ffffff;
+    border-bottom-right-radius: 5px;
+}
+
+:root[data-theme="dark"] body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble.user {
+    color: #08111d;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-suggestions-row {
+    margin-top: 0.7rem;
+    gap: 0.4rem;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-pill-btn {
+    border-radius: 999px;
+    padding: 0.34rem 0.72rem;
+    font-size: 0.765rem;
+    font-weight: 520;
+    background-color: var(--bg-color);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 9%, transparent);
+    color: var(--text-heading);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-pill-btn:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 38%, transparent);
     background-color: var(--accent-soft);
     color: var(--accent-color);
-    border-color: transparent;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-code-wrap {
+    border-radius: 10px;
+    border: 1px solid var(--border-color-codeblock);
+    background-color: var(--code-bg);
+    overflow: hidden;
+    margin: 0.65rem 0;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-code-wrap pre {
+    font-family: var(--font-family-mono);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    padding: 0.75rem 0.9rem;
+    margin: 0;
+    border: none;
+    background: transparent;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-footer {
+    padding: 0.75rem 0.95rem 0.65rem;
+    border-top: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
+    background-color: var(--bg-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-form {
+    padding: 5px 5px 5px 12px;
+    border-radius: 12px;
+    background-color: var(--surface-subtle);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 7%, transparent);
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-form:focus-within {
+    background-color: var(--bg-color);
+    border-color: color-mix(in srgb, var(--accent-color) 42%, transparent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-input {
+    font-family: var(--font-family-sans);
+    font-size: 0.84375rem;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-send-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background-color: var(--accent-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-footer-branding {
+    margin-top: 0.45rem;
+    font-size: 0.7rem;
 }
 
 body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-prompt-bar {
     border-radius: 999px;
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 768px) {
+    body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+        height: min(540px, 76dvh);
+    }
 }
 
 /* ── Base Container Reset (Eliminate Classic Box Shadows & Borders) ──────── */
@@ -6998,14 +7143,27 @@ body.docmd-v2 .docmd-playground-console {
     font-family: var(--font-family-mono);
 }
 
-/* ── Modern Mermaid Diagrams Surface & Floating Controls ─────────────────── */
+/* ── Modern Mermaid Diagrams Surface (Generous Width & Minimal Inner Padding) */
 body.docmd-v2 .docmd-mermaid-container {
-    margin: 1.5rem 0;
-    padding: 1.5rem 1.25rem;
+    width: 100%;
+    margin: 1.4rem 0;
+    padding: 0.9rem 0.75rem;
     border: 1px solid var(--border-color-codeblock);
     border-radius: 14px;
     background-color: var(--surface-subtle);
     box-shadow: none;
+    box-sizing: border-box;
+}
+
+body.docmd-v2 .docmd-mermaid-container .mermaid-wrapper {
+    width: 100%;
+    padding: 0.25rem;
+    box-sizing: border-box;
+}
+
+body.docmd-v2 .docmd-mermaid-container .mermaid-wrapper > svg {
+    max-width: 100% !important;
+    height: auto;
 }
 
 body.docmd-v2 .mermaid-controls {
@@ -7811,32 +7969,78 @@ body.docmd-v2 .docmd-search-footer {
     color: var(--text-muted);
 }
 
-/* Responsive Footer Fix (Clean 2-Col Mobile Grid for Complete Footer) */
-@media (max-width: 768px) {
+/* Self-Adjusting Responsive Footer & Clean Mobile Git Bar */
+@media (max-width: 1240px) {
+    body.docmd-v2 .page-footer-actions {
+        margin-block: 0.75rem 1.35rem;
+        padding: 0.9rem 0 0;
+        gap: 0.5rem 1rem;
+    }
+
+    body.docmd-v2 .git-last-updated,
+    body.docmd-v2 .edit-link {
+        margin-inline: 0;
+        padding: 0.2rem 0;
+        background: transparent !important;
+    }
+
+    body.docmd-v2 .git-last-updated.has-history {
+        cursor: default;
+    }
+
+    /* On smaller devices, show clean last-edit time without the floating history tooltip */
+    body.docmd-v2 .git-commit-tooltip {
+        display: none !important;
+        pointer-events: none !important;
+    }
+}
+
+@media (max-width: 900px) {
     body.docmd-v2 .footer-complete {
-        padding: 1.35rem 1.25rem 1.15rem;
+        padding: 1.55rem 1.45rem 1.2rem;
     }
 
     body.docmd-v2 .footer-complete-top {
         grid-template-columns: 1fr;
         gap: 1.5rem;
-        text-align: start;
-        margin-bottom: 1.35rem;
+        margin-bottom: 1.4rem;
     }
 
     body.docmd-v2 .footer-brand {
-        max-width: 100%;
+        max-width: 420px;
         margin: 0;
         text-align: start;
     }
 
     body.docmd-v2 .footer-brand .logo-link {
+        justify-content: flex-start;
         margin: 0 0 0.65rem;
     }
 
     body.docmd-v2 .footer-columns {
+        grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+        gap: 1.35rem 1.75rem;
+    }
+}
+
+@media (max-width: 640px) {
+    body.docmd-v2 .footer-complete {
+        padding: 1.35rem 1.2rem 1.15rem;
+        border-radius: 14px;
+    }
+
+    body.docmd-v2 .footer-complete-top {
+        gap: 1.35rem;
+        margin-bottom: 1.25rem;
+    }
+
+    body.docmd-v2 .footer-brand {
+        max-width: 100%;
+    }
+
+    body.docmd-v2 .footer-columns {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1.25rem 1.5rem;
+        gap: 1.2rem 1.35rem;
         text-align: start;
     }
 
@@ -7844,7 +8048,14 @@ body.docmd-v2 .docmd-search-footer {
         flex-direction: column;
         align-items: flex-start;
         text-align: start;
-        gap: 0.65rem;
+        gap: 0.7rem;
+        padding-top: 1rem;
+    }
+
+    body.docmd-v2 .footer-meta-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.5rem 0.75rem;
     }
 
     body.docmd-v2 .page-navigation {
@@ -7867,6 +8078,12 @@ body.docmd-v2 .docmd-search-footer {
     body.docmd-v2 .page-navigation a.prev-page,
     body.docmd-v2 .page-navigation a.next-page {
         max-width: 100%;
+    }
+
+    body.docmd-v2 .footer-meta-right {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.55rem;
     }
 }
 

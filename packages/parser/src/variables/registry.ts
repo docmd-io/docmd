@@ -270,7 +270,11 @@ export class VariableRegistry {
       if (cleanKey.startsWith('frontmatter.') && context.frontmatter) {
         return getNestedValue(context.frontmatter, cleanKey.substring('frontmatter.'.length));
       }
-      if (context.frontmatter && cleanKey in context.frontmatter) {
+      if (
+        context.frontmatter &&
+        !BLOCKED_PROTO_KEYS.has(cleanKey) &&
+        Object.prototype.hasOwnProperty.call(context.frontmatter, cleanKey)
+      ) {
         return context.frontmatter[cleanKey];
       }
     }

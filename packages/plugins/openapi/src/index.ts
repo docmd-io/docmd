@@ -201,13 +201,16 @@ function describe(str: string | undefined, options: any): string {
   return renderMarkdownText(str, options);
 }
 
+const BLOCKED_REF_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** Resolve a $ref like #/components/schemas/Foo against the spec */
 function resolveRef<T>(ref: string, spec: OASpec): T | null {
   if (!ref.startsWith('#/')) return null;
   const parts = ref.slice(2).split('/');
   let node: any = spec;
   for (const part of parts) {
-    if (node == null || typeof node !== 'object') return null;
+    if (BLOCKED_REF_KEYS.has(part)) return null;
+    if (node == null || typeof node !== 'object' || !Object.prototype.hasOwnProperty.call(node, part)) return null;
     node = node[part];
   }
   return node as T | null;
@@ -622,15 +625,29 @@ function parseSpecContent(raw: string, label = '<inline>'): OASpec {
   }
 }
 
+const OPENAPI_ALLOWED_EXTS = new Set(['.json', '.yaml', '.yml']);
+const OPENAPI_SECRET_RE = /(?:^|[/\\])(?:\.env(?:\..+)?|\.npmrc|\.yarnrc|\.git(?:[/\\]|$)|id_rsa|id_ed25519|authorized_keys|credentials(?:\.json)?|secrets?\.(?:json|ya?ml))$/i;
+
+function isDeniedSpecFile(absPath: string): boolean {
+  const base = path.basename(absPath).toLowerCase();
+  if (base.startsWith('.env') || base === '.npmrc' || base === '.git' || base === 'docmd.config.json' || base === 'package.json') {
+    return true;
+  }
+  if (OPENAPI_SECRET_RE.test(absPath)) return true;
+  const ext = path.extname(base);
+  if (!OPENAPI_ALLOWED_EXTS.has(ext)) return true;
+  return false;
+}
+
 /** Resolve OpenAPI spec file path safely with workspace and relative path support. */
 function resolveSpecFile(specPath: string, rootDir: string, env: any): { absPath?: string; error?: string } {
   // Phase 1.A: CWE-22 fix (S-2, N-S2). Use safePath() to enforce boundary.
   const isDirectEscape = specPath.startsWith('/') || specPath.startsWith('\\') || /^[a-zA-Z]:/.test(specPath);
 
   // Find project boundary (directory containing docmd.config.json or package.json, or rootDir/cwd)
-  let projectBoundary = rootDir || process.cwd();
+  let projectBoundary = path.resolve(rootDir || process.cwd());
   if (env?.filePath) {
-    let cur = path.dirname(env.filePath);
+    let cur = path.resolve(path.dirname(env.filePath));
     while (cur && cur !== path.dirname(cur)) {
       if (fs.existsSync(path.join(cur, 'docmd.config.json')) || fs.existsSync(path.join(cur, 'package.json'))) {
         projectBoundary = cur;
@@ -639,6 +656,11 @@ function resolveSpecFile(specPath: string, rootDir: string, env: any): { absPath
       cur = path.dirname(cur);
     }
   }
+  const boundaryPrefix = projectBoundary.endsWith(path.sep) ? projectBoundary : projectBoundary + path.sep;
+  const withinBoundary = (p: string): boolean => {
+    const abs = path.resolve(p);
+    return abs === projectBoundary || abs.startsWith(boundaryPrefix);
+  };
 
   // Reject paths that escape project root
   if (isDirectEscape) {
@@ -653,17 +675,21 @@ function resolveSpecFile(specPath: string, rootDir: string, env: any): { absPath
 
   const candidateDirs: string[] = [];
 
-  // 1. Current markdown file directory & ancestors
+  // 1. Current markdown file directory & ancestors — strictly bounded within projectBoundary (never climb to /)
   if (env?.filePath) {
-    const fileDir = path.dirname(env.filePath);
-    candidateDirs.push(fileDir);
-    let cur = fileDir;
-    while (cur && cur !== path.dirname(cur)) {
-      candidateDirs.push(cur);
-      candidateDirs.push(path.join(cur, 'assets'));
-      candidateDirs.push(path.join(cur, 'docs'));
-      if (cur === projectBoundary) break;
-      cur = path.dirname(cur);
+    const fileDir = path.resolve(path.dirname(env.filePath));
+    if (withinBoundary(fileDir)) {
+      candidateDirs.push(fileDir);
+      let cur = fileDir;
+      while (cur && withinBoundary(cur)) {
+        candidateDirs.push(cur);
+        candidateDirs.push(path.join(cur, 'assets'));
+        candidateDirs.push(path.join(cur, 'docs'));
+        if (cur === projectBoundary) break;
+        const parent = path.dirname(cur);
+        if (parent === cur) break;
+        cur = parent;
+      }
     }
   }
 
@@ -671,12 +697,22 @@ function resolveSpecFile(specPath: string, rootDir: string, env: any): { absPath
   candidateDirs.push(projectBoundary);
   candidateDirs.push(path.join(projectBoundary, 'docs'));
   candidateDirs.push(path.join(projectBoundary, 'assets'));
-  candidateDirs.push(process.cwd());
-  candidateDirs.push(path.join(process.cwd(), 'docs'));
+  const cwdAbs = path.resolve(process.cwd());
+  if (withinBoundary(cwdAbs)) {
+    candidateDirs.push(cwdAbs);
+    candidateDirs.push(path.join(cwdAbs, 'docs'));
+  }
 
   for (const dir of candidateDirs) {
     try {
       const resolved = safePath(dir, asUserPath(specPath));
+      // Also enforce containment inside projectBoundary + deny secret/non-spec files
+      safePath(projectBoundary, asUserPath(path.relative(projectBoundary, resolved)));
+      if (isDeniedSpecFile(resolved)) {
+        return {
+          error: `<div class="oa-error">OpenAPI spec path is not an allowed .json/.yaml/.yml file: <code>${esc(specPath)}</code></div>`
+        };
+      }
       if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
         return { absPath: resolved };
       }
