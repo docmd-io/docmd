@@ -482,13 +482,21 @@ function runDockerCheck() {
 // (rather than calling `node tools/status.js start:reset`) because
 // that helper opens a section frame which we don't want prep.js
 // to inherit. prep.js owns its own section boundaries.
-const LOGO = '\n'
-    + '    _                 _ \n'
-    + '  _| |___ ___ _____ _| |\n'
-    + ' | . | . |  _|     | . |\n'
-    + ' |___|___|___|_|_|_|___|\n';
-console.log(`${C.blue}${LOGO}${C.reset}`);
-console.log(`${C.dim} Monorepo Maintenance Pipeline ${C.reset}\n`);
+const rootPkg = JSON.parse(fs.readFileSync(path.join(monorepoRoot, 'package.json'), 'utf8'));
+const LOGO_LINES = [
+    '    _                 _ ',
+    '  _| |___ ___ _____ _| |',
+    ' | . | . |  _|     | . |',
+    ' |___|___|___|_|_|_|___|'
+];
+const sep = `  ${C.dim}│${C.reset}  `;
+console.log(
+    '\n' +
+    `${C.accent}${LOGO_LINES[0]}${C.reset}\n` +
+    `${C.accent}${LOGO_LINES[1]}${C.reset}${sep}${C.bold}v${rootPkg.version}${C.reset}\n` +
+    `${C.accent}${LOGO_LINES[2]}${C.reset}${sep}${C.dim}prep${C.reset}\n` +
+    `${C.accent}${LOGO_LINES[3]}${C.reset}${sep}${C.dim}maintenance pipeline${C.reset}\n`
+);
 
 // Section 1: Setup
 section('Setup', C.blue);

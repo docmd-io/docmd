@@ -94,8 +94,9 @@ const DIM = (s) => `\x1b[2m${s}\x1b[0m`;
 const GREEN = (s) => `\x1b[32m${s}\x1b[0m`;
 const RED = (s) => `\x1b[31m${s}\x1b[0m`;
 const BOLD = (s) => `\x1b[1m${s}\x1b[0m`;
-const BLUE = (s) => `\x1b[34m${s}\x1b[0m`;
-const CYAN = (s) => `\x1b[36m${s}\x1b[0m`;
+const ACCENT = (s) => `\x1b[38;5;39m${s}\x1b[0m`;
+const BLUE = ACCENT;
+const CYAN = ACCENT;
 const YELLOW = (s) => `\x1b[33m${s}\x1b[0m`;
 
 const TAG_WAIT = `${BLUE('[ WAIT ]')}`;
@@ -333,12 +334,15 @@ function runDocmd(command) {
     ? 'regen-tars + ' + (DO_DEV ? 'dev' : DO_DOCTOR ? 'doctor' : 'build')
     : REGEN_TARS ? 'regen-tars' : DO_DEV ? 'dev' : DO_DOCTOR ? 'doctor' : 'build';
 
-  console.log();
-  console.log(`  ${BOLD('docmd sim')} ${DIM('— consumer simulator')}`);
-  console.log(`  ${DIM('monorepo: ' + MONOREPO_ROOT)}`);
-  console.log(`  ${DIM('source:   ' + SOURCE_DIR)}`);
-  console.log(`  ${DIM('mode:     ' + modeLabel)}`);
-  console.log();
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(MONOREPO_ROOT, 'package.json'), 'utf8'));
+  const sep = `  ${DIM('│')}  `;
+  console.log(
+    '\n' +
+    `${ACCENT('    _                 _ ')}\n` +
+    `${ACCENT('  _| |___ ___ _____ _| |')}${sep}${BOLD(`v${rootPkg.version}`)}\n` +
+    `${ACCENT(' | . | . |  _|     | . |')}${sep}${DIM(`sim · ${modeLabel}`)}\n` +
+    `${ACCENT(' |___|___|___|_|_|_|___|')}${sep}${DIM(path.basename(SOURCE_DIR))}\n`
+  );
 
   if (!SKIP_MONOREPO_BUILD) {
     buildMonorepo();

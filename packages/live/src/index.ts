@@ -147,13 +147,11 @@ async function start() {
   }
   server.listen(port, BIND_HOST, () => {
     TUI.section('Live Editor Running', TUI.green);
-    TUI.item('', '', TUI.dim, TUI.green);
     TUI.item('Local Access', `http://127.0.0.1:${port}`, TUI.bold, TUI.green);
     if (BIND_HOST !== '127.0.0.1' && BIND_HOST !== '::1' && BIND_HOST !== 'localhost') {
       TUI.item('LAN Access', `http://${BIND_HOST}:${port}`, TUI.bold, TUI.yellow);
     }
     TUI.item('Serving from', path.relative(process.cwd(), publicDir) || '.', TUI.dim, TUI.green);
-    TUI.item('', '', TUI.dim, TUI.green);
     TUI.footer(TUI.green);
   });
 

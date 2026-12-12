@@ -161,17 +161,17 @@ export const TUI = {
     if (process.env.NO_COLOR || process.env.DOCMD_NO_BANNER) return;
     const lines = logo.split('\n');
     const padWidth = Math.max(...lines.map((l) => l.length));
-    const gutter = '   ';
+    const sep = `  ${muted('│')}  `;
     const line2Meta = chalk.bold(`v${version}`);
-    const line3Meta = muted(meta?.context || `node ${process.version}`);
-    const line4Meta = muted(meta?.summary || 'https://docmd.io');
+    const line3Meta = meta?.context ? muted(meta.context) : '';
+    const line4Meta = meta?.summary ? muted(meta.summary) : '';
 
     const rendered = lines.map((line, idx) => {
       const padded = line.padEnd(padWidth);
       const art = accent(padded);
-      if (idx === 1) return `${art}${gutter}${line2Meta}`;
-      if (idx === 2) return `${art}${gutter}${line3Meta}`;
-      if (idx === 3) return `${art}${gutter}${line4Meta}`;
+      if (idx === 1) return `${art}${sep}${line2Meta}`;
+      if (idx === 2 && line3Meta) return `${art}${sep}${line3Meta}`;
+      if (idx === 3 && line4Meta) return `${art}${sep}${line4Meta}`;
       return art;
     });
     console.log(`\n${rendered.join('\n')}\n`);

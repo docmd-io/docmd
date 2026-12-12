@@ -71,11 +71,16 @@ const command = positionals[0];
 
 /**
  * Lightweight (<1ms) contextual site summary for the TUI header lockup.
- * Peeks at JSON/JSONC config or directory layout without booting the compiler.
+ * Omits obvious defaults (js engine, default template, single site/locale/version)
+ * so every word in the banner carries real signal.
  */
-function readBannerContext(cmd: string | undefined, explicitConfig?: string): { context: string; summary: string } {
+function readBannerContext(cmd: string | undefined, explicitConfig?: string): { context: string; summary?: string } {
   const cwd = process.cwd();
   const activeCmd = cmd || 'cli';
+  if (activeCmd === 'live') {
+    return { context: 'live', summary: 'browser editor' };
+  }
+
   const candidates = explicitConfig
     ? [explicitConfig]
     : ['docmd.config.json', 'docmd.config.jsonc', 'docmd.config.ts', 'docmd.config.js', 'docmd.config.mjs', 'docmd.config.cjs'];
@@ -88,7 +93,7 @@ function readBannerContext(cmd: string | undefined, explicitConfig?: string): { 
       const cleaned = raw.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m.startsWith('"') ? m : ''));
       const cfg = JSON.parse(cleaned);
       const engineName = String(cfg.engine || 'js').toLowerCase();
-      const context = `${engineName} engine · ${activeCmd}`;
+      const context = engineName !== 'js' ? `${engineName} · ${activeCmd}` : activeCmd;
 
       const wsProjects = cfg.workspace?.projects ?? cfg.projects;
       if (wsProjects) {
@@ -110,13 +115,23 @@ function readBannerContext(cmd: string | undefined, explicitConfig?: string): { 
       }
 
       const tpl = String(cfg.template || cfg.theme?.template || 'default');
-      const palette = cfg.theme?.palette && cfg.theme.palette !== 'default' ? ` (${cfg.theme.palette})` : '';
-      const parts: string[] = [`${tpl}${palette}`];
+      const palette = cfg.theme?.palette && cfg.theme.palette !== 'default' ? String(cfg.theme.palette) : '';
+      const parts: string[] = [];
+      if (tpl !== 'default') {
+        parts.push(palette ? `${tpl} (${palette})` : tpl);
+      } else if (palette) {
+        parts.push(palette);
+      }
       const versionsCount = cfg.versions?.all?.length || cfg.versions?.list?.length || 0;
       const localesCount = cfg.i18n?.locales?.length || 0;
       if (versionsCount > 1) parts.push(`${versionsCount} versions`);
       if (localesCount > 1) parts.push(`${localesCount} locales`);
-      return { context, summary: parts.join(' · ') };
+
+      if (parts.length > 0) {
+        return { context, summary: parts.join(' · ') };
+      }
+      const siteTitle = typeof cfg.title === 'string' && cfg.title.trim() ? cfg.title.trim() : undefined;
+      return { context, summary: siteTitle };
     } catch {
       // Fallback below
     }
@@ -124,21 +139,21 @@ function readBannerContext(cmd: string | undefined, explicitConfig?: string): { 
 
   if (found) {
     return {
-      context: `${activeCmd} · ${path.basename(found)}`,
-      summary: `node ${process.version} · ${process.platform}`
+      context: activeCmd,
+      summary: path.basename(found)
     };
   }
 
   if (existsSync(path.join(cwd, 'docs')) && (activeCmd === 'dev' || activeCmd === 'build' || activeCmd === 'serve')) {
     return {
-      context: `js engine · ${activeCmd}`,
-      summary: 'zero-config · default'
+      context: activeCmd,
+      summary: 'zero-config'
     };
   }
 
   return {
-    context: `${activeCmd} · node ${process.version}`,
-    summary: 'https://docmd.io'
+    context: activeCmd,
+    summary: `node ${process.version}`
   };
 }
 
