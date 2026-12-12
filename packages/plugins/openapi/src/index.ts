@@ -1088,6 +1088,7 @@ export function markdownSetup(md: any, options: any): void {
     options?.config?.plugins?.openapi || (typeof options === 'object' && options !== null ? options : {}) || {};
 
   // 1. Register ::: openapi container rule (block and single-line self-closing)
+  if (md?.block?.ruler) {
   md.block.ruler.before('fence', 'docmd_openapi_container', (state: any, startLine: number, endLine: number, silent: boolean) => {
     const start = state.bMarks[startLine] + state.tShift[startLine];
     const max = state.eMarks[startLine];
@@ -1129,6 +1130,7 @@ export function markdownSetup(md: any, options: any): void {
     state.line = nextLine + 1;
     return true;
   }, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
+  }
 
   // 2. Preserve ```openapi fenced block syntax
   const originalFence =

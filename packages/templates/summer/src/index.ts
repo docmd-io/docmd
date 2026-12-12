@@ -76,6 +76,12 @@ const templateAssets: TemplateAssetHook[] = [
     position: 'head',
   },
   {
+    type: 'css',
+    path: pathOf('../assets/css/summer-containers.css'),
+    priority: 26,
+    position: 'head',
+  },
+  {
     type: 'js',
     path: pathOf('../assets/js/summer.js'),
     priority: 25,
