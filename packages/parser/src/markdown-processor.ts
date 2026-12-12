@@ -354,6 +354,10 @@ function createMarkdownProcessor(config: any = {}, pluginsCallback: any) {
   [/^<!\[CDATA\[/, /\]\]>/]
 ];
 
+// `<https://...>` and `<name@host>` are links, not tags. A tag name ends at a
+// slash, so `<a/href=...>` does not match, and `<svg:rect>` has no `//`.
+const AUTOLINK_START = /^<(?:[a-z][a-z0-9+.-]+:\/\/[^\s<>]*|(?:mailto:)?[^\s<>@/:]+@[a-z0-9.-]+)>/i;
+
 function getHtmlTagDelta(line: string): number {
   const voidTags = new Set(['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr']);
   let delta = 0;
@@ -414,6 +418,7 @@ function customHtmlBlock(state: any, startLine: number, endLine: number, silent:
   }
 
   if (!/^<\/?([a-zA-Z0-9-]+)/i.test(lineText.trim())) return false;
+  if (AUTOLINK_START.test(lineText) && state.md.validateLink(lineText.slice(1))) return false;
   if (silent) return true;
 
   let nextLine = startLine + 1;
