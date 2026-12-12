@@ -152,7 +152,7 @@ export const TUI = {
   banner: (logo: string = LOGO, version: string = PKG_VERSION) => {
     commitState();
     if (process.env.NO_COLOR || process.env.DOCMD_NO_BANNER) return;
-    console.log(`\n${accent(logo)}`);
+    console.log(`\n${accent(logo)}\n`);
     console.log(muted(`  v${version}\n`));
   },
 
