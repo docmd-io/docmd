@@ -19,6 +19,12 @@ import path from 'node:path';
 const pkgUrl = new URL('../package.json', import.meta.url);
 const { version: PKG_VERSION } = JSON.parse(readFileSync(pkgUrl, 'utf-8'));
 
+const LOGO =
+  '    _                 _ \n' +
+  '  _| |___ ___ _____ _| |\n' +
+  ' | . | . |  _|     | . |\n' +
+  ' |___|___|___|_|_|_|___|';
+
 // Cohesive single-accent palette + strictly semantic status colors
 const accent = chalk.hex('#0ea5e9');
 const okColor = chalk.green;
@@ -143,10 +149,11 @@ export const TUI = {
   dim:    muted,
   bold:   chalk.bold,
 
-  banner: (_logo?: string, version: string = PKG_VERSION) => {
+  banner: (logo: string = LOGO, version: string = PKG_VERSION) => {
     commitState();
     if (process.env.NO_COLOR || process.env.DOCMD_NO_BANNER) return;
-    console.log(`\n  ${accent.bold('docmd')} ${muted(`v${version}`)}\n`);
+    console.log(`\n${accent(logo)}`);
+    console.log(muted(`  v${version}\n`));
   },
 
   section: (label: string, color = accent) => {

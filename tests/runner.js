@@ -269,7 +269,7 @@ addInProcess(
 );
 addInProcess(
   'v011-features',
-  'v0.11.0 features (containers, reference layout, OpenAPI Try It, deep doctor, Cloudflare deploy)',
+  'v0.11.0 features (containers, reference layout, OpenAPI API Console, deep doctor, Cloudflare deploy)',
   await import('./cli-contracts/v011-features.test.js')
 );
 

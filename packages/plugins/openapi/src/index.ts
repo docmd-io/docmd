@@ -684,7 +684,7 @@ function renderTryItPanel(
   return `<div class="oa-tryit" data-tryit-mode="${defaultMode}">` +
     `<script type="application/json" class="oa-tryit-data">${payloadJson}</script>` +
     `<div class="oa-tryit-header">` +
-      `<span class="oa-tryit-title">Try It</span>` +
+      `<span class="oa-tryit-title">API Console</span>` +
       `<div class="oa-tryit-modes" role="group" aria-label="Request mode">` +
         `<button type="button" class="oa-tryit-mode-btn${defaultMode === 'mock' ? ' active' : ''}" data-mode="mock">Mock</button>` +
         `<button type="button" class="oa-tryit-mode-btn${defaultMode === 'live' ? ' active' : ''}" data-mode="live">Live</button>` +
@@ -820,7 +820,7 @@ function renderOperation(method: string, path_: string, op: OAOperation, spec: O
     ${responsesHtml}
   `;
 
-  const showPlayground = !summaryOnly && options?.tryIt !== false;
+  const showPlayground = !summaryOnly && options?.console !== false && options?.tryIt !== false;
   const playgroundHtml = showPlayground
     ? `<div class="oa-endpoint-playground">` +
         `${buildCodeSnippets(method, path_, baseServer, op, requestSample)}` +

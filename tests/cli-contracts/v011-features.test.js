@@ -39,7 +39,7 @@ function assert(condition, message) {
 }
 
 export const test = runTestFile({
-  name: 'v0.11.0 Features (containers, reference layout, OpenAPI Try It, deep doctor, Cloudflare deploy)',
+  name: 'v0.11.0 Features (containers, reference layout, OpenAPI API Console, deep doctor, Cloudflare deploy)',
   emoji: '✨',
   run: async () => {
 
@@ -141,7 +141,7 @@ export const test = runTestFile({
       assert(apiHtml.includes('List users') && !apiHtml.includes('Create user'),
         'V011-7: ::: openapi single-endpoint filter renders only GET /users');
       assert(apiHtml.includes('docmd-openapi.js'),
-        'V011-8: OpenAPI Try It client script is injected on API pages');
+        'V011-8: OpenAPI API Console script is injected on API pages');
       assert(!homeHtml.includes('docmd-openapi.js'),
         'V011-9: OpenAPI client script is zero-overhead on non-API pages');
     }
