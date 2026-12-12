@@ -456,7 +456,11 @@ export async function buildWorkspace(
 
   await preflightEnsureRuntimeDeps(preflightReqs, CWD);
 
-  for (const project of sorted) {
+  let totalPages = 0;
+  let totalConcerns = 0;
+
+  for (let pIdx = 0; pIdx < sorted.length; pIdx++) {
+    const project = sorted[pIdx];
     const prefix = project.prefix === '/' ? '/' : project.prefix.replace(/\/$/, '');
     const projectSrcDir = path.resolve(CWD, project.src);
 
@@ -468,39 +472,20 @@ export async function buildWorkspace(
         break;
       }
     }
-    const hasProjectConfig = resolvedConfigName !== null;
     const configFileToUse = resolvedConfigName || 'docmd.config.js';
 
     const projectOutDir = prefix === '/'
       ? rootOutDir
       : path.join(rootOutDir, prefix.replace(/^\//, ''));
 
-    const label = prefix === '/' ? `/ (root)` : prefix;
+    const label = prefix === '/' ? '/ (root)' : prefix;
+    const projectElapsed = TUI.timer();
 
     if (!opts.quiet) {
-      TUI.section(`Building Project: ${label}`);
-
-      const originalCwdCheck = process.cwd();
-      process.chdir(projectSrcDir);
-      try {
-        const childConfig = await loadConfig(configFileToUse, { isDev: opts.isDev, quiet: true });
-        const childDetails = TUI.extractProjectDetails(childConfig, projectOutDir, CWD);
-        TUI.projectDetails({
-          engine: childConfig.engine && childConfig.engine !== 'js' ? childConfig.engine : undefined,
-          source: `${project.src}/`,
-          output: `${path.relative(CWD, projectOutDir)}/`,
-          versions: childDetails.versions,
-          locales: childDetails.locales,
-        });
-      } catch {
-        TUI.item('Source', `${project.src}/`, TUI.dim, TUI.cyan);
-        TUI.item('Output', `${path.relative(CWD, projectOutDir)}/`, TUI.dim, TUI.cyan);
-      } finally {
-        process.chdir(originalCwdCheck);
-      }
-
-      if (!hasProjectConfig) {
-        TUI.item('Config', 'zero-config (no docmd.config.json found)', TUI.dim, TUI.cyan);
+      if (opts.verbose) {
+        TUI.section(`Building Project: ${label}`);
+      } else {
+        TUI.liveProgress(`${pIdx + 1}/${sorted.length} · ${label}`, pIdx, sorted.length);
       }
     }
 
@@ -516,33 +501,40 @@ export async function buildWorkspace(
         await fs.copy(sharedAssetsDir, path.join(projectOutDir, 'assets'));
       }
 
-      await buildSite(configFileToUse, {
+      const result = await buildSite(configFileToUse, {
         isDev:   opts.isDev   || false,
         offline: opts.offline || false,
-        // Pass through quiet so the first build (quiet:false) shows git/search
-        // indexing progress. Live-reload rebuilds always arrive with quiet:true
-        // from buildWorkspaceProject, so they stay silent.
-        quiet:   opts.quiet   || false,
-        // Forward --verbose so the per-project normaliser prints every
-        // container issue (unclosed ::: card, stray :::, etc.). Without
-        // this, `docmd build --verbose` on a workspace config silently
-        // drops the flag and only the aggregate error count is shown.
+        // Minimal workspace output: collapse per-project build chatter unless --verbose
+        quiet:   opts.quiet || !opts.verbose,
         verbose: opts.verbose || false,
+        skipPreflight: true,
         _globalDefaults: globalDefaults,
         _workspace: workspace,
         _activePrefix: prefix
       });
 
+      const pagesBuilt = result?.pages ?? 0;
+      const concernsFound = result?.concerns ?? 0;
+      totalPages += pagesBuilt;
+      totalConcerns += concernsFound;
+
       if (!opts.quiet) {
-        TUI.footer(TUI.cyan);
+        if (opts.verbose) {
+          TUI.footer(TUI.cyan);
+        } else {
+          TUI.projectLine({
+            label,
+            pages: pagesBuilt,
+            duration: projectElapsed(),
+            concerns: concernsFound
+          });
+        }
       }
 
     } catch (err: any) {
       if (!opts.quiet) {
-        TUI.step(`Project ${label} build failed`, 'FAIL', TUI.cyan);
-        TUI.footer(TUI.cyan);
+        TUI.projectLine({ label, error: err.message || String(err) });
       }
-      TUI.error(`Build failed for ${label}`, err.message);
       if (!opts.isDev) process.exit(1);
     } finally {
       process.chdir(originalCwd);
@@ -552,8 +544,14 @@ export async function buildWorkspace(
   }
 
   if (!opts.quiet) {
+    TUI.clearLiveProgress();
     const totalSize = await getDirectorySize(rootOutDir);
-    TUI.success(`Workspace build complete. ${sorted.length} projects → ${path.relative(CWD, rootOutDir)}/ (${formatBytes(totalSize)}) in ${totalElapsed()}.\n`);
+    console.log('');
+    TUI.success(`Build complete. ${sorted.length} projects (${totalPages} pages · ${formatBytes(totalSize)}) → ${path.relative(CWD, rootOutDir)}/ in ${totalElapsed()}.`);
+    if (totalConcerns > 0) {
+      TUI.warn(`Doctor: ${totalConcerns} total ${totalConcerns === 1 ? 'concern' : 'concerns'} across workspace - run 'docmd doctor' to inspect`);
+    }
+    console.log('');
   }
 }
 

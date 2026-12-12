@@ -15,6 +15,13 @@
 import type { DeployContext } from '../context.js';
 
 export function generateVercel(ctx: DeployContext): string {
+  const redirectEntries = ctx.redirects ? Object.entries(ctx.redirects) : [];
+  const redirectsBlock = redirectEntries.length > 0
+    ? `  "redirects": [\n${redirectEntries
+        .map(([source, destination]) => `    { "source": ${JSON.stringify(source)}, "destination": ${JSON.stringify(destination)}, "permanent": true }`)
+        .join(',\n')}\n  ],\n`
+    : '';
+
   const routes = ctx.isSpa
     ? `  "routes": [
     { "handle": "filesystem" },
@@ -29,7 +36,7 @@ export function generateVercel(ctx: DeployContext): string {
   "outputDirectory": "${ctx.outDir}",
   "installCommand": "npm install && npm install -g @docmd/core@${ctx.version}",
   "framework": null,
-  "headers": [
+${redirectsBlock}  "headers": [
     {
       "source": "/(.*)",
       "headers": [

@@ -24,6 +24,7 @@ import { generateCaddy } from './providers/caddy.js';
 import { generateGithubPages } from './providers/github-pages.js';
 import { generateVercel } from './providers/vercel.js';
 import { generateNetlify } from './providers/netlify.js';
+import { generateCloudflare } from './providers/cloudflare.js';
 
 const pkgUrl = new URL('../package.json', import.meta.url);
 const { version } = JSON.parse(readFileSync(pkgUrl, 'utf-8'));
@@ -35,6 +36,7 @@ export interface DeployOpts {
   githubPages?: boolean;
   vercel?: boolean;
   netlify?: boolean;
+  cloudflare?: boolean;
   force?: boolean;
 }
 
@@ -95,5 +97,16 @@ export async function generateDeployConfigs(ctx: DeployContext, opts: DeployOpts
 
   if (opts.netlify) {
     await write(resolve(cwd, 'netlify.toml'), generateNetlify(ctx), 'netlify.toml', force);
+  }
+
+  if (opts.cloudflare) {
+    const cf = generateCloudflare(ctx);
+    await write(resolve(cwd, 'wrangler.jsonc'), cf.wrangler, 'wrangler.jsonc', force);
+    const outPath = resolve(cwd, ctx.outDir);
+    await fs.mkdir(outPath, { recursive: true });
+    await write(resolve(outPath, '_headers'), cf.headers, `${ctx.outDir}/_headers`, force);
+    if (cf.redirects) {
+      await write(resolve(outPath, '_redirects'), cf.redirects, `${ctx.outDir}/_redirects`, force);
+    }
   }
 }

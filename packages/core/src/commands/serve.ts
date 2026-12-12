@@ -248,8 +248,9 @@ export async function startServe(
         verifyClient: createOriginAllowlist(actions.origins),
         identityHeader: actions.identityHeader,
         getWorkerPool: () => workerPool,
-        rebuild: (files?: string[]) =>
-          buildSite(configPathOption, { isDev: false, quiet: true, workerPool, liveServer: true, targetFiles: files }),
+        rebuild: async (files?: string[]) => {
+          await buildSite(configPathOption, { isDev: false, quiet: true, workerPool, liveServer: true, targetFiles: files });
+        },
       });
     } catch (e) {
       await workerPool.terminateAll().catch(() => {});

@@ -26,6 +26,7 @@ import { TUI } from '@docmd/tui';
 import { loadPlugins, runPluginDoctorChecks, type DoctorCheckResult } from '@docmd/api';
 import { validateConfig } from '@docmd/parser';
 import { loadConfig } from '../utils/config-loader.js';
+import { inspectDocsContent } from './doctor-inspector.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -282,9 +283,14 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
     });
   }
 
-  // 3. Navigation link checks
+  // 3. Navigation link checks & static content inspection
   const navIssues = verifyNavigationLinks(config.navigation, absSrcDir, cwd);
   projectDiagnostics.push(...navIssues);
+
+  if (srcExists) {
+    const contentAudit = inspectDocsContent(absSrcDir, cwd, config);
+    projectDiagnostics.push(...contentAudit.diagnostics);
+  }
 
   // 4. Static assets check
   if (config.static) {

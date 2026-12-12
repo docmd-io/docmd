@@ -38,6 +38,7 @@ import { resolveUiAsset } from '../server/ui-assets.js';
 import { copyResolvedAssets, minifyOutputAssets, prepareAssets, resolveBuildAssets } from '../engine/assets.js';
 import { buildLocales, generateLocaleRedirect, preCountPages } from '../engine/i18n.js';
 import { NOT_FOUND_DEFAULTS } from '../utils/config-schema.js';
+import { inspectDocsContent } from './doctor-inspector.js';
 
 // Core package version — threaded through to renderPages for the
 // <meta name="generator"> tag so it stays in sync with @docmd/core.
@@ -117,7 +118,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
 
   // 1. Load Config (Zero-Config aware)
   try {
-    const config = await loadConfig(configPath, { isDev: options.isDev, _globalDefaults: opts._globalDefaults, cwd: options.cwd, strict: options.strict || undefined });
+    const config = await loadConfig(configPath, { isDev: options.isDev, quiet: options.quiet, _globalDefaults: opts._globalDefaults, cwd: options.cwd, strict: options.strict || undefined });
     config._workspace = opts._workspace || null;
     config._activePrefix = opts._activePrefix || '/';
     config._globalDefaults = opts._globalDefaults || null;
@@ -159,7 +160,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
     if (config.search?.semantic || config.search?.engine === 'semantic') {
       preflightReqs.semanticSearch = true;
     }
-    if (!options.targetFiles) {
+    if (!options.targetFiles && !opts.skipPreflight) {
       await preflightEnsureRuntimeDeps(preflightReqs, process.cwd());
     }
 
@@ -489,9 +490,21 @@ export async function buildSite(configPath: string, opts: any = {}) {
       }
     }
 
+    let doctorConcerns = 0;
+    if (!options.isDev && !options.targetFiles) {
+      const srcDirAbs = path.resolve(CWD, config.src || 'docs');
+      try {
+        const audit = inspectDocsContent(srcDirAbs, CWD, config);
+        doctorConcerns = audit.concerns;
+      } catch { /* non-fatal */ }
+    }
+
     if (!options.isDev && !options.quiet) {
       flushNormaliserWarnings();
       TUI.success(`Build complete. Generated ${allGeneratedPages.length} pages in ${elapsed()}.`);
+      if (doctorConcerns > 0) {
+        TUI.warn(`Doctor: ${doctorConcerns} ${doctorConcerns === 1 ? 'concern' : 'concerns'} found - run 'docmd doctor' to inspect`);
+      }
     }
 
     if (!opts.workerPool) {
@@ -515,6 +528,8 @@ export async function buildSite(configPath: string, opts: any = {}) {
       }
       throw new Error(`Build failed: ${errors.length} plugin error(s) occurred during execution.`);
     }
+
+    return { pages: allGeneratedPages.length, concerns: doctorConcerns };
 
   } catch (e: any) {
     if (!options.isDev && !options.quiet) {

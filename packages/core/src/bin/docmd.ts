@@ -117,6 +117,7 @@ if (!command || values.help) {
   TUI.item('--docker', 'Generate Dockerfile & .dockerignore', TUI.cyan);
   TUI.item('--nginx', 'Generate production nginx.conf', TUI.cyan);
   TUI.item('--caddy', 'Generate production Caddyfile', TUI.cyan);
+  TUI.item('--cloudflare', 'Generate wrangler.jsonc, _headers & _redirects', TUI.cyan);
   TUI.item('--github-pages', 'Generate GitHub Actions deploy workflow', TUI.cyan);
   TUI.item('--vercel', 'Generate vercel.json', TUI.cyan);
   TUI.item('--netlify', 'Generate netlify.toml', TUI.cyan);
@@ -304,6 +305,7 @@ if (command === 'init') {
     'github-pages': { type: 'boolean' },
     vercel: { type: 'boolean' },
     netlify: { type: 'boolean' },
+    cloudflare: { type: 'boolean' },
     force: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' }
   } as const;
@@ -325,6 +327,7 @@ if (command === 'init') {
     console.log(`  --nginx           Generate production nginx.conf`);
     console.log(`  --caddy           Generate production Caddyfile`);
     console.log(`\nCloud / CI:`);
+    console.log(`  --cloudflare      Generate wrangler.jsonc, _headers & _redirects`);
     console.log(`  --github-pages    Generate GitHub Actions deploy workflow`);
     console.log(`  --vercel          Generate vercel.json`);
     console.log(`  --netlify         Generate netlify.toml`);
@@ -342,6 +345,7 @@ if (command === 'init') {
     githubPages: dv['github-pages'],
     vercel: dv.vercel,
     netlify: dv.netlify,
+    cloudflare: dv.cloudflare,
     force: dv.force,
     config: opts.config
   }).catch((e) => {
