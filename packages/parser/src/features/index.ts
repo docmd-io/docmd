@@ -15,6 +15,12 @@
 import common from './common-containers.js';
 export { createDepthTrackingContainer } from './common-containers.js';
 import tabs from './tabs.js';
+import codeGroup from './code-group.js';
+import diff from './diff.js';
+import filetree from './filetree.js';
+import param from './param.js';
+import swatch from './swatch.js';
+import tile from './tile.js';
 import steps from './steps.js';
 import changelog from './changelog.js';
 import buttons from './buttons.js';
@@ -24,7 +30,24 @@ import hero from './hero.js';
 import tags from './tags.js';
 import tooltip from './tooltip.js';
 
-const FEATURES = [basics, buttons, tags, tooltip, embed, common, tabs, steps, changelog, hero];
+const FEATURES = [
+  basics,
+  buttons,
+  tags,
+  tooltip,
+  embed,
+  common,
+  tabs,
+  codeGroup,
+  diff,
+  filetree,
+  param,
+  swatch,
+  tile,
+  steps,
+  changelog,
+  hero
+];
 
 function registerFeatures(md) {
   FEATURES.forEach(feature => {

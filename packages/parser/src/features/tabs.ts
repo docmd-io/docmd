@@ -13,7 +13,8 @@
  */
 
 import { renderIcon } from '../utils/icon-renderer.js';
-import { parseTitleAndIcon, stripContainerComment } from '../utils/container-helper.js';
+import { parseContainerHeader, parseTitleAndIcon, stripContainerComment } from '../utils/container-helper.js';
+import { normalizeSyncKey } from './code-group.js';
 
 function smartDedent(str) {
   const lines = str.split('\n');
@@ -49,9 +50,21 @@ function tabsRule(state: any, startLine: number, endLine: number, silent: boolea
   const lineContent = state.src.slice(start, max).trim();
   const cleanContent = stripContainerComment(lineContent);
 
-  // Support both '::: tabs' and ':::tabs' (spaceless)
-  if (cleanContent !== '::: tabs' && cleanContent !== ':::tabs') return false;
+  // Support '::: tabs', ':::tabs', and synced '::: tabs sync' / '::: tabs group:"pkg"'
+  const openMatch = cleanContent.match(/^:::\s*tabs(?:\s+(.*))?$/i);
+  if (!openMatch) return false;
   if (silent) return true;
+
+  const headerInfo = (openMatch[1] || '').trim();
+  const parsedHeader = headerInfo ? parseContainerHeader(headerInfo, ['flag']) : {};
+  const hasSync = Boolean(
+    parsedHeader.group ||
+    (parsedHeader.sync && parsedHeader.sync !== 'false' && parsedHeader.sync !== 'off') ||
+    /(?:^|\s)sync(?:\s|$)/i.test(headerInfo)
+  );
+  const syncGroup = hasSync
+    ? normalizeSyncKey(parsedHeader.group || (parsedHeader.sync && parsedHeader.sync !== 'true' ? parsedHeader.sync : '') || 'auto') || 'auto'
+    : '';
 
   let nextLine = startLine;
   let found = false;
@@ -179,11 +192,17 @@ function tabsRule(state: any, startLine: number, endLine: number, silent: boolea
   // Generate Tokens
   const openToken = state.push('tabs_open', 'div', 1);
   openToken.attrs = [['class', 'docmd-tabs']];
+  if (syncGroup) {
+    openToken.attrs.push(['data-tab-sync', state.md.utils.escapeHtml(syncGroup)]);
+  }
 
   state.push('tabs_nav_open', 'div', 1);
   tabs.forEach((tab, index) => {
     const navItemToken = state.push('tabs_nav_item', 'div', 0);
-    navItemToken.attrs = [['class', `docmd-tabs-nav-item ${index === 0 ? 'active' : ''}`]];
+    navItemToken.attrs = [
+      ['class', `docmd-tabs-nav-item ${index === 0 ? 'active' : ''}`],
+      ['data-tab-label', state.md.utils.escapeHtml(normalizeSyncKey(tab.title))],
+    ];
     if (tab.icon) {
       navItemToken.attrs.push(['data-icon', state.md.utils.escapeHtml(tab.icon)]);
     }
@@ -230,7 +249,9 @@ export default {
       const icon = iconAttr ? iconAttr[1] : null;
       const iconHtml = icon ? renderIcon(icon, { class: 'tab-icon' }) : '';
       const className = tokens[idx].attrs.find(a => a[0] === 'class')[1];
-      return `<div class="${className}">${iconHtml}<span>${md.renderInline(tokens[idx].content)}</span></div>`;
+      const labelAttr = tokens[idx].attrs.find(a => a[0] === 'data-tab-label');
+      const dataLabel = labelAttr && labelAttr[1] ? ` data-tab-label="${labelAttr[1]}"` : '';
+      return `<div class="${className}"${dataLabel}>${iconHtml}<span>${md.renderInline(tokens[idx].content)}</span></div>`;
     };
     md.renderer.rules.tabs_content_open = () => '<div class="docmd-tabs-content">';
     md.renderer.rules.tabs_content_close = () => '</div>';

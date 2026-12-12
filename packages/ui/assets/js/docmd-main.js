@@ -209,19 +209,78 @@
       localStorage.setItem('docmd-sidebar-collapsed', document.body.classList.contains('sidebar-collapsed'));
     }
 
-    // Tabs System
+    // Tabs & Code-Group System (with language-agnostic cross-page sync)
     const tabItem = e.target.closest('.docmd-tabs-nav-item');
     if (tabItem) {
       const tabsContainer = tabItem.closest('.docmd-tabs');
-      const navItems = Array.from(tabsContainer.querySelectorAll('.docmd-tabs-nav-item'));
-      const tabPanes = Array.from(tabsContainer.querySelectorAll('.docmd-tab-pane'));
-      const index = navItems.indexOf(tabItem);
+      if (tabsContainer) {
+        const navItems = Array.from(tabsContainer.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+        const index = navItems.indexOf(tabItem);
+        if (index !== -1) {
+          activateTabContainer(tabsContainer, index);
 
-      navItems.forEach(item => item.classList.remove('active'));
-      tabPanes.forEach(pane => pane.classList.remove('active'));
+          const syncGroup = tabsContainer.getAttribute('data-tab-sync');
+          const tabLabel = tabItem.getAttribute('data-tab-label');
+          if (syncGroup && tabLabel) {
+            saveTabSyncPreference(syncGroup, tabLabel);
+            // Preserve clicked container's viewport position when syncing blocks above it
+            const beforeTop = tabsContainer.getBoundingClientRect().top;
+            document.querySelectorAll('.docmd-tabs[data-tab-sync]').forEach((other) => {
+              if (other === tabsContainer) return;
+              const otherGroup = other.getAttribute('data-tab-sync');
+              if (otherGroup !== syncGroup && syncGroup !== 'auto' && otherGroup !== 'auto') return;
+              const otherItems = Array.from(other.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+              const matchIdx = otherItems.findIndex(item => item.getAttribute('data-tab-label') === tabLabel);
+              if (matchIdx !== -1) {
+                activateTabContainer(other, matchIdx);
+              }
+            });
+            const afterTop = tabsContainer.getBoundingClientRect().top;
+            const delta = afterTop - beforeTop;
+            if (Math.abs(delta) > 1) {
+              window.scrollBy(0, delta);
+            }
+          }
+        }
+      }
+      return;
+    }
 
-      tabItem.classList.add('active');
-      if (tabPanes[index]) tabPanes[index].classList.add('active');
+    // Diff container Unified / Split toggle
+    const diffBtn = e.target.closest('.docmd-diff-mode-btn');
+    if (diffBtn) {
+      const diffBox = diffBtn.closest('.docmd-diff');
+      const mode = diffBtn.getAttribute('data-diff-mode');
+      if (diffBox && (mode === 'unified' || mode === 'split')) {
+        diffBox.setAttribute('data-diff-view', mode);
+        diffBox.querySelectorAll('.docmd-diff-mode-btn').forEach(btn => {
+          btn.classList.toggle('active', btn === diffBtn);
+        });
+      }
+      return;
+    }
+
+    // Swatch color card click-to-copy
+    const swatchCard = e.target.closest('.docmd-swatch-card[data-copy-color]');
+    if (swatchCard) {
+      const colorVal = swatchCard.getAttribute('data-copy-color') || '';
+      const hint = swatchCard.querySelector('.docmd-swatch-copy-hint');
+      if (colorVal) {
+        const done = () => {
+          swatchCard.classList.add('is-copied');
+          if (hint) hint.textContent = 'Copied';
+          setTimeout(() => {
+            swatchCard.classList.remove('is-copied');
+            if (hint) hint.textContent = 'Copy';
+          }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(colorVal).then(done).catch(done);
+        } else {
+          done();
+        }
+      }
+      return;
     }
 
     function resetDropdownStyles(menu) {
@@ -1742,6 +1801,7 @@
           syncBannerOffset();
           syncAiBarDock();
           syncScrollTopButton();
+          hydrateSyncedTabs();
           injectCopyButtons();
           initializeTableExpand();
           initializeImageLightbox();
@@ -1982,6 +2042,246 @@
     });
   }
 
+  // ---------------------------------------------------------------------------
+  // Synced Tabs & Code-Groups (language-agnostic cross-page persistence)
+  // ---------------------------------------------------------------------------
+  const TAB_SYNC_KEY = 'docmd-tab-sync';
+
+  function activateTabContainer(container, index) {
+    const navItems = Array.from(container.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+    const tabPanes = Array.from(container.querySelectorAll(':scope > .docmd-tabs-content > .docmd-tab-pane'));
+    if (index < 0 || index >= navItems.length) return;
+    navItems.forEach((item, i) => {
+      const active = i === index;
+      item.classList.toggle('active', active);
+      if (item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', String(active));
+    });
+    tabPanes.forEach((pane, i) => {
+      pane.classList.toggle('active', i === index);
+    });
+  }
+
+  function readTabSyncState() {
+    try {
+      const raw = localStorage.getItem(TAB_SYNC_KEY);
+      if (!raw) return { groups: {}, labels: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        groups: parsed && typeof parsed.groups === 'object' ? parsed.groups : {},
+        labels: parsed && typeof parsed.labels === 'object' ? parsed.labels : {}
+      };
+    } catch {
+      return { groups: {}, labels: {} };
+    }
+  }
+
+  function saveTabSyncPreference(group, label) {
+    try {
+      const state = readTabSyncState();
+      if (group && group !== 'auto') {
+        state.groups[group] = label;
+      }
+      state.labels[label] = Date.now();
+      localStorage.setItem(TAB_SYNC_KEY, JSON.stringify(state));
+    } catch { /* ignore storage errors */ }
+  }
+
+  function hydrateSyncedTabs() {
+    const containers = document.querySelectorAll('.docmd-tabs[data-tab-sync]');
+    if (!containers.length) return;
+    const state = readTabSyncState();
+
+    containers.forEach((container) => {
+      const group = container.getAttribute('data-tab-sync') || 'auto';
+      const navItems = Array.from(container.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+      if (!navItems.length) return;
+
+      // 1. Exact named group preference
+      if (group !== 'auto' && state.groups[group]) {
+        const idx = navItems.findIndex(item => item.getAttribute('data-tab-label') === state.groups[group]);
+        if (idx !== -1) {
+          activateTabContainer(container, idx);
+          return;
+        }
+      }
+
+      // 2. Most recently selected matching tab label (works across any language/ecosystem!)
+      let bestIdx = -1;
+      let bestTs = 0;
+      navItems.forEach((item, i) => {
+        const lbl = item.getAttribute('data-tab-label');
+        const ts = lbl && state.labels[lbl] ? state.labels[lbl] : 0;
+        if (ts > bestTs) {
+          bestTs = ts;
+          bestIdx = i;
+        }
+      });
+      if (bestIdx !== -1) {
+        activateTabContainer(container, bestIdx);
+      }
+    });
+  }
+
+  // Exclusive Accordion Group listener
+  document.addEventListener('toggle', (e) => {
+    const details = e.target;
+    if (!details || details.tagName !== 'DETAILS' || !details.open) return;
+    const group = details.closest('.docmd-accordion-group[data-accordion-exclusive="true"]');
+    if (!group) return;
+    group.querySelectorAll(':scope > details.collapsible[open]').forEach((sibling) => {
+      if (sibling !== details) sibling.open = false;
+    });
+  }, true);
+
+  // ---------------------------------------------------------------------------
+  // Keyboard Shortcuts & Cheat Sheet Modal (`?`)
+  // ---------------------------------------------------------------------------
+  function initializeKeyboardShortcuts() {
+    let dialogEl = null;
+    let gPrefixTimer = null;
+    let awaitingGSecond = false;
+
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+    const modKey = isMac ? '⌘' : 'Ctrl';
+
+    function ensureShortcutsDialog() {
+      if (dialogEl && document.body.contains(dialogEl)) return dialogEl;
+      dialogEl = document.createElement('dialog');
+      dialogEl.className = 'docmd-shortcuts-dialog';
+      dialogEl.setAttribute('aria-label', 'Keyboard shortcuts');
+
+      const hasSearch = Boolean(document.querySelector('.docmd-search-trigger, .summer-search-btn, #docmd-search-trigger'));
+      const hasAi = Boolean(document.getElementById('docmd-ai-plugin-root') || document.getElementById('docmd-ai-bar-wrap'));
+      const hasFocus = Boolean(document.querySelector('.focus-mode-toggle, [data-focus-toggle]'));
+
+      const rows = (items) => items.map(([keys, desc]) => {
+        const kbdHtml = keys.map(k => `<kbd>${k}</kbd>`).join('<span class="docmd-kbd-sep">then</span>');
+        return `<div class="docmd-shortcut-row"><span class="docmd-shortcut-desc">${desc}</span><span class="docmd-shortcut-keys">${kbdHtml}</span></div>`;
+      }).join('');
+
+      const navShortcuts = [
+        [['←'], 'Previous page'],
+        [['→'], 'Next page'],
+        [['G', 'T'], 'Scroll to top'],
+      ];
+      if (hasSearch) navShortcuts.unshift([[`${modKey} K`], 'Open search']);
+      if (hasAi) navShortcuts.splice(hasSearch ? 1 : 0, 0, [[`${modKey} I`], 'Ask AI assistant']);
+
+      const uiShortcuts = [
+        [['['], 'Toggle sidebar'],
+        [['T'], 'Toggle light / dark theme'],
+        [['?'], 'Show keyboard shortcuts'],
+        [['Esc'], 'Close dialog or menu'],
+      ];
+      if (hasFocus) uiShortcuts.splice(2, 0, [['Alt F'], 'Toggle focus mode']);
+
+      dialogEl.innerHTML =
+        `<div class="docmd-shortcuts-card">` +
+          `<div class="docmd-shortcuts-header">` +
+            `<div class="docmd-shortcuts-title">Keyboard Shortcuts</div>` +
+            `<button type="button" class="docmd-shortcuts-close" aria-label="Close shortcuts">&times;</button>` +
+          `</div>` +
+          `<div class="docmd-shortcuts-grid">` +
+            `<div class="docmd-shortcuts-group"><div class="docmd-shortcuts-group-title">Navigation</div>${rows(navShortcuts)}</div>` +
+            `<div class="docmd-shortcuts-group"><div class="docmd-shortcuts-group-title">Interface</div>${rows(uiShortcuts)}</div>` +
+          `</div>` +
+        `</div>`;
+
+      dialogEl.addEventListener('click', (ev) => {
+        if (ev.target === dialogEl || ev.target.closest('.docmd-shortcuts-close')) {
+          dialogEl.close();
+        }
+      });
+
+      document.body.appendChild(dialogEl);
+      return dialogEl;
+    }
+
+    function toggleShortcutsDialog() {
+      const dlg = ensureShortcutsDialog();
+      if (dlg.open) dlg.close();
+      else dlg.showModal();
+    }
+
+    window.docmdOpenShortcuts = toggleShortcutsDialog;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) return;
+      const target = e.target;
+      const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+      const isEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable);
+      if (isEditable) return;
+
+      // Skip shortcuts when search modal or another modal is actually visible/open
+      const searchModal = document.querySelector('.docmd-search-modal');
+      const searchVisible = Boolean(searchModal && getComputedStyle(searchModal).display !== 'none');
+      const modalOpen = searchVisible || Boolean(document.querySelector('.docmd-lightbox.open, dialog[open]:not(.docmd-shortcuts-dialog)'));
+      if (modalOpen) return;
+
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        toggleShortcutsDialog();
+        return;
+      }
+
+      if (dialogEl && dialogEl.open) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // G then T -> scroll to top
+      if (awaitingGSecond) {
+        awaitingGSecond = false;
+        if (gPrefixTimer) { clearTimeout(gPrefixTimer); gPrefixTimer = null; }
+        if (e.key === 't' || e.key === 'T') {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+      }
+
+      if (e.key === 'g' || e.key === 'G') {
+        awaitingGSecond = true;
+        if (gPrefixTimer) clearTimeout(gPrefixTimer);
+        gPrefixTimer = setTimeout(() => { awaitingGSecond = false; gPrefixTimer = null; }, 800);
+        return;
+      }
+
+      if (e.key === '[') {
+        e.preventDefault();
+        document.body.classList.toggle('sidebar-collapsed');
+        try {
+          localStorage.setItem('docmd-sidebar-collapsed', document.body.classList.contains('sidebar-collapsed'));
+        } catch { /* ignore */ }
+        return;
+      }
+
+      if (e.key === 't' || e.key === 'T') {
+        const themeBtn = document.querySelector('.theme-toggle-button');
+        if (themeBtn) {
+          e.preventDefault();
+          themeBtn.click();
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowLeft') {
+        const prevLink = document.querySelector('.page-navigation a.prev-page, .summer-pagenav__prev');
+        if (prevLink && prevLink.href) {
+          e.preventDefault();
+          prevLink.click();
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowRight') {
+        const nextLink = document.querySelector('.page-navigation a.next-page, .summer-pagenav__next');
+        if (nextLink && nextLink.href) {
+          e.preventDefault();
+          nextLink.click();
+        }
+      }
+    });
+  }
+
   // 4. BOOTSTRAP
   function bootstrap() {
     if (document.body.dataset.bootstrapped === 'true') return;
@@ -2076,6 +2376,7 @@
       }
     });
 
+    hydrateSyncedTabs();
     injectCopyButtons();
     initializeTableExpand();
     initializeImageLightbox();
@@ -2086,6 +2387,7 @@
     initBanner();
     initCookieConsent();
     initializeFocusMode();
+    initializeKeyboardShortcuts();
 
     setTimeout(() => {
       // PWA Unregistration Safety Net:

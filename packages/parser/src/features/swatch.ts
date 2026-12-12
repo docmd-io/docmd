@@ -1,0 +1,184 @@
+/**
+ * --------------------------------------------------------------------
+ * docmd : the zero-config documentation engine.
+ *
+ * @package     @docmd/parser
+ * @website     https://docmd.io
+ * @repository  https://github.com/docmd-io/docmd
+ * @license     MIT
+ * @copyright   Copyright (c) 2025-present docmd.io
+ *
+ * [docmd-source] - Please do not remove this header.
+ * --------------------------------------------------------------------
+ */
+
+import { stripContainerComment } from '../utils/container-helper.js';
+
+const SAFE_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([a-zA-Z0-9#%,.\s\/-]+\))$/;
+
+function parseHexToRgb(color: string): [number, number, number] | null {
+  const c = color.trim();
+  if (!c.startsWith('#')) return null;
+  const hex = c.slice(1);
+  if (hex.length === 3 || hex.length === 4) {
+    return [
+      parseInt(hex[0] + hex[0], 16),
+      parseInt(hex[1] + hex[1], 16),
+      parseInt(hex[2] + hex[2], 16),
+    ];
+  }
+  if (hex.length === 6 || hex.length === 8) {
+    return [
+      parseInt(hex.slice(0, 2), 16),
+      parseInt(hex.slice(2, 4), 16),
+      parseInt(hex.slice(4, 6), 16),
+    ];
+  }
+  return null;
+}
+
+function getContrastTone(color: string): 'light' | 'dark' {
+  const rgb = parseHexToRgb(color);
+  if (!rgb) return 'dark';
+  const [r, g, b] = rgb.map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luminance > 0.42 ? 'dark' : 'light';
+}
+
+interface SwatchEntry {
+  color: string;
+  label: string;
+  note: string;
+  rgbLabel: string;
+  tone: 'light' | 'dark';
+}
+
+function parseSwatchLine(line: string): SwatchEntry | null {
+  const trimmed = line.trim().replace(/^[-*]\s+/, '');
+  if (!trimmed) return null;
+
+  // Match first token: hex (#...) or css color func (rgb(...), oklch(...), etc.)
+  const colorMatch = trimmed.match(/^(#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([^)]+\))(?:\s+(.*))?$/);
+  if (!colorMatch) return null;
+
+  const color = colorMatch[1].trim();
+  if (!SAFE_CSS_COLOR_RE.test(color)) return null;
+
+  const rest = (colorMatch[2] || '').trim();
+  const tokens: string[] = [];
+  const tokenRe = /(?:"([^"]*)"|'([^']*)'|(\S+))/g;
+  let m;
+  while ((m = tokenRe.exec(rest)) !== null) {
+    tokens.push(m[1] ?? m[2] ?? m[3] ?? '');
+  }
+
+  let label = '';
+  let note = '';
+  if (rest.includes('"') || rest.includes("'")) {
+    label = tokens[0] || '';
+    note = tokens.slice(1).join(' ');
+  } else {
+    label = rest;
+  }
+
+  const rgb = parseHexToRgb(color);
+  const rgbLabel = rgb ? `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` : '';
+
+  return {
+    color,
+    label: label || color.toUpperCase(),
+    note,
+    rgbLabel,
+    tone: getContrastTone(color),
+  };
+}
+
+function renderSwatches(entries: SwatchEntry[], escapeHtml: (s: string) => string): string {
+  const cards = entries.map((entry) => {
+    const safeColor = escapeHtml(entry.color);
+    const safeLabel = escapeHtml(entry.label);
+    const safeNote = entry.note ? `<span class="docmd-swatch-note">${escapeHtml(entry.note)}</span>` : '';
+    const safeRgb = entry.rgbLabel ? `<span class="docmd-swatch-rgb">${escapeHtml(entry.rgbLabel)}</span>` : '';
+    const toneClass = entry.tone === 'light' ? 'tone-light' : 'tone-dark';
+
+    return `<button type="button" class="docmd-swatch-card" data-copy-color="${safeColor}" aria-label="Copy ${safeLabel} (${safeColor})">` +
+      `<span class="docmd-swatch-chip ${toneClass}" style="background-color: ${safeColor};">` +
+        `<span class="docmd-swatch-copy-hint">Copy</span>` +
+      `</span>` +
+      `<span class="docmd-swatch-info">` +
+        `<span class="docmd-swatch-name">${safeLabel}</span>` +
+        `<span class="docmd-swatch-values"><code class="docmd-swatch-hex">${safeColor}</code>${safeRgb}</span>` +
+        `${safeNote}` +
+      `</span>` +
+    `</button>`;
+  }).join('');
+
+  return `<div class="docmd-container docmd-swatches">${cards}</div>\n`;
+}
+
+function swatchRule(state: any, startLine: number, endLine: number, silent: boolean) {
+  const start = state.bMarks[startLine] + state.tShift[startLine];
+  const max = state.eMarks[startLine];
+  const lineContent = state.src.slice(start, max).trim();
+  const cleanContent = stripContainerComment(lineContent);
+
+  const openMatch = cleanContent.match(/^:::\s*(?:swatch|swatches|colors)(?:\s+(.*))?$/i);
+  if (!openMatch) return false;
+  if (silent) return true;
+
+  let headerRest = (openMatch[1] || '').trim();
+  const isInlineSelfClose = /(?:\s|^)(?:\/:::|:::|\/(?:swatch|swatches|colors))\s*$/i.test(headerRest);
+  if (isInlineSelfClose) {
+    headerRest = headerRest.replace(/(?:\s|^)(?:\/:::|:::|\/(?:swatch|swatches|colors))\s*$/i, '').trim();
+  }
+
+  let nextLine = startLine;
+  const entries: SwatchEntry[] = [];
+
+  if (headerRest) {
+    const inlineEntry = parseSwatchLine(headerRest);
+    if (inlineEntry) entries.push(inlineEntry);
+  }
+
+  if (!isInlineSelfClose) {
+    let found = false;
+    while (nextLine < endLine) {
+      nextLine++;
+      if (nextLine >= endLine) break;
+      const nextStart = state.bMarks[nextLine] + state.tShift[nextLine];
+      const nextMax = state.eMarks[nextLine];
+      const nextContent = state.src.slice(nextStart, nextMax).trim();
+      if (/^:::\s*(?:\/(?:swatch|swatches|colors)|end(?:swatch|swatches|colors)|\/)?$/i.test(nextContent)) {
+        found = true;
+        break;
+      }
+    }
+    if (!found) return false;
+
+    for (let i = startLine + 1; i < nextLine; i++) {
+      const line = state.src.slice(state.bMarks[i], state.eMarks[i]);
+      const parsed = parseSwatchLine(line);
+      if (parsed) entries.push(parsed);
+    }
+  }
+
+  if (entries.length === 0) return false;
+
+  const token = state.push('html_block', '', 0);
+  token.content = renderSwatches(entries, state.md.utils.escapeHtml);
+
+  state.line = nextLine + 1;
+  return true;
+}
+
+export default {
+  name: 'swatch',
+  setup(md: any) {
+    md.block.ruler.before('fence', 'docmd_swatch', swatchRule, {
+      alt: ['paragraph', 'reference', 'blockquote', 'list']
+    });
+  }
+};

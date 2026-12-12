@@ -312,7 +312,7 @@ export const hasContainerFence = (text: string): boolean =>
   text.split('\n').some((l) => {
     const trimmed = l.trim();
     if (trimmed === ':::' || trimmed.startsWith('::: ')) return true;
-    if (/:::\s*(?:embed|button|tag|tooltip|tip|playground|openapi)\b/i.test(l)) {
+    if (/:::\s*(?:embed|button|tag|tooltip|tip|playground|openapi|diff)\b/i.test(l)) {
       return true;
     }
     if (/^`{3,}\s*mermaid\b/i.test(trimmed) || /^~{3,}\s*mermaid\b/i.test(trimmed)) {
