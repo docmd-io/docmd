@@ -176,6 +176,7 @@ javascript:alert(1) "Bad"
   const inlineHtml = render(`::: color #6366f1 "Indigo" /:::`);
   assert.ok(inlineHtml.includes('docmd-colors'));
   assert.ok(inlineHtml.includes('data-copy-color="#6366f1"'));
+  assert.ok(!inlineHtml.includes('<p>:::</p>'), 'single-line color must not spill stray ::: at EOF');
 
   const aliasHtml = render(`
 ::: swatch
@@ -184,6 +185,12 @@ javascript:alert(1) "Bad"
 `);
   assert.ok(aliasHtml.includes('docmd-colors'));
   assert.ok(aliasHtml.includes('data-copy-color="#14b8a6"'));
+});
+
+test('icons: github brand fallback renders clean SVG even under lucide v1', async () => {
+  const { renderIcon } = await import('../dist/utils/icon-renderer.js');
+  const svg = renderIcon('github');
+  assert.ok(svg.includes('<svg') && svg.includes('icon-github'));
 });
 
 test('tile: renders icon/image tiles, links safely, and blocks javascript: URLs', () => {

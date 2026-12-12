@@ -152,11 +152,11 @@ import { fixSvgNamespaces } from './svg-utils.js';
           translateX = 0;
           translateY = 0;
           
-          // Let the SVG naturally size itself with max constraints
-          svgEl.style.width = '';
-          svgEl.style.height = '';
+          // Let the SVG size generously inside the spacious diagram canvas
+          svgEl.style.width = '100%';
+          svgEl.style.height = 'auto';
           svgEl.style.maxWidth = '100%';
-          svgEl.style.maxHeight = '420px';
+          svgEl.style.maxHeight = '560px';
           svgEl.style.transformOrigin = 'center';
           wrapper.style.height = 'auto'; // Remove any dynamic height
           

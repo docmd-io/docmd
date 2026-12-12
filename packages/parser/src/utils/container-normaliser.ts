@@ -169,8 +169,8 @@ export function classifyLine(line: string): ClassifiedLine {
   }
   let rest = trimmed.slice(colonCount).trim();
 
-  // Strip inline comments (# ...) if preceded by space or tab
-  const commentIdx = rest.search(/(^|\s+)#.*/);
+  // Strip inline comments (# ...) if preceded by space/tab, but NEVER strip CSS #hex colors (e.g. ::: color #0369a1 "..." /:::)
+  const commentIdx = rest.search(/(^|\s+)#(?!([0-9a-fA-F]{3,8})(?:\s|$|["'])).*/);
   if (commentIdx !== -1) {
     rest = rest.slice(0, commentIdx).trim();
   }

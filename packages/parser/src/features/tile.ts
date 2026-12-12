@@ -109,9 +109,14 @@ function tileRule(state: any, startLine: number, endLine: number, silent: boolea
     mediaHtml = `<div class="docmd-tile-media"><img src="${esc(resolvedImg)}" alt="${esc(title || 'Preview')}" loading="lazy" decoding="async" /></div>`;
   }
 
-  const iconHtml = icon
-    ? `<span class="docmd-tile-icon" aria-hidden="true">${renderIcon(icon, { class: 'tile-icon-svg' })}</span>`
-    : '';
+  const iconSvg = icon ? renderIcon(icon, { class: 'tile-icon-svg' }) : '';
+  let stageHtml = '';
+  let inlineIconHtml = '';
+  if (iconSvg && !mediaHtml) {
+    stageHtml = `<div class="docmd-tile-stage" aria-hidden="true"><span class="docmd-tile-icon">${iconSvg}</span></div>`;
+  } else if (iconSvg) {
+    inlineIconHtml = `<span class="docmd-tile-icon is-inline" aria-hidden="true">${iconSvg}</span>`;
+  }
   const badgeHtml = badge
     ? `<span class="docmd-tile-badge">${esc(badge)}</span>`
     : '';
@@ -143,13 +148,13 @@ function tileRule(state: any, startLine: number, endLine: number, silent: boolea
   const classes = ['docmd-container', 'docmd-tile'];
   if (hasLink) classes.push('has-link');
   if (mediaHtml) classes.push('has-media');
-  if (iconHtml && !mediaHtml) classes.push('has-icon');
+  if (stageHtml) classes.push('has-icon');
 
   const inner =
-    `${mediaHtml}` +
+    `${mediaHtml || stageHtml}` +
     `<div class="docmd-tile-body">` +
       `<div class="docmd-tile-head">` +
-        `${iconHtml}` +
+        `${inlineIconHtml}` +
         `<div class="docmd-tile-titles">` +
           (renderedTitle ? `<div class="docmd-tile-title">${renderedTitle}</div>` : '') +
         `</div>` +
