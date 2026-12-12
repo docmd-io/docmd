@@ -58,7 +58,10 @@
       <link rel="stylesheet" href="<%= assetBaseUrl %><%= cssFile.startsWith('/') ? cssFile.substring(1) : cssFile %>?v=<%= buildHash %>">
     <% }); %>
     <%
-      const _tocDisabled = (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
+      const _fmLayout = locals.frontmatter && typeof frontmatter.layout === 'string' ? frontmatter.layout.trim().toLowerCase() : '';
+      const _hasOpenApi = Boolean(content && /class="oa-spec[\s"]/.test(String(content)));
+      const _isReferenceLayout = _fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default');
+      const _tocDisabled = _isReferenceLayout || (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
       const _tocCount = (Array.isArray(headings) && headings.length > 0)
         ? headings.filter(h => h.level >= 1 && h.level <= 4).length
         : (content ? (String(content).match(/<h[1-4]\b/gi) || []).length : 0);
@@ -66,7 +69,7 @@
     %>
   </head>
   <body
-    class="<%= sidebarConfig?.enabled === false ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
+    class="<%= _isReferenceLayout ? 'layout-reference ' : '' %><%= sidebarConfig?.enabled === false ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
     data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
     data-copy-code-enabled="<%= config.copyCode === true %>" data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
 
