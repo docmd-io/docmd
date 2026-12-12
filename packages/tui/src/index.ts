@@ -25,6 +25,13 @@ const LOGO =
   ' | . | . |  _|     | . |\n' +
   ' |___|___|___|_|_|_|___|';
 
+export interface BannerMeta {
+  /** Line 3 right of wordmark, e.g. "js engine · dev" */
+  context?: string;
+  /** Line 4 right of wordmark, e.g. "default · 7 locales" */
+  summary?: string;
+}
+
 // Cohesive single-accent palette + strictly semantic status colors
 const accent = chalk.hex('#0ea5e9');
 const okColor = chalk.green;
@@ -149,11 +156,25 @@ export const TUI = {
   dim:    muted,
   bold:   chalk.bold,
 
-  banner: (logo: string = LOGO, version: string = PKG_VERSION) => {
+  banner: (logo: string = LOGO, version: string = PKG_VERSION, meta?: BannerMeta) => {
     commitState();
     if (process.env.NO_COLOR || process.env.DOCMD_NO_BANNER) return;
-    console.log(`\n${accent(logo)}\n`);
-    console.log(muted(`  v${version}\n`));
+    const lines = logo.split('\n');
+    const padWidth = Math.max(...lines.map((l) => l.length));
+    const gutter = '   ';
+    const line2Meta = chalk.bold(`v${version}`);
+    const line3Meta = muted(meta?.context || `node ${process.version}`);
+    const line4Meta = muted(meta?.summary || 'https://docmd.io');
+
+    const rendered = lines.map((line, idx) => {
+      const padded = line.padEnd(padWidth);
+      const art = accent(padded);
+      if (idx === 1) return `${art}${gutter}${line2Meta}`;
+      if (idx === 2) return `${art}${gutter}${line3Meta}`;
+      if (idx === 3) return `${art}${gutter}${line4Meta}`;
+      return art;
+    });
+    console.log(`\n${rendered.join('\n')}\n`);
   },
 
   section: (label: string, color = accent) => {
@@ -386,13 +407,8 @@ export const TUI = {
     threads?:  number;
     barColor?: typeof chalk.cyan;
   }) => {
-    const parts: string[] = [];
-    if (opts.source && opts.output) parts.push(`${opts.source} → ${opts.output}`);
-    if (opts.engine) parts.push(`engine:${opts.engine === 'rust' ? 'rust' : opts.engine}`);
-    if (opts.versions) parts.push(`${opts.versions.count} versions`);
-    if (opts.locales) parts.push(`${opts.locales.count} locales`);
-    if (parts.length > 0) {
-      console.log(`  ${muted(parts.join(' · '))}`);
+    if (opts.source && opts.output) {
+      console.log(`  ${muted(`${opts.source} → ${opts.output}`)}`);
     }
   },
 

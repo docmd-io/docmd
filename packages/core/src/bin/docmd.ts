@@ -15,7 +15,8 @@
  */
 
 import { parseArgs } from 'node:util';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
 
 const pkgUrl = new URL('../../package.json', import.meta.url);
 const { version } = JSON.parse(readFileSync(pkgUrl, 'utf-8'));
@@ -68,6 +69,79 @@ if (values.cwd) {
 
 const command = positionals[0];
 
+/**
+ * Lightweight (<1ms) contextual site summary for the TUI header lockup.
+ * Peeks at JSON/JSONC config or directory layout without booting the compiler.
+ */
+function readBannerContext(cmd: string | undefined, explicitConfig?: string): { context: string; summary: string } {
+  const cwd = process.cwd();
+  const activeCmd = cmd || 'cli';
+  const candidates = explicitConfig
+    ? [explicitConfig]
+    : ['docmd.config.json', 'docmd.config.jsonc', 'docmd.config.ts', 'docmd.config.js', 'docmd.config.mjs', 'docmd.config.cjs'];
+
+  const found = candidates.map((c) => path.resolve(cwd, c)).find((p) => existsSync(p));
+
+  if (found && /\.jsonc?$/i.test(found)) {
+    try {
+      const raw = readFileSync(found, 'utf8');
+      const cleaned = raw.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m.startsWith('"') ? m : ''));
+      const cfg = JSON.parse(cleaned);
+      const engineName = String(cfg.engine || 'js').toLowerCase();
+      const context = `${engineName} engine · ${activeCmd}`;
+
+      const wsProjects = cfg.workspace?.projects ?? cfg.projects;
+      if (wsProjects) {
+        let count = 0;
+        if (Array.isArray(wsProjects)) {
+          count = wsProjects.reduce((acc: number, entry: any) => {
+            if (entry && Array.isArray(entry.items)) return acc + entry.items.length;
+            if (entry && Array.isArray(entry.projects)) return acc + entry.projects.length;
+            return acc + 1;
+          }, 0);
+        } else if (typeof wsProjects === 'object') {
+          count = Object.values(wsProjects).reduce<number>((acc, groupVal: any) => {
+            return acc + (Array.isArray(groupVal) ? groupVal.length : 1);
+          }, 0);
+        }
+        if (count > 0) {
+          return { context, summary: `workspace · ${count} projects` };
+        }
+      }
+
+      const tpl = String(cfg.template || cfg.theme?.template || 'default');
+      const palette = cfg.theme?.palette && cfg.theme.palette !== 'default' ? ` (${cfg.theme.palette})` : '';
+      const parts: string[] = [`${tpl}${palette}`];
+      const versionsCount = cfg.versions?.all?.length || cfg.versions?.list?.length || 0;
+      const localesCount = cfg.i18n?.locales?.length || 0;
+      if (versionsCount > 1) parts.push(`${versionsCount} versions`);
+      if (localesCount > 1) parts.push(`${localesCount} locales`);
+      return { context, summary: parts.join(' · ') };
+    } catch {
+      // Fallback below
+    }
+  }
+
+  if (found) {
+    return {
+      context: `${activeCmd} · ${path.basename(found)}`,
+      summary: `node ${process.version} · ${process.platform}`
+    };
+  }
+
+  if (existsSync(path.join(cwd, 'docs')) && (activeCmd === 'dev' || activeCmd === 'build' || activeCmd === 'serve')) {
+    return {
+      context: `js engine · ${activeCmd}`,
+      summary: 'zero-config · default'
+    };
+  }
+
+  return {
+    context: `${activeCmd} · node ${process.version}`,
+    summary: 'https://docmd.io'
+  };
+}
+
 if (values.version || (!command && args.includes('-v'))) {
   console.log(version);
   process.exit(0);
@@ -75,7 +149,7 @@ if (values.version || (!command && args.includes('-v'))) {
 
 if (!command || values.help) {
   const { TUI } = await import('@docmd/tui');
-  TUI.banner(undefined, version);
+  TUI.banner(undefined, version, readBannerContext('help', values.config));
   TUI.info(`Usage: docmd <command> [options]\n`);
   
   TUI.section('Commands');
@@ -174,7 +248,7 @@ if (opts.verbose) {
 // messages, so the banner is skipped there.
 if (command !== 'stop' && command !== 'mcp' && !values.json) {
   const { TUI } = await import('@docmd/tui');
-  TUI.banner(undefined, version);
+  TUI.banner(undefined, version, readBannerContext(command, values.config));
 }
 
 if (command === 'init') {
