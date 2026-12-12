@@ -9007,7 +9007,8 @@ body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-bl
 }
 
 /* 7. Preview Tile (Edge-to-Edge Melt Media + Faded Dot-Grid Icon Centerpiece) */
-.docmd-tile {
+.docmd-tile,
+body.docmd-v2 .docmd-container.docmd-tile {
     --tile-bg: var(--surface-subtle, var(--bg-subtle));
     display: flex;
     flex-direction: column;
@@ -9022,12 +9023,15 @@ body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-bl
 }
 
 .grids .docmd-tile,
-.grid-item > .docmd-tile {
+.grid-item > .docmd-tile,
+body.docmd-v2 .grids .docmd-container.docmd-tile,
+body.docmd-v2 .grid-item > .docmd-container.docmd-tile {
     margin: 0;
     height: 100%;
 }
 
-.docmd-tile.has-link:hover {
+.docmd-tile.has-link:hover,
+body.docmd-v2 .docmd-container.docmd-tile.has-link:hover {
     border-color: color-mix(in srgb, var(--accent-color) 42%, transparent);
     background-color: color-mix(in srgb, var(--accent-color) 3%, var(--tile-bg));
 }
