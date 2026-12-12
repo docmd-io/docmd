@@ -111,11 +111,27 @@ export {
 
 // Types
 export type {
-  // Plugin system
+  // Plugin & config system
   PluginDescriptor,
   PluginModule,
+  UserConfig,
   DocConfigShape,
-  DocConfigShape as UserConfig,
+  NavItem,
+  LogoConfig,
+  CustomPaletteConfig,
+  ThemeConfig,
+  BannerConfig,
+  LayoutConfig,
+  FooterConfig,
+  VersionsConfig,
+  I18nConfig,
+  WorkspaceProject,
+  WorkspaceProjectGroup,
+  WorkspaceConfig,
+  SecurityConfig,
+  MarkdownConfig,
+  EditLinkConfig,
+  ServeConfig,
   PluginHooks,
   Capability,
   PageContext,

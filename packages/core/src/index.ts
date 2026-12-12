@@ -12,7 +12,9 @@
  * --------------------------------------------------------------------
  */
 
-export function defineConfig(config: any): any {
+import type { UserConfig } from '@docmd/api';
+
+export function defineConfig<T extends UserConfig = UserConfig>(config: T): T {
   return config;
 }
 
@@ -34,8 +36,26 @@ export { buildWorkspace, detectWorkspace, isWorkspace } from './engine/workspace
 // are encouraged to migrate to @docmd/api.
 export { createActionDispatcher, safePath, createSourceTools } from '@docmd/api';
 
-// Plugin API types (re-exported from @docmd/api)
+// Config & Plugin API types (re-exported from @docmd/api)
 export type {
+  UserConfig,
+  DocConfigShape,
+  NavItem,
+  LogoConfig,
+  CustomPaletteConfig,
+  ThemeConfig,
+  BannerConfig,
+  LayoutConfig,
+  FooterConfig,
+  VersionsConfig,
+  I18nConfig,
+  WorkspaceProject,
+  WorkspaceProjectGroup,
+  WorkspaceConfig,
+  SecurityConfig,
+  MarkdownConfig,
+  EditLinkConfig,
+  ServeConfig,
   ActionCaller,
   ServerHandle,
   ActionContext,

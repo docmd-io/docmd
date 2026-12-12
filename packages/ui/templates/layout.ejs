@@ -361,6 +361,7 @@
                               <small>Structured page data for pipelines</small>
                             </span>
                           </button>
+                          <% if (_isPrintEnabled) { %>
                           <button type="button" class="docmd-action-item print-button" role="menuitem">
                             <span class="docmd-action-item-icon"><%- renderIcon('printer') %></span>
                             <span class="docmd-action-item-text">
@@ -368,6 +369,7 @@
                               <small>Print-ready layout or PDF export</small>
                             </span>
                           </button>
+                          <% } %>
                         </div>
                       </div>
 
@@ -617,17 +619,21 @@
 
     <%- await include('partials/cookie-consent', { config, t: typeof t === 'function' ? t : null }) %>
 
-    <script>
-      window.DOCMD_PAGE_VARIABLES = <%- JSON.stringify(locals.pageVariables || {}).replace(/</g, '\\u003c') %>;
-    </script>
-    <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>"></script>
-    <% if (locals.i18nStringMode) { %>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-strings.js?v=<%= buildHash %>"></script>
+    <% if (locals.allLocales && allLocales && allLocales.length > 1) { %>
+      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-manifest.js?v=<%= buildHash %>" defer></script>
     <% } %>
-    <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>"></script>
+    <% if (locals.pageVariables && Object.keys(pageVariables).length > 0) { %>
+      <script>window.__DOCMD_VARIABLES__ = <%- JSON.stringify(pageVariables).replace(/</g, '\\u003c') %>;</script>
+    <% } %>
+    <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>" defer></script>
+    <% if (locals.i18nStringMode) { %>
+      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-strings.js?v=<%= buildHash %>" defer></script>
+    <% } %>
+    <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>" defer></script>
     <%- pluginBodyScriptsHtml || '' %>
-    <% (customJsFiles || []).forEach(jsFile => { %>
-      <script src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>"></script>
-    <% }); %>
+    <% (customJsFiles || []).forEach(jsFile => {
+      if (jsFile && jsFile.trim() !== '') { %>
+      <script src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>" defer></script>
+    <% } }); %>
   </body>
 </html>

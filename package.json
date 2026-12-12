@@ -1,6 +1,6 @@
 {
   "name": "@docmd/monorepo",
-  "version": "0.10.4-beta.0",
+  "version": "0.11.0-beta.0",
   "private": true,
   "description": "Documentation for humans and AI agents. Monorepo for @docmd/core and ecosystem.",
   "scripts": {
@@ -32,11 +32,11 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "chalk": "^6.0.1",
     "docmd-search": "^0.1.9",
     "esbuild": "^0.28.2",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "~8.74.0"

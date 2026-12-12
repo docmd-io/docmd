@@ -377,38 +377,335 @@ export interface PageContext {
 // Build Contexts
 // ---------------------------------------------------------------------------
 
-/**
- * D-M2: minimal canonical types for the build contexts. Previously both
- * `config` and `pages` were `any`, which forced plugin authors to either
- * reach for type assertions or write untyped code. Plugin authors who
- * need richer shapes can still cast to a wider type — these are the
- * structural minimums that every plugin can rely on.
- *
- * The full config shape lives in `@docmd/core`'s `normalizeConfig`
- * output; exposing it here would create a circular import. Plugin
- * authors who need the full shape can extend with intersection types.
- */
-export interface DocConfigShape {
+export interface NavItem {
   title: string;
-  url?: string;
-  base?: string;
-  src?: string;
-  out?: string;
-  theme?: Record<string, any>;
-  layout?: Record<string, any>;
-  i18n?: Record<string, any>;
-  versions?: Record<string, any>;
-  workspace?: Record<string, any>;
-  static?: string | string[] | boolean;
-  plugins?: Record<string, any>;
-  markdown?: {
-    breaks?: boolean;
-    linkify?: boolean;
-    typographer?: boolean;
-    linkifyDefaultScheme?: 'https' | 'http';
+  path?: string;
+  icon?: string;
+  external?: boolean;
+  collapsible?: boolean;
+  collapsed?: boolean;
+  badge?: string;
+  children?: NavItem[];
+  [key: string]: any;
+}
+
+export interface LogoConfig {
+  light?: string;
+  dark?: string;
+  alt?: string;
+  href?: string;
+  height?: string;
+}
+
+export interface CustomPaletteConfig {
+  accent?: string;
+  accentHover?: string;
+  accentDark?: string;
+  accentHoverDark?: string;
+  bg?: string;
+  bgDark?: string;
+  surface?: string;
+  surfaceDark?: string;
+  [key: string]: string | undefined;
+}
+
+export interface ThemeConfig {
+  /** Built-in palette name (e.g. `'default'`, `'ocean'`, `'forest'`, `'amber'`, `'rose'`, `'slate'`, `'sky'`, `'ruby'`, `'retro'`) or custom palette tokens. */
+  palette?: string | CustomPaletteConfig;
+  /** Built-in typography preset (e.g. `'default'`, `'editorial'`, `'mono'`). */
+  font?: string;
+  /** Initial appearance mode. */
+  appearance?: 'light' | 'dark' | 'system';
+  /** Legacy alias for `appearance`. */
+  defaultMode?: 'light' | 'dark' | 'system';
+  /** Show the light/dark mode toggle button. */
+  enableModeToggle?: boolean;
+  /** Additional user CSS files (relative to project root). */
+  customCss?: string[];
+  /** Additional user JS files (relative to project root). */
+  customJs?: string[];
+  /** Code copy button toggle. */
+  codeCopy?: boolean;
+  /** Legacy theme name (automatically maps `sky`/`ruby`/`retro` to classic template palettes). */
+  name?: string;
+  [key: string]: any;
+}
+
+export interface BannerConfig {
+  enabled?: boolean;
+  position?: 'top' | 'sidebar-top' | 'sidebar-bottom' | 'toc-top' | 'toc-bottom';
+  variant?: 'info' | 'success' | 'warning' | 'danger' | 'neutral';
+  icon?: string;
+  text?: string;
+  link?: { text: string; url: string; external?: boolean };
+  image?: string;
+  dismissible?: boolean;
+  [key: string]: any;
+}
+
+export interface LayoutConfig {
+  spa?: boolean;
+  breadcrumbs?: boolean;
+  focusMode?: boolean;
+  print?: boolean;
+  titleSeparator?: string;
+  titleAppend?: boolean;
+  header?: { enabled?: boolean; [key: string]: any };
+  sidebar?: {
+    enabled?: boolean;
+    collapsible?: boolean;
+    defaultCollapsed?: boolean;
+    position?: 'left' | 'right';
+    [key: string]: any;
+  };
+  toc?: {
+    enabled?: boolean;
+    title?: string;
+    depth?: number;
+    [key: string]: any;
+  };
+  menubar?: {
+    enabled?: boolean;
+    position?: 'top' | 'header';
+    items?: Array<{ label: string; url: string; icon?: string; external?: boolean; children?: any[] }>;
+    [key: string]: any;
+  };
+  optionsMenu?: {
+    position?: 'header' | 'menubar' | 'sidebar-top' | 'sidebar-bottom';
+    components?: {
+      search?: boolean;
+      theme?: boolean;
+      sponsor?: string | boolean;
+      focusMode?: boolean;
+      print?: boolean;
+      language?: boolean;
+      [key: string]: any;
+    };
+    [key: string]: any;
+  };
+  copyWidgets?: {
+    enabled?: boolean;
+    raw?: boolean;
+    context?: boolean;
+    aiShare?: boolean;
+    [key: string]: any;
+  };
+  banner?: BannerConfig;
+  banners?: Partial<Record<'top' | 'sidebar-top' | 'sidebar-bottom' | 'toc-top' | 'toc-bottom', BannerConfig>>;
+  footer?: FooterConfig;
+  [key: string]: any;
+}
+
+export interface FooterConfig {
+  style?: 'minimal' | 'complete';
+  copyright?: string;
+  branding?: boolean;
+  description?: string;
+  columns?: Array<{
+    title: string;
+    links: Array<{ text: string; url: string; icon?: string; external?: boolean }>;
+  }>;
+  [key: string]: any;
+}
+
+export interface VersionsConfig {
+  current: string;
+  position?: 'sidebar-top' | 'sidebar-bottom' | 'header';
+  all: Array<{
+    id: string;
+    dir: string;
+    label: string;
+    navigation?: NavItem[];
+    [key: string]: any;
+  }>;
+  [key: string]: any;
+}
+
+export interface I18nConfig {
+  default: string;
+  position?: 'sidebar-top' | 'sidebar-bottom' | 'header';
+  stringMode?: boolean;
+  locales: Array<{
+    id: string;
+    label: string;
+    dir?: 'ltr' | 'rtl';
+    strings?: Record<string, string>;
+    [key: string]: any;
+  }>;
+  [key: string]: any;
+}
+
+export interface WorkspaceProject {
+  title: string;
+  prefix: string;
+  src: string;
+  icon?: string;
+  hidden?: boolean;
+  group?: string;
+  [key: string]: any;
+}
+
+export interface WorkspaceProjectGroup {
+  group: string;
+  items: WorkspaceProject[];
+}
+
+export interface WorkspaceConfig {
+  name?: string;
+  assets?: string;
+  switcher?: {
+    enabled?: boolean;
+    position?: 'header' | 'sidebar-top' | 'sidebar-bottom';
+    [key: string]: any;
+  };
+  projects?: Array<WorkspaceProject | WorkspaceProjectGroup>;
+  [key: string]: any;
+}
+
+export interface SecurityConfig {
+  html?: 'allow' | 'escape' | 'strip';
+  allowEnv?: string[];
+  [key: string]: any;
+}
+
+export interface MarkdownConfig {
+  breaks?: boolean;
+  linkify?: boolean;
+  typographer?: boolean;
+  linkifyDefaultScheme?: 'https' | 'http';
+  headingIds?: 'nested' | 'github';
+  [key: string]: any;
+}
+
+export interface EditLinkConfig {
+  enabled?: boolean;
+  baseUrl?: string;
+  text?: string;
+}
+
+export interface ServeConfig {
+  port?: number;
+  host?: string;
+  actions?: {
+    enabled?: boolean;
+    identityHeader?: string;
+    allowedOrigins?: string[];
     [key: string]: any;
   };
   [key: string]: any;
+}
+
+/**
+ * Full user-facing configuration interface for `docmd.config.ts` / `docmd.config.js` / `docmd.config.json`.
+ *
+ * @example
+ * ```ts
+ * import { defineConfig, type UserConfig } from '@docmd/core';
+ *
+ * const config: UserConfig = defineConfig({
+ *   title: 'My Docs',
+ *   template: 'default',
+ *   theme: { palette: 'ocean', appearance: 'system' },
+ * });
+ *
+ * export default config;
+ * ```
+ */
+export interface UserConfig {
+  /** Optional JSON Schema URI for editor validation in `docmd.config.json`. */
+  $schema?: string;
+  /** Site title shown in `<title>`, top bar, and SEO metadata. */
+  title?: string;
+  /** Canonical public site URL (e.g. `https://docs.example.com`). */
+  url?: string;
+  /** Subpath deployment base (e.g. `'/docs/'`). Defaults to `'/'`. */
+  base?: string;
+  /** Markdown source directory (defaults to `'docs'`). */
+  src?: string;
+  /** Build output directory (defaults to `'site'`). */
+  out?: string;
+  /** Path to favicon asset. */
+  favicon?: string;
+  /** Site logo configuration (light/dark variants). */
+  logo?: LogoConfig;
+  /** Active template name (e.g. `'default'`, `'classic'`, `'summer'`, or npm package name). */
+  template?: string;
+  /** Visual palette, typography, appearance, and custom assets. */
+  theme?: ThemeConfig;
+  /** Shell layout, header, sidebar, TOC, breadcrumbs, banners, and footer options. */
+  layout?: LayoutConfig;
+  /** Top-level footer config (shorthand for `layout.footer`). */
+  footer?: string | FooterConfig;
+  /** Explicit sidebar navigation tree. */
+  navigation?: NavItem[];
+  /** Auto-generate navigation from folder structure when `navigation` is omitted. */
+  autoNav?: boolean | Record<string, any>;
+  /** Infer page H1 title automatically when frontmatter `title` is omitted. */
+  autoTitleFromH1?: boolean;
+  /** Enable Prev/Next page navigation links at the bottom of pages. */
+  pageNavigation?: boolean;
+  /** Enable copy buttons on fenced code blocks. */
+  copyCode?: boolean;
+  /** Built-in search toggle or configuration. */
+  search?: boolean | Record<string, any>;
+  /** Minify generated HTML/CSS/JS output. */
+  minify?: boolean;
+  /** Strict build validation (fail on broken links or config errors). */
+  strict?: boolean;
+  /** "Edit this page" link configuration. */
+  editLink?: EditLinkConfig;
+  /** Plugin configuration map keyed by plugin short name or package name. */
+  plugins?: Record<string, any>;
+  /** Multi-version documentation configuration. */
+  versions?: VersionsConfig;
+  /** Multi-language / i18n configuration. */
+  i18n?: I18nConfig;
+  /** Multi-project workspace configuration. */
+  workspace?: WorkspaceConfig;
+  /** Shorthand project list for multi-project root workspace configs. */
+  projects?: Array<WorkspaceProject | WorkspaceProjectGroup>;
+  /** Client-side and server-side URL redirect map (`{ '/old': '/new' }`). */
+  redirects?: Record<string, string>;
+  /** Custom 404 page configuration. */
+  notFound?: { title?: string; content?: string; [key: string]: any };
+  /** Static files/folders copied verbatim to site root. */
+  static?: string | string[] | boolean;
+  /** Markdown parser options. */
+  markdown?: MarkdownConfig;
+  /** Security and HTML sanitization policy. */
+  security?: SecurityConfig;
+  /** Global template/page interpolation variables (object or file path). */
+  variables?: string | Record<string, any>;
+  /** Build acceleration engine (`'js'`, `'rust'`, `'python'`, or `'auto'`). */
+  engine?: string;
+  /** Production server (`docmd serve`) configuration. */
+  serve?: ServeConfig;
+  /** docmd Cloud integration settings. */
+  cloud?: Record<string, any>;
+  /** Cookie consent banner configuration. */
+  cookie?: Record<string, any>;
+  /** Sponsor link configuration. */
+  sponsor?: string | { enabled?: boolean; url?: string; [key: string]: any };
+  /** Additional user CSS files (root shorthand). */
+  customCss?: string[];
+  /** Additional user JS files (root shorthand). */
+  customJs?: string[];
+  /** Legacy v2 aliases preserved for backwards compatibility. */
+  siteTitle?: string;
+  siteUrl?: string;
+  srcDir?: string;
+  outputDir?: string;
+  focusMode?: boolean;
+  print?: boolean;
+  [key: string]: any;
+}
+
+/**
+ * Canonical resolved config shape passed to plugin hooks.
+ * Always guarantees a resolved `title` string.
+ */
+export interface DocConfigShape extends UserConfig {
+  title: string;
 }
 
 export interface PageInfoShape {

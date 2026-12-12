@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-mermaid",
-  "version": "0.10.4-beta.0",
+  "version": "0.11.0-beta.0",
   "description": "Mermaid diagram and flowchart rendering plugin for docmd.",
   "type": "module",
   "main": "dist/index.js",
@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@docmd/api": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "mermaid": "^12.4.1",
     "tsx": "^4.23.15"

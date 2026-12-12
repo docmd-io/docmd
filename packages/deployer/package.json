@@ -1,6 +1,6 @@
 {
   "name": "@docmd/deployer",
-  "version": "0.10.4-beta.0",
+  "version": "0.11.0-beta.0",
   "description": "Deployment adapters and static site publisher for docmd sites.",
   "type": "module",
   "main": "dist/index.js",
@@ -18,7 +18,7 @@
     "@docmd/api": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.12"
   },
   "keywords": [
     "docmd",

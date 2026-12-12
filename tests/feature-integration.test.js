@@ -1010,7 +1010,7 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
   assert('enabled: focus toolbar present', htmlB?.includes('id="docmd-focus-toolbar"'));
   assert('enabled: focus mode button in options-menu', htmlB?.includes('class="focus-mode-toggle-button"'));
   assert('enabled: print button in focus toolbar', htmlB?.includes('class="docmd-focus-btn print-button"'));
-  assert('enabled: print button in copy-widgets row', htmlB?.includes('class="docmd-copy-btn print-button"'));
+  assert('enabled: print button in copy-widgets row', Boolean(htmlB?.includes('class="docmd-copy-btn print-button"') || htmlB?.includes('class="docmd-action-item print-button"')));
   assert('enabled: options-menu does NOT have print button', !htmlB?.match(/<div class="docmd-options-menu"[^>]*>[\s\S]*?<button class="print-button"/));
 
   // Part C: Backwards compatibility with root-level focusMode, print, and customJs
@@ -1026,7 +1026,7 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
   assert('builds with root-level legacy fallbacks', rC.ok);
   const htmlC = readSite(dirC, 'index.html');
   assert('legacy fallback: focus mode enabled', htmlC?.includes('class="focus-mode-toggle-button"'));
-  assert('legacy fallback: print button enabled in copy widgets', htmlC?.includes('class="docmd-copy-btn print-button"'));
+  assert('legacy fallback: print button enabled in copy widgets', Boolean(htmlC?.includes('class="docmd-copy-btn print-button"') || htmlC?.includes('class="docmd-action-item print-button"')));
   assert('legacy fallback: customJs script included', htmlC?.includes('assets/legacy.js'));
 }
 
@@ -1057,7 +1057,7 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
   assert('builds with docmd.config.jsonc', r.ok);
   const html = readSite(dir, 'index.html');
   assert('jsonc: page title rendered with comment characters', html?.includes('JSONC Configured Docs // with comment chars'));
-  assert('jsonc: layout print button present', html?.includes('class="docmd-copy-btn print-button"'));
+  assert('jsonc: layout print button present', Boolean(html?.includes('class="docmd-copy-btn print-button"') || html?.includes('class="docmd-action-item print-button"')));
   assert('jsonc: footer copyright preserved with comment characters', html?.includes('Preserves // strings and /* strings */ cleanly'));
 }
 
