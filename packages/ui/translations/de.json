@@ -45,5 +45,11 @@
   "goToTop": "Nach oben",
   "print": "Drucken",
   "focusMode": "Fokusmodus",
-  "exitFocusMode": "Fokusmodus beenden"
+  "exitFocusMode": "Fokusmodus beenden",
+  "copy": "Kopieren",
+  "export": "Exportieren",
+  "askAi": "KI fragen",
+  "share": "Teilen",
+  "backToBlog": "Zurueck zum Blog",
+  "allPosts": "Alle Beitraege"
 }

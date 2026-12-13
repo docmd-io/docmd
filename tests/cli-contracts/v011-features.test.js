@@ -291,6 +291,8 @@ export const test = runTestFile({
       const blogIndexHtml = readSite(dir, 'blog/index.html');
       assert(blogIndexHtml.includes('layout-landing') && blogIndexHtml.includes('no-sidebar'),
         'V011-21: layout: landing sets layout-landing and hides sidebar by default');
+      assert(!blogIndexHtml.includes('class="page-navigation"') && !blogIndexHtml.includes('docmd-page-actions'),
+        'V011-21b: layout: landing hides prev/next nav and copy widgets by default');
       assert(blogIndexHtml.includes('docmd-blogs-grid') && blogIndexHtml.includes('Launching v0.11') && blogIndexHtml.includes('Speeding Up Builds'),
         'V011-22: ::: blogs hydrates site articles into blog index');
       assert(blogIndexHtml.includes('docmd-blogs-toolbar'),
@@ -301,6 +303,10 @@ export const test = runTestFile({
         'V011-24: layout: article sets layout-article and hides sidebar + TOC by default');
       assert(articleHtml.includes('docmd-article-header') && articleHtml.includes('Ada Lovelace') && articleHtml.includes('min read'),
         'V011-25: layout: article renders article header with author and reading time');
+      assert(articleHtml.includes('docmd-article-rail') && articleHtml.includes('docmd-article-share-rail') && articleHtml.includes('Speeding Up Builds'),
+        'V011-25b: layout: article renders borderless left blog rail, right share rail, and chronological blog next-post nav');
+      assert(homeHtml.includes('<span>Copy</span>') && !homeHtml.includes('<span>copy</span>'),
+        'V011-25c: Copy action button uses properly capitalized translation');
 
       const rawHtml = readSite(dir, 'raw/index.html');
       assert(rawHtml.includes('raw-only') && !rawHtml.includes('docmd-topbar'),

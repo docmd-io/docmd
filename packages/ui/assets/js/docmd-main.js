@@ -947,6 +947,47 @@
       }
       return;
     }
+
+    // Article Share rail actions (copy link + social networks)
+    const shareCopyBtn = e.target.closest('[data-share-copy]');
+    if (shareCopyBtn) {
+      const url = window.location.href;
+      const flash = () => {
+        const prev = shareCopyBtn.innerHTML;
+        shareCopyBtn.classList.add('is-copied');
+        shareCopyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        setTimeout(() => {
+          shareCopyBtn.classList.remove('is-copied');
+          shareCopyBtn.innerHTML = prev;
+        }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(flash).catch(flash);
+      } else {
+        flash();
+      }
+      return;
+    }
+
+    const shareNetBtn = e.target.closest('[data-share-network]');
+    if (shareNetBtn) {
+      const net = shareNetBtn.getAttribute('data-share-network');
+      const url = encodeURIComponent(window.location.href);
+      const title = encodeURIComponent(document.querySelector('.docmd-article-title, h1')?.textContent?.trim() || document.title);
+      const targets = {
+        x: `https://x.com/intent/tweet?text=${title}&url=${url}`,
+        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+        reddit: `https://www.reddit.com/submit?url=${url}&title=${title}`,
+        hn: `https://news.ycombinator.com/submitlink?u=${url}&t=${title}`,
+        email: `mailto:?subject=${title}&body=${title}%0A%0A${url}`
+      };
+      const dest = targets[net];
+      if (dest) {
+        if (net === 'email') window.location.href = dest;
+        else window.open(dest, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
     if (!e.target.closest('.docmd-topbar-dropdown')) {
       document.querySelectorAll('.docmd-topbar-dropdown.is-open').forEach(el => {
         el.classList.remove('is-open');

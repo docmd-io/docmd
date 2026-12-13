@@ -45,5 +45,11 @@
   "goToTop": "맨 위로 이동",
   "print": "인쇄",
   "focusMode": "포커스 모드",
-  "exitFocusMode": "포커스 모드 종료"
+  "exitFocusMode": "포커스 모드 종료",
+  "copy": "복사",
+  "export": "내보내기",
+  "askAi": "AI에게 묻기",
+  "share": "공유",
+  "backToBlog": "블로그로 돌아가기",
+  "allPosts": "모든 글"
 }

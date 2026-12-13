@@ -661,6 +661,13 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
     });
   }
 
+  // Sort articles chronologically (newest first, tie-break by title) so article prev/next
+  // navigation and the left-side blog rail always match the ::: blogs listing order.
+  siteArticles.sort((a, b) => {
+    if (a.dateTs !== b.dateTs) return b.dateTs - a.dateTs;
+    return (a.title || '').localeCompare(b.title || '');
+  });
+
   const writeQueue: { finalPath: string; html: string }[] = [];
 
   // Process pages in batches to allow concurrent hook execution (e.g. Git log calls)
@@ -948,12 +955,39 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
         frontmatter: page.frontmatter
       }) : {};
 
+      // For layout: article pages, wire prevPage / nextPage to chronological blog post order
+      // (newer -> older) instead of docs navigation.json siblings.
+      let resolvedPrevPage = fixNeighbor(prevPage);
+      let resolvedNextPage = fixNeighbor(nextPage);
+      const articleListForTemplate = pageLayout === 'article'
+        ? siteArticles.map((a) => ({
+            title: a.title,
+            path: a.path,
+            url: buildRelativeUrl(a.path),
+            isActive: a.path === navPath,
+          }))
+        : [];
+      if (pageLayout === 'article') {
+        const curArticleIdx = siteArticles.findIndex((a) => a.path === navPath);
+        if (curArticleIdx !== -1) {
+          const newer = curArticleIdx > 0 ? siteArticles[curArticleIdx - 1] : null;
+          const older = curArticleIdx < siteArticles.length - 1 ? siteArticles[curArticleIdx + 1] : null;
+          resolvedPrevPage = newer ? { title: newer.title, path: newer.path, url: buildRelativeUrl(newer.path) } : null;
+          resolvedNextPage = older ? { title: older.title, path: older.path, url: buildRelativeUrl(older.path) } : null;
+        } else {
+          resolvedPrevPage = null;
+          resolvedNextPage = null;
+        }
+      }
+
       let fullHtml = await parser.renderTemplateAsync(templateString, {
         content: page.htmlContent,
         rawMarkdown: page.rawMarkdown || '',
         frontmatter: page.frontmatter,
         pageLayout,
         readingTime,
+        siteArticles: articleListForTemplate,
+        canonicalUrl: pageUrls.canonical || pageUrls.pathname,
         headings: page.headings,
         config,
         buildHash,
@@ -974,8 +1008,8 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
         emitBaseTag,
         navRootPrefix,
         navigationHtml,
-        prevPage: fixNeighbor(prevPage),
-        nextPage: fixNeighbor(nextPage),
+        prevPage: resolvedPrevPage,
+        nextPage: resolvedNextPage,
         logo: config.logo,
         theme: config.theme,
 

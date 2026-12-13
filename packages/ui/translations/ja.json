@@ -45,5 +45,11 @@
   "goToTop": "トップへ戻る",
   "print": "印刷",
   "focusMode": "フォーカスモード",
-  "exitFocusMode": "フォーカスモードを終了"
+  "exitFocusMode": "フォーカスモードを終了",
+  "copy": "コピー",
+  "export": "エクスポート",
+  "askAi": "AIに聞く",
+  "share": "共有",
+  "backToBlog": "ブログに戻る",
+  "allPosts": "すべての記事"
 }

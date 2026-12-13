@@ -824,3 +824,4 @@ body.summer-template.layout-landing .summer-main-inner { max-width: 1140px; marg
 .docmd-blogs-page-btn { min-width: 32px; height: 32px; padding: 0 0.6rem; border-radius: 7px; border: 1px solid var(--summer-border); background: var(--summer-surface); color: var(--summer-ink); cursor: pointer; }
 .docmd-blogs-page-btn.is-active { background: var(--summer-accent); border-color: var(--summer-accent); color: #fff; }
 .docmd-blogs-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.sidebar-nav .nav-badge + .collapse-icon-wrapper, .sidebar-nav .nav-badge + .nav-external-icon { margin-inline-start: 0.25rem; }

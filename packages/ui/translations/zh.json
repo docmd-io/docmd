@@ -45,5 +45,11 @@
   "goToTop": "回到顶部",
   "print": "打印",
   "focusMode": "专注模式",
-  "exitFocusMode": "退出专注模式"
+  "exitFocusMode": "退出专注模式",
+  "copy": "复制",
+  "export": "导出",
+  "askAi": "询问 AI",
+  "share": "分享",
+  "backToBlog": "返回博客",
+  "allPosts": "全部文章"
 }

@@ -45,5 +45,11 @@
   "goToTop": "回到頂部",
   "print": "列印",
   "focusMode": "專注模式",
-  "exitFocusMode": "結束專注模式"
+  "exitFocusMode": "結束專注模式",
+  "copy": "複製",
+  "export": "匯出",
+  "askAi": "詢問 AI",
+  "share": "分享",
+  "backToBlog": "返回部落格",
+  "allPosts": "所有文章"
 }

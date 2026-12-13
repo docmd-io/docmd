@@ -7556,7 +7556,7 @@ body.docmd-v2 .page-navigation a.next-page:hover .page-nav-icon {
 
 /* ── Modern Git Last Updated Row & Floating Commit History Card ──────────── */
 body.docmd-v2 .page-footer-actions {
-    margin-block-start: 1.5rem;
+    margin-block: 1.5rem 1.85rem;
     padding: 0.9rem 0 0;
     border-top: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
     font-size: 0.84375rem;
@@ -9621,8 +9621,10 @@ samp {
 }
 
 .sidebar-nav .nav-badge + .collapse-icon-wrapper,
-.sidebar-nav .nav-badge + .nav-external-icon {
-    margin-inline-start: 0.25rem;
+body.docmd-v2 .sidebar-nav .nav-badge + .collapse-icon-wrapper,
+.sidebar-nav .nav-badge + .nav-external-icon,
+body.docmd-v2 .sidebar-nav .nav-badge + .nav-external-icon {
+    margin-inline-start: -0.15rem;
 }
 
 /* ==========================================================================
@@ -9848,7 +9850,7 @@ body.docmd-v2 .docmd-mobile-menubar {
 }
 
 /* ==========================================================================
-   v0.11 — Unified Page Layouts (Article / Blog & Landing)
+   v0.11 — Unified Layouts (Article / Blog 3-Column Editorial Shell & Landing)
    ========================================================================== */
 
 body.docmd-v2.layout-article .docmd-main-shell,
@@ -9856,15 +9858,240 @@ body.docmd-v2.layout-landing .docmd-main-shell {
     margin-inline-start: 0;
 }
 
+body.docmd-v2.layout-article .docmd-shell {
+    display: flex;
+    align-items: flex-start;
+    max-width: 1440px;
+    margin-inline: auto;
+}
+
+/* Left borderless sticky blog-post rail (replaces docs sidebar cleanly) */
+body.docmd-v2 .docmd-article-rail {
+    width: 248px;
+    flex-shrink: 0;
+    position: sticky;
+    top: calc(var(--docmd-topbar-h, 58px) + var(--docmd-banner-visible, 0px));
+    max-height: calc(100vh - var(--docmd-topbar-h, 58px) - var(--docmd-banner-visible, 0px));
+    overflow-y: auto;
+    padding: 2.15rem 1rem 2.5rem 1.6rem;
+    background: transparent;
+    border: none;
+}
+
+body.docmd-v2 .docmd-article-rail-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+body.docmd-v2 .docmd-article-rail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    margin-bottom: 1.35rem;
+    font-size: 0.84rem;
+    font-weight: 560;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-back:hover {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-back svg {
+    width: 15px;
+    height: 15px;
+    transition: transform 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-back:hover svg {
+    transform: translateX(-2px);
+}
+
+body.docmd-v2 .docmd-article-rail-heading {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 0.78;
+    margin-bottom: 0.5rem;
+}
+
+body.docmd-v2 .docmd-article-rail-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+body.docmd-v2 .docmd-article-rail-link {
+    display: block;
+    padding: 0.36rem 0.55rem;
+    margin-inline-start: -0.55rem;
+    border-radius: 7px;
+    font-size: 0.845rem;
+    line-height: 1.42;
+    font-weight: 450;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease, background-color 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-link:hover {
+    color: var(--text-heading);
+    background-color: color-mix(in srgb, var(--text-heading) 4%, transparent);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-link.is-active {
+    color: var(--accent-color);
+    font-weight: 600;
+    background-color: color-mix(in srgb, var(--accent-color) 8%, transparent);
+}
+
 body.docmd-v2.layout-article .content-layout {
+    display: flex !important;
+    flex-direction: row;
     justify-content: center;
+    align-items: stretch;
+    gap: 2.25rem;
 }
 
 body.docmd-v2.layout-article .main-content {
-    max-width: 760px;
+    max-width: 860px;
     width: 100%;
+    min-width: 0;
     margin-inline: auto;
-    padding-top: 2rem;
+    padding-top: 1.75rem;
+}
+
+body.docmd-v2.layout-article .docmd-breadcrumbs-row.is-article-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.15rem;
+}
+
+body.docmd-v2.layout-article .docmd-breadcrumbs-row.is-article-bar .docmd-page-actions {
+    margin-inline-start: auto;
+}
+
+body.docmd-v2.layout-article .docmd-article-back-inline {
+    margin-bottom: 0;
+}
+
+body.docmd-v2.layout-article .docmd-article-back-inline.is-mobile-only {
+    display: none;
+}
+
+/* Right sticky Share rail */
+body.docmd-v2 .docmd-article-share-rail {
+    width: 64px;
+    flex-shrink: 0;
+    padding-top: 1.85rem;
+    align-self: stretch;
+}
+
+body.docmd-v2 .docmd-article-share-sticky {
+    position: sticky;
+    top: calc(var(--docmd-topbar-h, 58px) + var(--docmd-banner-visible, 0px) + 2rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+body.docmd-v2 .docmd-share-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 0.72;
+}
+
+body.docmd-v2 .docmd-share-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.42rem;
+}
+
+body.docmd-v2 .docmd-share-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: none;
+    background-color: color-mix(in srgb, var(--text-heading) 4.8%, transparent);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+body.docmd-v2 .docmd-share-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.docmd-v2 .docmd-share-btn:hover {
+    background-color: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    color: var(--accent-color);
+    transform: translateY(-1px);
+}
+
+body.docmd-v2 .docmd-share-btn.is-copied {
+    background-color: rgba(16, 185, 129, 0.15);
+    color: #059669;
+}
+
+[data-theme="dark"] body.docmd-v2 .docmd-share-btn.is-copied {
+    color: #34d399;
+}
+
+@media (max-width: 1180px) {
+    body.docmd-v2 .docmd-article-rail {
+        display: none;
+    }
+
+    body.docmd-v2.layout-article .docmd-article-back-inline.is-mobile-only {
+        display: inline-flex;
+    }
+
+    body.docmd-v2.layout-article .content-layout {
+        flex-direction: column !important;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    body.docmd-v2 .docmd-article-share-rail {
+        width: 100%;
+        max-width: 860px;
+        margin: 0 auto 1.25rem;
+        padding: 0 1.25rem;
+    }
+
+    body.docmd-v2 .docmd-article-share-sticky {
+        position: static;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 0.75rem;
+    }
+
+    body.docmd-v2 .docmd-share-buttons {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
 }
 
 body.docmd-v2.layout-landing .content-layout {
@@ -9888,7 +10115,7 @@ body.docmd-v2.layout-landing .main-content {
     gap: 0.4rem;
     margin-bottom: 1.25rem;
     font-size: 0.84rem;
-    font-weight: 500;
+    font-weight: 550;
     color: var(--text-muted);
     text-decoration: none;
     transition: color 140ms ease, transform 140ms ease;

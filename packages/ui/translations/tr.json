@@ -45,5 +45,11 @@
   "goToTop": "Başa dön",
   "print": "Yazdır",
   "focusMode": "Odak modu",
-  "exitFocusMode": "Odak modundan çık"
+  "exitFocusMode": "Odak modundan çık",
+  "copy": "Kopyala",
+  "export": "Disa aktar",
+  "askAi": "AI sor",
+  "share": "Paylas",
+  "backToBlog": "Bloga don",
+  "allPosts": "Tum yazilar"
 }

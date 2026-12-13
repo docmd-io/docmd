@@ -45,5 +45,11 @@
   "goToTop": "Volver arriba",
   "print": "Imprimir",
   "focusMode": "Modo de enfoque",
-  "exitFocusMode": "Salir del modo de enfoque"
+  "exitFocusMode": "Salir del modo de enfoque",
+  "copy": "Copiar",
+  "export": "Exportar",
+  "askAi": "Preguntar IA",
+  "share": "Compartir",
+  "backToBlog": "Volver al Blog",
+  "allPosts": "Todos los articulos"
 }

@@ -5063,3 +5063,4 @@ body.layout-landing .main-content { max-width: 1140px; margin-inline: auto; }
 .docmd-blogs-page-btn { min-width: 32px; height: 32px; padding: 0 0.6rem; border-radius: 7px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); cursor: pointer; }
 .docmd-blogs-page-btn.is-active { background: var(--accent-color); border-color: var(--accent-color); color: #fff; }
 .docmd-blogs-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.sidebar-nav .nav-badge + .collapse-icon-wrapper, .sidebar-nav .nav-badge + .nav-external-icon { margin-inline-start: 0.25rem; }
