@@ -88,17 +88,30 @@
   <% }); %>
 
   <%
-    const _noSidebar = (sidebarConfig?.enabled === false);
     const _fmLayout = locals.frontmatter && typeof frontmatter.layout === 'string' ? frontmatter.layout.trim().toLowerCase() : '';
+    const _pageLayout = locals.pageLayout || (
+      (_fmLayout === 'article' || _fmLayout === 'blog' || _fmLayout === 'post') ? 'article' :
+      (_fmLayout === 'landing' || _fmLayout === 'page' || _fmLayout === 'full') ? 'landing' :
+      (_fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference') ? 'reference' : 'doc'
+    );
     const _hasOpenApi = Boolean(content && /class="oa-spec[\s"]/.test(String(content)));
-    const _isReferenceLayout = _fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default');
-    const _tocDisabled = _isReferenceLayout || (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
+    const _isArticleLayout = _pageLayout === 'article';
+    const _isLandingLayout = _pageLayout === 'landing';
+    const _isReferenceLayout = _pageLayout === 'reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default' && !_isArticleLayout && !_isLandingLayout);
+    const _fmSidebarExplicit = locals.frontmatter && (frontmatter.sidebar === true || frontmatter.sidebar === 'true');
+    const _fmSidebarHidden = locals.frontmatter && (frontmatter.sidebar === false || frontmatter.sidebar === 'false');
+    const _noSidebar = (sidebarConfig?.enabled === false) || _fmSidebarHidden || ((_isArticleLayout || _isLandingLayout) && !_fmSidebarExplicit);
+    const _fmTocExplicit = locals.frontmatter && (frontmatter.toc === true || frontmatter.toc === 'true');
+    const _fmTocHidden = locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden');
+    const _tocDisabled = _isReferenceLayout || ((_isArticleLayout || _isLandingLayout) && !_fmTocExplicit) || (config.theme?.toc === false) || _fmTocHidden;
     const _noHeader = (headerConfig?.enabled === false);
     const _hasMenubar = (locals.menubarConfig && menubarConfig?.enabled !== false);
     const _banner = (locals.config && config.layout && (config.layout.banners?.['top'] || (config.layout.banner && (!config.layout.banner.position || config.layout.banner.position === 'top')))) || null;
     const _hasBanner = Boolean(_banner && (_banner.content || _banner.html || (_banner.link && _banner.link.url) || (typeof _banner === 'string' && _banner.trim())));
     const _bodyClasses = ['summer-template'];
     if (_isReferenceLayout) _bodyClasses.push('layout-reference');
+    if (_isArticleLayout) _bodyClasses.push('layout-article');
+    if (_isLandingLayout) _bodyClasses.push('layout-landing');
     if (_noSidebar) _bodyClasses.push('no-sidebar');
     if (_tocDisabled) _bodyClasses.push('toc-disabled');
     // We can also add no-toc class to body so that JS behaves properly on load

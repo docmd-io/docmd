@@ -66,16 +66,35 @@
     <% }); %>
     <%
       const _fmLayout = locals.frontmatter && typeof frontmatter.layout === 'string' ? frontmatter.layout.trim().toLowerCase() : '';
+      const _pageLayout = locals.pageLayout || (
+        (_fmLayout === 'article' || _fmLayout === 'blog' || _fmLayout === 'post') ? 'article' :
+        (_fmLayout === 'landing' || _fmLayout === 'page' || _fmLayout === 'full') ? 'landing' :
+        (_fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference') ? 'reference' : 'doc'
+      );
       const _hasOpenApi = Boolean(content && /class="oa-spec[\s"]/.test(String(content)));
-      const _isReferenceLayout = _fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default');
-      const _tocDisabled = _isReferenceLayout || (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
+      const _isArticleLayout = _pageLayout === 'article';
+      const _isLandingLayout = _pageLayout === 'landing';
+      const _isReferenceLayout = _pageLayout === 'reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default' && !_isArticleLayout && !_isLandingLayout);
+      const _fmTocExplicit = locals.frontmatter && (frontmatter.toc === true || frontmatter.toc === 'true');
+      const _fmTocHidden = locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden');
+      const _tocDisabled = _isReferenceLayout
+        || ((_isArticleLayout || _isLandingLayout) && !_fmTocExplicit)
+        || (config.theme?.toc === false)
+        || _fmTocHidden;
       const _tocCount = (Array.isArray(headings) && headings.length > 0)
         ? headings.filter(h => h.level >= 1 && h.level <= 4).length
         : (content ? (String(content).match(/<h[1-4]\b/gi) || []).length : 0);
       const _showTocRail = !_tocDisabled && _tocCount > 1;
-      const _hasSidebar = sidebarConfig?.enabled !== false;
+      const _fmSidebarExplicit = locals.frontmatter && (frontmatter.sidebar === true || frontmatter.sidebar === 'true');
+      const _fmSidebarHidden = locals.frontmatter && (frontmatter.sidebar === false || frontmatter.sidebar === 'false');
+      const _hasSidebar = sidebarConfig?.enabled !== false && !_fmSidebarHidden && (!(_isArticleLayout || _isLandingLayout) || _fmSidebarExplicit);
       const _hasHeader = headerConfig?.enabled !== false;
       const _hasMenubar = Boolean(locals.menubarConfig && menubarConfig?.enabled !== false);
+      const _mergeMenubarInTopbar = _hasMenubar && _hasHeader;
+      const _menubarLeft = (_hasMenubar && Array.isArray(menubarConfig.left)) ? menubarConfig.left : [];
+      const _menubarRight = (_hasMenubar && Array.isArray(menubarConfig.right)) ? menubarConfig.right : [];
+      const _menubarHref = (item) => item && item.external ? item.url : buildRelativeUrl(item?.url || '#');
+      const _menubarTarget = (item) => item && item.external ? ' target="_blank" rel="noopener noreferrer"' : '';
       const _hasTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['top'] || (config.layout.banner && (!config.layout.banner.position || config.layout.banner.position === 'top'))));
       const _hasTocTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-top'] || (config.layout.banner && config.layout.banner.position === 'toc-top')));
       const _hasTocBottomBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-bottom'] || (config.layout.banner && config.layout.banner.position === 'toc-bottom')));
@@ -95,10 +114,31 @@
         (locals.optionsMenu && optionsMenu.components?.print === true)
       ));
       const _showProjectInTopbar = Boolean(locals.workspace && workspace.switcher && workspace.switcher.enabled !== false && workspace.switcher.position !== 'sidebar-bottom' && workspace.switcher.position !== 'options-menu');
+      const _articleTags = Array.isArray(frontmatter?.tags)
+        ? frontmatter.tags.map(t => String(t).trim()).filter(Boolean)
+        : (typeof frontmatter?.tags === 'string' ? frontmatter.tags.split(',').map(t => t.trim()).filter(Boolean) : []);
+      const _articleAuthor = typeof frontmatter?.author === 'string'
+        ? frontmatter.author
+        : (frontmatter?.author && typeof frontmatter.author === 'object' ? String(frontmatter.author.name || '') : '');
+      const _articleAuthorRole = (frontmatter?.author && typeof frontmatter.author === 'object' ? String(frontmatter.author.role || '') : '') || (frontmatter?.authorRole ? String(frontmatter.authorRole) : '');
+      const _articleDateRaw = frontmatter?.date instanceof Date
+        ? frontmatter.date.toISOString().slice(0, 10)
+        : (frontmatter?.date ? String(frontmatter.date).trim() : '');
+      let _articleDateFmt = _articleDateRaw;
+      if (_articleDateRaw) {
+        const _dObj = new Date(_articleDateRaw);
+        if (!Number.isNaN(_dObj.getTime())) {
+          try { _articleDateFmt = _dObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); } catch {}
+        }
+      }
+      const _articleCover = frontmatter?.cover || frontmatter?.image || '';
+      const _articleCoverSafe = _articleCover && (/^https?:\/\//i.test(_articleCover) || _articleCover.startsWith('/') || _articleCover.startsWith('./') || _articleCover.startsWith('../') || !/^[a-z][a-z0-9+.-]*:/i.test(_articleCover))
+        ? (/^https?:\/\//i.test(_articleCover) ? _articleCover : (_articleCover.startsWith('/') ? assetBaseUrl + _articleCover.replace(/^\/+/, '') : _articleCover))
+        : '';
     %>
   </head>
   <body
-    class="docmd-v2<%= _isReferenceLayout ? ' layout-reference' : '' %><%= !_hasSidebar ? ' no-sidebar' : (sidebarConfig?.collapsible ? ' sidebar-collapsible' : ' sidebar-not-collapsible') %><%= _hasMenubar ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= !_hasHeader ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
+    class="docmd-v2<%= _isReferenceLayout ? ' layout-reference' : '' %><%= _isArticleLayout ? ' layout-article' : '' %><%= _isLandingLayout ? ' layout-landing' : '' %><%= !_hasSidebar ? ' no-sidebar' : (sidebarConfig?.collapsible ? ' sidebar-collapsible' : ' sidebar-not-collapsible') %><%= _hasMenubar && !_mergeMenubarInTopbar ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= _mergeMenubarInTopbar ? ' has-merged-menubar' : '' %><%= !_hasHeader ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
     data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
     data-copy-code-enabled="<%= config.copyCode === true %>"
     data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
@@ -127,7 +167,7 @@
       </div>
     <% } %>
 
-    <% if (_hasMenubar && menubarConfig.position !== 'header') { %>
+    <% if (_hasMenubar && !_mergeMenubarInTopbar && menubarConfig.position !== 'header') { %>
       <%- await include('partials/menubar', {
         menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu: locals.optionsMenu, t: typeof t === 'function' ? t : null
       }) %>
@@ -169,11 +209,82 @@
               <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
+          <% if (_mergeMenubarInTopbar && _menubarLeft.length > 0) { %>
+            <span class="docmd-topbar-sep docmd-menubar-sep" aria-hidden="true">/</span>
+            <nav class="docmd-topbar-menu" aria-label="Primary menu">
+              <% _menubarLeft.forEach(item => { %>
+                <% if (item.type === 'dropdown' && Array.isArray(item.items) && item.items.length > 0) { %>
+                  <div class="menubar-dropdown docmd-topbar-dropdown">
+                    <button class="menubar-dropdown-toggle docmd-topbar-link" type="button" aria-expanded="false" aria-label="<%= item.text %> menu">
+                      <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                      <span><%= item.text %></span>
+                      <%- renderIcon('chevron-down', { class: 'menubar-chevron' }) %>
+                    </button>
+                    <ul class="menubar-dropdown-menu docmd-topbar-dropdown-menu">
+                      <% item.items.forEach(sub => { %>
+                        <li>
+                          <a href="<%= _menubarHref(sub) %>"<%- _menubarTarget(sub) %>>
+                            <% if (sub.icon) { %><%- renderIcon(sub.icon, { class: 'menubar-icon' }) %><% } %>
+                            <span class="docmd-topbar-sub-text">
+                              <strong><%= sub.text %></strong>
+                              <% if (sub.description) { %><small><%= sub.description %></small><% } %>
+                            </span>
+                            <% if (sub.external) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                          </a>
+                        </li>
+                      <% }) %>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <a href="<%= _menubarHref(item) %>" class="docmd-topbar-link<%= item.type === 'title' ? ' is-title' : '' %>"<%- _menubarTarget(item) %>>
+                    <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                    <% if (item.text) { %><span><%= item.text %></span><% } %>
+                    <% if (item.external) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                  </a>
+                <% } %>
+              <% }) %>
+            </nav>
+          <% } %>
           <span class="header-title sr-only"><%= pageTitle %></span>
         </div>
 
         <div class="header-right docmd-topbar-right">
-          <% if (optionsMenu?.position === 'header' || (!optionsMenu?.position && optionsMenu)) { %>
+          <% if (_mergeMenubarInTopbar && _menubarRight.length > 0) { %>
+            <div class="docmd-topbar-right-links">
+              <% _menubarRight.forEach(item => { %>
+                <% if (item.type === 'dropdown' && Array.isArray(item.items) && item.items.length > 0) { %>
+                  <div class="menubar-dropdown docmd-topbar-dropdown">
+                    <button class="menubar-dropdown-toggle docmd-topbar-link" type="button" aria-expanded="false" aria-label="<%= item.text %> menu">
+                      <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                      <% if (item.text) { %><span><%= item.text %></span><% } %>
+                      <%- renderIcon('chevron-down', { class: 'menubar-chevron' }) %>
+                    </button>
+                    <ul class="menubar-dropdown-menu menubar-dropdown-right docmd-topbar-dropdown-menu">
+                      <% item.items.forEach(sub => { %>
+                        <li>
+                          <a href="<%= _menubarHref(sub) %>"<%- _menubarTarget(sub) %>>
+                            <% if (sub.icon) { %><%- renderIcon(sub.icon, { class: 'menubar-icon' }) %><% } %>
+                            <span class="docmd-topbar-sub-text">
+                              <strong><%= sub.text %></strong>
+                              <% if (sub.description) { %><small><%= sub.description %></small><% } %>
+                            </span>
+                            <% if (sub.external) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                          </a>
+                        </li>
+                      <% }) %>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <a href="<%= _menubarHref(item) %>" class="docmd-topbar-link<%= !item.text && item.icon ? ' is-icon-only' : '' %>"<%- _menubarTarget(item) %><% if (!item.text && item.ariaLabel) { %> aria-label="<%= item.ariaLabel %>"<% } else if (!item.text && item.title) { %> aria-label="<%= item.title %>" title="<%= item.title %>"<% } %>>
+                    <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                    <% if (item.text) { %><span><%= item.text %></span><% } %>
+                    <% if (item.external && item.text) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                  </a>
+                <% } %>
+              <% }) %>
+            </div>
+          <% } %>
+          <% if (optionsMenu?.position === 'header' || optionsMenu?.position === 'menubar' || (!optionsMenu?.position && optionsMenu)) { %>
             <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
           <% } %>
         </div>
@@ -181,7 +292,7 @@
     </header>
     <% } %>
 
-    <% if (_hasMenubar && menubarConfig.position === 'header') { %>
+    <% if (_hasMenubar && !_mergeMenubarInTopbar && menubarConfig.position === 'header') { %>
       <%- await include('partials/menubar', { menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu: locals.optionsMenu, t: typeof t === 'function' ? t : null }) %>
     <% } %>
 
@@ -219,6 +330,28 @@
           <% if (_showProjectInTopbar) { %>
             <div class="sidebar-project-switcher-wrapper docmd-mobile-only-switcher">
               <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+            </div>
+          <% } %>
+          <% if (_mergeMenubarInTopbar && (_menubarLeft.length > 0 || _menubarRight.length > 0)) { %>
+            <div class="docmd-mobile-menubar">
+              <% [..._menubarLeft, ..._menubarRight].forEach(item => { %>
+                <% if (item.type === 'dropdown' && Array.isArray(item.items) && item.items.length > 0) { %>
+                  <div class="docmd-mobile-menubar-group">
+                    <span class="docmd-mobile-menubar-heading"><%= item.text %></span>
+                    <% item.items.forEach(sub => { %>
+                      <a href="<%= _menubarHref(sub) %>" class="docmd-mobile-menubar-link"<%- _menubarTarget(sub) %>>
+                        <% if (sub.icon) { %><%- renderIcon(sub.icon, { class: 'menubar-icon' }) %><% } %>
+                        <span><%= sub.text %></span>
+                      </a>
+                    <% }) %>
+                  </div>
+                <% } else if (item.url) { %>
+                  <a href="<%= _menubarHref(item) %>" class="docmd-mobile-menubar-link"<%- _menubarTarget(item) %>>
+                    <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                    <span><%= item.text || item.title || item.ariaLabel || '' %></span>
+                  </a>
+                <% } %>
+              <% }) %>
             </div>
           <% } %>
           <% if (locals.optionsMenu && optionsMenu.position === 'sidebar-top') { %>
@@ -439,9 +572,56 @@
                 </div>
 
                 <% const _hasContentH1 = typeof content === 'string' && /<h1[\s>]/i.test(content); %>
-                <% if (config.autoTitleFromH1 !== false && pageTitle && !_hasContentH1) { %>
+                <% if (_isArticleLayout) { %>
+                  <header class="docmd-article-header">
+                    <% if (locals.currentPagePath && /^\/blog\/.+/.test(currentPagePath)) { %>
+                      <a href="<%= buildRelativeUrl('/blog/') %>" class="docmd-article-back">
+                        <%- renderIcon('arrow-left') %>
+                        <span><%= frontmatter?.backLabel || 'Back to Blog' %></span>
+                      </a>
+                    <% } else if (frontmatter?.backUrl) { %>
+                      <a href="<%= buildRelativeUrl(frontmatter.backUrl) %>" class="docmd-article-back">
+                        <%- renderIcon('arrow-left') %>
+                        <span><%= frontmatter.backLabel || 'Back' %></span>
+                      </a>
+                    <% } %>
+                    <% if (_articleTags.length > 0) { %>
+                      <div class="docmd-article-tags">
+                        <% _articleTags.forEach(tag => { %><span class="docmd-article-tag"><%= tag %></span><% }) %>
+                      </div>
+                    <% } %>
+                    <% if (pageTitle && !_hasContentH1) { %>
+                      <h1 class="docmd-article-title"><%= pageTitle %></h1>
+                    <% } %>
+                    <% if (description) { %>
+                      <p class="docmd-article-lead"><%= description %></p>
+                    <% } %>
+                    <% if (_articleAuthor || _articleDateFmt || locals.readingTime) { %>
+                      <div class="docmd-article-meta">
+                        <% if (_articleAuthor) { %>
+                          <span class="docmd-article-author">
+                            <strong><%= _articleAuthor %></strong><% if (_articleAuthorRole) { %><span class="docmd-article-role">, <%= _articleAuthorRole %></span><% } %>
+                          </span>
+                        <% } %>
+                        <% if (_articleAuthor && (_articleDateFmt || locals.readingTime)) { %><span class="docmd-article-sep" aria-hidden="true">·</span><% } %>
+                        <% if (_articleDateFmt) { %>
+                          <time datetime="<%= _articleDateRaw %>"><%= _articleDateFmt %></time>
+                        <% } %>
+                        <% if (_articleDateFmt && locals.readingTime) { %><span class="docmd-article-sep" aria-hidden="true">·</span><% } %>
+                        <% if (locals.readingTime) { %>
+                          <span><%= readingTime %> min read</span>
+                        <% } %>
+                      </div>
+                    <% } %>
+                    <% if (_articleCoverSafe) { %>
+                      <figure class="docmd-article-cover">
+                        <img src="<%= _articleCoverSafe %>" alt="<%= pageTitle || '' %>" loading="eager" decoding="async">
+                      </figure>
+                    <% } %>
+                  </header>
+                <% } else if (config.autoTitleFromH1 !== false && pageTitle && !_hasContentH1 && !_isLandingLayout) { %>
                   <h1><%= pageTitle %></h1>
-                <% } else { %>
+                <% } else if (!_isLandingLayout) { %>
                   <h1 class="docmd-focus-title"><%= pageTitle %></h1>
                 <% } %>
 

@@ -21,6 +21,7 @@ import filetree from './filetree.js';
 import param from './param.js';
 import colors from './colors.js';
 import tile from './tile.js';
+import blogs from './blogs.js';
 import steps from './steps.js';
 import changelog from './changelog.js';
 import buttons from './buttons.js';
@@ -44,6 +45,7 @@ const FEATURES = [
   param,
   colors,
   tile,
+  blogs,
   steps,
   changelog,
   hero

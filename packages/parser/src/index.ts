@@ -37,6 +37,13 @@ export {
 export { parseContainerHeader, stripContainerComment, parseTitleAndIcon } from './utils/container-helper.js';
 export { createDepthTrackingContainer } from './features/index.js';
 export {
+  renderBlogsContainer,
+  hydrateBlogsPlaceholders,
+  parseBlogsOptions,
+  type BlogArticleMeta,
+  type BlogsContainerOptions
+} from './features/blogs.js';
+export {
   normaliseContainers,
   classifyLine,
   indentOf,

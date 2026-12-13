@@ -566,7 +566,101 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
     // Section stays open — build.ts closes it after appending search.
   }
 
+function normalizePageLayout(frontmatter: any): 'doc' | 'reference' | 'article' | 'landing' | 'blank' {
+  if (frontmatter?.noStyle === true) return 'blank';
+  const raw = String(frontmatter?.layout || '').trim().toLowerCase();
+  if (raw === 'blank' || raw === 'raw' || raw === 'none' || raw === 'no-style') return 'blank';
+  if (raw === 'reference' || raw === 'api') return 'reference';
+  if (raw === 'article' || raw === 'blog' || raw === 'post') return 'article';
+  if (raw === 'landing' || raw === 'page' || raw === 'full') return 'landing';
+  return 'doc';
+}
+
+function computeReadingTime(rawMarkdown: string): number {
+  const stripped = String(rawMarkdown || '')
+    .replace(/^---[\s\S]*?---\s*/m, '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/:::[a-zA-Z0-9_-]*[^\n]*/g, ' ')
+    .replace(/[#*_`~>\[\]()!|]/g, ' ');
+  const words = stripped.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 220));
+}
+
+function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
+  const body = String(rawMarkdown || '')
+    .replace(/^---[\s\S]*?---\s*/m, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/:::[\s\S]*?:::/g, '');
+  const paragraphs = body.split(/\n\s*\n/);
+  for (const para of paragraphs) {
+    const clean = para
+      .replace(/^#+\s+.*/gm, '')
+      .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*_`~>]/g, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (clean.length >= 24) {
+      if (clean.length <= maxLen) return clean;
+      return clean.slice(0, maxLen).replace(/\s+\S*$/, '') + '...';
+    }
+  }
+  return '';
+}
+
   // --- 3. Render HTML (parallel template rendering + batched writes) ---
+  // Collect article/blog metadata across all parsed pages for ::: blogs container hydration.
+  const siteArticles: any[] = [];
+  for (const p of pages) {
+    const fm = p.frontmatter || {};
+    if (fm.draft === true || fm.listed === false) continue;
+    let pNavPath = '/' + p.outputPath.replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/^index\.html$/, '');
+    if (pNavPath === '/.') pNavPath = '/';
+    if (outputPrefix) {
+      const prefixStr = '/' + outputPrefix.replace(/\/$/, '');
+      if (pNavPath.startsWith(prefixStr + '/') || pNavPath === prefixStr) {
+        pNavPath = pNavPath.substring(prefixStr.length) || '/';
+      }
+    }
+    const pLayout = normalizePageLayout(fm);
+    const isBlogChild = /^\/(blog|articles)\/.+/i.test(pNavPath);
+    if (pLayout !== 'article' && !isBlogChild) continue;
+    if (pNavPath === '/blog' || pNavPath === '/articles') continue;
+
+    const rawDate = fm.date instanceof Date
+      ? fm.date.toISOString().slice(0, 10)
+      : (fm.date ? String(fm.date).trim() : '');
+    const dateTs = rawDate ? (Date.parse(rawDate) || 0) : 0;
+    const rawTags = Array.isArray(fm.tags)
+      ? fm.tags.map((x: any) => String(x).trim()).filter(Boolean)
+      : (typeof fm.tags === 'string' ? fm.tags.split(',').map((x: string) => x.trim()).filter(Boolean) : []);
+    const authorName = typeof fm.author === 'string'
+      ? fm.author
+      : (fm.author && typeof fm.author === 'object' ? String(fm.author.name || '') : '');
+    const authorRole = fm.author && typeof fm.author === 'object' ? String(fm.author.role || '') : (fm.authorRole ? String(fm.authorRole) : '');
+    const authorAvatar = fm.author && typeof fm.author === 'object' ? String(fm.author.avatar || '') : (fm.authorAvatar ? String(fm.authorAvatar) : '');
+    const readingTime = Number(fm.readingTime) || computeReadingTime(p.rawMarkdown || '');
+
+    siteArticles.push({
+      title: String(fm.title || 'Untitled'),
+      path: pNavPath,
+      description: fm.description ? String(fm.description) : '',
+      excerpt: fm.excerpt ? String(fm.excerpt) : (fm.description ? String(fm.description) : extractArticleExcerpt(p.rawMarkdown || '')),
+      date: rawDate,
+      dateTs,
+      author: authorName,
+      authorRole,
+      authorAvatar,
+      tags: rawTags,
+      cover: fm.cover ? String(fm.cover) : (fm.image ? String(fm.image) : ''),
+      readingTime,
+      featured: fm.featured === true,
+      layout: pLayout,
+    });
+  }
+
   const writeQueue: { finalPath: string; html: string }[] = [];
 
   // Process pages in batches to allow concurrent hook execution (e.g. Git log calls)
@@ -631,6 +725,21 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       const navRootPrefix = emitBaseTag ? urlContext.base : '';
 
       const buildRelativeUrl = (href: string) => buildContextualUrl(href, urlContext);
+
+      // Hydrate ::: blogs / ::: articles placeholders with real site article metadata
+      if (page.htmlContent && page.htmlContent.includes('docmd-blogs-placeholder') && typeof (parser as any).hydrateBlogsPlaceholders === 'function') {
+        const resolveBlogAsset = (src: string) => {
+          if (!src || /^https?:\/\//i.test(src)) return src;
+          if (src.startsWith('/')) return `${assetBaseUrl}${src.replace(/^\/+/, '')}`;
+          return src;
+        };
+        page.htmlContent = (parser as any).hydrateBlogsPlaceholders(
+          page.htmlContent,
+          siteArticles,
+          buildRelativeUrl,
+          resolveBlogAsset
+        );
+      }
 
       // bind buildAbsoluteUrl to the current page context so version /
       // language / project switchers emit file://-safe relative URLs in
@@ -799,10 +908,12 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       // Template selection (new in 0.8.7): resolveTemplate() honours
       //   frontmatter.template > config.templates[glob] > config.theme.template > default
       // and falls back to the default layout if the resolved file is missing.
-      // noStyle pages (no chrome) continue to use templates.noStyle as before.
+      // blank / noStyle pages (no chrome) use templates.noStyle.
+      const pageLayout = normalizePageLayout(page.frontmatter);
+      const readingTime = Number(page.frontmatter.readingTime) || computeReadingTime(page.rawMarkdown || '');
       let templateString = templates.layout;
       let resolvedTemplateInfo: any = null;
-      if (page.frontmatter.noStyle) {
+      if (pageLayout === 'blank') {
         templateString = templates.noStyle;
       } else {
         try {
@@ -841,6 +952,8 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
         content: page.htmlContent,
         rawMarkdown: page.rawMarkdown || '',
         frontmatter: page.frontmatter,
+        pageLayout,
+        readingTime,
         headings: page.headings,
         config,
         buildHash,
@@ -950,13 +1063,13 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       // instant SPA swaps while cross-project, cross-version, cross-locale, or
       // cross-template links hand off cleanly to a native browser navigation
       // with zero per-link hardcoding.
-      const spaTemplateKey = page.frontmatter.noStyle
+      const spaTemplateKey = pageLayout === 'blank'
         ? 'no-style'
-        : (resolvedTemplateInfo?.pluginName
+        : `${resolvedTemplateInfo?.pluginName
           || resolvedTemplateInfo?.name
           || (resolvedTemplateInfo?.source === 'frontmatter' && resolvedTemplateInfo?.templatePath
             ? `custom:${sha256String(resolvedTemplateInfo.templatePath).slice(0, 8)}`
-            : 'default'));
+            : 'default')}:${pageLayout}`;
       const spaVersionId = config._activeVersion?.id || '';
       const spaLocaleId = config._activeLocale?.id || '';
       const spaDir = config._activeLocale?.dir || (config.i18n?.rtl ? 'rtl' : 'ltr');

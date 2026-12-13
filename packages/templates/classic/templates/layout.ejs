@@ -59,17 +59,29 @@
     <% }); %>
     <%
       const _fmLayout = locals.frontmatter && typeof frontmatter.layout === 'string' ? frontmatter.layout.trim().toLowerCase() : '';
+      const _pageLayout = locals.pageLayout || (
+        (_fmLayout === 'article' || _fmLayout === 'blog' || _fmLayout === 'post') ? 'article' :
+        (_fmLayout === 'landing' || _fmLayout === 'page' || _fmLayout === 'full') ? 'landing' :
+        (_fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference') ? 'reference' : 'doc'
+      );
       const _hasOpenApi = Boolean(content && /class="oa-spec[\s"]/.test(String(content)));
-      const _isReferenceLayout = _fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default');
-      const _tocDisabled = _isReferenceLayout || (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
+      const _isArticleLayout = _pageLayout === 'article';
+      const _isLandingLayout = _pageLayout === 'landing';
+      const _isReferenceLayout = _pageLayout === 'reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default' && !_isArticleLayout && !_isLandingLayout);
+      const _fmTocExplicit = locals.frontmatter && (frontmatter.toc === true || frontmatter.toc === 'true');
+      const _fmTocHidden = locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden');
+      const _tocDisabled = _isReferenceLayout || ((_isArticleLayout || _isLandingLayout) && !_fmTocExplicit) || (config.theme?.toc === false) || _fmTocHidden;
       const _tocCount = (Array.isArray(headings) && headings.length > 0)
         ? headings.filter(h => h.level >= 1 && h.level <= 4).length
         : (content ? (String(content).match(/<h[1-4]\b/gi) || []).length : 0);
       const _showTocRail = !_tocDisabled && _tocCount > 1;
+      const _fmSidebarExplicit = locals.frontmatter && (frontmatter.sidebar === true || frontmatter.sidebar === 'true');
+      const _fmSidebarHidden = locals.frontmatter && (frontmatter.sidebar === false || frontmatter.sidebar === 'false');
+      const _hasSidebar = sidebarConfig?.enabled !== false && !_fmSidebarHidden && (!(_isArticleLayout || _isLandingLayout) || _fmSidebarExplicit);
     %>
   </head>
   <body
-    class="<%= _isReferenceLayout ? 'layout-reference ' : '' %><%= sidebarConfig?.enabled === false ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
+    class="<%= _isReferenceLayout ? 'layout-reference ' : '' %><%= _isArticleLayout ? 'layout-article ' : '' %><%= _isLandingLayout ? 'layout-landing ' : '' %><%= !_hasSidebar ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
     data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
     data-copy-code-enabled="<%= config.copyCode === true %>" data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
 
@@ -115,7 +127,7 @@
         menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu: locals.optionsMenu, t: typeof t === 'function' ? t : null
       }) %>
     <% } %>
-    <% if (sidebarConfig?.enabled !==false) { %>
+    <% if (_hasSidebar) { %>
       <aside class="sidebar">
         <div class="sidebar-header">
           <% if (logo && logo.light && logo.dark) { %>

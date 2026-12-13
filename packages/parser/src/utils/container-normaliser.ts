@@ -78,7 +78,11 @@
 export const SELF_CLOSING_CONTAINER_NAMES: ReadonlySet<string> = new Set([
   'button',
   'tag',
-  'embed'
+  'embed',
+  'blogs',
+  'blog',
+  'articles',
+  'article'
 ]);
 
 /**

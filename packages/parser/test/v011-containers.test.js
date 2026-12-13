@@ -212,3 +212,28 @@ No XSS.
 `);
   assert.ok(!bad.includes('javascript:alert'));
 });
+
+test('blogs: emits placeholder and hydrates grid, list, tag filters, pagination, and XSS safety', async () => {
+  const { hydrateBlogsPlaceholders } = await import('../dist/index.js');
+  const rawHtml = render(`::: blogs view:grid limit:2 cols:3 filter:true /:::`);
+  assert.ok(rawHtml.includes('docmd-blogs-placeholder'));
+
+  const sampleArticles = [
+    { title: 'First Post', path: '/blog/first', date: '2026-10-01', dateTs: Date.parse('2026-10-01'), author: 'Ada', tags: ['Release', 'Design'], excerpt: 'Intro post', readingTime: 3 },
+    { title: 'Second Post', path: '/blog/second', date: '2026-11-01', dateTs: Date.parse('2026-11-01'), author: 'Grace', tags: ['Engineering'], excerpt: 'Deep dive', readingTime: 5, cover: '/img/cover.png' },
+    { title: 'Third Post', path: '/blog/third', date: '2026-12-01', dateTs: Date.parse('2026-12-01'), author: 'Linus', tags: ['Release'], excerpt: 'Latest update', readingTime: 4, cover: 'javascript:alert(1)' },
+  ];
+
+  const hydrated = hydrateBlogsPlaceholders(rawHtml, sampleArticles, (p) => p);
+  assert.ok(hydrated.includes('docmd-blogs-grid cols-3'));
+  assert.ok(hydrated.includes('docmd-blogs-toolbar'), 'renders interactive tag filter chips');
+  assert.ok(hydrated.includes('docmd-blogs-pagination'), 'renders pagination when articles exceed limit');
+  assert.ok(hydrated.indexOf('Third Post') < hydrated.indexOf('Second Post'), 'sorts newest first');
+  assert.ok(!hydrated.includes('javascript:alert(1)'), 'blocks unsafe cover URL');
+
+  const listRaw = render(`::: articles view:list tags:"Release" /:::`);
+  const listHydrated = hydrateBlogsPlaceholders(listRaw, sampleArticles, (p) => p);
+  assert.ok(listHydrated.includes('docmd-blogs-list'));
+  assert.ok(listHydrated.includes('First Post') && listHydrated.includes('Third Post'));
+  assert.ok(!listHydrated.includes('Second Post'), 'filters by tags option');
+});

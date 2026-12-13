@@ -203,6 +203,109 @@ export const test = runTestFile({
       assert(fs.existsSync(redirectsPath) && fs.readFileSync(redirectsPath, 'utf8').includes('/old-guide /new-guide 301'),
         'V011-14: deploy cloudflare translates config.redirects into site/_redirects');
     }
+
+    // 4. Unified Page Layouts, ::: blogs hydration, Navigation Badges, Merged Menubar & Multi-Provider Analytics
+    {
+      const dir = setup('v011-layouts-blogs-menubar-analytics');
+      writeFile(dir, 'docmd.config.json', JSON.stringify({
+        title: 'v0.11 Full Site',
+        src: 'docs',
+        out: 'site',
+        menubar: {
+          enabled: true,
+          left: [
+            { text: 'Blog', url: '/blog/' },
+            { type: 'dropdown', text: 'Resources', items: [{ text: 'Changelog', url: '/changelog/' }] }
+          ],
+          right: [
+            { text: 'GitHub', url: 'https://github.com/docmd-io/docmd', external: true, icon: 'github' }
+          ]
+        },
+        navigation: [
+          { title: 'Home', path: '/' },
+          { title: 'Blog', path: '/blog/', badge: 'New' },
+          { title: 'Get Users', path: '/users/', badge: 'GET' },
+          { title: 'Create User', path: '/create/', badge: { text: 'POST', color: 'blue' } },
+          { title: 'Custom Hex', path: '/custom/', badge: { text: 'v2', color: '#e11d48' } }
+        ],
+        plugins: {
+          analytics: {
+            plausible: { domain: 'docs.example.com' },
+            umami: { websiteId: '12345678-1234-1234-1234-123456789abc' },
+            cloudflare: { token: '0123456789abcdef0123456789abcdef' },
+            posthog: { apiKey: 'phc_abcdefghijklmnopqrstuv123456' },
+            fathom: { siteId: 'ABCDEFGH' },
+            simpleAnalytics: true,
+            clarity: { projectId: 'abc123def4' },
+            googleV4: { measurementId: '"><script>alert(1)</script>' }
+          }
+        }
+      }));
+
+      writeFile(dir, 'docs/index.md', '# Home\n\nWelcome to docs.\n');
+      writeFile(dir, 'docs/users.md', '# Get Users\n');
+      writeFile(dir, 'docs/create.md', '# Create User\n');
+      writeFile(dir, 'docs/custom.md', '# Custom Hex\n');
+      writeFile(dir, 'docs/changelog.md', '# Changelog\n');
+      writeFile(dir, 'docs/landing.md', '---\ntitle: Landing\nlayout: landing\n---\n# Hero\n');
+      writeFile(dir, 'docs/raw.md', '---\ntitle: Raw\nlayout: blank\n---\n<div class="raw-only">Blank</div>\n');
+      writeFile(dir, 'docs/blog/index.md', '---\ntitle: Blog\nlayout: landing\n---\n# Blog\n\n::: blogs view:grid limit:2 filter:true /:::\n');
+      writeFile(dir, 'docs/blog/launch.md', [
+        '---',
+        'title: Launching v0.11',
+        'layout: article',
+        'date: 2026-12-10',
+        'author: Ada Lovelace',
+        'tags: [Release, Design]',
+        'description: Everything new in v0.11.',
+        '---',
+        'This post introduces unified page layouts, blogs, and multi-provider analytics.'
+      ].join('\n'));
+      writeFile(dir, 'docs/blog/perf.md', [
+        '---',
+        'title: Speeding Up Builds',
+        'layout: article',
+        'date: 2026-12-01',
+        'author: Grace Hopper',
+        'tags: [Engineering]',
+        '---',
+        'How we cut build times in half across 15 workspace projects.'
+      ].join('\n'));
+
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, encoding: 'utf8' });
+
+      const homeHtml = readSite(dir, 'index.html');
+      assert(homeHtml.includes('nav-badge is-accent') && homeHtml.includes('New'),
+        'V011-15: navigation string badge New gets accent style');
+      assert(homeHtml.includes('nav-badge is-method is-green') && homeHtml.includes('GET'),
+        'V011-16: navigation HTTP GET badge auto-styles green method badge');
+      assert(homeHtml.includes('--badge-color: #e11d48'),
+        'V011-17: navigation custom #hex badge sets --badge-color');
+      assert(homeHtml.includes('docmd-topbar-menu') && homeHtml.includes('docmd-topbar-right-links') && !homeHtml.includes('<div class="docmd-menubar">'),
+        'V011-18: Default Template merges menubar cleanly inside unified topbar');
+      assert(homeHtml.includes('plausible.io/js/script.js') && homeHtml.includes('cloud.umami.is/script.js') && homeHtml.includes('cloudflareinsights.com/beacon.min.js') && homeHtml.includes('posthog.init') && homeHtml.includes('cdn.usefathom.com/script.js') && homeHtml.includes('simpleanalyticscdn.com/latest.js') && homeHtml.includes('clarity.ms/tag/'),
+        'V011-19: multi-provider analytics injects all valid providers');
+      assert(!homeHtml.includes('<script>alert(1)</script>'),
+        'V011-20: analytics rejects invalid XSS measurementId');
+
+      const blogIndexHtml = readSite(dir, 'blog/index.html');
+      assert(blogIndexHtml.includes('layout-landing') && blogIndexHtml.includes('no-sidebar'),
+        'V011-21: layout: landing sets layout-landing and hides sidebar by default');
+      assert(blogIndexHtml.includes('docmd-blogs-grid') && blogIndexHtml.includes('Launching v0.11') && blogIndexHtml.includes('Speeding Up Builds'),
+        'V011-22: ::: blogs hydrates site articles into blog index');
+      assert(blogIndexHtml.includes('docmd-blogs-toolbar'),
+        'V011-23: ::: blogs emits interactive tag filter toolbar');
+
+      const articleHtml = readSite(dir, 'blog/launch/index.html');
+      assert(articleHtml.includes('layout-article') && articleHtml.includes('no-sidebar') && articleHtml.includes('toc-disabled'),
+        'V011-24: layout: article sets layout-article and hides sidebar + TOC by default');
+      assert(articleHtml.includes('docmd-article-header') && articleHtml.includes('Ada Lovelace') && articleHtml.includes('min read'),
+        'V011-25: layout: article renders article header with author and reading time');
+
+      const rawHtml = readSite(dir, 'raw/index.html');
+      assert(rawHtml.includes('raw-only') && !rawHtml.includes('docmd-topbar'),
+        'V011-26: layout: blank renders chrome-free noStyle template');
+    }
   }
 });
 

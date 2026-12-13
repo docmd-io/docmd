@@ -899,7 +899,99 @@
       dots.forEach((d, i) => d.classList.toggle('active', i === targetIndex));
     }
 
+    // ::: blogs interactive tag filter & pagination (delegated, SPA-safe)
+    const blogTagBtn = e.target.closest('.docmd-blogs-tag-btn');
+    if (blogTagBtn) {
+      const root = blogTagBtn.closest('.docmd-blogs');
+      if (root) {
+        const tag = blogTagBtn.getAttribute('data-blog-tag') || 'all';
+        root.setAttribute('data-active-tag', tag);
+        root.setAttribute('data-current-page', '1');
+        root.querySelectorAll('.docmd-blogs-tag-btn').forEach(btn => {
+          btn.classList.toggle('is-active', btn === blogTagBtn);
+        });
+        applyBlogsFilterAndPage(root);
+      }
+      return;
+    }
+
+    const blogPageBtn = e.target.closest('.docmd-blogs-page-btn');
+    if (blogPageBtn && !blogPageBtn.disabled) {
+      const root = blogPageBtn.closest('.docmd-blogs');
+      if (root) {
+        const cur = parseInt(root.getAttribute('data-current-page') || '1', 10) || 1;
+        const dir = blogPageBtn.getAttribute('data-blog-nav');
+        const target = dir === 'prev' ? cur - 1 : dir === 'next' ? cur + 1 : parseInt(blogPageBtn.getAttribute('data-blog-page') || '1', 10);
+        root.setAttribute('data-current-page', String(Math.max(1, target)));
+        applyBlogsFilterAndPage(root);
+        root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+
+    // Merged topbar dropdown click toggle for touch/keyboard
+    const topbarDropBtn = e.target.closest('.docmd-topbar-dropdown > .menubar-dropdown-toggle');
+    if (topbarDropBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const wrap = topbarDropBtn.closest('.docmd-topbar-dropdown');
+      const wasOpen = wrap.classList.contains('is-open');
+      document.querySelectorAll('.docmd-topbar-dropdown.is-open').forEach(el => {
+        el.classList.remove('is-open');
+        const b = el.querySelector('.menubar-dropdown-toggle');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        wrap.classList.add('is-open');
+        topbarDropBtn.setAttribute('aria-expanded', 'true');
+      }
+      return;
+    }
+    if (!e.target.closest('.docmd-topbar-dropdown')) {
+      document.querySelectorAll('.docmd-topbar-dropdown.is-open').forEach(el => {
+        el.classList.remove('is-open');
+        const b = el.querySelector('.menubar-dropdown-toggle');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+    }
+
   });
+
+  function applyBlogsFilterAndPage(root) {
+    const items = Array.from(root.querySelectorAll('[data-blog-item]'));
+    const activeTag = (root.getAttribute('data-active-tag') || 'all').toLowerCase();
+    const limit = parseInt(root.getAttribute('data-blog-limit') || '6', 10);
+    const matched = items.filter(el => {
+      if (activeTag === 'all') return true;
+      const tags = (el.getAttribute('data-blog-tags') || '').split(',').map(s => s.trim()).filter(Boolean);
+      return tags.includes(activeTag);
+    });
+    const totalPages = limit > 0 ? Math.max(1, Math.ceil(matched.length / limit)) : 1;
+    let curPage = parseInt(root.getAttribute('data-current-page') || '1', 10) || 1;
+    if (curPage > totalPages) curPage = totalPages;
+    if (curPage < 1) curPage = 1;
+    root.setAttribute('data-current-page', String(curPage));
+
+    const start = limit > 0 ? (curPage - 1) * limit : 0;
+    const end = limit > 0 ? start + limit : matched.length;
+    const visibleSet = new Set(matched.slice(start, end));
+    items.forEach(el => { el.hidden = !visibleSet.has(el); });
+
+    const nav = root.querySelector('.docmd-blogs-pagination');
+    if (nav) {
+      nav.hidden = totalPages <= 1;
+      const prevBtn = nav.querySelector('[data-blog-nav="prev"]');
+      const nextBtn = nav.querySelector('[data-blog-nav="next"]');
+      if (prevBtn) prevBtn.disabled = curPage <= 1;
+      if (nextBtn) nextBtn.disabled = curPage >= totalPages;
+      const pagesWrap = nav.querySelector('.docmd-blogs-pages');
+      if (pagesWrap) {
+        pagesWrap.innerHTML = Array.from({ length: totalPages }, (_, i) =>
+          `<button type="button" class="docmd-blogs-page-btn${i + 1 === curPage ? ' is-active' : ''}" data-blog-page="${i + 1}">${i + 1}</button>`
+        ).join('');
+      }
+    }
+  }
 
   function createCopySvg() {
     const copySvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
