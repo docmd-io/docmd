@@ -199,7 +199,7 @@ export function parseMarkdownSummaryNav(raw: string): any[] {
   let prev: string;
   do {
     prev = stripped;
-    stripped = stripped.replace(/<!--[\s\S]*?-->/g, '');
+    stripped = stripped.replace(/<!--[\s\S]*?--!?>/g, '');
   } while (stripped !== prev);
   stripped = stripped.replace(/<!--[\s\S]*$/g, '');
   const lines = stripped.split(/\r?\n/);

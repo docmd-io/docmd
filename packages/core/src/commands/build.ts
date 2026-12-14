@@ -41,6 +41,13 @@ import { copyResolvedAssets, minifyOutputAssets, prepareAssets, resolveBuildAsse
 import { buildLocales, generateLocaleRedirect, preCountPages } from '../engine/i18n.js';
 import { NOT_FOUND_DEFAULTS } from '../utils/config-schema.js';
 import { inspectDocsContent } from './doctor-inspector.js';
+import { clearGitInfoCache } from '../engine/generator.js';
+import {
+  computeProjectFingerprint,
+  readProjectBuildCache,
+  writeProjectBuildCache,
+  MarkdownParseCache,
+} from '../engine/build-cache.js';
 
 // Core package version — threaded through to renderPages for the
 // <meta name="generator"> tag so it stays in sync with @docmd/core.
@@ -68,6 +75,8 @@ export async function buildSite(configPath: string, opts: any = {}) {
     targetFiles: opts.targetFiles || null, // Optional: only rebuild specific files
     verbose: opts.verbose === true || process.env.DOCMD_VERBOSE === 'true',
     strict: opts.strict || false,
+    noCache: opts.noCache === true || opts.force === true || process.env.DOCMD_NO_CACHE === 'true',
+    skipHeavyPlugins: opts.skipHeavyPlugins === true,
     // D-H1: honour an explicit `cwd` override. Previously the build always
     // used `process.cwd()`, so calling `buildSite('/abs/path/config.json')`
     // from a different cwd would still look for `docs/` and `site/` next
@@ -131,7 +140,57 @@ export async function buildSite(configPath: string, opts: any = {}) {
     if (config.strict) {
       process.env.DOCMD_STRICT = 'true';
     }
-    
+
+    clearGitInfoCache();
+
+    // Use V3 labels (config.out / config.src) which are normalized by config-schema
+    const rootOutputDir = path.resolve(CWD, config.out);
+    const liveServer = opts.liveServer === true;
+    const projectStore = getProjectStore(CWD);
+    const buildCacheDir = projectStore.getCacheDir('build');
+    const canUseProjectCache =
+      !options.targetFiles &&
+      !options.noCache &&
+      !options.skipHeavyPlugins &&
+      projectStore.canPersist();
+
+    let projectFingerprint = '';
+    if (canUseProjectCache) {
+      const extraConfigKey = JSON.stringify({
+        globalDefaults: opts._globalDefaults || null,
+        workspaceProjects: opts._workspace?.projects || null,
+        activePrefix: opts._activePrefix || '/',
+        out: config.out || 'site',
+        src: config.src || 'docs',
+        minify: config.minify !== false,
+      });
+      projectFingerprint = computeProjectFingerprint({
+        projectRoot: CWD,
+        outputDir: rootOutputDir,
+        coreVersion: pkg.version,
+        isDev: options.isDev,
+        offline: options.offline,
+        liveServer,
+        templateName: String(config.template || config.theme?.template || 'default'),
+        sharedAssetsDir: opts._sharedAssetsDir,
+        extraConfigKey,
+      });
+
+      const cachedRecord = readProjectBuildCache(buildCacheDir, rootOutputDir);
+      if (cachedRecord && cachedRecord.fingerprint === projectFingerprint) {
+        if (!options.isDev && !options.quiet) {
+          TUI.success(`Up to date (cached). ${cachedRecord.pages} pages verified in ${elapsed()}.`);
+        }
+        return { pages: cachedRecord.pages, concerns: cachedRecord.concerns, cached: true };
+      }
+    }
+
+    // Copy shared workspace assets only when a rebuild actually runs
+    if (opts._sharedAssetsDir && nativeFs.existsSync(opts._sharedAssetsDir)) {
+      await fs.ensureDir(path.join(rootOutputDir, 'assets'));
+      await fs.copy(opts._sharedAssetsDir, path.join(rootOutputDir, 'assets'));
+    }
+
     // Initialize global WorkerPool (or use provided one)
     const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
     const workerConfig = serializeConfigForWorker(config);
@@ -166,7 +225,6 @@ export async function buildSite(configPath: string, opts: any = {}) {
       await preflightEnsureRuntimeDeps(preflightReqs, process.cwd());
     }
 
-    const liveServer = opts.liveServer === true;
     const hooks = await loadPlugins(config, { resolvePaths: [__dirname], isDev: options.isDev, liveServer });
 
     // Live-server builds (programmatic only, used by `docmd serve` with
@@ -209,12 +267,12 @@ export async function buildSite(configPath: string, opts: any = {}) {
     const buildHash = Date.now().toString(36);
     const _buildId   = `${buildHash}-${Math.random().toString(36).slice(2,7)}`;
 
-    // Use V3 labels (config.out / config.src) which are normalized by config-schema
-    const rootOutputDir = path.resolve(CWD, config.out);
     await fs.ensureDir(rootOutputDir);
 
-    // Initialize shared `.docmd/` ProjectStore and build engine once for all plugins
-    const projectStore = getProjectStore(CWD);
+    // Initialize shared build engine and per-file Markdown parse cache
+    const parseCache = !options.noCache && projectStore.canPersist()
+      ? new MarkdownParseCache(buildCacheDir)
+      : null;
     const requestedEngine = String(config.engine || 'js').toLowerCase();
     let buildEngine: Engine | null = null;
     try {
@@ -271,6 +329,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
         _buildId,
         _buildEngine: buildEngine,
         _projectStore: projectStore,
+        _parseCache: parseCache,
         _usedConditionalAssets: usedConditionalAssets,
       } as any,
       CWD,
@@ -461,15 +520,17 @@ export async function buildSite(configPath: string, opts: any = {}) {
       };
 
       // Indexing — search runs in the already-open Data Indexing section
-      for (const fn of indexingHooks) {
-        const pluginName = String((fn as any)._pluginName || 'search');
-        await fn(makePluginPostBuildCtx(pluginName, postBuildCtx.log));
+      if (!options.skipHeavyPlugins) {
+        for (const fn of indexingHooks) {
+          const pluginName = String((fn as any)._pluginName || 'search');
+          await fn(makePluginPostBuildCtx(pluginName, postBuildCtx.log));
+        }
       }
       if (hasIndexingWork && !options.quiet) TUI.footer(TUI.blue);
 
       // Publishing — independent publishing plugins run in parallel; PWA runs last
       // so its precache manifest sees every generated artifact (sitemap, llms, okf, etc.).
-      if (publishingHooks.length > 0) {
+      if (publishingHooks.length > 0 && !options.skipHeavyPlugins) {
         if (!options.quiet) TUI.section('Publishing', TUI.blue);
         const FINAL_PUBLISHING = new Set(['pwa']);
         const parallelPublishing = publishingHooks.filter((fn: any) => !FINAL_PUBLISHING.has(fn._pluginName));
@@ -510,12 +571,24 @@ export async function buildSite(configPath: string, opts: any = {}) {
     }
 
     let doctorConcerns = 0;
-    if (!options.isDev && !options.targetFiles) {
+    if (!options.isDev && !options.targetFiles && !options.skipHeavyPlugins) {
       const srcDirAbs = path.resolve(CWD, config.src || 'docs');
       try {
         const audit = inspectDocsContent(srcDirAbs, CWD, config);
         doctorConcerns = audit.concerns;
       } catch { /* non-fatal */ }
+    }
+
+    if (parseCache) {
+      parseCache.save();
+    }
+
+    if (canUseProjectCache && projectFingerprint) {
+      writeProjectBuildCache(buildCacheDir, rootOutputDir, {
+        fingerprint: projectFingerprint,
+        pages: allGeneratedPages.length,
+        concerns: doctorConcerns,
+      });
     }
 
     if (!options.isDev && !options.quiet) {

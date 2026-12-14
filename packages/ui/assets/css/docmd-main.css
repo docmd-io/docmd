@@ -10449,29 +10449,34 @@ body.docmd-v2 .docmd-container.docmd-blogs,
 .docmd-blogs-list {
     display: flex;
     flex-direction: column;
-    border-top: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
+    gap: 0.55rem;
+    margin: 1.25rem 0 1.75rem;
+    padding: 0;
+    border-top: none;
 }
 
 .docmd-blog-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.25rem;
-    padding: 1.15rem 0.85rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
+    gap: 1.35rem;
+    padding: 1.2rem 1.35rem;
+    border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    border-radius: 13px;
+    background-color: var(--bg-color);
     text-decoration: none !important;
-    border-radius: 10px;
-    transition: background-color 140ms ease;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
 .docmd-blog-row:hover {
-    background-color: color-mix(in srgb, var(--text-heading) 3.5%, transparent);
+    background-color: color-mix(in srgb, var(--accent-color) 3.5%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--accent-color) 32%, var(--border-color));
 }
 
 .docmd-blog-row-main {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.42rem;
     min-width: 0;
     flex: 1;
 }
@@ -10514,31 +10519,52 @@ body.docmd-v2 .docmd-container.docmd-blogs,
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 0.45rem;
-    margin-top: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 2rem 0 1rem;
+    padding-top: 0.5rem;
 }
 
 .docmd-blogs-pagination[hidden] {
     display: none;
 }
 
-.docmd-blogs-page-btn {
-    min-width: 34px;
-    height: 34px;
-    padding: 0 0.65rem;
-    border-radius: 8px;
+.docmd-blogs-page-nums,
+.docmd-blogs-pages {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.docmd-blogs-page-btn,
+.docmd-blogs-page-nav {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 0.8rem;
+    border-radius: 9px;
     border: 1px solid color-mix(in srgb, var(--border-color) 90%, transparent);
     background-color: var(--bg-color);
     color: var(--text-muted);
     font-family: var(--font-family-sans);
     font-size: 0.82rem;
-    font-weight: 550;
+    font-weight: 560;
+    line-height: 1;
     cursor: pointer;
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.docmd-blogs-page-btn:hover:not(:disabled) {
+.docmd-blogs-page-nav {
+    padding: 0 0.95rem;
+}
+
+.docmd-blogs-page-btn:hover:not(:disabled),
+.docmd-blogs-page-nav:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+    background-color: color-mix(in srgb, var(--accent-color) 6%, var(--bg-color));
     color: var(--text-heading);
 }
 
@@ -10548,15 +10574,14 @@ body.docmd-v2 .docmd-container.docmd-blogs,
     color: #fff;
 }
 
-.docmd-blogs-page-btn:disabled {
-    opacity: 0.42;
-    cursor: not-allowed;
+:root[data-theme="dark"] .docmd-blogs-page-btn.is-active {
+    color: #08111d;
 }
 
-.docmd-blogs-pages {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
+.docmd-blogs-page-btn:disabled,
+.docmd-blogs-page-nav:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
 }
 
 .docmd-blogs-empty {

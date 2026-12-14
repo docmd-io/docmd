@@ -404,7 +404,7 @@ function createMarkdownProcessor(config: any = {}, pluginsCallback: any) {
 
   const HTML_SEQUENCES: [RegExp, RegExp][] = [
   [/^<(script|pre|style|textarea)(?=(\s|>|$))/i, /<\/(script|pre|style|textarea)>/i],
-  [/^<!--/, /-->/],
+  [/^<!--/, /--!?>/],
   [/^<\?/, /\?>/],
   [/^<![A-Z]/, />/],
   [/^<!\[CDATA\[/, /\]\]>/]

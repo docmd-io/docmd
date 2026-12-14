@@ -42,6 +42,7 @@ const options = {
   version: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
   force: { type: 'boolean' },
+  'no-cache': { type: 'boolean' },
   yes: { type: 'boolean', short: 'y' },
   'no-open': { type: 'boolean' },
   json: { type: 'boolean' }
@@ -197,6 +198,7 @@ if (!command || values.help) {
     ['-v, --version', 'Output the version number'],
     ['-h, --help', 'Display help for command'],
     ['--force', 'Overwrite existing files (use with init)'],
+    ['--no-cache', 'Bypass .docmd/ incremental build cache and perform a clean rebuild'],
     ['--no-open', 'Do not auto-open browser on dev server start'],
     ['-y, --yes', 'Answer "yes" to all prompts (use with init in CI)']
   ];
@@ -244,6 +246,7 @@ const opts = {
   noOpen: values['no-open'],
   verbose: values.verbose,
   force: values.force,
+  noCache: values['no-cache'],
   json: values.json
 };
 
@@ -271,7 +274,7 @@ if (command === 'init') {
   initProject({ force: values.force, yes: values.yes });
 } else if (command === 'build') {
   const { buildSite } = await import('../commands/build.js');
-  buildSite(opts.config, { isDev: false, offline: opts.offline, verbose: opts.verbose, strict: opts.strict })
+  buildSite(opts.config, { isDev: false, offline: opts.offline, verbose: opts.verbose, strict: opts.strict, noCache: opts.noCache || opts.force })
     .then(() => {
       process.exit(0);
     })

@@ -21,6 +21,7 @@ import { createActionHost, type ActionHost } from '../server/action-host.js';
 import { TUI } from '@docmd/api';
 import { buildSite } from './build.js';
 import { createQuietWindow } from './dev-quiet-window.js';
+import { classifyConfigChange } from '../engine/build-cache.js';
 import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
 import { createRequire } from 'module';
 import { wasWrittenByRpc } from '@docmd/api';
@@ -140,13 +141,15 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
   // pool. A watcher change that arrives during a plugin build simply chains
   // behind it; `watcherBuilding` only collapses overlapping watcher requests.
   let buildChain: Promise<void> = Promise.resolve();
-  function runDevBuild(targetFiles: string[] | undefined, reloadAfter: boolean): Promise<void> {
+  function runDevBuild(targetFiles: string[] | undefined, reloadAfter: boolean, extraOpts?: { skipHeavyPlugins?: boolean; noCache?: boolean }): Promise<void> {
     const run = buildChain.then(async () => {
       await buildSite(configPathOption, {
         isDev: true,
         preserve: options.preserve,
         quiet: true,
         targetFiles,
+        skipHeavyPlugins: extraOpts?.skipHeavyPlugins === true,
+        noCache: extraOpts?.noCache === true,
         workerPool
       });
       contentQuietWindow.markRebuilt();
@@ -201,20 +204,28 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
       // chain: any watcher or plugin build already running finishes first, and
       // none can start between the drain and the terminate.
       const swap = buildChain.then(async () => {
+        const prevConfig = config;
         config = await loadConfig(configPathOption, { isDev: true, quiet: true });
+        const scope = classifyConfigChange(prevConfig, config);
         paths = resolveConfigPaths(config);
         state.outputDir = paths.outputDir;
 
-        if (workerPool) await workerPool.terminateAll();
-        const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
-        const workerConfig = serializeConfigForWorker(config);
-        workerPool = new WorkerPool(workerScript, { config: workerConfig, cwd: CWD });
+        if (scope === 'full') {
+          if (workerPool) await workerPool.terminateAll();
+          const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
+          const workerConfig = serializeConfigForWorker(config);
+          workerPool = new WorkerPool(workerScript, { config: workerConfig, cwd: CWD });
+        }
+        return scope;
       });
-      buildChain = swap.catch(() => {});
-      await swap;
+      buildChain = swap.then(() => {}).catch(() => {});
+      const changeScope = await swap;
 
-      // Full rebuild (through the shared chain, with the new pool)
-      await runDevBuild(undefined, false);
+      // Surgical rebuild: visual/layout-only config changes reuse parse cache & skip heavy post-build indexing
+      await runDevBuild(undefined, false, {
+        skipHeavyPlugins: changeScope === 'visual-only',
+        noCache: true,
+      });
 
       lastConfigRebuildAt = Date.now();
       // Reset the signature tracker: after a full rebuild the file

@@ -229,6 +229,22 @@ export async function buildVersions({
       continue;
     }
 
+    // Surgical incremental prune: when rebuilding specific targetFiles, skip any version
+    // whose source directory (or fallback directory) does not contain any target file.
+    if (targetFiles && targetFiles.length > 0) {
+      const resolvedVSrc = path.resolve(vSrcDir);
+      const resolvedFallback = fallbackSrcDir ? path.resolve(fallbackSrcDir) : null;
+      const matchesVersion = targetFiles.some((t) => {
+        const abs = path.resolve(CWD, t);
+        return (
+          abs.startsWith(resolvedVSrc + path.sep) ||
+          abs === resolvedVSrc ||
+          (resolvedFallback !== null && (abs.startsWith(resolvedFallback + path.sep) || abs === resolvedFallback))
+        );
+      });
+      if (!matchesVersion) continue;
+    }
+
     // Determine the full output prefix for this version combining locale prefix + version prefix
     // Only non-current versions get a version prefix.
     const versionPrefixSegment = isCurrent ? '' : v.id + '/';

@@ -39,6 +39,7 @@ import { TUI } from '@docmd/tui';
 import { findPageNeighbors, findBreadcrumbs, normalizeNavPaths, createUrlContext, buildContextualUrl, buildAbsoluteContextualUrl, computePageUrls, sanitizeUrl, normaliseBaseTag, VariableRegistry, interpolateConfigVariables, slugifyPathSegment } from '@docmd/parser';
 import * as ui from '@docmd/ui';
 import { sha256String, type ResolvedAsset } from '@docmd/api';
+import { computeMarkdownParseKey, type MarkdownParseCache } from './build-cache.js';
 
 
 
@@ -57,29 +58,42 @@ const WRITE_BATCH_SIZE = 128;
 
 /* ── Git Root Detection (for edit links) ─────────────────────── */
 
-/** Cached git root path (null = not yet detected, '' = not a git repo). */
-let _cachedGitRoot: string | null = null;
+/** Cached git repo metadata per working directory (cleared per top-level build). */
+const _gitInfoCache = new Map<string, { root: string; commit: string; branch: string }>();
 
-/**
- * Detect the git repository root for the current working directory.
- * Returns the absolute path to the git root, or null if not in a git repo.
- * Result is cached per build (cache resets when cwd changes).
- */
-function getGitRoot(): string | null {
-  if (_cachedGitRoot !== null) {
-    return _cachedGitRoot || null;
-  }
+export function clearGitInfoCache(): void {
+  _gitInfoCache.clear();
+}
+
+function getGitInfo(cwd: string): { root: string; commit: string; branch: string } {
+  const key = path.resolve(cwd);
+  const cached = _gitInfoCache.get(key);
+  if (cached) return cached;
+
+  let root = '';
+  let commit = '';
+  let branch = '';
   try {
-    _cachedGitRoot = execSync('git rev-parse --show-toplevel', {
-      cwd: process.cwd(),
-      stdio: 'pipe',
+    root = execSync('git rev-parse --show-toplevel', {
+      cwd: key,
+      stdio: ['pipe', 'pipe', 'ignore'],
       encoding: 'utf8'
     }).trim();
-    return _cachedGitRoot;
+    if (root) {
+      commit = execSync('git rev-parse --short HEAD', { cwd: root, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
+      branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: root, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
+    }
   } catch {
-    _cachedGitRoot = '';
-    return null;
+    // Not a git repository
   }
+
+  const info = { root, commit, branch };
+  _gitInfoCache.set(key, info);
+  return info;
+}
+
+function getGitRoot(): string | null {
+  return getGitInfo(process.cwd()).root || null;
 }
 
 /* ── Types ────────────────────────────────────────────────────── */
@@ -104,19 +118,7 @@ interface RenderPagesOptions {
 }
 
 export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, hooks, buildHash, options, outputPrefix = '', coreVersion, onProgress, targetFiles, resolvedAssets }: RenderPagesOptions) {
-  // Reset git root cache (cwd may have changed between workspace builds)
-  _cachedGitRoot = null;
-
-  let gitCommit = '';
-  let gitBranch = '';
-  try {
-    const gitRoot = getGitRoot() || process.cwd();
-    gitCommit = execSync('git rev-parse --short HEAD', { cwd: gitRoot, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
-    gitBranch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: gitRoot, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
-  } catch {
-    gitCommit = '';
-    gitBranch = '';
-  }
+  const { commit: gitCommit, branch: gitBranch } = getGitInfo(process.cwd());
 
   // Initialize VariableRegistry for this build phase
   const variableRegistry = new VariableRegistry({
@@ -490,35 +492,79 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
 
       const pageUrlsForMarkdown = computePageUrls(htmlOutputPath, config.url || '', config.base || '/');
 
-      const processed = await parser.processContentAsync(
-        rawContent,
-        mdProcessor,
-        config,
-        {
-          isIndex: effectivelyIndex,
-          filePath: targetFilePath,
-          // Offline-mode + relative-path context for the markdown post-processor.
+      const parseCache: MarkdownParseCache | null = (options as any)?._parseCache || null;
+      const canUseParseCache =
+        Boolean(parseCache) &&
+        ext !== '.ejs' &&
+        !rawContent.includes('{{') &&
+        (!hooks.onBeforeParse || hooks.onBeforeParse.length === 0) &&
+        (!hooks.onAfterParse || hooks.onAfterParse.length === 0);
+
+      let parseCacheKey = '';
+      let processed: any = null;
+      if (canUseParseCache && parseCache) {
+        const pluginSig = (hooks.markdownSetup || []).map((fn: any) => fn._pluginName || 'p').join(',');
+        parseCacheKey = computeMarkdownParseKey({
+          coreVersion: coreVersion || CORE_VERSION,
+          rawContent,
+          codeHighlight: config.theme?.codeHighlight !== false,
           isOfflineMode: options.offline === true,
           relativePathToRoot: relativePathToRootForMarkdown,
-          // M-5: tell the post-processor which locale is the default so it
-          // can strip the default-locale prefix from absolute hrefs
-          // (e.g. `/en/foo` from a `fr/` page → `/foo`, since the default
-          // locale lives at root, not under its own prefix).
-          defaultLocale: config._defaultLocale || null,
-          allLocales: (config._allLocales || []).map((l: any) => l.id),
-          outputPrefix: outputPrefix,
-          // `src` (the docs folder) lets plugins find files that sit beside the content, such as the threads authors map.
-          config: { base: config.base || '/', strict: Boolean(config.strict), src: typeof config.src === 'string' ? config.src : undefined },
+          outputPrefix,
+          defaultLocale: String(config._defaultLocale || ''),
+          base: String(config.base || '/'),
           strict: Boolean(config.strict),
-          pathname: pageUrlsForMarkdown.pathname,
-          variableRegistry,
-          slug: withoutExt,
-          pageSlug: withoutExt,
-          pagePath: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, '')),
-          path: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, ''))
-        },
-        hooks
-      );
+          isIndex: effectivelyIndex,
+          pluginSig,
+        });
+        const cachedParse = parseCache.get(parseCacheKey);
+        if (cachedParse) {
+          processed = {
+            frontmatter: { ...cachedParse.frontmatter },
+            htmlContent: cachedParse.htmlContent,
+            headings: cachedParse.headings,
+          };
+        }
+      }
+
+      if (!processed) {
+        processed = await parser.processContentAsync(
+          rawContent,
+          mdProcessor,
+          config,
+          {
+            isIndex: effectivelyIndex,
+            filePath: targetFilePath,
+            // Offline-mode + relative-path context for the markdown post-processor.
+            isOfflineMode: options.offline === true,
+            relativePathToRoot: relativePathToRootForMarkdown,
+            // M-5: tell the post-processor which locale is the default so it
+            // can strip the default-locale prefix from absolute hrefs
+            // (e.g. `/en/foo` from a `fr/` page → `/foo`, since the default
+            // locale lives at root, not under its own prefix).
+            defaultLocale: config._defaultLocale || null,
+            allLocales: (config._allLocales || []).map((l: any) => l.id),
+            outputPrefix: outputPrefix,
+            // `src` (the docs folder) lets plugins find files that sit beside the content, such as the threads authors map.
+            config: { base: config.base || '/', strict: Boolean(config.strict), src: typeof config.src === 'string' ? config.src : undefined },
+            strict: Boolean(config.strict),
+            pathname: pageUrlsForMarkdown.pathname,
+            variableRegistry,
+            slug: withoutExt,
+            pageSlug: withoutExt,
+            pagePath: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, '')),
+            path: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, ''))
+          },
+          hooks
+        );
+        if (processed && canUseParseCache && parseCache && parseCacheKey) {
+          parseCache.set(parseCacheKey, {
+            frontmatter: { ...(processed.frontmatter || {}) },
+            htmlContent: processed.htmlContent,
+            headings: processed.headings || [],
+          });
+        }
+      }
       if (!processed) continue;
 
       pages.push({ ...processed, sourcePath: targetFilePath, outputPath: htmlOutputPath, rawMarkdown: rawContent });

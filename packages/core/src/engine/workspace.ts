@@ -45,6 +45,7 @@ import { TUI } from '@docmd/tui';
 import { loadConfig } from '../utils/config-loader.js';
 import { buildSite } from '../commands/build.js';
 import { copyStaticAssets } from './assets.js';
+import { classifyConfigChange } from './build-cache.js';
 import { createOriginVerify } from '../utils/ws-origin-guard.js';
 import { preflightEnsureRuntimeDeps, type PreflightRequirements } from '@docmd/api';
 
@@ -332,7 +333,7 @@ function validateProjects(projects: ProjectEntry[]): void {
  */
 export async function buildWorkspace(
   workspaceConfig: WorkspaceRootConfig,
-  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean } = {}
+  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean; noCache?: boolean } = {}
 ): Promise<void> {
   const CWD = process.cwd();
   const rootOutDir = path.resolve(CWD, workspaceConfig.out || 'site');
@@ -496,18 +497,15 @@ export async function buildWorkspace(
       process.env.DOCMD_PROJECT_OUT = projectOutDir;
       process.env.DOCMD_PROJECT_PREFIX = prefix;
 
-      if (nativeFs.existsSync(sharedAssetsDir)) {
-        await fs.ensureDir(path.join(projectOutDir, 'assets'));
-        await fs.copy(sharedAssetsDir, path.join(projectOutDir, 'assets'));
-      }
-
-      const result = await buildSite(configFileToUse, {
+      const result: any = await buildSite(configFileToUse, {
         isDev:   opts.isDev   || false,
         offline: opts.offline || false,
+        noCache: opts.noCache || false,
         // Minimal workspace output: collapse per-project build chatter unless --verbose
         quiet:   opts.quiet || !opts.verbose,
         verbose: opts.verbose || false,
         skipPreflight: true,
+        _sharedAssetsDir: nativeFs.existsSync(sharedAssetsDir) ? sharedAssetsDir : undefined,
         _globalDefaults: globalDefaults,
         _workspace: workspace,
         _activePrefix: prefix
@@ -515,6 +513,7 @@ export async function buildWorkspace(
 
       const pagesBuilt = result?.pages ?? 0;
       const concernsFound = result?.concerns ?? 0;
+      const wasCached = result?.cached === true;
       totalPages += pagesBuilt;
       totalConcerns += concernsFound;
 
@@ -525,7 +524,7 @@ export async function buildWorkspace(
           TUI.projectLine({
             label,
             pages: pagesBuilt,
-            duration: projectElapsed(),
+            duration: wasCached ? `cached · ${projectElapsed()}` : projectElapsed(),
             concerns: concernsFound
           });
         }
@@ -560,7 +559,7 @@ export async function buildWorkspace(
 async function buildWorkspaceProject(
   project: ProjectEntry,
   workspaceConfig: WorkspaceRootConfig,
-  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean; targetFiles?: string[] } = {}
+  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean; targetFiles?: string[]; skipHeavyPlugins?: boolean } = {}
 ): Promise<void> {
   const CWD = process.cwd();
   const rootOutDir = path.resolve(CWD, workspaceConfig.out || 'site');
@@ -613,6 +612,8 @@ async function buildWorkspaceProject(
       // normaliser issues are listed per file in verbose mode.
       verbose: opts.verbose || false,
       targetFiles: opts.targetFiles,
+      skipHeavyPlugins: opts.skipHeavyPlugins === true,
+      noCache: true,
       _globalDefaults: globalDefaults,
       _workspace: workspace,
       _activePrefix: prefix
@@ -832,11 +833,24 @@ export async function devWorkspace(
   // events that don't actually mutate the file are silently ignored.
   const signatureTracker = new FileSignatureTracker();
 
+  // Snapshot each project's JSON config so dev edits can classify visual-only vs full changes
+  const projectConfigSnapshots = new Map<string, Record<string, any> | null>();
+  const readProjectConfigSnapshot = (srcDir: string): Record<string, any> | null => {
+    for (const c of ['docmd.config.jsonc', 'docmd.config.json']) {
+      const p = path.join(srcDir, c);
+      if (nativeFs.existsSync(p)) {
+        try { return parseJsonc(nativeFs.readFileSync(p, 'utf8')); } catch { return null; }
+      }
+    }
+    return null;
+  };
+
   const workspace = workspaceConfig.workspace!;
   for (const project of workspace.projects) {
     const projectSrcDir = path.resolve(CWD, project.src);
 
     if (!nativeFs.existsSync(projectSrcDir)) continue;
+    projectConfigSnapshots.set(projectSrcDir, readProjectConfigSnapshot(projectSrcDir));
 
     nativeFs.watch(projectSrcDir, { recursive: true }, (event, filename) => {
       if (!filename) return;
@@ -865,13 +879,32 @@ export async function devWorkspace(
         if (isRebuilding) return;
         isRebuilding = true;
 
-        const isConfigUpdate = (filename.includes('docmd.config') && !filename.includes('docmd.config-')) || filename.includes('navigation.json');
+        const isNavUpdate = filename.includes('navigation.json');
+        const isConfigUpdate = (filename.includes('docmd.config') && !filename.includes('docmd.config-')) || isNavUpdate;
         const label = project.prefix === '/' ? '/' : project.prefix;
         const displayPath = filename.replace(/^[^/]+\//, '');
         const rebuildElapsed = TUI.timer();
 
+        let skipHeavyPlugins = false;
         if (isConfigUpdate) {
-          TUI.step(`Reloading config and rebuilding [${label}]`, 'WAIT', TUI.blue, true);
+          if (isNavUpdate) {
+            skipHeavyPlugins = true;
+          } else {
+            const prevCfg = projectConfigSnapshots.get(projectSrcDir);
+            const nextCfg = readProjectConfigSnapshot(projectSrcDir);
+            projectConfigSnapshots.set(projectSrcDir, nextCfg);
+            if (classifyConfigChange(prevCfg, nextCfg) === 'visual-only') {
+              skipHeavyPlugins = true;
+            }
+          }
+          TUI.step(
+            skipHeavyPlugins
+              ? `Applying visual/layout config update [${label}]`
+              : `Reloading config and rebuilding [${label}]`,
+            'WAIT',
+            TUI.blue,
+            true
+          );
         } else {
           TUI.step(`Rebuilding [${label}] ${displayPath}`, 'WAIT', TUI.blue, true);
         }
@@ -880,7 +913,8 @@ export async function devWorkspace(
           const fullChangedPath = path.resolve(projectSrcDir, filename);
           await buildWorkspaceProject(project, workspaceConfig, {
             isDev: true,
-            targetFiles: isConfigUpdate ? undefined : [fullChangedPath]
+            targetFiles: isConfigUpdate ? undefined : [fullChangedPath],
+            skipHeavyPlugins,
           });
           if (isConfigUpdate) {
             lastConfigRebuildAt = Date.now();
@@ -973,20 +1007,36 @@ export async function devWorkspace(
         isRebuilding = true;
 
         const rebuildElapsed = TUI.timer();
-        TUI.step('Shared assets changed — rebuilding all', 'WAIT', TUI.blue, true);
+        const relAsset = path.relative(sharedAssetsDir, filePath);
+        TUI.step(`Syncing shared asset: ${relAsset}`, 'WAIT', TUI.blue, true);
 
         try {
-          await buildWorkspace(workspaceConfig, { isDev: true, quiet: true });
+          // Surgical asset copy: sync ONLY the modified file to every mounted project output
+          if (nativeFs.existsSync(filePath) && nativeFs.statSync(filePath).isFile()) {
+            const projects = workspaceConfig.workspace?.projects || [];
+            await Promise.all(
+              projects.map(async (proj) => {
+                const pfx = proj.prefix === '/' ? '' : proj.prefix.replace(/^\/|\/$/g, '');
+                const dest = pfx
+                  ? path.join(rootOutDir, pfx, 'assets', relAsset)
+                  : path.join(rootOutDir, 'assets', relAsset);
+                await fs.ensureDir(path.dirname(dest));
+                await nativeFs.promises.copyFile(filePath, dest);
+              })
+            );
+          } else {
+            await buildWorkspace(workspaceConfig, { isDev: true, quiet: true });
+          }
           lastContentRebuildAt = Date.now();
           broadcastReload();
-          TUI.step(`All projects rebuilt in ${rebuildElapsed()}`, 'DONE', TUI.blue, true);
+          TUI.step(`Synced shared asset ${relAsset} in ${rebuildElapsed()}`, 'DONE', TUI.blue, true);
         } catch (err: any) {
-          TUI.step('Rebuild all projects', 'FAIL', TUI.blue, true);
-          TUI.error('Rebuild failed', err.message);
+          TUI.step(`Sync shared asset ${relAsset}`, 'FAIL', TUI.blue, true);
+          TUI.error('Asset sync failed', err.message);
         } finally {
           isRebuilding = false;
         }
-      }, 600); // 600ms idle: rebuild only after user stops saving
+      }, 200);
     });
   }
 
