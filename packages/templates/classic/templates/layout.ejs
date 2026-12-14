@@ -376,29 +376,128 @@
                   <% } %>
 
                   <% if (_showCopyWidgets || (_isPrintEnabled && !_isLandingLayout)) { %>
-                    <div class="docmd-copy-widgets">
-                      <% if (_showCopyWidgets && _copyWidgetsConfig?.raw !== false) { %>
-                        <button class="docmd-copy-btn docmd-copy-raw-btn" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %>" aria-label="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('copy') %></span>
+                    <div class="docmd-copy-widgets docmd-page-actions classic-page-actions">
+                      <% if (_showCopyWidgets) { %>
+                      <div class="docmd-action-pill" data-action-menu="copy">
+                        <button type="button" class="docmd-action-trigger" aria-haspopup="true" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('copy') : 'Copy' %>">
+                          <span class="docmd-action-icon"><%- renderIcon('copy') %></span>
+                          <span class="docmd-action-text"><%= typeof t === 'function' ? t('copy') : 'Copy' %></span>
+                          <span class="docmd-action-caret"><%- renderIcon('chevron-down') %></span>
                         </button>
+                        <div class="docmd-action-menu" role="menu">
+                          <% if (_copyWidgetsConfig?.raw !== false) { %>
+                          <button type="button" class="docmd-action-item docmd-copy-raw-btn" role="menuitem" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>">
+                            <span class="docmd-action-item-icon"><%- renderIcon('file-text') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %></strong>
+                              <small><%= typeof t === 'function' ? t('copyMarkdownDesc') : 'Raw page source without frontmatter' %></small>
+                            </span>
+                          </button>
+                          <% } %>
+                          <% if (_copyWidgetsConfig?.context !== false) { %>
+                          <button type="button" class="docmd-action-item docmd-copy-context-btn" role="menuitem" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>">
+                            <span class="docmd-action-item-icon"><%- renderIcon('sparkles') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %></strong>
+                              <small><%= typeof t === 'function' ? t('copyContextDesc') : 'URL, metadata, and full Markdown' %></small>
+                            </span>
+                          </button>
+                          <% } %>
+                          <button type="button" class="docmd-action-item docmd-copy-url-btn" role="menuitem" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>">
+                            <span class="docmd-action-item-icon"><%- renderIcon('link') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyPageUrl') : 'Copy Page URL' %></strong>
+                              <small><%= typeof t === 'function' ? t('copyPageUrlDesc') : 'Direct shareable link to this page' %></small>
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="docmd-action-pill" data-action-menu="export">
+                        <button type="button" class="docmd-action-trigger" aria-haspopup="true" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('export') : 'Export' %>">
+                          <span class="docmd-action-icon"><%- renderIcon('download') %></span>
+                          <span class="docmd-action-text"><%= typeof t === 'function' ? t('export') : 'Export' %></span>
+                          <span class="docmd-action-caret"><%- renderIcon('chevron-down') %></span>
+                        </button>
+                        <div class="docmd-action-menu" role="menu">
+                          <button type="button" class="docmd-action-item docmd-export-md-btn" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('file-code') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('downloadMarkdown') : 'Download Markdown' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadMarkdownDesc') : 'Save page source as .md' %></small>
+                            </span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-export-txt-btn" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('file-text') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('downloadPlainText') : 'Download Plain Text' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadPlainTextDesc') : 'Clean readable .txt document' %></small>
+                            </span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-export-json-btn" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('braces') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('downloadJson') : 'Download JSON Context' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadJsonDesc') : 'Structured page data for pipelines' %></small>
+                            </span>
+                          </button>
+                          <% if (_isPrintEnabled) { %>
+                          <button type="button" class="docmd-action-item print-button" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('printer') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('printSavePdf') : 'Print / Save as PDF' %></strong>
+                              <small><%= typeof t === 'function' ? t('printSavePdfDesc') : 'Print-ready layout or PDF export' %></small>
+                            </span>
+                          </button>
+                          <% } %>
+                        </div>
+                      </div>
+
+                      <% if (_copyWidgetsConfig?.aiShare !== false) { %>
+                      <div class="docmd-action-pill" data-action-menu="ai">
+                        <button type="button" class="docmd-action-trigger" aria-haspopup="true" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('askAi') : 'Ask AI' %>">
+                          <span class="docmd-action-icon"><%- renderIcon('sparkles') %></span>
+                          <span class="docmd-action-text"><%= typeof t === 'function' ? t('askAi') : 'Ask AI' %></span>
+                          <span class="docmd-action-caret"><%- renderIcon('chevron-down') %></span>
+                        </button>
+                        <div class="docmd-action-menu" role="menu">
+                          <% if (_hasDocmdAssistant) { %>
+                          <button type="button" class="docmd-action-item docmd-ai-assistant-trigger-btn" data-ai-open-assistant role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('sparkles') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('askDocmdAssistant') : 'Ask docmd Assistant' %></strong>
+                              <small><%= typeof t === 'function' ? t('askDocmdAssistantDesc') : 'Ask about this page in the built-in AI chat' %></small>
+                            </span>
+                          </button>
+                          <div class="docmd-action-divider" role="separator"></div>
+                          <% } %>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="chatgpt" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073z"/></svg></span>
+                            <span class="docmd-action-item-text"><strong>Open in ChatGPT</strong><small>Ask questions about this page</small></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="claude" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.304 3.541l-3.68 16.918h-2.75l3.68-16.918h2.75zm-7.55 0L4.1 20.459h2.89l1.28-4.12h4.91l.83 4.12h2.84L13.15 3.541h-3.396z"/></svg></span>
+                            <span class="docmd-action-item-text"><strong>Open in Claude</strong><small>Analyze and discuss with Claude</small></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="perplexity" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M5 6l7 6 7-6M5 18l7-6 7 6M5 6v12M19 6v12"/></svg></span>
+                            <span class="docmd-action-item-text"><strong>Open in Perplexity</strong><small>Research with live citations</small></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="gemini" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.2 4.8 9.3 10 10-5.2.7-9.3 4.8-10 10-.7-5.2-4.8-9.3-10-10 5.2-.7 9.3-4.8 10-10z"/></svg></span>
+                            <span class="docmd-action-item-text"><strong>Open in Gemini</strong><small>Explore this page with Gemini</small></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="grok" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M19 5L5 19"/></svg></span>
+                            <span class="docmd-action-item-text"><strong>Open in Grok</strong><small>Ask Grok about this guide</small></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="mistral" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h4v4H3V4zm14 0h4v4h-4V4zM3 10h8v4H3v-4zm10 0h8v4h-8v-4zM3 16h4v4H3v-4zm7 0h4v4h-4v-4zm7 0h4v4h-4v-4z"/></svg></span>
+                            <span class="docmd-action-item-text"><strong>Open in Le Chat</strong><small>Continue in Mistral Le Chat</small></span>
+                          </button>
+                        </div>
+                      </div>
                       <% } %>
-                      <% if (_showCopyWidgets && _copyWidgetsConfig?.context !== false) { %>
-                        <button class="docmd-copy-btn docmd-copy-context-btn" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('message-square') || renderIcon('copy') %></span>
-                          <span class="docmd-btn-text"><%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %></span>
-                        </button>
-                      <% } %>
-                      <% if (_showCopyWidgets && _hasDocmdAssistant) { %>
-                        <button class="docmd-copy-btn" type="button" data-ai-open-assistant title="<%= typeof t === 'function' ? t('askAi') : 'Ask AI' %>" aria-label="<%= typeof t === 'function' ? t('askAi') : 'Ask AI' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('sparkles') %></span>
-                          <span class="docmd-btn-text"><%= typeof t === 'function' ? t('askAi') : 'Ask AI' %></span>
-                        </button>
-                      <% } %>
-                      <% if (_isPrintEnabled && !_isLandingLayout) { %>
-                        <button class="docmd-copy-btn print-button" type="button" title="<%= typeof t === 'function' ? t('print') : 'Print' %>" aria-label="<%= typeof t === 'function' ? t('print') : 'Print' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('printer', { class: 'icon-print' }) %></span>
-                          <span class="docmd-btn-text"><%= typeof t === 'function' ? t('print') : 'Print' %></span>
-                        </button>
                       <% } %>
                     </div>
                   <% } %>

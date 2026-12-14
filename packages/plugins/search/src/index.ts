@@ -1157,6 +1157,13 @@ export function getAssets(options: any) {
     miniSearchAsset = { url: `https://cdn.jsdelivr.net/npm/minisearch@${msVer}/dist/umd/index.min.js`, type: 'js', location: 'body' };
   }
 
+  const searchCssAsset = {
+    src: path.resolve(__dirname, '..', 'assets', 'docmd-search.css'),
+    dest: 'assets/css/docmd-search.css',
+    type: 'css',
+    location: 'head',
+  };
+
   if (isSemantic) {
     // Semantic mode: serve the docmd-search client bundle at a known path
     // so the search client can dynamically import it at runtime.
@@ -1171,6 +1178,7 @@ export function getAssets(options: any) {
     } catch { /* not installed */ }
 
     const assets: any[] = [
+      searchCssAsset,
       // Always include MiniSearch + keyword client as fallback
       miniSearchAsset,
       { src: path.join(__dirname, 'docmd-search.js'), dest: 'assets/js/docmd-search.js', type: 'js', location: 'body' },
@@ -1192,6 +1200,7 @@ export function getAssets(options: any) {
 
   // Default: keyword search via MiniSearch
   return [
+    searchCssAsset,
     miniSearchAsset,
     { src: path.join(__dirname, 'docmd-search.js'), dest: 'assets/js/docmd-search.js', type: 'js', location: 'body' }
   ];

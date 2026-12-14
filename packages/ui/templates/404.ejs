@@ -11,63 +11,56 @@
   <%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
 <head>
   <meta charset="UTF-8">
+  <meta name="color-scheme" content="light dark">
   <meta name="generator" content="docmd<%= typeof coreVersion !== 'undefined' && coreVersion ? ' v' + coreVersion : '' %>">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title><%= pageTitle %></title>
-
-  <!-- Force absolute paths for assets using relativePathToRoot (which we will set to '/') -->
   <%- faviconLinkHtml || '' %>
-
-  <!-- Theme Init (Dark Mode logic before stylesheets — zero FOUC) -->
   <%- themeInitScript %>
-
-  <!-- 1. Core CSS -->
   <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-main.css?v=<%= buildHash %>">
-
-  <!-- 2. Highlight.js (Theme aware) -->
-  <% const isDarkDefault = defaultMode === 'dark'; %>
-  <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%= isDarkDefault ? 'disabled' : '' %>>
-  <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%= isDarkDefault ? '' : 'disabled' %>>
-
-  <!-- 3. Theme CSS -->
-  <% if (theme && theme.name !== 'default') { %>
-    <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-theme-<%= theme.name %>.css?v=<%= buildHash %>">
-  <% } %>
-
-  <!-- 4. Custom CSS -->
   <% (customCssFiles || []).forEach(cssFile => {
     const cleanPath = cssFile.startsWith('/') ? cssFile.substring(1) : cssFile;
   %>
     <link rel="stylesheet" href="<%= relativePathToRoot %><%= cleanPath %>?v=<%= buildHash %>">
   <% }); %>
-
   <style>
-    body {
+    body.docmd-v2-404 {
+      margin: 0;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
-      text-align: center;
-      padding: 32px 20px;
+      padding: 2rem 1.25rem;
       background-color: var(--bg-color);
       color: var(--text-color);
+      font-family: var(--font-family-sans);
       position: relative;
       overflow-x: hidden;
     }
 
-    /* Soft halo behind the card — picks up --link-color / --glow-color from the active theme */
-    body::before {
+    body.docmd-v2-404::before {
       content: "";
-      position: absolute;
-      top: -20%;
+      position: fixed;
+      inset: 0;
+      background-image: radial-gradient(color-mix(in srgb, var(--text-heading) 10%, transparent) 1px, transparent 1px);
+      background-size: 22px 22px;
+      mask-image: radial-gradient(ellipse 68% 60% at 50% 45%, #000 10%, transparent 80%);
+      -webkit-mask-image: radial-gradient(ellipse 68% 60% at 50% 45%, #000 10%, transparent 80%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body.docmd-v2-404::after {
+      content: "";
+      position: fixed;
+      top: -18%;
       left: 50%;
       transform: translateX(-50%);
-      width: 720px;
-      height: 720px;
-      max-width: 140vw;
-      background: radial-gradient(circle at center, var(--glow-color, rgba(6, 138, 213, 0.12)) 0%, transparent 65%);
-      filter: blur(20px);
+      width: 680px;
+      height: 520px;
+      max-width: 120vw;
+      background: radial-gradient(circle at center, color-mix(in srgb, var(--accent-color) 11%, transparent) 0%, transparent 68%);
       pointer-events: none;
       z-index: 0;
     }
@@ -77,115 +70,149 @@
       z-index: 1;
       max-width: 480px;
       width: 100%;
-      padding: 40px 32px;
-      border-radius: var(--radius-xl, 12px);
-      background-color: var(--bg-color);
-      border: 1px solid var(--border-color);
-      box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .docmd-404__brand {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 2rem;
+      text-decoration: none;
+      color: var(--text-heading);
+      font-weight: 650;
+      font-size: 1rem;
+    }
+
+    .docmd-404__brand img {
+      height: 28px;
+      width: auto;
+      display: block;
+    }
+
+    .docmd-404__brand .logo-dark { display: none; }
+    [data-theme="dark"] .docmd-404__brand .logo-light { display: none; }
+    [data-theme="dark"] .docmd-404__brand .logo-dark { display: block; }
+
+    .docmd-404__pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.7rem;
+      border-radius: 999px;
+      font-family: var(--font-family-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+      color: var(--accent-color);
+      margin-bottom: 1rem;
     }
 
     .docmd-404__code {
-      font-size: 6rem;
-      line-height: 1;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      margin: 0 0 12px;
-      color: var(--link-color);
-      opacity: 0.9;
+      font-size: clamp(4.25rem, 11vw, 6.25rem);
+      line-height: 0.95;
+      font-weight: 750;
+      letter-spacing: -0.045em;
+      margin: 0 0 0.85rem;
+      color: var(--text-heading);
     }
 
     .docmd-404__title {
-      font-size: 1.5rem;
-      font-weight: 600;
-      margin: 0 0 8px;
-      color: var(--text-heading, var(--text-color));
+      font-size: 1.35rem;
+      font-weight: 620;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.55rem;
+      color: var(--text-heading);
     }
 
     .docmd-404__msg {
       font-size: 0.95rem;
       line-height: 1.6;
       color: var(--text-muted);
-      margin: 0 0 28px;
+      margin: 0 0 2rem;
     }
 
     .docmd-404__actions {
       display: flex;
-      gap: 12px;
+      align-items: center;
       justify-content: center;
+      gap: 0.65rem;
       flex-wrap: wrap;
     }
 
     .docmd-404__btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 10px 18px;
-      border-radius: var(--radius-md, 6px);
-      font-size: 0.9rem;
-      font-weight: 500;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 40px;
+      padding: 0 1.2rem;
+      border-radius: 999px;
+      font-family: var(--font-family-sans);
+      font-size: 0.875rem;
+      font-weight: 560;
       text-decoration: none;
-      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+      cursor: pointer;
+      border: none;
+      transition: background-color 150ms ease, color 150ms ease, transform 150ms ease;
     }
 
     .docmd-404__btn--primary {
-      background-color: var(--link-color);
-      color: #fff;
+      background-color: var(--accent-color);
+      color: #ffffff;
     }
-    .docmd-404__btn--primary:hover,
-    .docmd-404__btn--primary:focus {
+
+    .docmd-404__btn--primary:hover {
+      filter: brightness(1.06);
       transform: translateY(-1px);
       text-decoration: none;
-      color: #fff;
-      filter: brightness(0.92);
+      color: #ffffff;
     }
 
     .docmd-404__btn--ghost {
-      background-color: transparent;
-      color: var(--text-color);
-      border: 1px solid var(--border-color);
-    }
-    .docmd-404__btn--ghost:hover,
-    .docmd-404__btn--ghost:focus {
-      background-color: var(--sidebar-bg);
-      text-decoration: none;
-      color: var(--text-color);
+      background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
+      color: var(--text-heading);
     }
 
-    /* Logo switch — matches the existing light/dark convention */
-    .error-logo { height: 60px; margin:0 auto 2rem; width: auto; display: block; }
-    .error-logo.light { display: var(--display-light, block); }
-    .error-logo.dark { display: var(--display-dark, none); }
-    @media (prefers-color-scheme: dark) {
-      :root[data-theme="system"] .error-logo.light { display: none; }
-      :root[data-theme="system"] .error-logo.dark { display: block; }
+    .docmd-404__btn--ghost:hover {
+      background-color: color-mix(in srgb, var(--text-heading) 10%, transparent);
+      transform: translateY(-1px);
     }
-    :root[data-theme="dark"] .error-logo.light { display: none; }
-    :root[data-theme="dark"] .error-logo.dark { display: block; }
+
+    .docmd-404__btn svg {
+      width: 15px;
+      height: 15px;
+    }
   </style>
 </head>
-<body>
-  <main class="docmd-404" role="main" aria-labelledby="docmd-404-title">
-    <% if (logo) { %>
-      <% if (logo.light) { %>
-        <img src="<%= relativePathToRoot %><%= logo.light.replace(/^\//, '') %>" class="error-logo light" alt="<%= logo.alt || siteTitle || 'Logo' %>">
-      <% } %>
-      <% if (logo.dark) { %>
-        <img src="<%= relativePathToRoot %><%= logo.dark.replace(/^\//, '') %>" class="error-logo dark" alt="<%= logo.alt || siteTitle || 'Logo' %>">
-      <% } %>
+<body class="docmd-v2 docmd-v2-404">
+  <main class="docmd-404" role="main">
+    <% if (locals.logo && logo.light && logo.dark) { %>
+      <a href="<%= homeUrl %>" class="docmd-404__brand" aria-label="<%= logo.alt || siteTitle || 'Home' %>">
+        <img src="<%= relativePathToRoot %><%= logo.light.replace(/^\//, '') %>" alt="<%= logo.alt || siteTitle || '' %>" class="logo-light">
+        <img src="<%= relativePathToRoot %><%= logo.dark.replace(/^\//, '') %>" alt="<%= logo.alt || siteTitle || '' %>" class="logo-dark">
+      </a>
+    <% } else if (locals.siteTitle) { %>
+      <a href="<%= homeUrl %>" class="docmd-404__brand"><%= siteTitle %></a>
     <% } %>
 
-    <div class="docmd-404__code" aria-hidden="true"><%= typeof t === 'function' ? t('errorCode404') : '404' %></div>
-    <h1 id="docmd-404-title" class="docmd-404__title"><%= title || (typeof t === 'function' ? t('pageNotFound') : 'Page not found') %></h1>
-    <p class="docmd-404__msg"><%= content || (typeof t === 'function' ? t('pageNotFoundMsg') : 'The page you’re looking for doesn’t exist or has moved.') %></p>
+    <div class="docmd-404__pill">HTTP <%= typeof t === 'function' ? t('errorCode404') : '404' %></div>
+    <h1 class="docmd-404__code"><%= typeof t === 'function' ? t('errorCode404') : '404' %></h1>
+    <h2 class="docmd-404__title"><%= pageTitle %></h2>
+    <p class="docmd-404__msg"><%= message %></p>
+
     <div class="docmd-404__actions">
-      <a href="<%= relativePathToRoot %>" class="docmd-404__btn docmd-404__btn--primary">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-        <span><%= typeof t === 'function' ? t('returnHome') : 'Return home' %></span>
+      <a href="<%= homeUrl %>" class="docmd-404__btn docmd-404__btn--primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span><%= typeof t === 'function' ? t('returnHome') : 'Return Home' %></span>
       </a>
-      <a href="javascript:history.length > 1 ? history.back() : (location.href = '<%= relativePathToRoot %>')" class="docmd-404__btn docmd-404__btn--ghost">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"></path></svg>
-        <span><%= typeof t === 'function' ? t('goBack') : 'Go back' %></span>
-      </a>
+      <button type="button" class="docmd-404__btn docmd-404__btn--ghost" onclick="window.history.length > 1 ? window.history.back() : (window.location.href = '<%= homeUrl %>')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+        <span><%= typeof t === 'function' ? t('goBack') : 'Go Back' %></span>
+      </button>
     </div>
   </main>
 </body>

@@ -33,6 +33,7 @@ export const plugin: PluginDescriptor = {
 
 const templates: TemplateHook[] = [
   { type: 'layout', templatePath: pathOf('../templates/layout.ejs') },
+  { type: '404', templatePath: pathOf('../templates/404.ejs') },
 ];
 
 const templateAssets: TemplateAssetHook[] = [
