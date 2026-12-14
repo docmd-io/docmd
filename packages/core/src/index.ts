@@ -12,9 +12,9 @@
  * --------------------------------------------------------------------
  */
 
-export function defineConfig(config: any): any {
-  return config;
-}
+// Typed config helper. Implementation and types live in @docmd/api.
+export { defineConfig } from '@docmd/api';
+export type { DocmdConfig, UserConfig } from '@docmd/api';
 
 export { buildSite as build } from './commands/build.js';
 export { startDevServer as dev } from './commands/dev.js';

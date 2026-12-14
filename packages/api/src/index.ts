@@ -12,6 +12,48 @@
  * --------------------------------------------------------------------
  */
 
+// Site configuration: `defineConfig` helper and the config types
+export { defineConfig } from './config.js';
+export type {
+  DocmdConfig,
+  UserConfig,
+  LegacyConfig,
+  Toggle,
+  Icon,
+  HtmlPolicy,
+  Appearance,
+  Logo,
+  Theme,
+  Layout,
+  CopyWidgets,
+  Header,
+  Sidebar,
+  Footer,
+  OptionsMenu,
+  Menubar,
+  MenubarItem,
+  BannerPosition,
+  BannerValue,
+  Banners,
+  Banner,
+  EditLink,
+  NavItem,
+  Markdown,
+  Security,
+  Cookie,
+  Versions,
+  Version,
+  I18n,
+  Locale,
+  PluginOptions,
+  Plugins,
+  Workspace,
+  Project,
+  CloudFeature,
+  Cloud,
+  Serve,
+} from './config.js';
+
 // Plugin loader & hook registry
 export { loadPlugins, hooks, resolvePluginName, resolveTemplateName, getPluginErrors, getPluginLoadErrors, CORE_PLUGINS, isCorePlugin, runPluginDoctorChecks } from './hooks.js';
 
