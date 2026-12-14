@@ -163,12 +163,13 @@ async function build(outputPath?: string) {
         indexHtml = indexHtml.replace(/content="docmd(?:\s+v[^"]*)?"/, `content="docmd v${livePkg.version}"`);
 
         const presetsDir = path.join(assetsDir, 'presets');
-        const snippets: Record<string, string> = {};
+        const snippets: Record<string, string> = Object.create(null);
         try {
             const presetFiles = await fs.readdir(presetsDir);
             for (const file of presetFiles) {
                 if (file.endsWith('.md')) {
                     const key = path.basename(file, '.md');
+                    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
                     snippets[key] = await fs.readFile(path.join(presetsDir, file), 'utf8');
                 }
             }

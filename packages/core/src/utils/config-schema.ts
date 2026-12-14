@@ -164,7 +164,8 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
     } else if (config.url) {
       try {
         const parsedUrl = new URL(config.url);
-        const pathname = parsedUrl.pathname.replace(/\/+$/, '');
+        let pathname = parsedUrl.pathname;
+        while (pathname.endsWith('/')) pathname = pathname.slice(0, -1);
         if (pathname && pathname !== '/') {
           workspaceBase = pathname + '/';
         }
@@ -188,8 +189,9 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
     const projectPrefix = process.env.DOCMD_PROJECT_PREFIX || '';
     if (projectPrefix && projectPrefix !== '/') {
       if (workspaceBase !== '/') {
-        const cleanBase = workspaceBase.replace(/\/+$/, '');
-        const cleanPrefix = projectPrefix.replace(/^\/+/, '').replace(/\/+$/, '');
+        let cleanBase = workspaceBase;
+        while (cleanBase.endsWith('/')) cleanBase = cleanBase.slice(0, -1);
+        const cleanPrefix = projectPrefix.split('/').filter(Boolean).join('/');
         if (cleanBase.endsWith('/' + cleanPrefix) || cleanBase === '/' + cleanPrefix) {
           config.base = workspaceBase;
         } else {

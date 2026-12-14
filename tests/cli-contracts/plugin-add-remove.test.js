@@ -24,7 +24,7 @@ import {
   runTestFile
 } from '../shared.js';
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 let passed = 0;
 let failed = 0;
@@ -66,7 +66,7 @@ export const test = runTestFile({
         ''
       ].join('\n'));
       // Use execSync (the brute-style) for the assertion below.
-      execSync(`node ${DOCMD} add math`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'add', 'math'], { cwd: dir, stdio: 'pipe' });
       const after = fs.readFileSync(`${dir}/docmd.config.ts`, 'utf8');
       assert(/['"]math['"]\s*:\s*\{\s*\}/.test(after), 'M-3: TS config gets math entry after add');
     }
@@ -84,7 +84,7 @@ export const test = runTestFile({
         '});',
         ''
       ].join('\n'));
-      execSync(`node ${DOCMD} add math`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'add', 'math'], { cwd: dir, stdio: 'pipe' });
       const after = fs.readFileSync(`${dir}/docmd.config.mjs`, 'utf8');
       assert(/['"]math['"]\s*:\s*\{\s*\}/.test(after), 'M-3: MJS config gets math entry after add');
     }
@@ -103,7 +103,7 @@ export const test = runTestFile({
         '});',
         ''
       ].join('\n'));
-      execSync(`node ${DOCMD} remove math`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'remove', 'math'], { cwd: dir, stdio: 'pipe' });
       const after = fs.readFileSync(`${dir}/docmd.config.ts`, 'utf8');
       assert(!/math\s*:/.test(after), 'F7: TS config math entry removed');
       assert(/plugins\s*:/.test(after), 'F7: TS config plugins block still present');
@@ -113,7 +113,7 @@ export const test = runTestFile({
     {
       const dir = setup('plugin-add-remove-27-f7-remove-json');
       writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'F7 JSON', plugins: { math: {} } }, null, 2) + '\n');
-      execSync(`node ${DOCMD} remove math`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'remove', 'math'], { cwd: dir, stdio: 'pipe' });
       const after = fs.readFileSync(`${dir}/docmd.config.json`, 'utf8');
       assert(!/"math"\s*:/.test(after), 'F7: JSON config math entry removed');
     }
@@ -123,7 +123,7 @@ export const test = runTestFile({
     {
       const dir = setup('plugin-add-remove-27-idempotent');
       writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'Idem', plugins: { math: {} } }, null, 2) + '\n');
-      execSync(`node ${DOCMD} add math`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'add', 'math'], { cwd: dir, stdio: 'pipe' });
       const after = JSON.parse(fs.readFileSync(`${dir}/docmd.config.json`, 'utf8'));
       const keys = Object.keys(after.plugins);
       assert(keys.filter((k) => k === 'math').length === 1, 'idempotent: only one math entry after re-add');
@@ -140,7 +140,7 @@ export const test = runTestFile({
         '};',
         ''
       ].join('\n'));
-      execSync(`node ${DOCMD} add math`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'add', 'math'], { cwd: dir, stdio: 'pipe' });
       const after = fs.readFileSync(`${dir}/docmd.config.js`, 'utf8');
       assert(/plugins\s*:\s*\{/.test(after), 'JS no-plugins: plugins block created');
       assert(/['"]math['"]\s*:\s*\{\s*\}/.test(after), 'JS no-plugins: math entry present');
@@ -178,7 +178,7 @@ export const test = runTestFile({
       writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'M14', plugins: { math: {} } }, null, 2) + '\n');
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} add math`, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'add', 'math'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : (e.stdout ? e.stdout.toString() : '')) +
                  (typeof e.stderr === 'string' ? e.stderr : (e.stderr ? e.stderr.toString() : ''));
@@ -194,7 +194,7 @@ export const test = runTestFile({
       writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'M14 fresh', plugins: {} }, null, 2) + '\n');
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} add math`, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'add', 'math'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : (e.stdout ? e.stdout.toString() : '')) +
                  (typeof e.stderr === 'string' ? e.stderr : (e.stderr ? e.stderr.toString() : ''));

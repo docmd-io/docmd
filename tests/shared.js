@@ -26,7 +26,7 @@
  * --------------------------------------------------------------------
  */
 
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -97,9 +97,11 @@ export function build(dir, expectFail = false, extraArgs = '') {
       return { ok: true, output: hit.output, stderr: hit.stderr || '', cached: true };
     }
   }
-  const cmd = `node ${DOCMD} build${extraArgs ? ' ' + extraArgs : ''}`;
+  const extra = Array.isArray(extraArgs)
+    ? extraArgs
+    : (extraArgs ? String(extraArgs).trim().split(/\s+/).filter(Boolean) : []);
   try {
-    const out = execSync(cmd, {
+    const out = execFileSync(process.execPath, [DOCMD, 'build', ...extra], {
       cwd: dir,
       stdio: 'pipe',
       encoding: 'utf8'
@@ -116,13 +118,46 @@ export function build(dir, expectFail = false, extraArgs = '') {
   }
 }
 
+function tokenizeCommand(cmd) {
+  const tokens = [];
+  let cur = '';
+  let quote = null;
+  for (let i = 0; i < cmd.length; i++) {
+    const ch = cmd[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      else cur += ch;
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (/\s/.test(ch)) {
+      if (cur) {
+        tokens.push(cur);
+        cur = '';
+      }
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur) tokens.push(cur);
+  return tokens;
+}
+
 /**
- * Run a command in `dir` and return its numeric exit code.
- * 0 = success, 1+ = documented failure, -1 = killed by signal.
+ * Run a command (or `[DOCMD, ...args]` array) in `dir` without a shell and
+ * return its numeric exit code. 0 = success, 1+ = failure, -1 = signal.
  */
-export function exitCodeOf(cmd, cwd) {
+export function exitCodeOf(cmdOrArgs, cwd) {
+  let bin = process.execPath;
+  let cmdArgs;
+  if (Array.isArray(cmdOrArgs)) {
+    cmdArgs = cmdOrArgs;
+  } else {
+    const parts = tokenizeCommand(String(cmdOrArgs));
+    bin = parts[0] === 'node' ? process.execPath : parts[0];
+    cmdArgs = parts.slice(1);
+  }
   try {
-    execSync(cmd, { cwd, stdio: 'pipe' });
+    execFileSync(bin, cmdArgs, { cwd, stdio: 'pipe' });
     return 0;
   } catch (e) {
     return e.status == null ? -1 : e.status;

@@ -13,7 +13,6 @@
  */
 
 import MarkdownIt from 'markdown-it';
-import { randomBytes } from 'node:crypto';
 import matter from 'lite-matter';
 import { highlight } from 'lite-hl';
 import { resolveHref } from './utils/normalize-href.js';
@@ -71,7 +70,9 @@ function interpolateExcludingThreads(
   const lines = markdown.split('\n');
   const maskedBlocks: string[] = [];
   const outLines: string[] = [];
-  const nonce = `DOCMD_THREADS_MASK_${randomBytes(8).toString('hex')}`;
+  const randBuf = new Uint32Array(2);
+  globalThis.crypto.getRandomValues(randBuf);
+  const nonce = `DOCMD_THREADS_MASK_${randBuf[0].toString(16).padStart(8, '0')}${randBuf[1].toString(16).padStart(8, '0')}`;
   let i = 0;
   while (i < lines.length) {
     const trimmed = lines[i].trim();
@@ -213,13 +214,13 @@ const headingIdPlugin = (md, options: any = {}) => {
         let id = token.attrGet('id');
         if (!id && inlineToken && inlineToken.content && !inContainer) {
           if (headingStyle === 'github') {
-            const slug = stripHtmlTags(inlineToken.content)
+            let slug = stripHtmlTags(inlineToken.content)
               .toLowerCase()
               .trim()
               .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\p{Pd}\s]/gu, '')
               .replace(/\s/g, '-')
-              .replace(/^-+/, '')
-              .replace(/-+$/, '');
+              .replace(/^-+/, '');
+            while (slug.endsWith('-')) slug = slug.slice(0, -1);
 
             if (slug) {
               id = slug;
@@ -234,14 +235,14 @@ const headingIdPlugin = (md, options: any = {}) => {
               token.attrSet('id', id);
             }
           } else {
-            const slug = inlineToken.content
+            let slug = inlineToken.content
               .toLowerCase()
               .trim()
               .replace(/\s+/g, '-')
               .replace(/[^\p{L}\p{N}-]+/gu, '')
               .replace(/--+/g, '-')
-              .replace(/^-+/, '')
-              .replace(/-+$/, '');
+              .replace(/^-+/, '');
+            while (slug.endsWith('-')) slug = slug.slice(0, -1);
 
             if (slug) {
               // Find parent ID from previous levels
@@ -640,20 +641,26 @@ function stripHtml(html: any) {
   return stripHtmlTags(html);
 }
 
+const HTML_ENTITY_MAP: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&#x27;': "'",
+  '&rsquo;': "'",
+  '&lsquo;': "'",
+  '&rdquo;': '"',
+  '&ldquo;': '"',
+  '&nbsp;': ' ',
+};
+
 function decodeHtmlEntities(str: string): string {
   if (!str) return '';
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&rsquo;/g, "'")
-    .replace(/&lsquo;/g, "'")
-    .replace(/&rdquo;/g, '"')
-    .replace(/&ldquo;/g, '"')
-    .replace(/&nbsp;/g, ' ');
+  return str.replace(
+    /&(?:amp|lt|gt|quot|#39|#x27|rsquo|lsquo|rdquo|ldquo|nbsp);/g,
+    (entity) => HTML_ENTITY_MAP[entity] ?? entity
+  );
 }
 
 function extractHeadings(html: any) {
@@ -662,7 +669,7 @@ function extractHeadings(html: any) {
   const regex = /<h([1-6])[^>]*?id="([^"]+)"[^>]*?>([\s\S]*?)<\/h\1>/g;
   let match: any;
   while ((match = regex.exec(html)) !== null) {
-    const rawText = match[3].replace(/<\/?[^>]+(>|$)/g, '').trim();
+    const rawText = stripHtmlTags(match[3]).trim();
     headings.push({
       level: parseInt(match[1], 10),
       id: match[2],

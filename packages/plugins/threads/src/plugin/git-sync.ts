@@ -331,8 +331,10 @@ interface CheckoutState {
  * --show-prefix`, with its trailing slash); `docs` is the docs root relative to the project root.
  */
 export function classifyStatus(output: string, where: { prefix?: string; docs?: string } = {}): CheckoutState {
-  const prefix = (where.prefix ?? '').replace(/\/+$/, '');
-  const docs = where.docs === '.' ? '' : (where.docs ?? '').replace(/^\.\//, '').replace(/\/+$/, '');
+  let prefix = where.prefix ?? '';
+  while (prefix.endsWith('/')) prefix = prefix.slice(0, -1);
+  let docs = where.docs === '.' ? '' : (where.docs ?? '').replace(/^\.\//, '');
+  while (docs.endsWith('/')) docs = docs.slice(0, -1);
   const rel = (p: string) => (prefix ? path.posix.relative(prefix, p) : p);
   const under = (p: string, dir: string) => !dir || p.startsWith(`${dir}/`);
   const isContent = (p: string): boolean => {

@@ -43,7 +43,8 @@
 
   function buildRequestUrl(panel, data) {
     const baseInput = panel.querySelector('.oa-tryit-server');
-    const baseUrl = (baseInput ? baseInput.value : (data.server || 'https://api.example.com')).trim().replace(/\/+$/, '');
+    let baseUrl = (baseInput ? baseInput.value : (data.server || 'https://api.example.com')).trim();
+    while (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
     let route = data.path || '/';
 
     panel.querySelectorAll('.oa-tryit-param[data-in="path"]').forEach((input) => {

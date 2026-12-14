@@ -48,9 +48,17 @@ function isSecretFile(filePath: string): boolean {
 /**
  * Safely reads a source file strictly inside the project root (CWE-22 / CWE-59).
  */
+function trimDelimiters(raw: string): string {
+  let start = 0;
+  let end = raw.length;
+  while (start < end && '<\'"'.includes(raw[start])) start++;
+  while (end > start && '>\'"'.includes(raw[end - 1])) end--;
+  return raw.slice(start, end).trim();
+}
+
 function resolveSafeDiffFile(srcPath: string, envFilePath?: string): { code: string; filename: string } | null {
   if (!srcPath || typeof fs?.existsSync !== 'function') return null;
-  const cleanPath = srcPath.replace(/^[<'"]+|[>'"]+$/g, '').trim();
+  const cleanPath = trimDelimiters(srcPath);
   if (!cleanPath) return null;
 
   const projectRoot = path.resolve(process.cwd());

@@ -640,14 +640,17 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
     .replace(/:::[\s\S]*?:::/g, '');
   const paragraphs = body.split(/\n\s*\n/);
   for (const para of paragraphs) {
-    const clean = para
+    let clean = para
       .replace(/^#+\s+.*/gm, '')
       .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/[*_`~>]/g, '')
-      .replace(/<[^>]+>/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
+      .replace(/[*_`~>]/g, '');
+    let prev = '';
+    do {
+      prev = clean;
+      clean = clean.replace(/<[^>]+>/g, '');
+    } while (clean !== prev);
+    clean = clean.replace(/\s+/g, ' ').trim();
     if (clean.length >= 24) {
       if (clean.length <= maxLen) return clean;
       return clean.slice(0, maxLen).replace(/\s+\S*$/, '') + '...';
@@ -716,7 +719,7 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
 
   // Auto-generate RSS 2.0 + Atom self-link feed whenever articles exist (unless blog.rss === false)
   const blogConfig = config.blog || {};
-  const blogBaseSeg = String(blogConfig.path || '/blog').replace(/^\/+|\/+$/g, '') || 'blog';
+  const blogBaseSeg = String(blogConfig.path || '/blog').split('/').filter(Boolean).join('/') || 'blog';
   const rssEnabled = blogConfig.enabled !== false && blogConfig.rss !== false && siteArticles.length > 0;
   const blogRssRelPath = rssEnabled
     ? path.posix.join(outputPrefix || '', blogBaseSeg, 'feed.xml').replace(/^\/+/, '')
@@ -730,9 +733,12 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&apos;');
-    const siteOrigin = (config.url || 'https://example.com').replace(/\/+$/, '');
-    const basePart = (config.base && config.base !== '/') ? '/' + config.base.replace(/^\/+|\/+$/g, '') : '';
-    const prefixPart = outputPrefix ? '/' + outputPrefix.replace(/^\/+|\/+$/g, '') : '';
+    let siteOrigin = String(config.url || 'https://example.com');
+    while (siteOrigin.endsWith('/')) siteOrigin = siteOrigin.slice(0, -1);
+    const baseClean = config.base ? String(config.base).split('/').filter(Boolean).join('/') : '';
+    const basePart = baseClean ? '/' + baseClean : '';
+    const prefixClean = outputPrefix ? String(outputPrefix).split('/').filter(Boolean).join('/') : '';
+    const prefixPart = prefixClean ? '/' + prefixClean : '';
     const rootUrl = `${siteOrigin}${basePart}${prefixPart}`;
     const feedUrl = `${rootUrl}/${blogBaseSeg}/feed.xml`;
     const blogLink = `${rootUrl}/${blogBaseSeg}/`;

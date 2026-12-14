@@ -57,7 +57,7 @@
  * --------------------------------------------------------------------
  */
 
-const { execSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 
 process.env.DOCMD_TEST = 'true';
@@ -161,16 +161,15 @@ function finishStep(s, status, summary) {
 
 
 
-function run(cmd, opts = {}) {
-    // opts.silent   — when true (default), suppress output unless cmd failed.
-    // opts.capture  — return stdout/stderr as strings; never stream to the TUI.
-    //                 Used by collapsed-mode test steps so we can parse a
-    //                 summary line instead of dumping hundreds of test logs.
+function run(bin, cmdArgs = [], opts = {}) {
+    // opts.silent   - when true (default), suppress output unless cmd failed.
+    // opts.capture  - return stdout/stderr as strings; never stream to the TUI.
     // The function never calls process.exit; callers inspect `result.ok`.
     const silent  = opts.silent  !== false;
     const capture = opts.capture === true;
     try {
-        const out = execSync(cmd, {
+        const out = execFileSync(bin, cmdArgs, {
+            cwd: opts.cwd || process.cwd(),
             stdio: capture
                 ? ['ignore', 'pipe', 'pipe']
                 : (silent ? 'ignore' : 'inherit'),
@@ -197,15 +196,47 @@ function deepWipe() {
     const bins = ['docmd', 'docmd-live'];
     for (const bin of bins) {
         try {
-            const paths = execSync(`which -a ${bin}`, { stdio: 'pipe' })
+            const paths = execFileSync('which', ['-a', bin], { stdio: 'pipe' })
                 .toString().split('\n').filter(Boolean);
             for (const p of paths) {
                 try { if (fs.existsSync(p)) fs.unlinkSync(p); }
                 catch {
-                    try { execSync(`rm -f "${p}"`, { stdio: 'ignore' }); } catch { /* ignore */ }
+                    try { fs.rmSync(p, { force: true }); } catch { /* ignore */ }
                 }
             }
         } catch { /* ignore which failure */ }
+    }
+}
+
+function cleanMonorepoArtifacts(isHard) {
+    const removeIfExists = (target) => {
+        try { fs.rmSync(target, { recursive: true, force: true }); } catch { /* ignore */ }
+    };
+    const walkCleanPackages = (baseDir) => {
+        if (!fs.existsSync(baseDir)) return;
+        for (const entry of fs.readdirSync(baseDir, { withFileTypes: true })) {
+            if (!entry.isDirectory()) continue;
+            const full = path.join(baseDir, entry.name);
+            if (fs.existsSync(path.join(full, 'package.json'))) {
+                removeIfExists(path.join(full, 'dist'));
+                removeIfExists(path.join(full, 'public'));
+                removeIfExists(path.join(full, 'site'));
+                if (isHard) removeIfExists(path.join(full, 'node_modules'));
+            } else {
+                walkCleanPackages(full);
+            }
+        }
+    };
+    walkCleanPackages(path.join(monorepoRoot, 'packages'));
+    removeIfExists(path.join(monorepoRoot, '_playground', 'local-tars'));
+    if (isHard) {
+        removeIfExists(path.join(monorepoRoot, 'node_modules'));
+        removeIfExists(path.join(monorepoRoot, '_playground', 'node_modules'));
+    }
+    for (const f of fs.readdirSync(monorepoRoot)) {
+        if (f.endsWith('.tsbuildinfo') || f.startsWith('temp-')) {
+            removeIfExists(path.join(monorepoRoot, f));
+        }
     }
 }
 
@@ -213,7 +244,7 @@ function runLint() {
     const s = startStep('Running eslint over monorepo');
     // eslint exits non-zero on errors — JSON is still on stdout. run()
     // never exits the process, so we can collect the lint output cleanly.
-    const result = run('pnpm -s exec eslint . --format json', { capture: true });
+    const result = run('pnpm', ['-s', 'exec', 'eslint', '.', '--format', 'json'], { capture: true });
 
     let errors = 0, warnings = 0;
     const details = [];
@@ -253,19 +284,19 @@ function runLint() {
 }
 
 function runSecurityAudit() {
-    // 1. Static CodeQL-aligned Security, Privacy, Supply-Chain & Workflow Audit (offline-capable)
+    // 1. Static CodeQL-aligned AST Security, Privacy, Supply-Chain & Workflow Audit (offline-capable)
     {
-        const sStatic = startStep('Static security & privacy audit (CodeQL-aligned)');
-        const staticRes = run('node tools/security-audit.mjs --skip-header', { capture: true });
+        const sStatic = startStep('Static security & privacy audit (CodeQL AST)');
+        const staticRes = run(process.execPath, ['tools/security-audit.mjs', '--skip-header'], { capture: true });
         if (staticRes.ok) {
             finishStep(sStatic);
-            addStat('Security · static', '0 findings (16 checks)', 'ok');
+            addStat('Security · static', '0 findings (24 CodeQL-grade rules)', 'ok');
         } else {
             finishStep(sStatic, 'fail', 'findings detected');
             addStat('Security · static', 'findings detected', 'fail');
             const lines = (staticRes.stdout || staticRes.stderr || '').split('\n').filter(l => l.trim());
             addIssue('error', 'Security Audit (Static)', 'Static security/privacy findings detected', [
-                'run `node tools/security-audit.mjs` for full details',
+                'run `pnpm security` for full details',
                 ...lines.slice(0, 20)
             ]);
         }
@@ -273,7 +304,7 @@ function runSecurityAudit() {
 
     // 2. Dependency CVE Audit via pnpm
     const s = startStep('Auditing dependencies for high/critical CVEs');
-    const result = run('pnpm audit --audit-level=high', { capture: true });
+    const result = run('pnpm', ['audit', '--audit-level=high'], { capture: true });
 
     if (result.ok) {
         finishStep(s);
@@ -289,15 +320,11 @@ function runSecurityAudit() {
     }
 }
 
-function runTestStep(label, cmd, statLabel = label) {
+function runTestStep(label, bin, cmdArgs, statLabel = label) {
     const s = startStep(label);
 
-    // --expand / --verbose / --full: stream the raw output as before.
-    // The finish line rewrites with [DONE] / [FAIL] depending on the
-    // exit code. This is the only mode where the operator sees the
-    // runner's own per-section TUI.
     if (verbose || expand) {
-        const result = run(cmd, { silent: false });
+        const result = run(bin, cmdArgs, { silent: false });
         if (result.ok) finishStep(s);
         else {
             finishStep(s, 'fail');
@@ -307,8 +334,7 @@ function runTestStep(label, cmd, statLabel = label) {
         return;
     }
 
-    const { spawn } = require('child_process');
-    const child = spawn(cmd, { shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(bin, cmdArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
     let stdoutBuf = '';
     let stderrBuf = '';
     let lineBuf = '';
@@ -474,19 +500,19 @@ function runDockerCheck() {
     const s = startStep('Checking Docker availability');
     let hasDocker = '';
     try {
-        hasDocker = execSync('which docker 2>/dev/null', {
+        hasDocker = execFileSync('which', ['docker'], {
             encoding: 'utf8',
-            stdio: ['pipe', 'pipe', 'pipe']
+            stdio: ['pipe', 'pipe', 'ignore']
         }).trim();
     } catch { /* not installed */ }
 
     if (!hasDocker && !process.env.DOCKER_HOST) {
         finishStep(s, 'warn');
-        addStat('Docker', 'not installed — skipped', 'warn');
+        addStat('Docker', 'not installed · skipped', 'warn');
         return;
     }
     try {
-        const version = execSync('docker --version', { encoding: 'utf8', stdio: ['pipe', 'pipe'] }).trim();
+        const version = execFileSync('docker', ['--version'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
         finishStep(s, 'done');
         addStat('Docker', version.replace('Docker version ', 'Docker '), 'ok');
     } catch {
@@ -521,7 +547,7 @@ console.log(
 section('Setup', C.blue);
 {
     const s = startStep('Stopping active servers');
-    const r = run('pnpm -s stop');
+    const r = run('pnpm', ['-s', 'stop']);
     if (r.ok) finishStep(s);
     else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Setup', `pnpm stop failed (exit ${r.status})`, []); }
 }
@@ -529,8 +555,8 @@ section('Setup', C.blue);
     const s = startStep('Wiping global docmd binaries');
     const pkgs = ['@docmd/core', '@docmd/monorepo', 'docmd', 'docmd-live'];
     for (const pkg of pkgs) {
-        try { execSync('npm uninstall -g ' + pkg + ' -s', { stdio: 'ignore' }); } catch { /* ignore */ }
-        try { execSync('pnpm uninstall -g ' + pkg + ' -s', { stdio: 'ignore' }); } catch { /* ignore */ }
+        try { execFileSync('npm', ['uninstall', '-g', pkg, '-s'], { stdio: 'ignore' }); } catch { /* ignore */ }
+        try { execFileSync('pnpm', ['uninstall', '-g', pkg, '-s'], { stdio: 'ignore' }); } catch { /* ignore */ }
     }
     deepWipe();
     finishStep(s);
@@ -538,16 +564,12 @@ section('Setup', C.blue);
 {
     const isHard = args.includes('--hard') || args.includes('--clean-all');
     const s = startStep(isHard ? 'Cleaning monorepo (hard reset)' : 'Cleaning monorepo build artifacts');
-    const cleanCmd = isHard
-        ? 'pnpm -s clean'
-        : 'rm -rf packages/*/dist packages/plugins/*/dist packages/engines/*/dist packages/*/public packages/plugins/*/public packages/*/site packages/plugins/*/site packages/engines/rust/native/bin/*.node *.tsbuildinfo temp-* _playground/local-tars >/dev/null 2>&1 || true';
-    const r = run(cleanCmd);
-    if (r.ok) finishStep(s);
-    else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Setup', `clean failed (exit ${r.status})`, []); }
+    cleanMonorepoArtifacts(isHard);
+    finishStep(s);
 }
 {
     const s = startStep('Verifying monorepo dependencies');
-    const r = run('pnpm install --frozen-lockfile --prefer-offline');
+    const r = run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline']);
     if (r.ok) finishStep(s);
     else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Setup', `pnpm install failed (exit ${r.status})`, []); }
 }
@@ -576,7 +598,7 @@ footer(C.blue);
 section('Build', C.cyan);
 {
     const s = startStep('Building all packages (pnpm -r run build)');
-    const r = run('pnpm -r run build');
+    const r = run('pnpm', ['-r', 'run', 'build']);
     if (r.ok) finishStep(s);
     else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Build', `pnpm -r run build failed (exit ${r.status})`, []); }
 }
@@ -599,11 +621,11 @@ footer(C.cyan);
         addStat('Tests · runner.js', 'skipped (--skip-tests)', 'ok');
     } else {
         const only = args.find((a) => a.startsWith('--only='));
-        const runnerArgs = only ? ' ' + only : '';
+        const runnerArgs = ['tests/runner.js', ...(only ? [only] : [])];
         // The categorised runner covers all monorepo unit, contract,
         // security, plugin, and feature integration suites in a single pass.
         await runTestStep('Categorised test suite (tests/runner.js)',
-            'node tests/runner.js' + runnerArgs, 'Tests · runner.js');
+            process.execPath, runnerArgs, 'Tests · runner.js');
     }
     footer(C.blue);
     // Continue the rest of the pipeline now that the async test step
@@ -626,7 +648,7 @@ if (skipTests) {
     addStat('Consumer Sim', 'skipped (--skip-tests)', 'ok');
 } else {
     const s = startStep('Regenerating tarballs (sim.mjs --regen-tars)');
-    const r = run('node tools/sim.mjs --source _playground --regen-tars --skip-monorepo-build');
+    const r = run(process.execPath, ['tools/sim.mjs', '--source', '_playground', '--regen-tars', '--skip-monorepo-build']);
     if (r.ok) {
         finishStep(s, 'done', 'tars written to _playground/local-tars/');
         addStat('Consumer Sim', 'tarballs regenerated', 'ok');
@@ -651,7 +673,7 @@ if (args.includes('--link')) {
     section('Link', C.blue);
     const s = startStep('Linking @docmd/core globally');
     try {
-        execSync('npm link --silent', {
+        execFileSync('npm', ['link', '--silent'], {
             cwd: require('path').join(process.cwd(), 'packages/core'),
             stdio: 'ignore'
         });

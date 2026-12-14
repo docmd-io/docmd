@@ -121,7 +121,7 @@
     if (_hasBanner) _bodyClasses.push('has-banner');
 
     const _blogCfg = config.blog || {};
-    const _blogBaseHref = '/' + String(_blogCfg.path || '/blog').replace(/^\/+|\/+$/g, '') + '/';
+    const _blogBaseHref = '/' + (String(_blogCfg.path || '/blog').split('/').filter(Boolean).join('/') || 'blog') + '/';
     const _copyWidgetsConfig = config.layout?.copyWidgets || config.theme?.copyWidgets;
     const _fmPageNav = locals.frontmatter && (frontmatter.pageNavigation !== undefined ? frontmatter.pageNavigation : frontmatter.prevNext);
     const _showPageNav = _fmPageNav === false || _fmPageNav === 'false'
@@ -826,11 +826,21 @@
           } else if (typeof content !== 'undefined' && content) {
             const _hr = /<h([1-4])[^>]*?(?:id="([^"]*)")?[^>]*?>([\s\S]*?)<\/h\1>/g;
             const _cs = content.toString();
+            const _ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
             for (const _m of _cs.matchAll(_hr)) {
               const _lvl = parseInt(_m[1], 10);
               let _id = _m[2];
-              const _txt = String(_m[3]).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/<\/?\w+[^>]*>/g, '');
-              if (!_id) _id = _txt.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').replace(/^-+|-+$/g, '');
+              let _rawTxt = String(_m[3]);
+              let _prevTxt = '';
+              do {
+                _prevTxt = _rawTxt;
+                _rawTxt = _rawTxt.replace(/<\/?\w+[^>]*>/g, '');
+              } while (_rawTxt !== _prevTxt);
+              const _txt = _rawTxt.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => _ENT[m] || m);
+              if (!_id) {
+                _id = _txt.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').replace(/^-+/, '');
+                while (_id.endsWith('-')) _id = _id.slice(0, -1);
+              }
               _tocHeadings.push({ id: _id, level: _lvl, text: _txt });
             }
           }
@@ -899,7 +909,7 @@
       }
       const _okfOpt = _sPlugins.okf;
       if (!(_okfOpt === false || (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.enabled === false))) {
-        const _okfDir = (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.outputDir) ? String(_okfOpt.outputDir).replace(/^\/+|\/+$/g, '') : 'okf';
+        const _okfDir = (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.outputDir) ? (String(_okfOpt.outputDir).split('/').filter(Boolean).join('/') || 'okf') : 'okf';
         const _okfGraph = Boolean(_okfOpt && typeof _okfOpt === 'object' && (_okfOpt.graph === true || (_okfOpt.graph === undefined && _okfOpt.generateGraphViewer === true)));
         _sOutputSources.push({ label: 'OKF', href: _sOutBase + _okfDir + (_okfGraph ? '/' : '/okf.yaml') });
       }

@@ -79,7 +79,7 @@
       const _fmSidebarHidden = locals.frontmatter && (frontmatter.sidebar === false || frontmatter.sidebar === 'false');
       const _hasSidebar = sidebarConfig?.enabled !== false && !_fmSidebarHidden && (!(_isArticleLayout || _isLandingLayout) || _fmSidebarExplicit);
       const _blogCfg = config.blog || {};
-      const _blogBaseHref = '/' + String(_blogCfg.path || '/blog').replace(/^\/+|\/+$/g, '') + '/';
+      const _blogBaseHref = '/' + (String(_blogCfg.path || '/blog').split('/').filter(Boolean).join('/') || 'blog') + '/';
       const _copyWidgetsConfig = config.layout?.copyWidgets || config.theme?.copyWidgets;
       const _fmPageNav = locals.frontmatter && (frontmatter.pageNavigation !== undefined ? frontmatter.pageNavigation : frontmatter.prevNext);
       const _showPageNav = _fmPageNav === false || _fmPageNav === 'false'

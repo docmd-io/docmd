@@ -36,7 +36,7 @@ import {
   build,
   runTestFile
 } from '../shared.js';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'path';
 
@@ -84,10 +84,9 @@ export const test = runTestFile({
       writeFile(decoyDir, 'docs/index.md', '# DECOY\n');
 
       const configPath = path.join(proj, 'docmd.config.json');
-      const cmd = `node ${DOCMD} build --config "${configPath}"`;
       const result = (() => {
         try {
-          return { ok: true, output: execSync(cmd, { cwd: decoyDir, stdio: 'pipe', encoding: 'utf8' }) };
+          return { ok: true, output: execFileSync(process.execPath, [DOCMD, 'build', '--config', configPath], { cwd: decoyDir, stdio: 'pipe', encoding: 'utf8' }) };
         } catch (e) {
           return { ok: false, output: (e.stderr || '') + (e.stdout || '') };
         }
@@ -124,7 +123,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
       }
@@ -159,7 +158,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
       }
@@ -197,7 +196,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
       }
@@ -228,7 +227,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
       }
@@ -272,7 +271,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
       }
@@ -320,7 +319,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
       }
@@ -344,7 +343,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
       }

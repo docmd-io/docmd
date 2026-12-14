@@ -86,10 +86,16 @@ export function scriptLiteral(value: unknown): string {
 export function sanitizeHeadInjection(html: string): string {
   if (typeof html !== 'string' || html.length === 0) return '';
   let out = html;
-  // Strip <script>...</script> blocks
-  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
-  // Strip <style>...</style> blocks
-  out = out.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '');
+  // Iteratively strip <script> and <style> blocks until convergence (CWE-116)
+  let prev = '';
+  do {
+    prev = out;
+    out = out
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, '');
+  } while (out !== prev);
+  // Strip any unclosed trailing <script or <style tags
+  out = out.replace(/<(?:script|style)\b[\s\S]*$/gi, '');
   // Neutralise javascript: / vbscript: URIs in href / src attributes.
   // The pattern requires a real opening tag followed by attribute list, so
   // escaped text like "&lt;a href=javascript:...&gt;" is not affected.

@@ -93,12 +93,18 @@ function escapeHtml(str: any): string {
 }
 
 function sanitizeSvg(rawSvg: string): string {
-  // Strip executable elements, event handler attributes, and javascript: URIs from remote SVGs (CWE-79)
-  return rawSvg
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
-    .replace(/<foreignObject\b[^>]*>[\s\S]*?<\/foreignObject>/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(?:xlink:)?href\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*')/gi, '');
+  // Iteratively strip executable elements, event handler attributes, and javascript: URIs from remote SVGs (CWE-79 / CWE-116)
+  let out = rawSvg;
+  let prev = '';
+  do {
+    prev = out;
+    out = out
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
+      .replace(/<foreignObject\b[^>]*>[\s\S]*?<\/foreignObject\b[^>]*>/gi, '')
+      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(?:xlink:)?href\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*')/gi, '');
+  } while (out !== prev);
+  return out.replace(/<(?:script|foreignObject)\b[\s\S]*$/gi, '');
 }
 
 /**

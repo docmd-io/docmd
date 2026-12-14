@@ -107,7 +107,8 @@ export function inferZeroConfigDefaults(cwd: string, srcDir: string): {
           const refMatch = headText.match(/^ref:\s*refs\/heads\/(.+)$/);
           if (refMatch && refMatch[1]) branch = refMatch[1].trim();
         }
-        const cleanSrc = (!srcDir || srcDir === '.') ? '' : `/${srcDir.replace(/^\/+|\/+$/g, '')}`;
+        const cleanSrcSeg = (!srcDir || srcDir === '.') ? '' : srcDir.split('/').filter(Boolean).join('/');
+        const cleanSrc = cleanSrcSeg ? `/${cleanSrcSeg}` : '';
         result.editLink = {
           enabled: true,
           baseUrl: `https://github.com/${ghRepo}/edit/${branch}${cleanSrc}`,
@@ -723,8 +724,7 @@ export async function loadConfig(configPath: string, options: any = {}) {
             const parsedUrl = new URL(normalized.url);
             // Only compare repo slug on GitHub Pages hostnames (custom domains use subpaths for projects/versions)
             if (parsedUrl.hostname.toLowerCase().endsWith('.github.io')) {
-              const urlPath = parsedUrl.pathname.replace(/\/+$/, '');
-              const urlRepo = urlPath.split('/').filter(Boolean).pop();
+              const urlRepo = parsedUrl.pathname.split('/').filter(Boolean).pop();
               const remoteRepo = remotePath.split('/').filter(Boolean).pop();
               if (urlRepo && remoteRepo && urlRepo !== remoteRepo) {
                 TUI.warn(

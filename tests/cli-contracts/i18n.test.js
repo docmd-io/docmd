@@ -24,7 +24,7 @@ import {
   writeFile,
   runTestFile
 } from '../shared.js';
-import { execSync, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -81,7 +81,7 @@ export const test = runTestFile({
       let output = '';
       let code = -1;
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
         // Successful execSync returns null status on some Node versions when
         // the child process calls process.exit() with no error. Treat any
         // successful invocation as code=0.

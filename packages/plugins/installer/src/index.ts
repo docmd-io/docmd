@@ -335,7 +335,9 @@ function injectTemplateToConfig(configPath, meta) {
         newInner = `\n    template: "${templateName}"\n  `;
       } else {
         // Strip trailing whitespace + optional comma, then add comma + template
-        const stripped = inner.replace(/[\s,]+$/, '');
+        let end = inner.length;
+        while (end > 0 && (inner[end - 1] === ',' || /\s/.test(inner[end - 1]))) end--;
+        const stripped = inner.slice(0, end);
         newInner = `${stripped},\n    template: "${templateName}"\n  `;
       }
     }
@@ -350,7 +352,7 @@ function injectTemplateToConfig(configPath, meta) {
       const prefixRaw = content.substring(0, closingBraceIndex);
       const suffix = content.substring(closingBraceIndex);
       // Strip trailing whitespace from prefix so the separator lands cleanly after the last value
-      const prefix = prefixRaw.replace(/\s+$/, '');
+      const prefix = prefixRaw.trimEnd();
       const lastChar = prefix.slice(-1);
       const separator = (lastChar === ',' || lastChar === '{') ? '\n  ' : ',\n  ';
       const insert = `${separator}theme: {\n    template: "${templateName}"\n  }\n`;

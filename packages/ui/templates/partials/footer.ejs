@@ -23,7 +23,7 @@
     const _okfOpt = _plugins.okf;
     const _okfDisabled = _okfOpt === false || (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.enabled === false);
     if (!_okfDisabled) {
-      const _okfDir = (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.outputDir) ? String(_okfOpt.outputDir).replace(/^\/+|\/+$/g, '') : 'okf';
+      const _okfDir = (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.outputDir) ? (String(_okfOpt.outputDir).split('/').filter(Boolean).join('/') || 'okf') : 'okf';
       const _okfGraph = Boolean(_okfOpt && typeof _okfOpt === 'object' && (_okfOpt.graph === true || (_okfOpt.graph === undefined && _okfOpt.generateGraphViewer === true)));
       _outputSources.push({ label: 'OKF', href: _outBase + _okfDir + (_okfGraph ? '/' : '/okf.yaml') });
     }

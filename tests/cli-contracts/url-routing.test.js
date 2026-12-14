@@ -20,7 +20,7 @@ import {
   build,
   runTestFile
 } from '../shared.js';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -105,7 +105,7 @@ export const test = runTestFile({
       }) + '\n');
 
 
-      execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
 
       const pageAHtml = fs.readFileSync(path.join(dir, 'site/proj1/nested/subdir/page-a/index.html'), 'utf8');
       const { hrefs } = extractHrefsAndSrcs(pageAHtml);
@@ -134,7 +134,7 @@ export const test = runTestFile({
         url: 'https://mgks.github.io/some-project'
       }) + '\n');
 
-      execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
 
       const indexHtml = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
       const { hrefs, srcs } = extractHrefsAndSrcs(indexHtml);
@@ -169,7 +169,7 @@ export const test = runTestFile({
         out: './site'
       }) + '\n');
 
-      execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
 
       const indexHtml = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
 

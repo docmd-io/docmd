@@ -54,7 +54,11 @@ export function validateContainerSources(docsDir: string, excludePatterns: strin
         const rawSrc = match[2] || match[3] || match[4];
         if (!rawSrc) return;
 
-        const cleanSrc = rawSrc.replace(/^[<'"]+|[>'"]+$/g, '').trim();
+        let start = 0;
+        let end = rawSrc.length;
+        while (start < end && '<\'"'.includes(rawSrc[start])) start++;
+        while (end > start && '>\'"'.includes(rawSrc[end - 1])) end--;
+        const cleanSrc = rawSrc.slice(start, end).trim();
         if (!cleanSrc) return;
 
         const docDir = path.dirname(filePath);

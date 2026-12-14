@@ -15,12 +15,12 @@
 import type { DeployContext } from '../context.js';
 
 function slugifyWorkerName(title: string): string {
-  const slug = String(title || 'docmd-site')
+  let slug = String(title || 'docmd-site')
     .toLowerCase()
     .replace(/[^a-z0-9-]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48);
-  return slug || 'docmd-site';
+    .replace(/^-+/, '');
+  while (slug.endsWith('-')) slug = slug.slice(0, -1);
+  return slug.slice(0, 48) || 'docmd-site';
 }
 
 export function generateCloudflare(ctx: DeployContext): {

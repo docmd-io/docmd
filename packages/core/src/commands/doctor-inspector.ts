@@ -29,11 +29,28 @@ const SECRET_RULES: Array<{ label: string; pattern: RegExp }> = [
 
 const PLACEHOLDER_RE = /(?:EXAMPLE|PLACEHOLDER|DUMMY|FAKE|TEST_KEY|YOUR_|00000000|12345678|xxxxxxxx)/i;
 
+function stripTagsConvergent(input: string): string {
+  let out = input;
+  let prev = '';
+  do {
+    prev = out;
+    out = out.replace(/<[^>]+>/g, '');
+  } while (out !== prev);
+  return out;
+}
+
+function trimTrailingSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
+  return s.slice(0, end);
+}
+
 function slugifyHeading(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/`[^`]*`/g, (m) => m.slice(1, -1))
-    .replace(/<[^>]+>/g, '')
+  return stripTagsConvergent(
+    text
+      .toLowerCase()
+      .replace(/`[^`]*`/g, (m) => m.slice(1, -1))
+  )
     .replace(/[^\w\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-')
@@ -101,7 +118,7 @@ function resolveDocTarget(
 
   const fromDir = path.dirname(fromFile);
   const noLeading = clean.replace(/^\/+/, '');
-  const noTrailing = noLeading.replace(/\/+$/, '');
+  const noTrailing = trimTrailingSlashes(noLeading);
 
   if (isImage) {
     const candidates = [
@@ -118,7 +135,7 @@ function resolveDocTarget(
 
   // Internal doc link resolution
   const baseDir = clean.startsWith('/') ? srcDir : fromDir;
-  const rel = clean.startsWith('/') ? noTrailing : clean.replace(/\/+$/, '');
+  const rel = clean.startsWith('/') ? noTrailing : trimTrailingSlashes(clean);
   const docCandidates = [
     path.resolve(baseDir, rel),
     path.resolve(baseDir, `${rel}.md`),
@@ -155,7 +172,7 @@ function collectNavTargets(nav: any, out: Set<string>) {
       if (!item) continue;
       const target = item.path ?? item.file ?? item.url;
       if (typeof target === 'string' && !/^(?:https?:|\/\/|external:|#)/i.test(target)) {
-        const clean = target.split('?')[0].split('#')[0].replace(/^\/+/, '').replace(/\/+$/, '').replace(/\.(md|markdown|mdx)$/i, '');
+        const clean = trimTrailingSlashes(target.split('?')[0].split('#')[0].replace(/^\/+/, '')).replace(/\.(md|markdown|mdx)$/i, '');
         out.add(clean === '' || clean === 'index' ? '/' : '/' + clean.replace(/\/index$/, ''));
       }
       if (item.items) walk(item.items);

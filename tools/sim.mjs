@@ -49,7 +49,7 @@
  * --------------------------------------------------------------------
  */
 
-import { execSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -124,23 +124,50 @@ function step(label, fn) {
   }
 }
 
-function run(cmd, opts = {}) {
-  const env = { ...process.env, ...opts.env };
+async function stepAsync(label, fn) {
+  const text = `${DIM(label)}`;
+  process.stdout.write(`${TAG_WAIT} ${text}\n`);
+  try {
+    const result = await fn();
+    process.stdout.write(`\x1b[1A\x1b[2K${TAG_DONE} ${text}\n`);
+    return result;
+  } catch (err) {
+    process.stdout.write(`\x1b[1A\x1b[2K${TAG_FAIL} ${text}\n`);
+    if (VERBOSE) console.error(err.stderr?.toString() || err.message);
+    throw err;
+  }
+}
+
+function cleanNpmEnv(extraEnv) {
+  const env = { ...process.env, ...extraEnv };
   delete env.npm_config_npm_globalconfig;
   delete env.npm_config_verify_deps_before_run;
   delete env.npm_config__jsr_registry;
-  return execSync(cmd, { encoding: 'utf8', stdio: VERBOSE ? 'inherit' : 'pipe', timeout: 180000, ...opts, env });
+  return env;
+}
+
+function runFile(bin, cmdArgs = [], opts = {}) {
+  const env = cleanNpmEnv(opts.env);
+  return execFileSync(bin, cmdArgs, {
+    encoding: 'utf8',
+    stdio: VERBOSE ? 'inherit' : 'pipe',
+    timeout: 180000,
+    ...opts,
+    env,
+  });
 }
 
 function rmrf(p) {
-  if (fs.existsSync(p)) run(`rm -rf "${p}"`);
+  if (fs.existsSync(p)) {
+    fs.rmSync(p, { recursive: true, force: true });
+  }
 }
 
 // ── Monorepo build (optional) ───────────────────────────────────────
 
 function buildMonorepo() {
   step('Building monorepo (pnpm -r run build)', () => {
-    run('pnpm -r run build', { cwd: MONOREPO_ROOT });
+    runFile('pnpm', ['-r', 'run', 'build'], { cwd: MONOREPO_ROOT });
   });
 }
 
@@ -172,7 +199,7 @@ function collectPackages() {
   return out;
 }
 
-function packAndShip() {
+async function packAndShip() {
   const packages = collectPackages();
   const versionMap = Object.fromEntries(packages.map((p) => [p.name, p.version]));
 
@@ -190,7 +217,7 @@ function packAndShip() {
         if (!fs.existsSync(src)) continue;
         const target = path.join(dest, entry);
         if (fs.statSync(src).isDirectory()) {
-          run(`cp -R "${src}" "${target}"`);
+          fs.cpSync(src, target, { recursive: true });
         } else {
           fs.copyFileSync(src, target);
         }
@@ -217,12 +244,26 @@ function packAndShip() {
     }
   });
 
-  step(`Packing ${packages.length} tarballs`, () => {
-    for (const pkg of packages) {
-      const flat = pkg.name.replace('@', '').replace('/', '-');
-      const pkgDir = path.join(STAGING_DIR, 'packages', flat);
-      run(`npm pack --pack-destination "${TARBALL_DIR}"`, { cwd: pkgDir });
-    }
+  await stepAsync(`Packing ${packages.length} tarballs`, async () => {
+    const env = cleanNpmEnv();
+    const concurrency = 6;
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < packages.length) {
+        const pkg = packages[cursor++];
+        const flat = pkg.name.replace('@', '').replace('/', '-');
+        const pkgDir = path.join(STAGING_DIR, 'packages', flat);
+        await new Promise((resolve, reject) => {
+          execFile(
+            'npm',
+            ['pack', '--pack-destination', TARBALL_DIR],
+            { cwd: pkgDir, env, timeout: 120000 },
+            (err) => (err ? reject(err) : resolve())
+          );
+        });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, packages.length) }, () => worker()));
   });
 
   step('Shipping tars into source/local-tars (versionless names)', () => {
@@ -249,8 +290,7 @@ function packAndShip() {
 function wipeSource() {
   step('Wiping source node_modules/site/lockfile', () => {
     for (const sub of ['node_modules', 'site', 'package-lock.json', '_docmd-search']) {
-      const p = path.join(SOURCE_DIR, sub);
-      if (fs.existsSync(p)) run(`rm -rf "${p}"`);
+      rmrf(path.join(SOURCE_DIR, sub));
     }
   });
 }
@@ -297,7 +337,7 @@ function npmInstall() {
   }
 
   step('npm install (source)', () => {
-    run('npm install --no-audit --no-fund', { cwd: SOURCE_DIR });
+    runFile('npm', ['install', '--no-audit', '--no-fund'], { cwd: SOURCE_DIR });
   });
 }
 
@@ -350,7 +390,7 @@ function runDocmd(command) {
     console.log(`  ${DIM('(skipping monorepo build — assuming packages/*/dist/ is current)')}\n`);
   }
 
-  if (REGEN_TARS) packAndShip();
+  if (REGEN_TARS) await packAndShip();
 
   // Register clean up on exit/SIGINT/SIGTERM to restore package.json
   const cleanup = () => {

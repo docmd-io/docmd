@@ -561,7 +561,8 @@ function buildCodeSnippets(
   requestSample: unknown
 ): string {
   const upper = method.toUpperCase();
-  const base = (baseServer || 'https://api.example.com').replace(/\/+$/, '');
+  let base = String(baseServer || 'https://api.example.com');
+  while (base.endsWith('/')) base = base.slice(0, -1);
   const fullUrl = `${base}${path_.startsWith('/') ? path_ : '/' + path_}`;
   const hasBody = requestSample !== undefined && !['GET', 'HEAD'].includes(upper);
   const jsonBody = hasBody ? JSON.stringify(requestSample, null, 2) : '';

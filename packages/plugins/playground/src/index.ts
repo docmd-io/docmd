@@ -66,7 +66,11 @@ function isSecretFile(filePath: string): boolean {
  */
 function resolveSourceFile(srcPath: string, envFilePath?: string): SourceFileInfo | null {
   if (!srcPath || typeof fs?.existsSync !== 'function') return null;
-  const cleanPath = srcPath.replace(/^[<'"]+|[>'"]+$/g, '').trim();
+  let start = 0;
+  let end = srcPath.length;
+  while (start < end && '<\'"'.includes(srcPath[start])) start++;
+  while (end > start && '>\'"'.includes(srcPath[end - 1])) end--;
+  const cleanPath = srcPath.slice(start, end).trim();
   if (!cleanPath) return null;
 
   const projectRoot = path.resolve(process.cwd());

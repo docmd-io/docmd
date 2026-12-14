@@ -129,7 +129,7 @@ export function renderBlogsContainer(
   // Filter articles
   let filtered = Array.isArray(articles) ? [...articles] : [];
   if (opts.dir) {
-    const normDir = '/' + opts.dir.replace(/^\/+|\/+$/g, '');
+    const normDir = '/' + opts.dir.split('/').filter(Boolean).join('/');
     filtered = filtered.filter((a) => {
       const p = '/' + String(a.path || '').replace(/^\/+/, '');
       return p === normDir || p.startsWith(normDir + '/');

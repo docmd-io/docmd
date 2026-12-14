@@ -166,14 +166,16 @@ function changelogRule(state, startLine, endLine, silent) {
   // the Unicode-aware rules used by the parser-side heading slug
   // generator (see markdown-processor.ts) so anchors for non-ASCII
   // dates work the same as anchors for non-ASCII headings.
-  const slugifyMeta = (text: string): string =>
-    text.toLowerCase()
+  const slugifyMeta = (text: string): string => {
+    let s = text.toLowerCase()
       .trim()
       .replace(/\s+/g, '-')
       .replace(/[^\p{L}\p{N}-]+/gu, '')
       .replace(/--+/g, '-')
-      .replace(/^-+/, '')
-      .replace(/-+$/, '') || 'entry';
+      .replace(/^-+/, '');
+    while (s.endsWith('-')) s = s.slice(0, -1);
+    return s || 'entry';
+  };
 
   // Lucide `link-2` icon — same SVG used by .heading-anchor and
   // .step-permalink so all three permalink affordances are visually

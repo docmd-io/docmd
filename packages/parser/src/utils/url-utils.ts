@@ -109,10 +109,16 @@ export function outputPathToPathname(outputPath: string, base?: string): string 
   return pathname;
 }
 
+function trimTrailingSlashes(s: string): string {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
+  return s.slice(0, end);
+}
+
 /** Convert outputPath to a full canonical URL. */
 export function outputPathToCanonical(outputPath: string, siteUrl: string, base?: string): string {
   if (!siteUrl) return '';
-  const cleanSiteUrl = siteUrl.replace(/\/+$/, '');
+  const cleanSiteUrl = trimTrailingSlashes(siteUrl);
   const pathname = outputPathToPathname(outputPath, base);
   return sanitizeUrl(cleanSiteUrl + pathname);
 }
@@ -314,7 +320,7 @@ export function createUrlContext(options: {
     outputPrefix: options.outputPrefix || '',
     offline: options.offline || false,
     base,
-    siteUrl: (options.siteUrl || '').replace(/\/+$/, ''),
+    siteUrl: trimTrailingSlashes(options.siteUrl || ''),
     assetBaseUrl: relativePathToRoot,
     emitBase: false,
     pathname: options.pathname,

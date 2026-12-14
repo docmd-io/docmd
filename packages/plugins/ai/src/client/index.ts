@@ -1470,9 +1470,16 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     };
 
     // Extract code blocks from RAW cleaned markdown BEFORE escapeHtml to prevent double-escaping.
-    // Use a per-call random nonce so model output cannot spoof placeholders into attribute contexts (CWE-79).
+    // Use a per-call CSPRNG nonce so model output cannot spoof placeholders into attribute contexts (CWE-79 / CWE-338).
     const codeBlocks: string[] = [];
-    const cbNonce = `DOCMDCB${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+    const randBuf = new Uint32Array(2);
+    if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+      globalThis.crypto.getRandomValues(randBuf);
+    } else {
+      randBuf[0] = Date.now() >>> 0;
+      randBuf[1] = (performance?.now?.() * 1000) >>> 0;
+    }
+    const cbNonce = `DOCMDCB${randBuf[0].toString(36)}${randBuf[1].toString(36)}`;
     const copySvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>`;
     const renderCodeBlock = (lang: string, code: string) => {
       const cleanLang = this.escapeHtml((lang || '').trim().toLowerCase());

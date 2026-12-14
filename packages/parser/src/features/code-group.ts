@@ -71,11 +71,13 @@ const LANG_LABELS: Record<string, string> = {
 };
 
 export function normalizeSyncKey(label: string): string {
-  return String(label || '')
+  let s = String(label || '')
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-+/, '');
+  while (s.endsWith('-')) s = s.slice(0, -1);
+  return s;
 }
 
 interface ParsedCodeTab {

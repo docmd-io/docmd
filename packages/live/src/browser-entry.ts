@@ -52,7 +52,7 @@ async function compile(markdown: string, config: any = {}) {
     if (!result) return '<p>Error parsing markdown</p>';
 
     // Dynamic assets root based on route depth (works on root domain and subpaths)
-    const hasSubpath = typeof window !== 'undefined' && window.location.pathname.replace(/^\/+|\/+$/g, '').length > 0;
+    const hasSubpath = typeof window !== 'undefined' && window.location.pathname.split('/').some(Boolean);
     const assetsRoot = hasSubpath ? '../assets' : './assets';
     const appearance = defaults.theme.appearance || 'light';
 

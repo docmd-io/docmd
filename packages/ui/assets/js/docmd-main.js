@@ -50,7 +50,9 @@
     try {
       const u = new URL(rawHref, window.location.href);
       if (u.origin !== window.location.origin) return null;
-      return (u.pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '') || '/');
+      let p = u.pathname.replace(/\/index\.html$/i, '');
+      while (p.endsWith('/')) p = p.slice(0, -1);
+      return p || '/';
     } catch {
       return null;
     }
@@ -765,9 +767,11 @@
     }
 
     function getExportSlug() {
-      const segs = window.location.pathname.replace(/\/+$/, '').split('/').filter(Boolean);
+      const segs = window.location.pathname.split('/').filter(Boolean);
       const raw = segs[segs.length - 1] || document.title || 'document';
-      return raw.replace(/\.html$/i, '').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'document';
+      let slug = raw.replace(/\.html$/i, '').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+/, '').toLowerCase();
+      while (slug.endsWith('-')) slug = slug.slice(0, -1);
+      return slug || 'document';
     }
 
     const exportMdBtn = e.target.closest('.docmd-export-md-btn');
@@ -1460,8 +1464,7 @@
       }
 
       // Bypass static non-HTML assets (e.g. .txt, .pdf, .json, .zip, .png, etc.)
-      const pathname = url.pathname.replace(/\/+$/, '');
-      const lastSegment = pathname.split('/').pop() || '';
+      const lastSegment = url.pathname.split('/').filter(Boolean).pop() || '';
       const dotIndex = lastSegment.lastIndexOf('.');
       if (dotIndex > 0) {
         const ext = lastSegment.slice(dotIndex + 1).toLowerCase();
