@@ -253,15 +253,34 @@ function runLint() {
 }
 
 function runSecurityAudit() {
+    // 1. Static CodeQL-aligned Security, Privacy, Supply-Chain & Workflow Audit (offline-capable)
+    {
+        const sStatic = startStep('Static security & privacy audit (CodeQL-aligned)');
+        const staticRes = run('node tools/security-audit.mjs --skip-header', { capture: true });
+        if (staticRes.ok) {
+            finishStep(sStatic);
+            addStat('Security · static', '0 findings (16 checks)', 'ok');
+        } else {
+            finishStep(sStatic, 'fail', 'findings detected');
+            addStat('Security · static', 'findings detected', 'fail');
+            const lines = (staticRes.stdout || staticRes.stderr || '').split('\n').filter(l => l.trim());
+            addIssue('error', 'Security Audit (Static)', 'Static security/privacy findings detected', [
+                'run `node tools/security-audit.mjs` for full details',
+                ...lines.slice(0, 20)
+            ]);
+        }
+    }
+
+    // 2. Dependency CVE Audit via pnpm
     const s = startStep('Auditing dependencies for high/critical CVEs');
     const result = run('pnpm audit --audit-level=high', { capture: true });
 
     if (result.ok) {
         finishStep(s);
-        addStat('Security Audit', '0 high/critical vulnerabilities', 'ok');
+        addStat('Security · deps', '0 high/critical vulnerabilities', 'ok');
     } else {
         finishStep(s, 'fail', 'vulnerabilities detected');
-        addStat('Security Audit', 'high/critical CVEs found', 'fail');
+        addStat('Security · deps', 'high/critical CVEs found', 'fail');
         const lines = (result.stdout || result.stderr || '').split('\n').filter(l => l.trim());
         addIssue('error', 'Security Audit', 'High or critical dependency vulnerabilities detected', [
             'run `pnpm audit` for full vulnerability advisory details',

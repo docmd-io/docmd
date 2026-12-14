@@ -13,6 +13,7 @@
  */
 
 import MarkdownIt from 'markdown-it';
+import { randomBytes } from 'node:crypto';
 import matter from 'lite-matter';
 import { highlight } from 'lite-hl';
 import { resolveHref } from './utils/normalize-href.js';
@@ -70,7 +71,7 @@ function interpolateExcludingThreads(
   const lines = markdown.split('\n');
   const maskedBlocks: string[] = [];
   const outLines: string[] = [];
-  const nonce = `DOCMD_THREADS_MASK_${Math.random().toString(36).slice(2)}_${Date.now()}`;
+  const nonce = `DOCMD_THREADS_MASK_${randomBytes(8).toString('hex')}`;
   let i = 0;
   while (i < lines.length) {
     const trimmed = lines[i].trim();

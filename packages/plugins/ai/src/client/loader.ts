@@ -111,6 +111,7 @@
     container.id = 'docmd-ai-plugin-root';
     container.className = `pos-${pos}`;
     container.setAttribute('data-lazy-shell', 'true');
+    // audit-ignore: placeholder is escaped via escapeAttr() above
     container.innerHTML = `
       <div class="docmd-ai-bar-wrap" id="docmd-ai-bar-wrap">
         <form class="docmd-ai-prompt-bar" id="docmd-ai-bar-form">

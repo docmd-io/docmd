@@ -34,11 +34,16 @@ import { fixSvgNamespaces } from './svg-utils.js';
         mermaid.registerIconPacks([
           {
             name: 'icon',
-            loader: () =>
-              fetch('https://unpkg.com/@iconify-json/lucide@1/icons.json').then((res) => {
+            loader: () => {
+              if (window.location.protocol === 'file:') {
+                return Promise.resolve({ prefix: 'icon', icons: {} });
+              }
+              // audit-ignore: lazy opt-in Mermaid architecture-beta icon pack (only fetched when diagram uses icon:*)
+              return fetch('https://unpkg.com/@iconify-json/lucide@1/icons.json').then((res) => {
                 if (!res.ok) throw new Error(`Failed to load icons: ${res.statusText}`);
                 return res.json();
-              }),
+              });
+            },
           },
         ]);
         iconsRegistered = true;

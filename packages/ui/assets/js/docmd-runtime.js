@@ -166,8 +166,9 @@
       const codeBlocks = container.querySelectorAll('pre, code');
       codeBlocks.forEach((block) => {
         if (block.innerHTML && block.innerHTML.includes('&lt;span data-docmd-var=')) {
+          // audit-ignore: restores build-time escaped docmd-var spans with strict identifier allowlist
           block.innerHTML = block.innerHTML.replace(
-            /&lt;span data-docmd-var=&quot;([^&]+)&quot; class=&quot;docmd-var&quot;&gt;([\s\S]*?)&lt;\/span&gt;/g,
+            /&lt;span data-docmd-var=&quot;([a-zA-Z0-9_.-]+)&quot; class=&quot;docmd-var&quot;&gt;([^<&]*)&lt;\/span&gt;/g,
             '<span data-docmd-var="$1" class="docmd-var">$2</span>'
           );
         }

@@ -44,7 +44,10 @@ if (!isCI) {
     run(headerCmd, false);
 }
 
-// 2. Run the categorised test suite (tests/runner.js replaced the
+// 2. Run CodeQL-aligned static security & privacy audit before tests
+run('node tools/security-audit.mjs --skip-header', false);
+
+// 3. Run the categorised test suite (tests/runner.js replaced the
 // legacy scripts/failsafe.mjs after the tests/scripts split).
 // Forwarding arguments so --skip-setup / future flags reach the runner.
 const failsafeArgs = args.filter(a => a !== '--link' && a !== '--skip-header').join(' ');

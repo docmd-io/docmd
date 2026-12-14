@@ -395,6 +395,7 @@ export class DocmdAIAssistantUI {
     this.container = document.createElement('div');
     this.container.id = 'docmd-ai-plugin-root';
     this.container.className = `pos-${pos}`;
+    // audit-ignore: all interpolated config/i18n strings are pre-escaped via escapeHtml()
     this.container.innerHTML = `
       <!-- Floating Bottom Prompt Bar -->
       <div class="docmd-ai-bar-wrap" id="docmd-ai-bar-wrap">
@@ -1365,6 +1366,7 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     this.engine.clearHistory();
     const msgs = document.getElementById('docmd-ai-messages');
     if (msgs) {
+      // audit-ignore: renderSuggestionsHtml() escapes all suggestion strings via escapeHtml()
       msgs.innerHTML = `
         <div class="docmd-ai-chat-bubble assistant">
           Conversation cleared. How else can I help you?

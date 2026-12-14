@@ -64,11 +64,12 @@ if (!cargoAvailable()) {
       const rustupUrl = 'https://win.rustup.rs/x86_64';
       const rustupExe = path.join(require('os').tmpdir(), 'rustup-init.exe');
       console.log('Downloading rustup-init.exe…');
-      execSync(
-        `powershell -Command "Invoke-WebRequest -Uri '${rustupUrl}' -OutFile '${rustupExe}'"`,
+      execFileSync(
+        'powershell',
+        ['-NoProfile', '-Command', 'Invoke-WebRequest', '-Uri', rustupUrl, '-OutFile', rustupExe],
         { stdio: 'inherit' }
       );
-      execSync(`"${rustupExe}" -y --default-toolchain stable`, { stdio: 'inherit' });
+      execFileSync(rustupExe, ['-y', '--default-toolchain', 'stable'], { stdio: 'inherit' });
     } else {
       // macOS / Linux: curl | sh
       execSync(

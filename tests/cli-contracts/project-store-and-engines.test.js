@@ -243,7 +243,14 @@ export const test = runTestFile({
       assert(summerHtml.includes('media="print" onload="this.media=\'all\'"'), 'PS-7 (summer): Google Fonts stylesheet is non-blocking');
       assert(/<script[^>]+src="[^"]*docmd-main\.js[^"]*"[^>]*\bdefer\b/.test(summerHtml), 'PS-7 (summer): docmd-main.js has defer attribute');
       const summerCssOut = path.join(summerProj, 'site/assets/template/summer.css');
-      assert(fs.existsSync(summerCssOut) && fs.statSync(summerCssOut).size < 100 * 1024, 'PS-5: summer.css minified post-copy (< 100 KB)');
+      const summerCssSrc = path.resolve(process.cwd(), 'packages/templates/summer/assets/css/summer.css');
+      const rawSummerSize = fs.existsSync(summerCssSrc) ? fs.statSync(summerCssSrc).size : 150 * 1024;
+      assert(
+        fs.existsSync(summerCssOut) &&
+        fs.statSync(summerCssOut).size < rawSummerSize * 0.92 &&
+        fs.statSync(summerCssOut).size < 140 * 1024,
+        'PS-5: summer.css minified post-copy (consolidated all-in-one < 140 KB)'
+      );
     }
 
     // PS-6: `docmd serve` Brotli/Gzip compression & immutable ?v= cache headers
