@@ -176,6 +176,20 @@
       }
     };
     document.addEventListener('keydown', onKeyDown);
+
+    // Expose programmatic open helper for "Ask docmd Assistant" menu button across all layouts
+    (window as any).docmdOpenAssistant = (query?: string) => {
+      const existing = (window as any).__docmd_ai_instance;
+      if (existing) {
+        applyAction(existing, { openDrawer: true, query });
+      } else {
+        loadCore({ openDrawer: true, query });
+      }
+    };
+    window.addEventListener('docmd:open-ai', (ev: any) => {
+      const q = ev?.detail?.query;
+      (window as any).docmdOpenAssistant?.(q);
+    });
   }
 
   if (document.readyState === 'loading') {

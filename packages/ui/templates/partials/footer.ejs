@@ -32,6 +32,10 @@
     if (!_sitemapDisabled && _cfg.url) {
       _outputSources.push({ label: 'Sitemap', href: _outBase + 'sitemap.xml' });
     }
+    const _blogCfg = _cfg.blog || {};
+    if (locals.blogRssRelPath && _blogCfg.enabled !== false && _blogCfg.rss !== false && _blogCfg.rssInFooter !== false) {
+      _outputSources.push({ label: 'RSS', href: _outBase + String(locals.blogRssRelPath).replace(/^\/+/, '') });
+    }
   }
 %>
 <% if (footerConfig?.style === 'complete') { %>

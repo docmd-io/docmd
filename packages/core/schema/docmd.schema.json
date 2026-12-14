@@ -114,6 +114,22 @@
       "description": "Explicit sidebar navigation items.",
       "items": { "type": "object" }
     },
+    "blog": {
+      "type": "object",
+      "description": "Blog and editorial articles configuration (RSS feed, rail limit, share defaults).",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "path": { "type": "string", "default": "/blog" },
+        "rss": { "type": "boolean", "default": true },
+        "rssInFooter": { "type": "boolean", "default": true },
+        "railLimit": { "type": "integer", "minimum": 1, "default": 12 },
+        "share": { "type": "boolean", "default": true },
+        "pageNavigation": { "type": "boolean", "default": true },
+        "articleList": { "type": "boolean", "default": true }
+      }
+    },
     "autoNav": {
       "oneOf": [{ "type": "boolean" }, { "type": "object" }]
     },

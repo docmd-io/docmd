@@ -948,6 +948,19 @@
       return;
     }
 
+    // Ask docmd Assistant (inside Ask AI dropdown — works everywhere when AI plugin is enabled)
+    const askDocmdBtn = e.target.closest('[data-ai-open-assistant]');
+    if (askDocmdBtn) {
+      e.preventDefault();
+      askDocmdBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      if (typeof window.docmdOpenAssistant === 'function') {
+        window.docmdOpenAssistant();
+      } else {
+        window.dispatchEvent(new CustomEvent('docmd:open-ai'));
+      }
+      return;
+    }
+
     // Article Share rail actions (copy link + social networks)
     const shareCopyBtn = e.target.closest('[data-share-copy]');
     if (shareCopyBtn) {

@@ -611,6 +611,30 @@ export interface ServeConfig {
  * export default config;
  * ```
  */
+export interface BlogConfig {
+  /** Enable or disable blog features globally (default: `true`). */
+  enabled?: boolean;
+  /** Feed title for generated RSS/Atom feed (defaults to `<siteTitle> Blog`). */
+  title?: string;
+  /** Feed description for generated RSS/Atom feed. */
+  description?: string;
+  /** Blog base path relative to site root (default: `'/blog'`). */
+  path?: string;
+  /** Auto-generate RSS 2.0 feed at `<path>/feed.xml` when articles exist (default: `true`). */
+  rss?: boolean;
+  /** Show the RSS pill alongside llms.txt / OKF / Sitemap in the footer (default: `true`). */
+  rssInFooter?: boolean;
+  /** Maximum recent posts rendered in the left article rail (default: `12`). */
+  railLimit?: number;
+  /** Show sticky social share buttons on `layout: article` pages by default (default: `true`). */
+  share?: boolean;
+  /** Show chronological Newer/Older post navigation at article footer by default (default: `true`). */
+  pageNavigation?: boolean;
+  /** Show left recent-posts rail on `layout: article` pages by default (default: `true`). */
+  articleList?: boolean;
+  [key: string]: any;
+}
+
 export interface UserConfig {
   /** Optional JSON Schema URI for editor validation in `docmd.config.json`. */
   $schema?: string;
@@ -686,6 +710,8 @@ export interface UserConfig {
   cookie?: Record<string, any>;
   /** Sponsor link configuration. */
   sponsor?: string | { enabled?: boolean; url?: string; [key: string]: any };
+  /** Blog & editorial articles configuration (RSS feed, rail limit, share defaults). */
+  blog?: BlogConfig;
   /** Additional user CSS files (root shorthand). */
   customCss?: string[];
   /** Additional user JS files (root shorthand). */

@@ -662,11 +662,76 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
   }
 
   // Sort articles chronologically (newest first, tie-break by title) so article prev/next
-  // navigation and the left-side blog rail always match the ::: blogs listing order.
+  // navigation, the left-side blog rail, and the RSS feed always match ::: blogs order.
   siteArticles.sort((a, b) => {
     if (a.dateTs !== b.dateTs) return b.dateTs - a.dateTs;
     return (a.title || '').localeCompare(b.title || '');
   });
+
+  // Auto-generate RSS 2.0 + Atom self-link feed whenever articles exist (unless blog.rss === false)
+  const blogConfig = config.blog || {};
+  const blogBaseSeg = String(blogConfig.path || '/blog').replace(/^\/+|\/+$/g, '') || 'blog';
+  const rssEnabled = blogConfig.enabled !== false && blogConfig.rss !== false && siteArticles.length > 0;
+  const blogRssRelPath = rssEnabled
+    ? path.posix.join(outputPrefix || '', blogBaseSeg, 'feed.xml').replace(/^\/+/, '')
+    : '';
+  const blogRssHrefPath = rssEnabled ? `${blogBaseSeg}/feed.xml` : '';
+
+  if (rssEnabled) {
+    const escXml = (s: string) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    const siteOrigin = (config.url || 'https://example.com').replace(/\/+$/, '');
+    const basePart = (config.base && config.base !== '/') ? '/' + config.base.replace(/^\/+|\/+$/g, '') : '';
+    const prefixPart = outputPrefix ? '/' + outputPrefix.replace(/^\/+|\/+$/g, '') : '';
+    const rootUrl = `${siteOrigin}${basePart}${prefixPart}`;
+    const feedUrl = `${rootUrl}/${blogBaseSeg}/feed.xml`;
+    const blogLink = `${rootUrl}/${blogBaseSeg}/`;
+    const feedTitle = blogConfig.title || `${config.title || 'docmd'} Blog`;
+    const feedDesc = blogConfig.description || config.plugins?.seo?.defaultDescription || `Latest articles from ${config.title || 'docmd'}`;
+    const lastBuildDate = new Date(siteArticles[0]?.dateTs || Date.now()).toUTCString();
+
+    const itemsXml = siteArticles.slice(0, 50).map((a) => {
+      const cleanPath = String(a.path || '').replace(/^\/+/, '');
+      const itemLink = `${rootUrl}/${cleanPath}${cleanPath.endsWith('/') ? '' : '/'}`;
+      const pubDate = a.dateTs ? new Date(a.dateTs).toUTCString() : lastBuildDate;
+      const cats = (a.tags || []).map((t: string) => `      <category>${escXml(t)}</category>`).join('\n');
+      return [
+        '    <item>',
+        `      <title>${escXml(a.title)}</title>`,
+        `      <link>${escXml(itemLink)}</link>`,
+        `      <guid isPermaLink="true">${escXml(itemLink)}</guid>`,
+        `      <pubDate>${pubDate}</pubDate>`,
+        a.excerpt || a.description ? `      <description>${escXml(a.excerpt || a.description)}</description>` : '',
+        a.author ? `      <author>${escXml(a.author)}</author>` : '',
+        cats,
+        '    </item>'
+      ].filter(Boolean).join('\n');
+    }).join('\n');
+
+    const rssXml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+      '  <channel>',
+      `    <title>${escXml(feedTitle)}</title>`,
+      `    <link>${escXml(blogLink)}</link>`,
+      `    <description>${escXml(feedDesc)}</description>`,
+      `    <language>${escXml(config._activeLocale?.id || 'en')}</language>`,
+      `    <lastBuildDate>${lastBuildDate}</lastBuildDate>`,
+      `    <atom:link href="${escXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
+      itemsXml,
+      '  </channel>',
+      '</rss>',
+      ''
+    ].join('\n');
+
+    const rssFilePath = path.join(outputDir, blogRssRelPath);
+    await nativeFs.promises.mkdir(path.dirname(rssFilePath), { recursive: true });
+    await nativeFs.promises.writeFile(rssFilePath, rssXml, 'utf8');
+  }
 
   const writeQueue: { finalPath: string; html: string }[] = [];
 
@@ -859,10 +924,14 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
       // Auto-sanitisation breaks legitimate scripts (e.g. Google Analytics'
       // self-closing <script src=...></script> tag) because no regex can
       // reliably distinguish a trusted analytics script from a malicious one.
+      const rssHeadLink = rssEnabled
+        ? `<link rel="alternate" type="application/rss+xml" title="${String(blogConfig.title || `${config.title || 'docmd'} Blog`).replace(/"/g, '&quot;')}" href="${siteRootAbs}${blogRssRelPath}">`
+        : '';
       const fullHeadHtml = [
         headInjections.join('\n'),
         assetHeadHtml,
         customPaletteStyleTag,
+        rssHeadLink,
         generateHreflangTags(config, page.outputPath)
       ].join('\n');
 
@@ -956,19 +1025,24 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
       }) : {};
 
       // For layout: article pages, wire prevPage / nextPage to chronological blog post order
-      // (newer -> older) instead of docs navigation.json siblings.
+      // (newer -> older) instead of docs navigation.json siblings, and cap the left rail list
+      // to config.blog.railLimit (default 12) so large blogs never bloat HTML pages.
       let resolvedPrevPage = fixNeighbor(prevPage);
       let resolvedNextPage = fixNeighbor(nextPage);
-      const articleListForTemplate = pageLayout === 'article'
-        ? siteArticles.map((a) => ({
-            title: a.title,
-            path: a.path,
-            url: buildRelativeUrl(a.path),
-            isActive: a.path === navPath,
-          }))
-        : [];
+      const railLimit = Math.max(1, Number(blogConfig.railLimit) || 12);
+      const curArticleIdx = pageLayout === 'article' ? siteArticles.findIndex((a) => a.path === navPath) : -1;
+      let articleListForTemplate: Array<{ title: string; path: string; url: string; isActive: boolean }> = [];
       if (pageLayout === 'article') {
-        const curArticleIdx = siteArticles.findIndex((a) => a.path === navPath);
+        let slice = siteArticles.slice(0, railLimit);
+        if (curArticleIdx >= railLimit) {
+          slice = [...siteArticles.slice(0, Math.max(1, railLimit - 1)), siteArticles[curArticleIdx]];
+        }
+        articleListForTemplate = slice.map((a) => ({
+          title: a.title,
+          path: a.path,
+          url: buildRelativeUrl(a.path),
+          isActive: a.path === navPath,
+        }));
         if (curArticleIdx !== -1) {
           const newer = curArticleIdx > 0 ? siteArticles[curArticleIdx - 1] : null;
           const older = curArticleIdx < siteArticles.length - 1 ? siteArticles[curArticleIdx + 1] : null;
@@ -987,6 +1061,9 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
         pageLayout,
         readingTime,
         siteArticles: articleListForTemplate,
+        totalArticlesCount: siteArticles.length,
+        blogRssPath: blogRssHrefPath,
+        blogRssRelPath,
         canonicalUrl: pageUrls.canonical || pageUrls.pathname,
         headings: page.headings,
         config,

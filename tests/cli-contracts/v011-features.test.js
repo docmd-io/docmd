@@ -305,6 +305,13 @@ export const test = runTestFile({
         'V011-25: layout: article renders article header with author and reading time');
       assert(articleHtml.includes('docmd-article-rail') && articleHtml.includes('docmd-article-share-rail') && articleHtml.includes('Speeding Up Builds'),
         'V011-25b: layout: article renders borderless left blog rail, right share rail, and chronological blog next-post nav');
+      assert(articleHtml.includes('docmd-article-footer-wrap'),
+        'V011-25d: layout: article renders centered full-width footer wrapper outside 3-column shell');
+      assert(fs.existsSync(path.join(dir, 'site', 'blog', 'feed.xml')),
+        'V011-25e: auto-generates RSS 2.0 feed at /blog/feed.xml when articles exist');
+      const rssXml = fs.readFileSync(path.join(dir, 'site', 'blog', 'feed.xml'), 'utf8');
+      assert(rssXml.includes('<rss version="2.0"') && rssXml.includes('Launching v0.11') && homeHtml.includes('application/rss+xml') && homeHtml.includes('>RSS</a>'),
+        'V011-25f: RSS feed contains articles, injects alternate <link>, and adds RSS pill in footer');
       assert(homeHtml.includes('<span>Copy</span>') && !homeHtml.includes('<span>copy</span>'),
         'V011-25c: Copy action button uses properly capitalized translation');
 
