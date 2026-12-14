@@ -3,6 +3,15 @@
  * Templates can override any token or selector via higher-priority CSS.
  * -------------------------------------------------------------------- */
 
+:root {
+  --search-accent: var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)));
+  --search-solid-fg: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  --search-solid-fg: #08111d;
+}
+
 .docmd-search-modal {
   position: fixed;
   inset: 0;
@@ -97,7 +106,7 @@
 
 .search-filter-tag {
   appearance: none;
-  border: 1px solid transparent;
+  border: 1px solid var(--v-border, transparent);
   border-radius: 999px;
   padding: 0.2rem 0.62rem;
   font-family: var(--font-family-sans, var(--summer-font-sans, system-ui, sans-serif));
@@ -108,22 +117,23 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  background-color: color-mix(in srgb, var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) 14%, transparent);
-  color: var(--accent-color, var(--link-color, var(--summer-accent, #2563eb)));
-  transition: transform 120ms ease, opacity 140ms ease, box-shadow 140ms ease;
+  background-color: var(--v-bg, color-mix(in srgb, var(--search-accent) 14%, transparent));
+  color: var(--v-fg, var(--search-accent));
+  transition: transform 120ms ease, opacity 140ms ease, box-shadow 140ms ease, filter 140ms ease;
 }
 
 .search-filter-tag:hover {
   transform: translateY(-0.5px);
+  filter: brightness(0.96);
 }
 
 .search-filter-tag.active {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) 22%, transparent);
-  border-color: currentColor;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--search-accent) 26%, transparent);
+  border-color: var(--search-accent);
 }
 
 .search-filter-tag.dimmed {
-  opacity: 0.46;
+  opacity: 0.44;
 }
 
 .search-result-version {
@@ -133,39 +143,17 @@
   font-weight: 600;
   padding: 0.12rem 0.48rem;
   border-radius: 999px;
+  border: 1px solid var(--v-border, transparent);
   letter-spacing: 0.01em;
-  background-color: color-mix(in srgb, var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) 14%, transparent);
-  color: var(--accent-color, var(--link-color, var(--summer-accent, #2563eb)));
+  background-color: var(--v-bg, color-mix(in srgb, var(--search-accent) 14%, transparent));
+  color: var(--v-fg, var(--search-accent));
 }
 
-/* Latest version = boldest accent shade; older versions step down smoothly */
-.search-result-version[data-version-rank="0"],
-.search-filter-tag[data-version-rank="0"] {
-  background-color: var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) !important;
-  color: #ffffff !important;
-}
-
-:root[data-theme="dark"] .search-result-version[data-version-rank="0"],
-:root[data-theme="dark"] .search-filter-tag[data-version-rank="0"] {
-  color: #08111d !important;
-}
-
-.search-result-version[data-version-rank="1"],
-.search-filter-tag[data-version-rank="1"] {
-  background-color: color-mix(in srgb, var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) 22%, transparent) !important;
-  color: var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) !important;
-}
-
-.search-result-version[data-version-rank="2"],
-.search-filter-tag[data-version-rank="2"] {
-  background-color: color-mix(in srgb, var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) 14%, transparent) !important;
-  color: var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) !important;
-}
-
-.search-result-version[data-version-rank="3"],
-.search-filter-tag[data-version-rank="3"] {
-  background-color: color-mix(in srgb, var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) 9%, transparent) !important;
-  color: var(--text-muted, var(--summer-ink-muted, #64748b)) !important;
+.search-result-version[data-version-tone="solid"],
+.search-filter-tag[data-version-tone="solid"] {
+  background-color: var(--search-accent);
+  border-color: var(--search-accent);
+  color: var(--search-solid-fg);
 }
 
 .docmd-search-results {

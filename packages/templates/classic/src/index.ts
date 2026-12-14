@@ -39,7 +39,7 @@ const templates: TemplateHook[] = [
 const templateAssets: TemplateAssetHook[] = [
   {
     type: 'css',
-    path: pathOf('../assets/css/docmd-classic.css'),
+    path: pathOf('../assets/css/classic.css'),
     priority: 10,
     position: 'head',
   },

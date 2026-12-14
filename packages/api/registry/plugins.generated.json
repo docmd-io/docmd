@@ -241,7 +241,7 @@
     "capabilities": [
       "template"
     ],
-    "preview": "assets/css/docmd-classic.css"
+    "preview": "assets/css/classic.css"
   },
   "summer": {
     "package": "@docmd/template-summer",

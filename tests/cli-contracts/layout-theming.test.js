@@ -246,7 +246,7 @@ export const test = runTestFile({
       assert(res.ok, 'v0.10.4: template "classic" with palette + font builds cleanly');
       const html = fs.readFileSync(path.join(proj, 'site/index.html'), 'utf8');
       assert(html.includes('window.DOCMD_TEMPLATE = "classic"'), 'v0.10.4: classic template layout rendered');
-      assert(html.includes('docmd-classic.css'), 'v0.10.4: classic CSS bundle injected');
+      assert(html.includes('classic.css'), 'v0.10.4: classic CSS bundle injected');
       assert(html.includes('data-palette="retro"'), 'v0.10.4: data-palette="retro" emitted on <html>');
       assert(html.includes('data-font="editorial"'), 'v0.10.4: data-font="editorial" emitted on <html>');
       assert(html.includes('classic-palettes.css'), 'v0.10.4: descriptor-driven classic-palettes.css linked automatically');

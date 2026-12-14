@@ -67,6 +67,7 @@
   --summer-fg-muted: #6e6e6e;
   --summer-fg-faint: #a3a3a3;
   --summer-accent: #fe551b;
+  --accent-color: var(--summer-accent);
   --summer-accent-hover: #e64500;
   --summer-accent-soft: #fff3ed;
   --summer-accent-faint: #ffe4d4;
@@ -4573,27 +4574,21 @@ html[data-theme="dark"] .docmd-tabs-nav-item:hover {
 }
 
 .search-result-version {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 3px !important;
-  height: 18px !important;
-  padding: 0 7px !important;
-  border-radius: 999px !important;
-  background: var(--summer-surface-3) !important;
-  color: var(--summer-fg-soft) !important;
-  font-size: 0.68rem !important;
-  font-weight: 500 !important;
-  font-family: var(--summer-font-sans) !important;
-  line-height: 1 !important;
-  border: 1px solid var(--summer-border) !important;
-  letter-spacing: 0.01em !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--v-bg, color-mix(in srgb, var(--summer-accent) 14%, transparent));
+  color: var(--v-fg, var(--summer-accent));
+  font-size: 0.68rem;
+  font-weight: 600;
+  font-family: var(--summer-font-sans);
+  line-height: 1;
+  border: 1px solid var(--v-border, transparent);
+  letter-spacing: 0.01em;
   transition: background var(--summer-fast) var(--summer-ease), color var(--summer-fast) var(--summer-ease);
-}
-
-.search-result-item:hover .search-result-version,
-.search-result-item.selected .search-result-version {
-  background: var(--summer-bg) !important;
-  color: var(--summer-fg-muted) !important;
 }
 
 /* Confidence percentage â€” soft, secondary */
@@ -4628,46 +4623,43 @@ html[data-theme="dark"] .docmd-tabs-nav-item:hover {
 .docmd-search-filter-pill,
 .search-filter-pill,
 .search-filter-tag {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-  height: 24px !important;
-  padding: 0 10px !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--summer-border) !important;
-  background: var(--summer-surface-2) !important;
-  /* Override plugin's inline HSL colour styles */
-  color: var(--summer-fg-soft) !important;
-  font-size: 0.72rem !important;
-  font-weight: 500 !important;
-  cursor: pointer !important;
-  transition: all var(--summer-fast) var(--summer-ease) !important;
-  font-family: var(--summer-font-sans) !important;
-  letter-spacing: 0.01em !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--v-border, transparent);
+  background: var(--v-bg, color-mix(in srgb, var(--summer-accent) 14%, transparent));
+  color: var(--v-fg, var(--summer-accent));
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--summer-fast) var(--summer-ease), opacity var(--summer-fast) var(--summer-ease), box-shadow var(--summer-fast) var(--summer-ease);
+  font-family: var(--summer-font-sans);
+  letter-spacing: 0.01em;
 }
 
 .docmd-search-filter-pill svg,
 .search-filter-pill svg,
 .search-filter-tag svg {
-  width: 10px !important;
-  height: 10px !important;
-  color: currentColor !important;
+  width: 10px;
+  height: 10px;
+  color: currentColor;
 }
 
 .docmd-search-filter-pill:hover,
 .search-filter-pill:hover,
 .search-filter-tag:hover {
-  border-color: var(--summer-border-strong) !important;
-  color: var(--summer-fg) !important;
-  background: var(--summer-surface) !important;
+  transform: translateY(-0.5px);
+  filter: brightness(0.96);
 }
 
 .docmd-search-filter-pill.active,
 .search-filter-pill.active,
 .search-filter-tag.active {
-  background: var(--summer-accent) !important;
-  border-color: var(--summer-accent) !important;
-  color: #fff !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--summer-accent) 26%, transparent);
+  border-color: var(--summer-accent);
 }
 
 /* "No results" state */

@@ -23,6 +23,7 @@
     --text-color: #1f1f20;
     --text-muted: #6b6b75;
     --text-heading: #09090b;
+    --accent-color: #068ad5;
     --link-color: #068ad5;
     --link-color-hover: #0b76b3;
     --border-color: #e4e4e7;
@@ -80,6 +81,7 @@
     --text-color: #d4d4d8;
     --text-muted: #94949e;
     --text-heading: #fafafa;
+    --accent-color: #38bdf8;
     --link-color: #38bdf8;
     --border-color: #27272a;
     --border-color-codeblock: #fafafa17;
@@ -1079,10 +1081,12 @@ body.has-menubar-header .docmd-menubar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 0.25rem;
-    padding: 0.25rem;
+    justify-content: flex-start;
+    gap: 0.3rem;
+    padding: 0.25rem 0.4rem;
     position: relative;
+    width: 100%;
+    max-width: 100%;
 }
 
 .sidebar-top-group:empty {
@@ -1136,6 +1140,22 @@ blockquote.docmd-embed {
 .docmd-embed-fallback {
     margin: 1.5rem 0;
     display: flex;
+}
+
+.sidebar-top-group .docmd-version-dropdown,
+.sidebar-top-group .docmd-language-switcher,
+.sidebar-top-group .docmd-project-switcher {
+    flex: 1 1 auto;
+    min-width: fit-content;
+}
+
+.sidebar-top-group .version-dropdown-toggle,
+.sidebar-top-group .language-switcher-toggle,
+.sidebar-top-group .project-switcher-toggle {
+    width: 100%;
+    justify-content: center;
+    padding: 0 0.55rem;
+    gap: 0.25rem;
 }
 
 .version-dropdown-toggle,
@@ -3184,12 +3204,12 @@ hr {
 
 .search-result-version {
     flex-shrink: 0;
-    font-size: 0.6rem;
+    font-size: 0.6875rem;
     font-weight: 600;
-    padding: 0.1rem 0.4rem;
+    padding: 0.12rem 0.48rem;
     border-radius: 999px;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    text-transform: none;
+    letter-spacing: 0.01em;
     white-space: nowrap;
     line-height: 1.4;
 }
@@ -3243,15 +3263,16 @@ hr {
 }
 
 .search-result-preview mark {
-    background-color: #ffeb3b66;
-    color: inherit;
-    padding: 0 2px;
-    border-radius: 2px
+    background-color: color-mix(in srgb, var(--accent-color, var(--link-color)) 16%, transparent);
+    color: var(--accent-color, var(--link-color));
+    font-weight: 560;
+    padding: 0 3px;
+    border-radius: 4px;
 }
 
 :root[data-theme=dark] .search-result-preview mark {
-    background-color: #ffeb3b40;
-    color: #fff
+    background-color: color-mix(in srgb, var(--accent-color, var(--link-color)) 22%, transparent);
+    color: var(--accent-color, var(--link-color));
 }
 
 .docmd-search-footer {
@@ -3797,11 +3818,6 @@ hr {
 
 .search-filter-tag.dimmed {
     opacity: 0.5;
-}
-
-:root[data-theme="dark"] .search-result-version[data-version-rank="0"],
-:root[data-theme="dark"] .search-filter-tag[data-version-rank="0"] {
-    color: #08111d !important;
 }
 
 .sidebar nav li {

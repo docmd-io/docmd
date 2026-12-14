@@ -9,8 +9,7 @@
   ============================================================================
 -->
 <!DOCTYPE html>
-<html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"
-  <%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
+<html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"<%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %><%- (locals.palette && locals.palette !== 'default') ? ' data-palette="' + String(locals.palette).replace(/[^\w-]/g, '') + '"' : '' %><%- (locals.font && locals.font !== 'default') ? ' data-font="' + String(locals.font).replace(/[^\w-]/g, '') + '"' : '' %>>
 <head>
   <meta charset="UTF-8">
   <meta name="generator" content="docmd template-summer<%= typeof coreVersion !== 'undefined' && coreVersion ? ' v' + coreVersion : '' %>">
@@ -26,10 +25,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap" rel="stylesheet"></noscript>
 
-  <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/summer.css?v=<%= buildHash %>">
+  <link rel="stylesheet" href="<%= relativePathToRoot %>assets/template/summer.css?v=<%= buildHash %>">
 
-  <% if (theme && theme.name && theme.name !== 'default') { %>
-    <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-theme-<%= theme.name %>.css?v=<%= buildHash %>">
+  <% if ((locals.palette && locals.palette !== 'default') || (locals.font && locals.font !== 'default')) { %>
+    <link rel="stylesheet" href="<%= relativePathToRoot %>assets/template/<%= locals.templatePaletteCss || 'summer-palettes.css' %>?v=<%= buildHash %>">
   <% } %>
 
   <% (customCssFiles || []).forEach(cssFile => {
@@ -92,12 +91,12 @@
       font-size: 1.5rem;
       font-weight: 600;
       margin: 0 0 8px;
-      color: var(--text-color, #1a1a1a);
+      color: var(--summer-fg, #1a1a1a);
     }
     .summer-404__msg {
       font-size: 1rem;
       line-height: 1.6;
-      color: var(--text-muted, #6b6b6b);
+      color: var(--summer-fg-muted, #6b6b6b);
       margin: 0 0 28px;
     }
     .summer-404__actions {
@@ -125,7 +124,7 @@
     .summer-404__btn--primary:hover { transform: translateY(-1px); }
     .summer-404__btn--ghost {
       background: transparent;
-      color: var(--text-color, #1a1a1a);
+      color: var(--summer-fg, #1a1a1a);
       border: 1px solid var(--summer-border, rgba(0, 0, 0, 0.12));
     }
     .summer-404__btn--ghost:hover { background: rgba(0, 0, 0, 0.04); }

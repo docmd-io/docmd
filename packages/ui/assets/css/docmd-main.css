@@ -8050,11 +8050,6 @@ body.docmd-v2 .search-result-version {
     letter-spacing: 0.01em;
 }
 
-:root[data-theme="dark"] .search-result-version[data-version-rank="0"],
-:root[data-theme="dark"] .search-filter-tag[data-version-rank="0"] {
-    color: #08111d !important;
-}
-
 body.docmd-v2 .docmd-search-footer {
     padding: 0.6rem 1.15rem;
     background-color: var(--surface-subtle);

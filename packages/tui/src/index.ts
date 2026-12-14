@@ -212,6 +212,8 @@ export const TUI = {
     } else {
       if (isTTY() && _waitLine !== null) {
         eraseLines(_progressLines + 1);
+      } else {
+        clearProgressArea();
       }
       console.log(line);
       _waitLine = null;

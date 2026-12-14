@@ -366,6 +366,8 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
   // the generic plugin/template loader.)
   const isMonorepoContext =
     process.env.DOCMD_TEST === 'true' ||
+    process.env.DOCMD_DEV === 'true' ||
+    process.env.DOCMD_LOCAL === 'true' ||
     process.cwd().startsWith(__monorepoRoot + path.sep) ||
     process.cwd() === __monorepoRoot;
 

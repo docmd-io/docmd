@@ -48,7 +48,7 @@
         tag placed by the canonicaliser. %>
 
     <%- faviconLinkHtml || '' %>
-    <%# Classic CSS (docmd-classic.css) is injected via templateAssets at priority 10. %>
+    <%# Classic CSS (classic.css) is injected via templateAssets at priority 10. %>
     <% if (config.theme?.codeHighlight !==false) { const isDarkDefault=appearance==='dark' ; %>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%=isDarkDefault ? 'disabled' : '' %>>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%=isDarkDefault ? '' : 'disabled' %>>

@@ -36,7 +36,7 @@ declare const MiniSearch: any;
     let selectedIndex = -1;
     const activeVersionFilters = new Set<string>();
     let globalAllVersions: string[] = [];
-    const globalVersionColors: Record<string, {bg: string, fg: string}> = {};
+    const globalVersionColors: Record<string, {bg: string, fg: string, border?: string, tone?: string}> = {};
 
     function initSearch() {
         const searchModal = document.getElementById('docmd-search-modal') as HTMLElement;
@@ -309,20 +309,29 @@ declare const MiniSearch: any;
                 globalAllVersions = [...new Set(Object.values(docs).map((d: any) => d.version).filter(Boolean))] as string[];
                 globalAllVersions.sort((a, b) => b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' }));
 
-                // Monochrome accent shade gradient: latest version = richest shade, older = progressively lighter
+                // Monochrome accent shade gradient: latest version = richest solid shade,
+                // older versions step monotonically down to the lightest soft tint of the active template/palette accent.
                 const totalVersions = Math.max(1, globalAllVersions.length);
                 globalAllVersions.forEach((v, i) => {
-                    const ratio = totalVersions === 1 ? 1 : (1 - i / (totalVersions - 1));
-                    const strength = Math.round(14 + ratio * 74); // 88% (latest) -> 14% (oldest)
-                    const isDarkFill = i === 0 || ratio >= 0.72;
-                    globalVersionColors[v] = {
-                        bg: isDarkFill
-                            ? `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${strength}%, var(--bg-color, #ffffff))`
-                            : `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${Math.round(8 + ratio * 22)}%, transparent)`,
-                        fg: isDarkFill
-                            ? '#ffffff'
-                            : 'var(--accent-color, var(--summer-accent, var(--link-color, #0369a1)))'
-                    };
+                    if (i === 0) {
+                        globalVersionColors[v] = {
+                            bg: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            fg: 'var(--search-solid-fg, #ffffff)',
+                            border: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            tone: 'solid'
+                        };
+                    } else {
+                        const t = totalVersions <= 2 ? 0.55 : (totalVersions - 1 - i) / (totalVersions - 2);
+                        const bgPct = Math.round(6 + t * 36);      // 42% -> 6%
+                        const borderPct = Math.round(8 + t * 28);  // 36% -> 8%
+                        const fgPct = Math.round(52 + t * 48);     // 100% -> 52%
+                        globalVersionColors[v] = {
+                            bg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${bgPct}%, transparent)`,
+                            fg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${fgPct}%, var(--text-muted, var(--summer-fg-muted, #64748b)))`,
+                            border: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${borderPct}%, transparent)`,
+                            tone: 'soft'
+                        };
+                    }
                 });
 
                 const CJK_AND_SPACELESS_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0e00-\u0e7f\u0e80-\u0eff\u1780-\u17ff\u1000-\u109f\u0f00-\u0fff]/g;
@@ -367,7 +376,7 @@ declare const MiniSearch: any;
                 const icon = isActive
                     ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`
                     : '';
-                return `<button type="button" class="search-filter-tag${isActive ? ' active' : ''}${isDimmed ? ' dimmed' : ''}" data-version="${escapeHtml(v)}" data-version-rank="${idx}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};background:${vc.bg};color:${vc.fg};">
+                return `<button type="button" class="search-filter-tag${isActive ? ' active' : ''}${isDimmed ? ' dimmed' : ''}" data-version="${escapeHtml(v)}" data-version-rank="${idx}" data-version-tone="${vc.tone || (idx === 0 ? 'solid' : 'soft')}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};--v-border:${vc.border || 'transparent'};background:${vc.bg};color:${vc.fg};border-color:${vc.border || 'transparent'};">
                     ${icon}<span>${escapeHtml(v)}</span>
                 </button>`;
             }).join('');
@@ -436,7 +445,7 @@ declare const MiniSearch: any;
                 const vc = result.version ? globalVersionColors[result.version] : null;
                 const vRank = result.version ? Math.max(0, globalAllVersions.indexOf(result.version)) : 0;
                 const versionBadge = result.version && vc
-                    ? `<div class="search-result-meta"><span class="search-result-version" data-version-rank="${vRank}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};background:${vc.bg};color:${vc.fg}">${escapeHtml(result.version)}</span></div>`
+                    ? `<div class="search-result-meta"><span class="search-result-version" data-version-rank="${vRank}" data-version-tone="${vc.tone || (vRank === 0 ? 'solid' : 'soft')}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};--v-border:${vc.border || 'transparent'};background:${vc.bg};color:${vc.fg};border-color:${vc.border || 'transparent'}">${escapeHtml(result.version)}</span></div>`
                     : '';
                 return `
                     <a href="${linkHref}" class="search-result-item" data-index="${index}">

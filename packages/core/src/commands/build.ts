@@ -19,6 +19,7 @@ import { fsUtils as fs, WorkerPool } from '@docmd/utils';
 import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
 import {
   TUI,
+  hooks,
   loadPlugins,
   getPluginLoadErrors,
   preflightEnsureRuntimeDeps,
@@ -35,6 +36,7 @@ import { flushNormaliserWarnings, setNormaliserVerbose } from '@docmd/parser';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 import { resolveUiAsset } from '../server/ui-assets.js';
+import { resolveTemplate } from '../engine/template-resolver.js';
 import { copyResolvedAssets, minifyOutputAssets, prepareAssets, resolveBuildAssets } from '../engine/assets.js';
 import { buildLocales, generateLocaleRedirect, preCountPages } from '../engine/i18n.js';
 import { NOT_FOUND_DEFAULTS } from '../utils/config-schema.js';
@@ -347,13 +349,27 @@ export async function buildSite(configPath: string, opts: any = {}) {
         || t('pageNotFoundMsg')
         || NOT_FOUND_DEFAULTS.content;
 
-      const notFoundTemplatePath = path.join(ui.getTemplatesDir(), '404.ejs');
+      const resolved404 = resolveTemplate({
+        type: '404',
+        pagePath: '/404.html',
+        frontmatter: {},
+        config,
+      });
+      const notFoundTemplatePath = resolved404.templatePath || path.join(ui.getTemplatesDir(), '404.ejs');
       let notFoundTemplateStr = '';
       if (await fs.exists(notFoundTemplatePath)) {
         notFoundTemplateStr = await fs.readFile(notFoundTemplatePath, 'utf8');
       } else {
         notFoundTemplateStr = `<h1>404</h1><p>Page Not Found</p>`;
       }
+
+      const activePalette = (config.theme?.palette && typeof config.theme.palette === 'string') ? config.theme.palette : 'default';
+      const activeFont = config.theme?.font || 'default';
+      const activeTemplateSlug = String(config.template || config.theme?.template || 'default').replace(/^@docmd\//, '').replace(/^template-/, '');
+      const tplMeta = (hooks.templateMeta || []).find((m: any) =>
+        String(m.name || '').replace(/^@docmd\//, '').replace(/^template-/, '') === activeTemplateSlug
+      );
+      const templatePaletteCss = tplMeta?.paletteCss ? path.basename(tplMeta.paletteCss) : '';
 
       const themeInitPath = path.join(ui.getTemplatesDir(), 'partials', 'theme-init.js');
       const themeInitScript = (await fs.exists(themeInitPath)) ? `<script>${await fs.readFile(themeInitPath, 'utf8')}</script>` : '';
@@ -373,6 +389,9 @@ export async function buildSite(configPath: string, opts: any = {}) {
         buildHash,
         appearance: config.theme?.appearance || config.theme?.defaultMode || 'system',
         defaultMode: config.theme?.appearance || config.theme?.defaultMode || 'system',
+        palette: activePalette,
+        font: activeFont,
+        templatePaletteCss,
         theme: config.theme,
         customCssFiles: config.theme.customCss || [],
         faviconLinkHtml: config.favicon

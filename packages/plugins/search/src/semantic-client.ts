@@ -37,7 +37,7 @@ export interface SemanticSearchContext {
     };
     activeVersionFilters: Set<string>;
     globalAllVersions: string[];
-    globalVersionColors: Record<string, { bg: string; fg: string }>;
+    globalVersionColors: Record<string, { bg: string; fg: string; border?: string; tone?: string }>;
     selectedIndex: number;
     updateSelection: (items: NodeListOf<HTMLElement>) => void;
     showConfidence?: boolean;
@@ -88,17 +88,25 @@ export async function loadSemanticIndex(ctx: SemanticSearchContext): Promise<boo
                 (ctx.globalVersionColors as any).__semanticVersions = vData;
                 const totalVersions = Math.max(1, ctx.globalAllVersions.length);
                 ctx.globalAllVersions.forEach((label, i) => {
-                    const ratio = totalVersions === 1 ? 1 : (1 - i / (totalVersions - 1));
-                    const strength = Math.round(14 + ratio * 74);
-                    const isDarkFill = i === 0 || ratio >= 0.72;
-                    ctx.globalVersionColors[label] = {
-                        bg: isDarkFill
-                            ? `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${strength}%, var(--bg-color, #ffffff))`
-                            : `color-mix(in srgb, var(--accent-color, var(--summer-accent, var(--link-color, #0369a1))) ${Math.round(8 + ratio * 22)}%, transparent)`,
-                        fg: isDarkFill
-                            ? '#ffffff'
-                            : 'var(--accent-color, var(--summer-accent, var(--link-color, #0369a1)))'
-                    };
+                    if (i === 0) {
+                        ctx.globalVersionColors[label] = {
+                            bg: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            fg: 'var(--search-solid-fg, #ffffff)',
+                            border: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            tone: 'solid'
+                        };
+                    } else {
+                        const t = totalVersions <= 2 ? 0.55 : (totalVersions - 1 - i) / (totalVersions - 2);
+                        const bgPct = Math.round(6 + t * 36);
+                        const borderPct = Math.round(8 + t * 28);
+                        const fgPct = Math.round(52 + t * 48);
+                        ctx.globalVersionColors[label] = {
+                            bg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${bgPct}%, transparent)`,
+                            fg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${fgPct}%, var(--text-muted, var(--summer-fg-muted, #64748b)))`,
+                            border: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${borderPct}%, transparent)`,
+                            tone: 'soft'
+                        };
+                    }
                 });
             }
         }
@@ -218,9 +226,12 @@ export function performSemanticSearch(query: string, ctx: SemanticSearchContext)
                     if (vc) {
                         const badge = document.createElement('span');
                         badge.className = 'search-result-version';
-                        badge.dataset.versionRank = String(Math.max(0, ctx.globalAllVersions.indexOf(verLabel)));
+                        const rank = Math.max(0, ctx.globalAllVersions.indexOf(verLabel));
+                        badge.dataset.versionRank = String(rank);
+                        badge.dataset.versionTone = vc.tone || (rank === 0 ? 'solid' : 'soft');
                         badge.style.background = vc.bg;
                         badge.style.color = vc.fg;
+                        if (vc.border) badge.style.borderColor = vc.border;
                         badge.textContent = verLabel;
                         metaDiv.appendChild(badge);
                     }

@@ -24,7 +24,8 @@ import {
   outputPathToSlug,
   sanitizeUrl,
   installPackages,
-  manualResolvePackageEntry
+  manualResolvePackageEntry,
+  createLogger
 } from '@docmd/api';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -493,23 +494,13 @@ function maybeReportPeerStatus(tui: any, sc: SearchConfig, quiet: boolean): void
  * on `config._searchConfig` for the rest of the build pipeline. Also
  * emits the first-install peer-status TUI block if appropriate.
  */
-const fallbackTui = {
-  step: (msg: string, status?: string) => {
-    if (status === 'WAIT') console.log(`[docmd-search]   ${msg}...`);
-    else if (status === 'DONE') console.log(`[docmd-search]   ${msg}`);
-    else if (status === 'FAIL') console.log(`[docmd-search]   ${msg}`);
-    else console.log(`[docmd-search]   ${msg}`);
-  },
-  warn: (msg: string) => {
-    console.warn(`[docmd-search]   ${msg}`);
-  }
-};
+const searchLogger = createLogger('search');
 
 export async function onConfigResolved(config: any): Promise<void> {
   const pluginOptions = (config.plugins && config.plugins.search) || {};
   if (pluginOptions.semantic === true && !config.offline) {
     try {
-      const res = await ensureDocmdSearch(fallbackTui, false);
+      const res = await ensureDocmdSearch(searchLogger, false);
       if (res.freshInstall) {
         _searchState.freshInstall = true;
       }
