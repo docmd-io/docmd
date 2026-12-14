@@ -5473,7 +5473,7 @@ body.docmd-v2 .main-content {
 body.docmd-v2 .docmd-prose > p,
 body.docmd-v2 .docmd-prose > ul,
 body.docmd-v2 .docmd-prose > ol {
-    max-width: 74ch;
+    max-width: none;
 }
 
 /* ── Researched Modular Typography (Border-Free Headings) ────────────────── */

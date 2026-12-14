@@ -5064,3 +5064,58 @@ body.layout-landing .main-content { max-width: 1140px; margin-inline: auto; }
 .docmd-blogs-page-btn.is-active { background: var(--accent-color); border-color: var(--accent-color); color: #fff; }
 .docmd-blogs-page-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .sidebar-nav .nav-badge + .collapse-icon-wrapper, .sidebar-nav .nav-badge + .nav-external-icon { margin-inline-start: 0.25rem; }
+
+/* Classic v0.11 — Editorial Article 3-Col Shell, Share Rail, Tile & Git Tooltip Polish */
+.docmd-blogs-grid .docmd-tile { margin: 0 !important; }
+.docmd-container.docmd-blogs { padding-bottom: 1.5rem !important; }
+.git-commit-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+.sidebar-top-group .sidebar-version-wrapper,
+.sidebar-top-group .sidebar-language-wrapper,
+.sidebar-bottom-group .sidebar-version-wrapper,
+.sidebar-bottom-group .sidebar-language-wrapper { flex: 1 1 0; min-width: 72px; }
+
+body.layout-article .content-layout { display: flex; flex-direction: row; justify-content: center; align-items: flex-start; gap: 2rem; max-width: 1380px; margin-inline: auto; }
+body.layout-article .main-content { max-width: 840px; flex: 1 1 840px; width: 100%; min-width: 0; margin-inline: 0; }
+body.layout-article .docmd-breadcrumbs-row.is-article-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.15rem; }
+body.layout-article .docmd-article-bar-left { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; }
+body.layout-article .docmd-article-back-inline.is-mobile-only { display: none; }
+body.layout-article .docmd-copy-widgets { margin-inline-start: auto; }
+body.layout-article #docmd-ai-bar-wrap:not(.docmd-ai-bar-docked),
+body.layout-landing #docmd-ai-bar-wrap:not(.docmd-ai-bar-docked) { display: none !important; }
+
+.classic-article-rail { width: 232px; flex-shrink: 0; position: sticky; top: 4.5rem; max-height: calc(100vh - 5rem); overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem 0.75rem 2.5rem 0; }
+.classic-article-rail .docmd-article-rail-back { display: inline-flex; align-items: center; gap: 0.4rem; margin-bottom: 1.25rem; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-decoration: none; }
+.classic-article-rail .docmd-article-rail-back:hover { color: var(--accent-color); }
+.classic-article-rail .docmd-article-rail-heading { font-size: 0.72rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.5rem; }
+.classic-article-rail .docmd-article-rail-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.classic-article-rail .docmd-article-rail-link { display: block; padding: 0.35rem 0.6rem; border-radius: 6px; border-inline-start: 2px solid transparent; font-size: 0.84rem; color: var(--text-muted); text-decoration: none; }
+.classic-article-rail .docmd-article-rail-link:hover { color: var(--text-heading, var(--text-color)); background: color-mix(in srgb, var(--text-color) 4%, transparent); }
+.classic-article-rail .docmd-article-rail-link.is-active { color: var(--accent-color); font-weight: 600; border-inline-start-color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, transparent); }
+.classic-article-rail .docmd-article-rail-more { display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.65rem; font-size: 0.8rem; font-weight: 550; color: var(--accent-color); text-decoration: none; }
+
+.classic-article-share-rail { width: 180px; flex-shrink: 0; align-self: stretch; display: flex; justify-content: center; padding-top: 0.15rem; }
+.classic-article-share-rail .docmd-article-share-sticky { position: sticky; top: 4.5rem; align-self: flex-start; }
+.classic-article-share-rail .docmd-share-buttons { display: flex; flex-direction: column; gap: 0.45rem; }
+.classic-article-share-rail .docmd-share-btn { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: all 140ms ease; }
+.classic-article-share-rail .docmd-share-btn svg { width: 15px; height: 15px; }
+.classic-article-share-rail .docmd-share-btn:hover { border-color: var(--accent-color); color: var(--accent-color); background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-color)); }
+.classic-article-share-rail .docmd-share-btn.is-copied { border-color: #10b981; color: #059669; }
+
+.docmd-article-header { margin-bottom: 2rem; }
+.docmd-article-tags { display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
+.docmd-article-tag { padding: 0.16rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 550; background: color-mix(in srgb, var(--accent-color) 11%, transparent); color: var(--accent-color); }
+.docmd-article-title { margin: 0 0 0.65rem !important; font-size: clamp(1.8rem, 3.2vw, 2.35rem); line-height: 1.2; }
+.docmd-article-lead { margin: 0 0 1.15rem; font-size: 1.05rem; line-height: 1.6; color: var(--text-muted); }
+.docmd-article-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--text-muted); padding-bottom: 1.15rem; border-bottom: 1px solid var(--border-color); }
+.docmd-article-cover { margin: 1.35rem 0 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color); }
+.docmd-article-cover img { display: block; width: 100%; max-height: 400px; object-fit: cover; margin: 0 !important; }
+
+@media (max-width: 1200px) {
+    .classic-article-rail { display: none; }
+    body.layout-article .docmd-article-back-inline.is-mobile-only { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.84rem; font-weight: 550; color: var(--text-muted); text-decoration: none; }
+    body.layout-article .content-layout { flex-direction: column; align-items: stretch; gap: 0; }
+    body.layout-article .main-content { margin-inline: auto; }
+    .classic-article-share-rail { width: 100%; max-width: 840px; margin: 0.75rem auto 1.25rem; justify-content: flex-start; }
+    .classic-article-share-rail .docmd-article-share-sticky { position: static; }
+    .classic-article-share-rail .docmd-share-buttons { flex-direction: row; flex-wrap: wrap; }
+}

@@ -1809,6 +1809,13 @@
           const oldLis = Array.from(document.querySelectorAll('.sidebar-nav li'));
           const newLis = Array.from(doc.querySelectorAll('.sidebar-nav li'));
 
+          // Sync Article Left Rail active post state on SPA navigation (prev/next or rail click)
+          const oldArticleRail = document.querySelector('.docmd-article-rail');
+          const newArticleRail = doc.querySelector('.docmd-article-rail');
+          if (oldArticleRail && newArticleRail) {
+            oldArticleRail.innerHTML = newArticleRail.innerHTML;
+          }
+
           oldLis.forEach((oldLi, i) => {
             const newLi = newLis[i];
             if (newLi) {

@@ -456,7 +456,7 @@
             </a>
           <% } %>
           <% if (_articleList.length > 0) { %>
-            <div class="docmd-article-rail-heading"><%= _totalArticlesCount > _articleList.length ? 'Recent posts' : (typeof t === 'function' ? t('allPosts') : 'All posts') %></div>
+            <div class="docmd-article-rail-heading"><%= _totalArticlesCount > _articleList.length ? (typeof t === 'function' ? t('recentPosts') : 'Recent posts') : (typeof t === 'function' ? t('allPosts') : 'All posts') %></div>
             <ul class="docmd-article-rail-list">
               <% _articleList.forEach(item => { %>
                 <li>
@@ -465,7 +465,7 @@
               <% }) %>
             </ul>
             <% if (_totalArticlesCount > _articleList.length) { %>
-              <a href="<%= _articleBackHref %>" class="docmd-article-rail-more">View all (<%= _totalArticlesCount %>) <%- renderIcon('arrow-right') %></a>
+              <a href="<%= _articleBackHref %>" class="docmd-article-rail-more"><%= typeof t === 'function' ? t('viewAll') : 'View all' %> (<%= _totalArticlesCount %>) <%- renderIcon('arrow-right') %></a>
             <% } %>
           <% } %>
         </div>
@@ -530,7 +530,7 @@
                             <span class="docmd-action-item-icon"><%- renderIcon('file-text') %></span>
                             <span class="docmd-action-item-text">
                               <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %></strong>
-                              <small>Raw page source without frontmatter</small>
+                              <small><%= typeof t === 'function' ? t('copyMarkdownDesc') : 'Raw page source without frontmatter' %></small>
                             </span>
                           </button>
                           <% } %>
@@ -539,15 +539,15 @@
                             <span class="docmd-action-item-icon"><%- renderIcon('sparkles') %></span>
                             <span class="docmd-action-item-text">
                               <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyContext') : 'Copy AI Context' %></strong>
-                              <small>URL, metadata, and full Markdown</small>
+                              <small><%= typeof t === 'function' ? t('copyContextDesc') : 'URL, metadata, and full Markdown' %></small>
                             </span>
                           </button>
                           <% } %>
                           <button type="button" class="docmd-action-item docmd-copy-url-btn" role="menuitem" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>">
                             <span class="docmd-action-item-icon"><%- renderIcon('link') %></span>
                             <span class="docmd-action-item-text">
-                              <strong class="docmd-btn-label">Copy Page URL</strong>
-                              <small>Direct shareable link to this page</small>
+                              <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyPageUrl') : 'Copy Page URL' %></strong>
+                              <small><%= typeof t === 'function' ? t('copyPageUrlDesc') : 'Direct shareable link to this page' %></small>
                             </span>
                           </button>
                         </div>
@@ -563,30 +563,30 @@
                           <button type="button" class="docmd-action-item docmd-export-md-btn" role="menuitem">
                             <span class="docmd-action-item-icon"><%- renderIcon('file-code') %></span>
                             <span class="docmd-action-item-text">
-                              <strong>Download Markdown</strong>
-                              <small>Save page source as .md</small>
+                              <strong><%= typeof t === 'function' ? t('downloadMarkdown') : 'Download Markdown' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadMarkdownDesc') : 'Save page source as .md' %></small>
                             </span>
                           </button>
                           <button type="button" class="docmd-action-item docmd-export-txt-btn" role="menuitem">
                             <span class="docmd-action-item-icon"><%- renderIcon('file-text') %></span>
                             <span class="docmd-action-item-text">
-                              <strong>Download Plain Text</strong>
-                              <small>Clean readable .txt document</small>
+                              <strong><%= typeof t === 'function' ? t('downloadPlainText') : 'Download Plain Text' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadPlainTextDesc') : 'Clean readable .txt document' %></small>
                             </span>
                           </button>
                           <button type="button" class="docmd-action-item docmd-export-json-btn" role="menuitem">
                             <span class="docmd-action-item-icon"><%- renderIcon('braces') %></span>
                             <span class="docmd-action-item-text">
-                              <strong>Download JSON Context</strong>
-                              <small>Structured page data for pipelines</small>
+                              <strong><%= typeof t === 'function' ? t('downloadJson') : 'Download JSON Context' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadJsonDesc') : 'Structured page data for pipelines' %></small>
                             </span>
                           </button>
                           <% if (_isPrintEnabled) { %>
                           <button type="button" class="docmd-action-item print-button" role="menuitem">
                             <span class="docmd-action-item-icon"><%- renderIcon('printer') %></span>
                             <span class="docmd-action-item-text">
-                              <strong><%= typeof t === 'function' ? t('print') : 'Print / Save as PDF' %></strong>
-                              <small>Print-ready layout or PDF export</small>
+                              <strong><%= typeof t === 'function' ? t('printSavePdf') : 'Print / Save as PDF' %></strong>
+                              <small><%= typeof t === 'function' ? t('printSavePdfDesc') : 'Print-ready layout or PDF export' %></small>
                             </span>
                           </button>
                           <% } %>
@@ -604,8 +604,8 @@
                           <button type="button" class="docmd-action-item docmd-ai-assistant-trigger-btn" data-ai-open-assistant role="menuitem">
                             <span class="docmd-action-item-icon"><%- renderIcon('sparkles') %></span>
                             <span class="docmd-action-item-text">
-                              <strong>Ask docmd Assistant</strong>
-                              <small>Ask about this page in the built-in AI chat</small>
+                              <strong><%= typeof t === 'function' ? t('askDocmdAssistant') : 'Ask docmd Assistant' %></strong>
+                              <small><%= typeof t === 'function' ? t('askDocmdAssistantDesc') : 'Ask about this page in the built-in AI chat' %></small>
                             </span>
                           </button>
                           <div class="docmd-action-divider" role="separator"></div>
@@ -694,7 +694,7 @@
                           <% } else if (kind === 'date') { %>
                             <time datetime="<%= _articleDateRaw %>"><%= _articleDateFmt %></time>
                           <% } else if (kind === 'read') { %>
-                            <span><%= readingTime %> min read</span>
+                            <span><%= readingTime %> <%= typeof t === 'function' ? t('minRead') : 'min read' %></span>
                           <% } %>
                         <% }) %>
                       </div>
@@ -721,7 +721,7 @@
                       <a href="<%= prevPage.url %>" class="prev-page">
                         <%- renderIcon('arrow-left', { class: 'page-nav-icon' }) %>
                         <span>
-                          <small><%= _isArticleLayout ? 'Newer post' : (typeof t === 'function' ? t('previous') : 'Previous') %></small>
+                          <small><%= _isArticleLayout ? (typeof t === 'function' ? t('newerPost') : 'Newer post') : (typeof t === 'function' ? t('previous') : 'Previous') %></small>
                           <strong><%= prevPage.title %></strong>
                         </span>
                       </a>
@@ -731,7 +731,7 @@
                     <% if (nextPage) { %>
                       <a href="<%= nextPage.url %>" class="next-page">
                         <span>
-                          <small><%= _isArticleLayout ? 'Older post' : (typeof t === 'function' ? t('next') : 'Next') %></small>
+                          <small><%= _isArticleLayout ? (typeof t === 'function' ? t('olderPost') : 'Older post') : (typeof t === 'function' ? t('next') : 'Next') %></small>
                           <strong><%= nextPage.title %></strong>
                         </span>
                         <%- renderIcon('arrow-right', { class: 'page-nav-icon' }) %>
