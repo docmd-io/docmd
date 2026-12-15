@@ -36,7 +36,7 @@
 # Stage 1: Build stage - compiles TypeScript and prepares the application
 # -----------------------------------------------------------------------------
 # Compile and pack once on the build host to avoid running TypeScript under
-# emulation. Fetch the optional Rust binary separately for each target.
+# emulation. Build the Rust binary separately for each target.
 FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
 
 # Install build dependencies for native modules
@@ -71,9 +71,9 @@ RUN pnpm fetch --frozen-lockfile
 COPY . .
 
 # pnpm uses the local store. Package postinstall scripts can still download files.
-RUN DOCMD_SKIP_RUST_DOWNLOAD=1 pnpm install --frozen-lockfile --offline
+RUN pnpm install --frozen-lockfile --offline
 
-# Skip the Cargo build in favour of the published Rust binary.
+# The dedicated Rust stage handles the Cargo build.
 RUN sh tools/docker-prebuild.sh
 
 # Build all packages
@@ -92,33 +92,39 @@ RUN pnpm -r pack --pack-destination /tarballs
 RUN node tools/print-okf-runtime-deps.js --emit-pkg=/tarballs/runtime-deps.json
 
 # -----------------------------------------------------------------------------
-# Stage 2: Install the optional Rust engine on the target architecture.
+# Stage 2: Cross-compile the Alpine addon without running Cargo under QEMU.
 # -----------------------------------------------------------------------------
-FROM node:20-alpine AS rust-engine
+FROM node:20-alpine AS runtime
+FROM --platform=$BUILDPLATFORM rust:1-slim AS rust-engine
+# Link against the same musl and GCC runtime libraries as the final image.
+COPY --from=runtime /usr/lib/libgcc_s.so.1 /runtime/libgcc_s.so
+COPY --from=runtime /lib/ld-musl-*.so.1 /runtime/libc.so
 WORKDIR /engine
-RUN apk add --no-cache gcompat patchelf
-COPY packages/engines/rust/package.json ./
-COPY packages/engines/rust/scripts/postinstall.cjs scripts/
-
-# Keep the JS fallback for unpublished versions. Alpine's loader needs an
-# explicit dependency on gcompat for this glibc-linked Node addon.
-RUN mkdir -p bin && node scripts/postinstall.cjs && \
-    for addon in bin/*.node; do \
-      [ -f "$addon" ] || continue; \
-      patchelf --add-needed libgcompat.so.0 "$addon" && \
-      node -e "require('./' + process.argv[1])" "$addon" || exit 1; \
-    done
+COPY packages/engines/rust-binaries/native/ ./
+ARG TARGETARCH
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/engine/target \
+    set -eu; \
+    case "$TARGETARCH" in \
+      amd64) target=x86_64-unknown-linux-musl; arch=x64 ;; \
+      arm64) target=aarch64-unknown-linux-musl; arch=arm64 ;; \
+      *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    rustup target add "$target"; \
+    RUSTFLAGS="-L native=/runtime -C target-feature=-crt-static -C linker=rust-lld -C link-self-contained=yes" \
+      cargo build --locked --release --target "$target"; \
+    mkdir /bin-out; \
+    cp "target/$target/release/libdocmd_engine.so" "/bin-out/docmd-engine-linux-$arch.node"
 
 # -----------------------------------------------------------------------------
 # Stage 3: Production stage - minimal image with only runtime dependencies
 # -----------------------------------------------------------------------------
-FROM node:20-alpine AS production
+FROM runtime AS production
 
 # Install runtime dependencies
 RUN apk add --no-cache \
     git \
     curl \
-    gcompat \
     bash \
     su-exec
 
@@ -170,7 +176,7 @@ RUN --mount=type=bind,from=builder,source=/tarballs,target=/tarballs \
   } \
 "
 
-COPY --from=rust-engine /engine/bin/ /usr/local/lib/node_modules/@docmd/engine-rust/bin/
+COPY --from=rust-engine /bin-out/ /usr/local/lib/node_modules/@docmd/engine-rust-binaries/bin/
 
 # Symlink the docmd CLI onto PATH (chmod +x on the script too — some
 # base images strip the executable bit during COPY).

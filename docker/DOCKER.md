@@ -196,6 +196,12 @@ docker build -t docmd:local -f docker/Dockerfile .
 docker run --rm -v $(pwd)/docs:/docs docmd:local --version
 ```
 
+### Verifying both platforms
+
+The Docker workflow builds and tests `linux/amd64` and `linux/arm64` before publishing. To run the checks alone, select **Run workflow** and clear **Push image to registry**. Each check exercises the native Rust addon, builds the demo as a non-root user, then starts the default server and requests `/healthz` and the homepage.
+
+To repeat a check locally, run `bash tools/docker-verify.sh amd64` or `bash tools/docker-verify.sh arm64` from the repository root. Testing a different architecture requires emulation. The build compiles the Rust addon from source for Alpine using a separate Rust image.
+
 ## Security Features
 
 - Runs as non-root user (`docmd`)
