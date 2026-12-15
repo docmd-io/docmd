@@ -710,8 +710,9 @@ console.log('\n🌍 Test 28 & 29: i18n URL Prefixes & Hreflang Consistency');
   assert('mega: service worker generated',
     fs.existsSync(path.join(dir, 'site/service-worker.js')) ||
     fs.existsSync(path.join(dir, 'site/sw.js')));
+  const megaSitemapUrls = [...(readSite(dir, 'sitemap.xml') || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
   assert('mega: sitemap has root URL',
-    readSite(dir, 'sitemap.xml')?.includes('example.com'));
+    megaSitemapUrls.some((u) => u.hostname === 'example.com'));
   assert('mega: sitemap has French URL',
     readSite(dir, 'sitemap.xml')?.includes('/fr/'));
   assert('mega: llms.txt has links',

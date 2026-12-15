@@ -38,8 +38,8 @@ importers:
         specifier: ^17.15.0
         version: 17.15.0
       lite-audit:
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -1796,8 +1796,8 @@ packages:
   lit@3.3.3:
     resolution: {integrity: sha512-fycuvZg/hkpozL00lm1pEJH5nN/lr9ZXd6mJI2HSN4+Bzc+LDNdEApJ6HFbPkdFNHLvOplIIuJvxkS4XUxqirw==}
 
-  lite-audit@0.1.0:
-    resolution: {integrity: sha512-P0ghgO+i7kRyVM+fq6TAI8obvXFQMNWj6+FTb6v+R7qaa3NwcL3N3ozcx7maSTAjJbn+XZJJO99T563At+Xwaw==}
+  lite-audit@0.1.1:
+    resolution: {integrity: sha512-GUZtaKggERZebB8YHVIN8kwE+7JkvZZ2qQ3oL+Tj+8HQrVlK4L71aJzQbExkfcI8+r4jLv6OInxLBJ5NtNIRfw==}
     hasBin: true
 
   lite-hl@0.2.3:
@@ -3247,7 +3247,7 @@ snapshots:
       lit-element: 4.2.2
       lit-html: 3.3.3
 
-  lite-audit@0.1.0:
+  lite-audit@0.1.1:
     dependencies:
       '@babel/parser': 8.1.7
 

@@ -23,11 +23,22 @@ function highlightContainerAttributes(attrStr: string): string {
     let commentHtml = '';
     let mainAttrs = attrStr;
 
-    // Extract trailing # comment
-    const commentMatch = attrStr.match(/(\s+#.*)$/);
-    if (commentMatch) {
-        commentHtml = `<span class="hl-comment">${escapeHtml(commentMatch[1])}</span>`;
-        mainAttrs = attrStr.slice(0, attrStr.length - commentMatch[0].length);
+    // Extract trailing # comment (ignore CSS #hex colors like #0369a1)
+    let searchPos = 0;
+    while (searchPos < attrStr.length) {
+        const hashIdx = attrStr.indexOf('#', searchPos);
+        if (hashIdx === -1) break;
+        const precededBySpace = hashIdx > 0 && /\s/.test(attrStr[hashIdx - 1]);
+        if (precededBySpace) {
+            const afterHash = attrStr.slice(hashIdx + 1);
+            const isHexColor = /^[0-9a-fA-F]{3,8}(?:$|[\s"'])/.test(afterHash);
+            if (!isHexColor) {
+                commentHtml = `<span class="hl-comment">${escapeHtml(attrStr.slice(hashIdx - 1))}</span>`;
+                mainAttrs = attrStr.slice(0, hashIdx - 1);
+                break;
+            }
+        }
+        searchPos = hashIdx + 1;
     }
 
     const attrRegex = /([a-zA-Z0-9_-]+:)(?:"([^"]*)"|'([^']*)'|(\S+))?/g;

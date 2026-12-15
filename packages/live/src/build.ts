@@ -185,11 +185,14 @@ async function build(outputPath?: string) {
 
         await fs.writeFile(path.join(finalOutputDir, 'index.html'), indexHtml);
 
-        // 6b. Generate Static SSG Pages for Each Preset Route (/basics, /math, /playground, etc.)
+        // 6b. Generate Static SSG Pages for Each Preset Route (/basics, /diff, /api, /colors, /math, /playground, etc.)
         const PRESET_METADATA: Record<string, { title: string; desc: string }> = {
-            basics: { title: 'Basics', desc: 'The zero-config documentation engine' },
-            containers: { title: 'Callouts & Cards', desc: 'Interactive callouts, cards, and buttons in docmd.' },
-            tabs: { title: 'Tabs', desc: 'Tabbed interfaces for code and multi-language examples.' },
+            basics: { title: 'Basics', desc: 'Documentation for humans and AI agents' },
+            containers: { title: 'Containers & Accordions', desc: 'Interactive callouts, cards, tags, tooltips, and exclusive accordions in docmd.' },
+            tabs: { title: 'Synced Code Groups & Tabs', desc: 'Language-agnostic synced code groups and tabbed interfaces in docmd.' },
+            diff: { title: 'Diff Viewer & File Tree', desc: 'Interactive unified and split code diffs plus SVG file trees in docmd.' },
+            api: { title: 'API & Config Parameters', desc: 'Structured parameter, field, and response-field blocks in docmd.' },
+            colors: { title: 'Color Swatches & Preview Tiles', desc: 'WCAG color palette blocks with click-to-copy hex and preview tiles in docmd.' },
             steps: { title: 'Steps', desc: 'Sequential walkthroughs and numbered installation steps.' },
             mermaid: { title: 'Diagrams', desc: 'Render flowcharts and architecture diagrams with Mermaid.js.' },
             math: { title: 'KaTeX Math', desc: 'Typeset scientific and mathematical formulas with KaTeX.' },
@@ -206,22 +209,22 @@ async function build(outputPath?: string) {
             await fs.mkdir(presetDir, { recursive: true });
 
             let presetHtml = indexHtml;
-            presetHtml = presetHtml.replace(/<title>.*?<\/title>/, `<title>docmd Live Editor — ${meta.title}</title>`);
+            presetHtml = presetHtml.replace(/<title>.*?<\/title>/, `<title>docmd Live Editor - ${meta.title}</title>`);
             presetHtml = presetHtml.replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${meta.desc}">`);
             presetHtml = presetHtml.replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="https://live.docmd.io/${key === 'basics' ? '' : key + '/'}">`);
-            presetHtml = presetHtml.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="docmd Live Editor — ${meta.title}">`);
+            presetHtml = presetHtml.replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="docmd Live Editor - ${meta.title}">`);
             presetHtml = presetHtml.replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${meta.desc}">`);
             presetHtml = presetHtml.replace(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="https://live.docmd.io/${key === 'basics' ? '' : key + '/'}">`);
-            presetHtml = presetHtml.replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="docmd Live Editor — ${meta.title}">`);
+            presetHtml = presetHtml.replace(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="docmd Live Editor - ${meta.title}">`);
             presetHtml = presetHtml.replace(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${meta.desc}">`);
 
-            presetHtml = presetHtml.replace(/class="active" data-preset="basics"/, 'data-preset="basics"');
-            presetHtml = presetHtml.replace(new RegExp(`data-preset="${key}"`), `class="active" data-preset="${key}"`);
+            presetHtml = presetHtml.replace(/class="active" type="button" data-preset="basics"/, 'type="button" data-preset="basics"');
+            presetHtml = presetHtml.replace(new RegExp(`type="button" data-preset="${key}"`), `class="active" type="button" data-preset="${key}"`);
 
             const escapedCode = code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             presetHtml = presetHtml.replace(
-                /<textarea id="input" spellcheck="false"><\/textarea>/,
-                () => `<textarea id="input" spellcheck="false">${escapedCode}</textarea>`
+                /<textarea id="input" spellcheck="false"[^>]*><\/textarea>/,
+                () => `<textarea id="input" spellcheck="false" aria-label="Markdown source">${escapedCode}</textarea>`
             );
             presetHtml = presetHtml.replace('href="docmd-live.css"', 'href="../docmd-live.css"');
             presetHtml = presetHtml.replace('src="docmd-live.js"', 'src="../docmd-live.js"');
