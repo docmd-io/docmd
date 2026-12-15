@@ -73,8 +73,13 @@ async function start() {
     }
     const safePathStr = rawPath.replace(/^[\\/]+/, '') || 'index.html';
 
-    let filePath: string;
+    let filePath = path.resolve(publicDir, safePathStr);
     let allowedRoot = publicDir;
+    if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+      res.end('Forbidden');
+      return;
+    }
     try {
       filePath = canonicalSafePath(publicDir, safePathStr);
     } catch (e: any) {
@@ -89,11 +94,16 @@ async function start() {
       try {
         const userAssetsRoot = await fs.realpath(path.resolve(process.cwd(), 'assets'));
         const assetRel = safePathStr.slice('assets/'.length);
-        const candidate = canonicalSafePath(userAssetsRoot, assetRel);
-        const realCandidate = await fs.realpath(candidate);
-        if (realCandidate.startsWith(userAssetsRoot + path.sep)) {
-          filePath = realCandidate;
-          allowedRoot = userAssetsRoot;
+        const resolvedCandidate = path.resolve(userAssetsRoot, assetRel);
+        if (resolvedCandidate.startsWith(userAssetsRoot + path.sep)) {
+          const candidate = canonicalSafePath(userAssetsRoot, assetRel);
+          if (candidate.startsWith(userAssetsRoot + path.sep)) {
+            const realCandidate = await fs.realpath(candidate);
+            if (realCandidate.startsWith(userAssetsRoot + path.sep)) {
+              filePath = realCandidate;
+              allowedRoot = userAssetsRoot;
+            }
+          }
         }
       } catch {
         // fallback to bundled assets if not found locally or escaped assets/
@@ -101,7 +111,14 @@ async function start() {
     }
 
     try {
-      let realPath = await fs.realpath(filePath);
+      const normalizedFile = path.resolve(filePath);
+      if (normalizedFile !== allowedRoot && !normalizedFile.startsWith(allowedRoot + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+        res.end('Forbidden');
+        return;
+      }
+
+      let realPath = await fs.realpath(normalizedFile);
       if (realPath !== allowedRoot && !realPath.startsWith(allowedRoot + path.sep)) {
         res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
         res.end('Forbidden');
