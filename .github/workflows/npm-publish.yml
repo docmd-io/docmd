@@ -17,43 +17,40 @@ permissions:
   packages: write
 
 # ---------------------------------------------------------------------------
-# Job 1: Build Rust native binaries (matrix, one runner per platform)
+# Job 1: Build Rust native binaries (compact 4-runner matrix)
 #
-# Each runner compiles the napi-rs addon for its target, then uploads the
-# resulting .node file as a workflow artifact. The publish job downloads
-# all artifacts and places them in rust-binaries/bin/ before publishing.
+# Both macOS targets (arm64 + x64) compile on a single macos-latest runner so
+# releases never compete for two simultaneous macOS runners or hit queue
+# timeouts. Each runner uploads its .node file(s) as an artifact; the publish
+# job merges all 5 binaries into packages/engines/rust-binaries/bin/.
 # ---------------------------------------------------------------------------
 jobs:
   build-native:
-    name: Build native (${{ matrix.target }})
+    name: Build native (${{ matrix.platform }})
     if: github.event_name != 'workflow_dispatch' || !inputs.detach_beta_only
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest        # Apple Silicon runner (M-series)
-            target: aarch64-apple-darwin
-            binary: docmd-engine-darwin-arm64.node
+          - platform: darwin-universal
+            os: macos-latest        # Single Apple Silicon runner builds both arm64 & x64
+            targets: aarch64-apple-darwin:docmd-engine-darwin-arm64.node x86_64-apple-darwin:docmd-engine-darwin-x64.node
             lib: libdocmd_engine.dylib
 
-          - os: macos-latest        # Cross-compile Intel binary on ARM64 runner (Faster)
-            target: x86_64-apple-darwin
-            binary: docmd-engine-darwin-x64.node
-            lib: libdocmd_engine.dylib
-
-          - os: ubuntu-latest        # Cross-compile Linux x64 binary on ARM64 runner (Faster)
-            target: x86_64-unknown-linux-gnu
-            binary: docmd-engine-linux-x64.node
+          - platform: linux-x64
+            os: ubuntu-latest
+            targets: x86_64-unknown-linux-gnu:docmd-engine-linux-x64.node
             lib: libdocmd_engine.so
 
-          - os: ubuntu-24.04-arm     # GitHub-hosted ARM64 Linux runner
-            target: aarch64-unknown-linux-gnu
-            binary: docmd-engine-linux-arm64.node
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm    # GitHub-hosted ARM64 Linux runner
+            targets: aarch64-unknown-linux-gnu:docmd-engine-linux-arm64.node
             lib: libdocmd_engine.so
 
-          - os: windows-latest       # Cross-compile Windows x64 binary on ARM64 runner (Faster)
-            target: x86_64-pc-windows-msvc
-            binary: docmd-engine-win32-x64.node
+          - platform: win32-x64
+            os: windows-latest
+            targets: x86_64-pc-windows-msvc:docmd-engine-win32-x64.node
             lib: docmd_engine.dll
 
     runs-on: ${{ matrix.os }}
@@ -61,48 +58,76 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Rust toolchain
+      - name: Install Rust toolchain (Unix)
+        if: runner.os != 'Windows'
+        env:
+          TARGETS: ${{ matrix.targets }}
         run: |
-          rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+          rustup toolchain install stable --profile minimal
           rustup default stable
+          for entry in $TARGETS; do
+            target="${entry%%:*}"
+            rustup target add "$target"
+          done
+
+      - name: Install Rust toolchain (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          foreach ($entry in $env:TARGETS.Split(" ")) {
+            $target = $entry.Split(":")[0]
+            rustup target add $target
+          }
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: packages/engines/rust-binaries/native
 
-      - name: Debug cargo environment
-        run: |
-          echo "PATH: $PATH"
-          which cargo
-          cargo --version
-          rustup show
-
-      - name: Build native addon
-        working-directory: packages/engines/rust-binaries/native
-        run: cargo build --release --target ${{ matrix.target }}
-
-      # Copy the built library to bin/ with the correct name
-      - name: Collect binary (Unix)
+      - name: Build & collect native binaries (Unix)
         if: runner.os != 'Windows'
+        env:
+          TARGETS: ${{ matrix.targets }}
+          LIB_NAME: ${{ matrix.lib }}
         run: |
           mkdir -p packages/engines/rust-binaries/bin
-          cp packages/engines/rust-binaries/native/target/${{ matrix.target }}/release/${{ matrix.lib }} \
-             packages/engines/rust-binaries/bin/${{ matrix.binary }}
+          for entry in $TARGETS; do
+            target="${entry%%:*}"
+            binary="${entry#*:}"
+            echo "Building $target -> $binary"
+            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target "$target"
+            cp "packages/engines/rust-binaries/native/target/$target/release/$LIB_NAME" \
+               "packages/engines/rust-binaries/bin/$binary"
+          done
 
-      - name: Collect binary (Windows)
+      - name: Build & collect native binaries (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          TARGETS: ${{ matrix.targets }}
+          LIB_NAME: ${{ matrix.lib }}
         run: |
-          New-Item -ItemType Directory -Force -Path packages/engines/rust-binaries/bin
-          Copy-Item "packages/engines/rust-binaries/native/target/${{ matrix.target }}/release/${{ matrix.lib }}" `
-                    "packages/engines/rust-binaries/bin/${{ matrix.binary }}"
+          New-Item -ItemType Directory -Force -Path packages/engines/rust-binaries/bin | Out-Null
+          foreach ($entry in $env:TARGETS.Split(" ")) {
+            $parts = $entry.Split(":")
+            $target = $parts[0]
+            $binary = $parts[1]
+            Write-Host "Building $target -> $binary"
+            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target $target
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Copy-Item "packages/engines/rust-binaries/native/target/$target/release/$env:LIB_NAME" `
+                      "packages/engines/rust-binaries/bin/$binary"
+          }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: native-${{ matrix.target }}
-          path: packages/engines/rust-binaries/bin/${{ matrix.binary }}
+          name: native-${{ matrix.platform }}
+          path: packages/engines/rust-binaries/bin/*.node
           if-no-files-found: error
 
   # ---------------------------------------------------------------------------
@@ -144,7 +169,19 @@ jobs:
           merge-multiple: true
 
       - name: Verify binaries
-        run: ls -lh packages/engines/rust-binaries/bin/
+        run: |
+          ls -lh packages/engines/rust-binaries/bin/
+          for bin in \
+            docmd-engine-darwin-arm64.node \
+            docmd-engine-darwin-x64.node \
+            docmd-engine-linux-x64.node \
+            docmd-engine-linux-arm64.node \
+            docmd-engine-win32-x64.node; do
+            if [ ! -s "packages/engines/rust-binaries/bin/$bin" ]; then
+              echo "::error::Missing or empty native binary: $bin"
+              exit 1
+            fi
+          done
 
       # Build TypeScript for all packages
       - name: Build packages
