@@ -14,7 +14,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { execSync, execFileSync } from 'child_process';
+import { execFileSync } from 'child_process';
 
 import { createRequire } from 'module';
 import {
@@ -195,10 +195,6 @@ function resolveConfigPath(cwd) {
   return path.join(cwd, 'docmd.config.json');
 }
 
-function detectConfigFormatLegacy(configPath) {
-  return configPath.endsWith('.json') ? 'json' : 'js';
-}
-
 /**
  * Resolves plugin metadata from the registry, or builds a fallback object.
  */
@@ -305,7 +301,7 @@ function injectTemplateToConfig(configPath, meta) {
   if (format === 'json') {
     let config;
     try { config = JSON.parse(content); }
-    catch (err) {
+    catch {
       TUI.warn(`Could not parse ${configPath} as JSON. Skipping template injection.`);
       return false;
     }
@@ -335,7 +331,9 @@ function injectTemplateToConfig(configPath, meta) {
         newInner = `\n    template: "${templateName}"\n  `;
       } else {
         // Strip trailing whitespace + optional comma, then add comma + template
-        const stripped = inner.replace(/[\s,]+$/, '');
+        let end = inner.length;
+        while (end > 0 && (inner[end - 1] === ',' || /\s/.test(inner[end - 1]))) end--;
+        const stripped = inner.slice(0, end);
         newInner = `${stripped},\n    template: "${templateName}"\n  `;
       }
     }
@@ -350,7 +348,7 @@ function injectTemplateToConfig(configPath, meta) {
       const prefixRaw = content.substring(0, closingBraceIndex);
       const suffix = content.substring(closingBraceIndex);
       // Strip trailing whitespace from prefix so the separator lands cleanly after the last value
-      const prefix = prefixRaw.replace(/\s+$/, '');
+      const prefix = prefixRaw.trimEnd();
       const lastChar = prefix.slice(-1);
       const separator = (lastChar === ',' || lastChar === '{') ? '\n  ' : ',\n  ';
       const insert = `${separator}theme: {\n    template: "${templateName}"\n  }\n`;

@@ -56,51 +56,99 @@ async function findAvailablePort(startPort: number): Promise<number> {
 
 async function start() {
   // Resolution logic: index.js is in dist/, public/ is its sibling at root
-  const publicDir = path.resolve(__dirname, '..', 'public');
+  const publicDir = await fs.realpath(path.resolve(__dirname, '..', 'public'));
   const initialPort = parseInt(process.env.PORT || '3000', 10);
   const port = await findAvailablePort(initialPort);
 
   // 2. Native HTTP Server
   const server = http.createServer(async (req, res) => {
     // Normalize path and prevent directory traversal attacks
-    const rawPath = decodeURIComponent(req.url!).split('?')[0].split('#')[0];
+    let rawPath: string;
+    try {
+      rawPath = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+      res.end('Bad Request');
+      return;
+    }
     const safePathStr = rawPath.replace(/^[\\/]+/, '') || 'index.html';
 
-    let filePath: string;
+    let filePath = path.resolve(publicDir, safePathStr);
+    if (filePath === publicDir) {
+      filePath = path.join(publicDir, 'index.html');
+    }
+    let allowedRoot = publicDir;
+    if (!filePath.startsWith(publicDir + path.sep)) {
+      res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+      res.end('Forbidden');
+      return;
+    }
     try {
       filePath = canonicalSafePath(publicDir, safePathStr);
+      if (filePath === publicDir) {
+        filePath = path.join(publicDir, 'index.html');
+      }
     } catch (e: any) {
       console.error('[LIVE 403 ERROR]', e.message, { publicDir, safePathStr });
-      res.writeHead(403, { 'Content-Type': 'text/plain' });
+      res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
       res.end('Forbidden');
       return;
     }
 
-    // Dynamic routing for project-local user assets (bypassing the precompiled bundle)
+    // Dynamic routing for project-local user assets — strictly confined to <cwd>/assets (CWE-22)
     if (safePathStr.startsWith('assets/')) {
       try {
-        const userAssetPath = canonicalSafePath(process.cwd(), safePathStr);
-        await fs.stat(userAssetPath);
-        filePath = userAssetPath;
+        const userAssetsRoot = await fs.realpath(path.resolve(process.cwd(), 'assets'));
+        const assetRel = safePathStr.slice('assets/'.length);
+        const resolvedCandidate = path.resolve(userAssetsRoot, assetRel);
+        if (resolvedCandidate.startsWith(userAssetsRoot + path.sep)) {
+          const candidate = canonicalSafePath(userAssetsRoot, assetRel);
+          if (candidate.startsWith(userAssetsRoot + path.sep)) {
+            const realCandidate = await fs.realpath(candidate);
+            if (realCandidate.startsWith(userAssetsRoot + path.sep)) {
+              filePath = realCandidate;
+              allowedRoot = userAssetsRoot;
+            }
+          }
+        }
       } catch {
-        // fallback to bundled assets if not found locally
+        // fallback to bundled assets if not found locally or escaped assets/
       }
     }
 
     try {
-      const stats = await fs.stat(filePath);
+      const normalizedFile = path.resolve(filePath);
+      if (!normalizedFile.startsWith(allowedRoot + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+        res.end('Forbidden');
+        return;
+      }
+
+      let realPath = await fs.realpath(normalizedFile);
+      if (!realPath.startsWith(allowedRoot + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+        res.end('Forbidden');
+        return;
+      }
+
+      const stats = await fs.stat(realPath);
 
       // If it's a directory, serve its index.html
       if (stats.isDirectory()) {
-        filePath = canonicalSafePath(filePath, 'index.html');
-        await fs.stat(filePath);
+        const indexReal = await fs.realpath(path.join(realPath, 'index.html'));
+        if (!indexReal.startsWith(allowedRoot + path.sep)) {
+          res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+          res.end('Forbidden');
+          return;
+        }
+        realPath = indexReal;
       }
 
-      const ext = path.extname(filePath).toLowerCase();
+      const ext = path.extname(realPath).toLowerCase();
       const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-      const content = await fs.readFile(filePath);
+      const content = await fs.readFile(realPath);
 
-      res.writeHead(200, { 'Content-Type': contentType });
+      res.writeHead(200, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff' });
       res.end(content);
 
     } catch (err: any) {
@@ -138,13 +186,11 @@ async function start() {
   }
   server.listen(port, BIND_HOST, () => {
     TUI.section('Live Editor Running', TUI.green);
-    TUI.item('', '', TUI.dim, TUI.green);
     TUI.item('Local Access', `http://127.0.0.1:${port}`, TUI.bold, TUI.green);
     if (BIND_HOST !== '127.0.0.1' && BIND_HOST !== '::1' && BIND_HOST !== 'localhost') {
       TUI.item('LAN Access', `http://${BIND_HOST}:${port}`, TUI.bold, TUI.yellow);
     }
     TUI.item('Serving from', path.relative(process.cwd(), publicDir) || '.', TUI.dim, TUI.green);
-    TUI.item('', '', TUI.dim, TUI.green);
     TUI.footer(TUI.green);
   });
 

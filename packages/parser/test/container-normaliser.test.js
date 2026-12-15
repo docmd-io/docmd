@@ -141,12 +141,12 @@ test('normaliseContainers: self-closing `::: button` passes through with no stac
   assert.deepEqual(r.warnings, []);
 });
 
-test('normaliseContainers: SELF_CLOSING_CONTAINER_NAMES has exactly button/tag/embed', () => {
+test('normaliseContainers: SELF_CLOSING_CONTAINER_NAMES matches the registered self-closing containers', () => {
   // The whitelist is the source of truth for the depth counter's behaviour.
   // Adding or removing names here is a parser-semantics change.
   assert.deepEqual(
     [...SELF_CLOSING_CONTAINER_NAMES].sort(),
-    ['button', 'embed', 'tag']
+    ['article', 'articles', 'blog', 'blogs', 'button', 'embed', 'tag']
   );
 });
 

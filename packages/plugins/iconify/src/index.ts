@@ -18,9 +18,7 @@ import process from 'process';
 import { execFileSync } from 'child_process';
 import type { PluginDescriptor, DoctorCheckResult, DoctorContext } from '@docmd/api';
 import { registerIconResolver } from '@docmd/parser';
-import { createLogger } from '@docmd/tui';
 
-const log = createLogger('iconify');
 
 export const plugin: PluginDescriptor = {
   name: 'iconify',
@@ -39,6 +37,8 @@ const memoryCache = new Map<string, string>();
  *   - iconify-mdi-home
  *   - iconify:carbon:logo-github
  */
+const SAFE_ICONIFY_SEGMENT_RE = /^[a-z0-9-]+$/i;
+
 export function parseIconifyName(rawName: string): { collection: string; icon: string } | null {
   if (!rawName) return null;
   let s = rawName.trim();
@@ -50,19 +50,28 @@ export function parseIconifyName(rawName: string): { collection: string; icon: s
     return null;
   }
 
+  let collection = '';
+  let icon = '';
+
   // Format 1: <collection>:<icon> (e.g. mdi:home, carbon:logo-github)
   if (s.includes(':')) {
     const parts = s.split(':');
-    return { collection: parts[0], icon: parts.slice(1).join(':') };
+    collection = parts[0];
+    icon = parts.slice(1).join(':');
+  } else {
+    // Format 2: <collection>-<icon> (e.g. mdi-home, solar-shield-check-bold)
+    const dashIdx = s.indexOf('-');
+    if (dashIdx > 0) {
+      collection = s.slice(0, dashIdx);
+      icon = s.slice(dashIdx + 1);
+    }
   }
 
-  // Format 2: <collection>-<icon> (e.g. mdi-home, solar-shield-check-bold)
-  const dashIdx = s.indexOf('-');
-  if (dashIdx > 0) {
-    return { collection: s.slice(0, dashIdx), icon: s.slice(dashIdx + 1) };
+  if (!collection || !icon || !SAFE_ICONIFY_SEGMENT_RE.test(collection) || !SAFE_ICONIFY_SEGMENT_RE.test(icon)) {
+    return null;
   }
 
-  return null;
+  return { collection, icon };
 }
 
 function getCacheDir(): string {
@@ -81,22 +90,147 @@ function escapeHtml(str: any): string {
   })[m] as string);
 }
 
+function stripSvgElementBlocks(svg: string, tagName: string): string {
+  const openToken = `<${tagName}`;
+  const closeToken = `</${tagName}`;
+  let out = svg;
+  while (true) {
+    const lower = out.toLowerCase();
+    const start = lower.indexOf(openToken);
+    if (start === -1) break;
+    const afterOpen = start + openToken.length;
+    const nextChar = lower[afterOpen];
+    if (nextChar && /[a-z0-9_-]/.test(nextChar)) {
+      out = out.slice(0, afterOpen) + stripSvgElementBlocks(out.slice(afterOpen), tagName);
+      break;
+    }
+    const closeIdx = lower.indexOf(closeToken, afterOpen);
+    if (closeIdx === -1) {
+      out = out.slice(0, start);
+      break;
+    }
+    const closeEnd = lower.indexOf('>', closeIdx + closeToken.length);
+    if (closeEnd === -1) {
+      out = out.slice(0, start);
+      break;
+    }
+    out = out.slice(0, start) + out.slice(closeEnd + 1);
+  }
+  return out;
+}
+
+function sanitizeSvgTagAttributes(tagBody: string): string {
+  // Parse tag name and attributes with a simple linear scanner (no regex HTML sanitization)
+  const len = tagBody.length;
+  let i = 0;
+  while (i < len && !/\s/.test(tagBody[i])) i++;
+  const tagName = tagBody.slice(0, i);
+  const kept: string[] = [tagName];
+  const selfClosing = tagBody.trimEnd().endsWith('/');
+  const end = selfClosing ? tagBody.lastIndexOf('/') : len;
+
+  while (i < end) {
+    while (i < end && /\s/.test(tagBody[i])) i++;
+    if (i >= end) break;
+    const nameStart = i;
+    while (i < end && !/[\s=]/.test(tagBody[i])) i++;
+    const attrName = tagBody.slice(nameStart, i);
+    while (i < end && /\s/.test(tagBody[i])) i++;
+
+    let attrRaw = attrName;
+    let attrVal = '';
+    if (i < end && tagBody[i] === '=') {
+      i++; // skip '='
+      while (i < end && /\s/.test(tagBody[i])) i++;
+      if (i < end && (tagBody[i] === '"' || tagBody[i] === "'")) {
+        const quote = tagBody[i++];
+        const valStart = i;
+        while (i < end && tagBody[i] !== quote) i++;
+        attrVal = tagBody.slice(valStart, i);
+        if (i < end && tagBody[i] === quote) i++;
+        attrRaw = `${attrName}=${quote}${attrVal}${quote}`;
+      } else {
+        const valStart = i;
+        while (i < end && !/\s/.test(tagBody[i])) i++;
+        attrVal = tagBody.slice(valStart, i);
+        attrRaw = `${attrName}="${escapeHtml(attrVal)}"`;
+      }
+    }
+
+    const lowerName = attrName.toLowerCase();
+    // Drop all inline event handlers (on*)
+    if (lowerName.startsWith('on')) continue;
+    // Drop javascript:/vbscript:/data: in href / xlink:href
+    if (lowerName === 'href' || lowerName === 'xlink:href') {
+      let normalizedVal = '';
+      for (let k = 0; k < attrVal.length; k++) {
+        if (attrVal.charCodeAt(k) > 32) normalizedVal += attrVal[k].toLowerCase();
+      }
+      if (
+        normalizedVal.startsWith('javascript:') ||
+        normalizedVal.startsWith('vbscript:') ||
+        normalizedVal.startsWith('data:')
+      ) {
+        continue;
+      }
+    }
+    kept.push(attrRaw);
+  }
+
+  return selfClosing ? `${kept.join(' ')} /` : kept.join(' ');
+}
+
+function sanitizeSvg(rawSvg: string): string {
+  // Linear-time token-based removal of executable elements, on* handlers, and dangerous URIs (CWE-79 / CWE-116)
+  let out = stripSvgElementBlocks(rawSvg, 'script');
+  out = stripSvgElementBlocks(out, 'foreignobject');
+
+  let result = '';
+  let i = 0;
+  while (i < out.length) {
+    const open = out.indexOf('<', i);
+    if (open === -1) {
+      result += out.slice(i);
+      break;
+    }
+    result += out.slice(i, open);
+    const close = out.indexOf('>', open + 1);
+    if (close === -1) break;
+    const inner = out.slice(open + 1, close);
+    if (inner.startsWith('/') || inner.startsWith('!') || inner.startsWith('?')) {
+      result += `<${inner}>`;
+    } else {
+      result += `<${sanitizeSvgTagAttributes(inner)}>`;
+    }
+    i = close + 1;
+  }
+  return result;
+}
+
 /**
  * Fetch SVG content synchronously from disk cache, local package, or Iconify API.
  */
 function fetchIconSvg(collection: string, icon: string): string | null {
+  if (!SAFE_ICONIFY_SEGMENT_RE.test(collection) || !SAFE_ICONIFY_SEGMENT_RE.test(icon)) {
+    return null;
+  }
   const key = `${collection}:${icon}`;
   if (memoryCache.has(key)) return memoryCache.get(key)!;
 
   const cacheDir = getCacheDir();
-  const cacheFile = path.join(cacheDir, `${collection}_${icon.replace(/[^a-z0-9_-]/gi, '_')}.svg`);
+  const safeFileName = `${collection}_${icon}.svg`;
+  const cacheFile = path.resolve(cacheDir, safeFileName);
+  if (!cacheFile.startsWith(path.resolve(cacheDir) + path.sep)) {
+    return null;
+  }
 
   if (fs.existsSync(cacheFile)) {
     try {
       const cached = fs.readFileSync(cacheFile, 'utf8');
       if (cached && cached.includes('<svg')) {
-        memoryCache.set(key, cached);
-        return cached;
+        const clean = sanitizeSvg(cached);
+        memoryCache.set(key, clean);
+        return clean;
       }
     } catch { /* ignore read failure */ }
   }
@@ -129,11 +263,12 @@ function fetchIconSvg(collection: string, icon: string): string | null {
     }
 
     if (svg && svg.includes('<svg')) {
-      memoryCache.set(key, svg);
+      const cleanSvg = sanitizeSvg(svg);
+      memoryCache.set(key, cleanSvg);
       try {
-        fs.writeFileSync(cacheFile, svg, 'utf8');
+        fs.writeFileSync(cacheFile, cleanSvg, 'utf8');
       } catch { /* cache write failure ignored */ }
-      return svg;
+      return cleanSvg;
     }
   } catch { /* network fetch failed */ }
 

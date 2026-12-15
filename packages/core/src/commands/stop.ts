@@ -12,7 +12,7 @@
  * --------------------------------------------------------------------
  */
 
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { TUI } from '@docmd/api';
 
 // M-11: how long to wait after SIGTERM before escalating to SIGKILL.
@@ -71,21 +71,32 @@ export async function stopServer(port: any, force: boolean = false) {
     const commonPorts = [3000, 3001, 8080, 8081];
 
     if (port) {
-        TUI.section(`Stopping port ${port}`);
+        const portNum = Number(port);
+        if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+            TUI.error(`Invalid port number: ${port}. Expected an integer between 1 and 65535.`);
+            return;
+        }
+        const portStr = String(portNum);
+        TUI.section(`Stopping port ${portStr}`);
         try {
-            // Try lsof first
+            // Try lsof first (no shell interpolation — CWE-78)
             let pid = '';
             try {
-                pid = execSync(`lsof -t -i:${port}`).toString().trim();
+                pid = execFileSync('lsof', ['-t', `-i:${portStr}`], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().split(/\r?\n/)[0] || '';
             } catch {
                 // Fallback to fuser if lsof fails
                 try {
-                    pid = execSync(`fuser -k ${port}/tcp 2>/dev/null`).toString().trim();
+                    pid = execFileSync('fuser', ['-k', `${portStr}/tcp`], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
                 } catch {
                     // Fallback to netstat
-                    const netstat = execSync(`netstat -anp tcp 2>/dev/null | grep LISTEN | grep ${port}`).toString();
-                    const match = netstat.match(/(\d+)\/\w+/);
-                    if (match) pid = match[1];
+                    try {
+                        const netstat = execFileSync('netstat', ['-anp', 'tcp'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+                        const line = netstat.split(/\r?\n/).find(l => l.includes('LISTEN') && l.includes(`:${portStr}`));
+                        const match = line?.match(/(\d+)\/\w+/);
+                        if (match) pid = match[1];
+                    } catch {
+                        // Ignore if netstat is unavailable
+                    }
                 }
             }
             if (pid) {
@@ -129,7 +140,7 @@ export async function stopServer(port: any, force: boolean = false) {
         const currentPid = process.pid;
 
         // Use ps to list processes. -ax to see all, -o pid,command for details.
-        const output = execSync('ps -ax -o pid,command').toString();
+        const output = execFileSync('ps', ['-ax', '-o', 'pid,command']).toString();
         const lines = output.split('\n');
 
         const targets = [];

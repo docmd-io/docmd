@@ -1,0 +1,165 @@
+/**
+ * --------------------------------------------------------------------
+ * docmd : the zero-config documentation engine.
+ *
+ * @package     @docmd/ui
+ * @website     https://docmd.io
+ * @repository  https://github.com/docmd-io/docmd
+ * @license     MIT
+ * @copyright   Copyright (c) 2025-present docmd.io
+ *
+ * [docmd-source] - Please do not remove this header.
+ * --------------------------------------------------------------------
+ */
+
+/* ==========================================================================
+   Default Template Palettes & Typography Presets
+   Applied via HTML data attributes (`data-palette` and `data-font`) using
+   pure CSS custom properties. External templates declare their own palettes
+   and lightweight `paletteCss` on their PluginDescriptor.
+   ========================================================================== */
+
+/* ── Palette: Indigo ─────────────────────────────────────────────────────── */
+:root[data-palette="indigo"] {
+  --accent-color: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.09);
+  --link-color: #4f46e5;
+  --link-color-hover: #4338ca;
+  --sidebar-link-active-bg: rgba(79, 70, 229, 0.09);
+  --sidebar-link-active-text: #4f46e5;
+}
+:root[data-palette="indigo"][data-theme="dark"] {
+  --accent-color: #818cf8;
+  --accent-hover: #a5b4fc;
+  --accent-soft: rgba(129, 140, 248, 0.15);
+  --link-color: #818cf8;
+  --link-color-hover: #a5b4fc;
+  --sidebar-link-active-bg: rgba(129, 140, 248, 0.15);
+  --sidebar-link-active-text: #818cf8;
+}
+
+/* ── Palette: Emerald ────────────────────────────────────────────────────── */
+:root[data-palette="emerald"] {
+  --accent-color: #047857;
+  --accent-hover: #065f46;
+  --accent-soft: rgba(4, 120, 87, 0.09);
+  --link-color: #047857;
+  --link-color-hover: #065f46;
+  --sidebar-link-active-bg: rgba(4, 120, 87, 0.09);
+  --sidebar-link-active-text: #047857;
+}
+:root[data-palette="emerald"][data-theme="dark"] {
+  --accent-color: #34d399;
+  --accent-hover: #6ee7b7;
+  --accent-soft: rgba(52, 211, 153, 0.14);
+  --link-color: #34d399;
+  --link-color-hover: #6ee7b7;
+  --sidebar-link-active-bg: rgba(52, 211, 153, 0.14);
+  --sidebar-link-active-text: #34d399;
+}
+
+/* ── Palette: Amber ──────────────────────────────────────────────────────── */
+:root[data-palette="amber"] {
+  --accent-color: #b45309;
+  --accent-hover: #92400e;
+  --accent-soft: rgba(180, 83, 9, 0.09);
+  --link-color: #b45309;
+  --link-color-hover: #92400e;
+  --sidebar-link-active-bg: rgba(180, 83, 9, 0.09);
+  --sidebar-link-active-text: #92400e;
+}
+:root[data-palette="amber"][data-theme="dark"] {
+  --accent-color: #fbbf24;
+  --accent-hover: #fcd34d;
+  --accent-soft: rgba(251, 191, 36, 0.14);
+  --link-color: #fbbf24;
+  --link-color-hover: #fcd34d;
+  --sidebar-link-active-bg: rgba(251, 191, 36, 0.14);
+  --sidebar-link-active-text: #fbbf24;
+}
+
+/* ── Palette: Rose ───────────────────────────────────────────────────────── */
+:root[data-palette="rose"] {
+  --accent-color: #be123c;
+  --accent-hover: #9f1239;
+  --accent-soft: rgba(190, 18, 60, 0.09);
+  --link-color: #be123c;
+  --link-color-hover: #9f1239;
+  --sidebar-link-active-bg: rgba(190, 18, 60, 0.09);
+  --sidebar-link-active-text: #be123c;
+}
+:root[data-palette="rose"][data-theme="dark"] {
+  --accent-color: #fb7185;
+  --accent-hover: #fda4af;
+  --accent-soft: rgba(251, 113, 133, 0.14);
+  --link-color: #fb7185;
+  --link-color-hover: #fda4af;
+  --sidebar-link-active-bg: rgba(251, 113, 133, 0.14);
+  --sidebar-link-active-text: #fb7185;
+}
+
+/* ── Palette: Violet ─────────────────────────────────────────────────────── */
+:root[data-palette="violet"] {
+  --accent-color: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-soft: rgba(124, 58, 237, 0.09);
+  --link-color: #7c3aed;
+  --link-color-hover: #6d28d9;
+  --sidebar-link-active-bg: rgba(124, 58, 237, 0.09);
+  --sidebar-link-active-text: #7c3aed;
+}
+:root[data-palette="violet"][data-theme="dark"] {
+  --accent-color: #a78bfa;
+  --accent-hover: #c4b5fd;
+  --accent-soft: rgba(167, 139, 250, 0.15);
+  --link-color: #a78bfa;
+  --link-color-hover: #c4b5fd;
+  --sidebar-link-active-bg: rgba(167, 139, 250, 0.15);
+  --sidebar-link-active-text: #a78bfa;
+}
+
+/* ── Palette: Slate ──────────────────────────────────────────────────────── */
+:root[data-palette="slate"] {
+  --accent-color: #0f172a;
+  --accent-hover: #334155;
+  --accent-soft: rgba(15, 23, 42, 0.07);
+  --link-color: #0f172a;
+  --link-color-hover: #334155;
+  --sidebar-link-active-bg: rgba(15, 23, 42, 0.07);
+  --sidebar-link-active-text: #0f172a;
+}
+:root[data-palette="slate"][data-theme="dark"] {
+  --accent-color: #f1f5f9;
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(241, 245, 249, 0.1);
+  --link-color: #e2e8f0;
+  --link-color-hover: #ffffff;
+  --sidebar-link-active-bg: rgba(241, 245, 249, 0.1);
+  --sidebar-link-active-text: #ffffff;
+}
+
+/* ── Typography Presets (`theme.font`) ───────────────────────────────────── */
+:root[data-font="editorial"] {
+  --font-family-heading: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+}
+:root[data-font="editorial"] h1,
+:root[data-font="editorial"] h2,
+:root[data-font="editorial"] h3 {
+  font-family: var(--font-family-heading);
+  letter-spacing: -0.015em;
+}
+
+:root[data-font="mono"] {
+  --font-family-heading: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+:root[data-font="mono"] h1,
+:root[data-font="mono"] h2,
+:root[data-font="mono"] h3 {
+  font-family: var(--font-family-heading);
+  letter-spacing: -0.02em;
+}
+
+:root[data-font="geometric"] {
+  --font-family-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}

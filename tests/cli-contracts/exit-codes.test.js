@@ -17,15 +17,11 @@
 
 import {
   DOCMD,
-  TEST_ROOT,
   setup,
   writeFile,
-  build,
   exitCodeOf,
   runTestFile
 } from '../shared.js';
-import fs from 'node:fs';
-import path from 'node:path';
 
 let passed = 0;
 let failed = 0;

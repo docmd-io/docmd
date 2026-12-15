@@ -32,12 +32,6 @@ async function mkScenario(n: number) {
   return { dir, srcDir, bundleDir: path.join(dir, 'site') };
 }
 
-async function writePage(srcDir: string, rel: string, body: string) {
-  const abs = path.join(srcDir, rel);
-  await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.writeFile(abs, body);
-}
-
 function makePage(srcDir: string, rel: string, frontmatter: any, body = 'body content', title?: string) {
   const srcPath = path.join(srcDir, rel);
   const fm = frontmatter ? { ...frontmatter } : {};

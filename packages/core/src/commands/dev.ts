@@ -21,8 +21,8 @@ import { createActionHost, type ActionHost } from '../server/action-host.js';
 import { TUI } from '@docmd/api';
 import { buildSite } from './build.js';
 import { createQuietWindow } from './dev-quiet-window.js';
+import { classifyConfigChange } from '../engine/build-cache.js';
 import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
-import { createRequire } from 'module';
 import { wasWrittenByRpc } from '@docmd/api';
 import {
   formatPathForDisplay, getNetworkIp, serveStatic, findAvailablePort, openBrowser,
@@ -35,7 +35,6 @@ import { fileURLToPath } from 'node:url';
 // `fileURLToPath` decodes the URL correctly per-platform.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const require = createRequire(import.meta.url);
 
 // Main Dev Function
 export async function startDevServer(configPathOption: string, opts: any = {}) {
@@ -140,13 +139,15 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
   // pool. A watcher change that arrives during a plugin build simply chains
   // behind it; `watcherBuilding` only collapses overlapping watcher requests.
   let buildChain: Promise<void> = Promise.resolve();
-  function runDevBuild(targetFiles: string[] | undefined, reloadAfter: boolean): Promise<void> {
+  function runDevBuild(targetFiles: string[] | undefined, reloadAfter: boolean, extraOpts?: { skipHeavyPlugins?: boolean; noCache?: boolean }): Promise<void> {
     const run = buildChain.then(async () => {
       await buildSite(configPathOption, {
         isDev: true,
         preserve: options.preserve,
         quiet: true,
         targetFiles,
+        skipHeavyPlugins: extraOpts?.skipHeavyPlugins === true,
+        noCache: extraOpts?.noCache === true,
         workerPool
       });
       contentQuietWindow.markRebuilt();
@@ -179,7 +180,6 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
   const signatureTracker = new FileSignatureTracker();
 
   // Resolved output dir for robust exclusion (never retrigger on build output)
-  const resolvedOutputDir = path.resolve(CWD, config.out || 'site');
 
   let configLock = false;
   let configDebounce: any = null;
@@ -201,20 +201,28 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
       // chain: any watcher or plugin build already running finishes first, and
       // none can start between the drain and the terminate.
       const swap = buildChain.then(async () => {
+        const prevConfig = config;
         config = await loadConfig(configPathOption, { isDev: true, quiet: true });
+        const scope = classifyConfigChange(prevConfig, config);
         paths = resolveConfigPaths(config);
         state.outputDir = paths.outputDir;
 
-        if (workerPool) await workerPool.terminateAll();
-        const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
-        const workerConfig = serializeConfigForWorker(config);
-        workerPool = new WorkerPool(workerScript, { config: workerConfig, cwd: CWD });
+        if (scope === 'full') {
+          if (workerPool) await workerPool.terminateAll();
+          const workerScript = path.resolve(__dirname, '../engine/worker-parser.js');
+          const workerConfig = serializeConfigForWorker(config);
+          workerPool = new WorkerPool(workerScript, { config: workerConfig, cwd: CWD });
+        }
+        return scope;
       });
-      buildChain = swap.catch(() => {});
-      await swap;
+      buildChain = swap.then(() => {}).catch(() => {});
+      const changeScope = await swap;
 
-      // Full rebuild (through the shared chain, with the new pool)
-      await runDevBuild(undefined, false);
+      // Surgical rebuild: visual/layout-only config changes reuse parse cache & skip heavy post-build indexing
+      await runDevBuild(undefined, false, {
+        skipHeavyPlugins: changeScope === 'visual-only',
+        noCache: true,
+      });
 
       lastConfigRebuildAt = Date.now();
       // Reset the signature tracker: after a full rebuild the file
@@ -459,7 +467,6 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
           rebuild: (files) => runDevBuild(files, true),
         });
 
-        const indexHtmlPath = path.join(paths.outputDir, 'index.html');
         const networkIp = getNetworkIp();
         const localUrl = `http://127.0.0.1:${port}`;
         const networkUrl = networkIp ? `http://${networkIp}:${port}` : null;
@@ -471,12 +478,6 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
           TUI.item('Network Access', networkUrl, TUI.bold, TUI.green);
         }
         TUI.item('Serving from', formatPathForDisplay(paths.outputDir, CWD), TUI.dim, TUI.green);
-        // Show engine + locale/version summary — same details build shows (N-23).
-        const devDetails = TUI.extractProjectDetails(config, paths.outputDir, CWD);
-        if (devDetails.engine)   TUI.item('Engine',   devDetails.engine === 'rust' ? 'rust (preview)' : devDetails.engine, TUI.dim, TUI.green);
-        if (devDetails.versions) TUI.item('Versions', `${devDetails.versions.count} (${devDetails.versions.labels})`, TUI.dim, TUI.green);
-        if (devDetails.locales)  TUI.item('Locales',  `${devDetails.locales.count} (${devDetails.locales.labels})`, TUI.dim, TUI.green);
-        TUI.item('','', TUI.dim, TUI.green);
         TUI.footer(TUI.green);
 
         if (!await fs.pathExists(path.join(paths.outputDir, 'index.html'))) {

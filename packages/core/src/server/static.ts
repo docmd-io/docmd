@@ -192,7 +192,12 @@ export function createStaticHandler(opts: StaticHandlerOptions) {
         stats = await fs.stat(filePath);
       } catch (e) {
         if (path.extname(filePath) === '') {
-          filePath += '.html';
+          try {
+            filePath = safePath(rootAbs, asUserPath(path.relative(rootAbs, `${filePath}.html`)));
+          } catch {
+            send(403, { 'Content-Type': 'text/plain; charset=utf-8' }, 'Forbidden');
+            return;
+          }
           stats = await fs.stat(filePath);
         } else {
           throw e;
@@ -203,12 +208,17 @@ export function createStaticHandler(opts: StaticHandlerOptions) {
         if (!rawPath.endsWith('/')) {
           const q = (req.url || '').split('?')[1];
           const loc = `${rawPath}/${q ? `?${q}` : ''}`;
-          if (!loc.startsWith('//')) {
+          if (!/^\/[\/\\]/.test(loc)) {
             send(301, { 'Location': loc });
             return;
           }
         }
-        filePath = path.join(filePath, 'index.html');
+        try {
+          filePath = safePath(rootAbs, asUserPath(path.relative(rootAbs, path.join(filePath, 'index.html'))));
+        } catch {
+          send(403, { 'Content-Type': 'text/plain; charset=utf-8' }, 'Forbidden');
+          return;
+        }
         stats = await fs.stat(filePath);
       }
 

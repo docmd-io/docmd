@@ -10,16 +10,24 @@
 <html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"<%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %>>
   <head>
     <meta charset="UTF-8">
+    <meta name="color-scheme" content="light dark">
     <meta name="generator" content="docmd v<%= coreVersion %>">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <% let versionRoot='/' ; let siteRoot=relativePathToRoot; 
+    <%
+      let versionRoot = '/';
+      let siteRoot = relativePathToRoot;
       const _locPfx = (typeof localePrefix !== 'undefined' && localePrefix) ? localePrefix : '';
       if (config.versions?.current && config._activeVersion?.id) {
-      const isSubVersion=config.versions.current !==config._activeVersion.id; 
-      versionRoot= '/' + _locPfx + (isSubVersion ? config._activeVersion.id + '/' : '');
-      if (isSubVersion) { siteRoot=(relativePathToRoot==='./' ? '' :
-        relativePathToRoot) + '../' ; } } else if (_locPfx) { versionRoot = '/' + _locPfx; }
-      if (locals.isOfflineMode) { versionRoot='' ;
+        const isSubVersion = config.versions.current !== config._activeVersion.id;
+        versionRoot = '/' + _locPfx + (isSubVersion ? config._activeVersion.id + '/' : '');
+        if (isSubVersion) {
+          siteRoot = (relativePathToRoot === './' ? '' : relativePathToRoot) + '../';
+        }
+      } else if (_locPfx) {
+        versionRoot = '/' + _locPfx;
+      }
+      if (locals.isOfflineMode) {
+        versionRoot = '';
       }
     %>
     <script>
@@ -27,47 +35,69 @@
       if (root && !root.endsWith('/')) root += '/';
       if (root === '') root = './';
       window.DOCMD_ROOT = root;
-
       window.DOCMD_SITE_ROOT = "<%= siteRootAbs %>";
-
       window.DOCMD_APPEARANCE = "<%= appearance %>";
       window.DOCMD_VERSION_ROOT = "<%= versionRoot || '/' %>";
       window.DOCMD_BASE = "<%= config.base || '/' %>";
       window.DOCMD_LOCALE = "<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : '' %>";
       window.DOCMD_DEFAULT_LOCALE = "<%= locals.defaultLocale || '' %>";
+      window.DOCMD_TEMPLATE = "default";
     </script>
     <%- themeInitScript %>
     <title><%= locals.fullTitle || (pageTitle + ((siteTitle && pageTitle !== siteTitle && !(frontmatter && frontmatter.titleAppend === false)) ? ((locals.titleSeparator || ' - ') + siteTitle) : '')) %></title>
     <% if (emitBaseTag) { %>
       <base href="<%= assetBaseUrl %>">
     <% } %>
-    <%# The generator's normaliseBaseTag() canonicaliser strips any <base> tag the template emits
-        and replaces it with a single canonical one matched to the deploy location. Templates may
-        still emit one locally for editor previews, but the final build output uses exactly one
-        tag placed by the canonicaliser. %>
 
     <%- faviconLinkHtml || '' %>
+    <% if (!locals.isOfflineMode) { %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+    <% } %>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-main.css?v=<%= buildHash %>">
-    <% if (config.theme?.codeHighlight !==false) { const isDarkDefault=appearance==='dark' ; %>
-    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%=isDarkDefault ? 'disabled' : '' %>>
-    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%=isDarkDefault ? '' : 'disabled' %>>
+    <% if (config.theme?.codeHighlight !== false) { const isDarkDefault = appearance === 'dark'; %>
+    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%= isDarkDefault ? 'disabled' : '' %>>
+    <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%= isDarkDefault ? '' : 'disabled' %>>
     <% } %>
     <%- pluginHeadScriptsHtml || '' %>
-    <% (customCssFiles || []).forEach(cssFile=> { %>
+    <% (customCssFiles || []).forEach(cssFile => { %>
       <link rel="stylesheet" href="<%= assetBaseUrl %><%= cssFile.startsWith('/') ? cssFile.substring(1) : cssFile %>?v=<%= buildHash %>">
     <% }); %>
     <%
-      const _tocDisabled = (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
-    %>
-  </head>
-  <body
-    class="<%= sidebarConfig?.enabled === false ? 'no-sidebar' : (sidebarConfig?.collapsible ? 'sidebar-collapsible' : 'sidebar-not-collapsible') %><%= (locals.menubarConfig && menubarConfig?.enabled !== false) ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= headerConfig?.enabled === false ? ' no-header' : '' %><%= _tocDisabled ? ' toc-disabled' : '' %>"
-    data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
-    data-copy-code-enabled="<%= config.copyCode === true %>" data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
-
-    <a href="#main-content" class="skip-link"><%= typeof t === 'function' ? t('skipToContent') : 'Skip to content' %></a>
-
-    <%
+      const _fmLayout = locals.frontmatter && typeof frontmatter.layout === 'string' ? frontmatter.layout.trim().toLowerCase() : '';
+      const _pageLayout = locals.pageLayout || (
+        (_fmLayout === 'article' || _fmLayout === 'blog' || _fmLayout === 'post') ? 'article' :
+        (_fmLayout === 'landing' || _fmLayout === 'page' || _fmLayout === 'full') ? 'landing' :
+        (_fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference') ? 'reference' : 'doc'
+      );
+      const _hasOpenApi = Boolean(content && /class="oa-spec[\s"]/.test(String(content)));
+      const _isArticleLayout = _pageLayout === 'article';
+      const _isLandingLayout = _pageLayout === 'landing';
+      const _isReferenceLayout = _pageLayout === 'reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default' && !_isArticleLayout && !_isLandingLayout);
+      const _fmTocExplicit = locals.frontmatter && (frontmatter.toc === true || frontmatter.toc === 'true');
+      const _fmTocHidden = locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden');
+      const _tocDisabled = _isReferenceLayout
+        || ((_isArticleLayout || _isLandingLayout) && !_fmTocExplicit)
+        || (config.theme?.toc === false)
+        || _fmTocHidden;
+      const _tocCount = (Array.isArray(headings) && headings.length > 0)
+        ? headings.filter(h => h.level >= 1 && h.level <= 4).length
+        : (content ? (String(content).match(/<h[1-4]\b/gi) || []).length : 0);
+      const _showTocRail = !_tocDisabled && _tocCount > 1;
+      const _fmSidebarExplicit = locals.frontmatter && (frontmatter.sidebar === true || frontmatter.sidebar === 'true');
+      const _fmSidebarHidden = locals.frontmatter && (frontmatter.sidebar === false || frontmatter.sidebar === 'false');
+      const _hasSidebar = sidebarConfig?.enabled !== false && !_fmSidebarHidden && (!(_isArticleLayout || _isLandingLayout) || _fmSidebarExplicit);
+      const _hasHeader = headerConfig?.enabled !== false;
+      const _hasMenubar = Boolean(locals.menubarConfig && menubarConfig?.enabled !== false);
+      const _mergeMenubarInTopbar = _hasMenubar && _hasHeader;
+      const _menubarLeft = (_hasMenubar && Array.isArray(menubarConfig.left)) ? menubarConfig.left : [];
+      const _menubarRight = (_hasMenubar && Array.isArray(menubarConfig.right)) ? menubarConfig.right : [];
+      const _menubarHref = (item) => item && item.external ? item.url : buildRelativeUrl(item?.url || '#');
+      const _menubarTarget = (item) => item && item.external ? ' target="_blank" rel="noopener noreferrer"' : '';
+      const _hasTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['top'] || (config.layout.banner && (!config.layout.banner.position || config.layout.banner.position === 'top'))));
+      const _hasTocTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-top'] || (config.layout.banner && config.layout.banner.position === 'toc-top')));
+      const _hasTocBottomBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-bottom'] || (config.layout.banner && config.layout.banner.position === 'toc-bottom')));
       const _isFocusEnabled = !!(locals.config && (
         config.layout?.focusMode === true ||
         config.focusMode === true ||
@@ -83,7 +113,81 @@
         config.optionsMenu?.components?.print === true ||
         (locals.optionsMenu && optionsMenu.components?.print === true)
       ));
+      const _showProjectInTopbar = Boolean(locals.workspace && workspace.switcher && workspace.switcher.enabled !== false && workspace.switcher.position !== 'sidebar-bottom' && workspace.switcher.position !== 'options-menu');
+      const _articleTags = Array.isArray(frontmatter?.tags)
+        ? frontmatter.tags.map(t => String(t).trim()).filter(Boolean)
+        : (typeof frontmatter?.tags === 'string' ? frontmatter.tags.split(',').map(t => t.trim()).filter(Boolean) : []);
+      const _articleAuthor = typeof frontmatter?.author === 'string'
+        ? frontmatter.author
+        : (frontmatter?.author && typeof frontmatter.author === 'object' ? String(frontmatter.author.name || '') : '');
+      const _articleAuthorRole = (frontmatter?.author && typeof frontmatter.author === 'object' ? String(frontmatter.author.role || '') : '') || (frontmatter?.authorRole ? String(frontmatter.authorRole) : '');
+      const _articleDateRaw = frontmatter?.date instanceof Date
+        ? frontmatter.date.toISOString().slice(0, 10)
+        : (frontmatter?.date ? String(frontmatter.date).trim() : '');
+      let _articleDateFmt = _articleDateRaw;
+      if (_articleDateRaw) {
+        const _dObj = new Date(_articleDateRaw);
+        if (!Number.isNaN(_dObj.getTime())) {
+          try { _articleDateFmt = _dObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); } catch {}
+        }
+      }
+      const _articleCover = frontmatter?.cover || frontmatter?.image || '';
+      const _articleCoverSafe = _articleCover && (/^https?:\/\//i.test(_articleCover) || _articleCover.startsWith('/') || _articleCover.startsWith('./') || _articleCover.startsWith('../') || !/^[a-z][a-z0-9+.-]*:/i.test(_articleCover))
+        ? (/^https?:\/\//i.test(_articleCover) ? _articleCover : (_articleCover.startsWith('/') ? assetBaseUrl + _articleCover.replace(/^\/+/, '') : _articleCover))
+        : '';
+      const _blogCfg = config.blog || {};
+      const _blogBaseHref = '/' + (String(_blogCfg.path || '/blog').split('/').filter(Boolean).join('/') || 'blog') + '/';
+      const _copyWidgetsConfig = config.layout?.copyWidgets || config.theme?.copyWidgets;
+      const _fmPageNav = locals.frontmatter && (frontmatter.pageNavigation !== undefined ? frontmatter.pageNavigation : frontmatter.prevNext);
+      const _showPageNav = _fmPageNav === false || _fmPageNav === 'false'
+        ? false
+        : (_fmPageNav === true || _fmPageNav === 'true'
+          ? true
+          : (_isLandingLayout
+            ? false
+            : (_isArticleLayout
+              ? (_blogCfg.pageNavigation !== false && config.pageNavigation !== false)
+              : Boolean(config.pageNavigation))));
+      const _fmCopyWidgets = locals.frontmatter && (frontmatter.copyWidgets !== undefined ? frontmatter.copyWidgets : frontmatter.pageActions);
+      const _showCopyWidgets = _fmCopyWidgets === false || _fmCopyWidgets === 'false'
+        ? false
+        : (_fmCopyWidgets === true || _fmCopyWidgets === 'true'
+          ? true
+          : (_isLandingLayout ? false : Boolean(_copyWidgetsConfig?.enabled !== false || _isPrintEnabled)));
+      const _fmFooterActions = locals.frontmatter && (frontmatter.footerActions !== undefined ? frontmatter.footerActions : frontmatter.git);
+      const _showFooterActions = _fmFooterActions === false || _fmFooterActions === 'false'
+        ? false
+        : (_fmFooterActions === true || _fmFooterActions === 'true'
+          ? true
+          : !_isLandingLayout);
+      const _showArticleBack = Boolean(_isArticleLayout && ((locals.currentPagePath && /^\/blog\/.+/.test(currentPagePath)) || frontmatter?.backUrl));
+      const _articleBackHref = frontmatter?.backUrl ? buildRelativeUrl(frontmatter.backUrl) : buildRelativeUrl(_blogBaseHref);
+      const _articleBackLabel = frontmatter?.backLabel || (typeof t === 'function' ? t('backToBlog') : 'Back to Blog');
+      const _articleList = Array.isArray(locals.siteArticles) ? siteArticles : [];
+      const _totalArticlesCount = Number(locals.totalArticlesCount || _articleList.length);
+      const _articleListAllowed = frontmatter?.articleList !== undefined
+        ? (frontmatter.articleList !== false && frontmatter.articleList !== 'false')
+        : (_blogCfg.articleList !== false);
+      const _showArticleRail = Boolean(_isArticleLayout && !_hasSidebar && _articleListAllowed && (_articleList.length > 0 || _showArticleBack));
+      const _articleShareAllowed = frontmatter?.share !== undefined
+        ? (frontmatter.share !== false && frontmatter.share !== 'false')
+        : (_blogCfg.share !== false);
+      const _showArticleShare = Boolean(_isArticleLayout && _articleShareAllowed);
+      const _hasDocmdAssistant = Boolean(
+        (locals.pluginBodyScriptsHtml && String(pluginBodyScriptsHtml).includes('docmd-ai')) ||
+        config.cloud?.assistant ||
+        (config.plugins?.ai && config.plugins.ai !== false && config.plugins.ai.enabled !== false)
+      );
     %>
+  </head>
+  <body
+    class="docmd-v2<%= _isReferenceLayout ? ' layout-reference' : '' %><%= _isArticleLayout ? ' layout-article' : '' %><%= _showArticleRail ? ' has-article-rail' : '' %><%= _showArticleShare ? ' has-article-share' : '' %><%= _isLandingLayout ? ' layout-landing' : '' %><%= !_hasSidebar ? ' no-sidebar' : (sidebarConfig?.collapsible ? ' sidebar-collapsible' : ' sidebar-not-collapsible') %><%= _hasMenubar && !_mergeMenubarInTopbar ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= _mergeMenubarInTopbar ? ' has-merged-menubar' : '' %><%= !_hasHeader ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
+    data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
+    data-copy-code-enabled="<%= config.copyCode === true %>"
+    data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
+
+    <a href="#main-content" class="skip-link"><%= typeof t === 'function' ? t('skipToContent') : 'Skip to content' %></a>
+
     <% if (_isFocusEnabled) { %>
     <div class="docmd-focus-toolbar" id="docmd-focus-toolbar" aria-label="Focus mode controls">
       <% if (_isPrintEnabled) { %>
@@ -100,61 +204,207 @@
     </div>
     <% } %>
 
-    <% const _hasTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['top'] || (config.layout.banner && (!config.layout.banner.position || config.layout.banner.position === 'top')))); %>
+    <% if (_hasTopBanner) { %>
+      <div class="docmd-top-banner-slot">
+        <%- await include('partials/banner', { position: 'top', banner: config.layout.banners?.['top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
+      </div>
+    <% } %>
 
-    <% if (locals.menubarConfig && menubarConfig?.enabled !==false && menubarConfig.position !=='header' ) { %>
+    <% if (_hasMenubar && !_mergeMenubarInTopbar && menubarConfig.position !== 'header') { %>
       <%- await include('partials/menubar', {
         menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu: locals.optionsMenu, t: typeof t === 'function' ? t : null
       }) %>
     <% } %>
-    <% if (sidebarConfig?.enabled !==false) { %>
-      <aside class="sidebar">
-        <div class="sidebar-header">
+
+    <%# ── Unified Full-Width Sticky Top Bar ─────────────────────────────── %>
+    <% if (_hasHeader) { %>
+    <header class="page-header docmd-topbar">
+      <div class="docmd-topbar-inner">
+        <div class="header-left docmd-topbar-left">
+          <% if (_hasSidebar) { %>
+            <button type="button" class="mobile-view sidebar-menu-button docmd-mobile-menu-btn" aria-label="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle menu' %>">
+              <%- renderIcon('menu') %>
+            </button>
+          <% } %>
+          <% if (_hasSidebar && sidebarConfig?.collapsible) { %>
+            <button id="sidebar-toggle-button" class="sidebar-toggle-button" type="button" aria-label="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle sidebar' %>" title="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle sidebar' %>">
+              <%- renderIcon('panel-left') %>
+            </button>
+          <% } %>
+          <div class="docmd-topbar-brand">
+            <% if (logo && logo.light && logo.dark) { %>
+              <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
+                <img src="<%= assetBaseUrl %><%= logo.light.startsWith('/') ? logo.light.substring(1) : logo.light %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-light light-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+                <img src="<%= assetBaseUrl %><%= logo.dark.startsWith('/') ? logo.dark.substring(1) : logo.dark %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-dark dark-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              </a>
+            <% } else if (logo && (logo.light || logo.dark)) { %>
+              <% const logoSrc = logo.light || logo.dark; %>
+              <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
+                <img src="<%= assetBaseUrl %><%= logoSrc.startsWith('/') ? logoSrc.substring(1) : logoSrc %>" alt="<%= logo.alt || siteTitle %>" class="logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              </a>
+            <% } else { %>
+              <a href="<%= buildRelativeUrl('/') %>" class="docmd-brand-title"><%= siteTitle %></a>
+            <% } %>
+          </div>
+          <% if (_showProjectInTopbar) { %>
+            <span class="docmd-topbar-sep" aria-hidden="true">/</span>
+            <div class="docmd-topbar-project">
+              <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+            </div>
+          <% } %>
+          <% if (_mergeMenubarInTopbar && _menubarLeft.length > 0) { %>
+            <span class="docmd-topbar-sep docmd-menubar-sep" aria-hidden="true">/</span>
+            <nav class="docmd-topbar-menu" aria-label="Primary menu">
+              <% _menubarLeft.forEach(item => { %>
+                <% if (item.type === 'dropdown' && Array.isArray(item.items) && item.items.length > 0) { %>
+                  <div class="menubar-dropdown docmd-topbar-dropdown">
+                    <button class="menubar-dropdown-toggle docmd-topbar-link" type="button" aria-expanded="false" aria-label="<%= item.text %> menu">
+                      <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                      <span><%= item.text %></span>
+                      <%- renderIcon('chevron-down', { class: 'menubar-chevron' }) %>
+                    </button>
+                    <ul class="menubar-dropdown-menu docmd-topbar-dropdown-menu">
+                      <% item.items.forEach(sub => { %>
+                        <li>
+                          <a href="<%= _menubarHref(sub) %>"<%- _menubarTarget(sub) %>>
+                            <% if (sub.icon) { %><%- renderIcon(sub.icon, { class: 'menubar-icon' }) %><% } %>
+                            <span class="docmd-topbar-sub-text">
+                              <strong><%= sub.text %></strong>
+                              <% if (sub.description) { %><small><%= sub.description %></small><% } %>
+                            </span>
+                            <% if (sub.external) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                          </a>
+                        </li>
+                      <% }) %>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <a href="<%= _menubarHref(item) %>" class="docmd-topbar-link<%= item.type === 'title' ? ' is-title' : '' %>"<%- _menubarTarget(item) %>>
+                    <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                    <% if (item.text) { %><span><%= item.text %></span><% } %>
+                    <% if (item.external) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                  </a>
+                <% } %>
+              <% }) %>
+            </nav>
+          <% } %>
+          <span class="header-title sr-only"><%= pageTitle %></span>
+        </div>
+
+        <div class="header-right docmd-topbar-right">
+          <% if (_mergeMenubarInTopbar && _menubarRight.length > 0) { %>
+            <div class="docmd-topbar-right-links">
+              <% _menubarRight.forEach(item => { %>
+                <% if (item.type === 'dropdown' && Array.isArray(item.items) && item.items.length > 0) { %>
+                  <div class="menubar-dropdown docmd-topbar-dropdown">
+                    <button class="menubar-dropdown-toggle docmd-topbar-link" type="button" aria-expanded="false" aria-label="<%= item.text %> menu">
+                      <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                      <% if (item.text) { %><span><%= item.text %></span><% } %>
+                      <%- renderIcon('chevron-down', { class: 'menubar-chevron' }) %>
+                    </button>
+                    <ul class="menubar-dropdown-menu menubar-dropdown-right docmd-topbar-dropdown-menu">
+                      <% item.items.forEach(sub => { %>
+                        <li>
+                          <a href="<%= _menubarHref(sub) %>"<%- _menubarTarget(sub) %>>
+                            <% if (sub.icon) { %><%- renderIcon(sub.icon, { class: 'menubar-icon' }) %><% } %>
+                            <span class="docmd-topbar-sub-text">
+                              <strong><%= sub.text %></strong>
+                              <% if (sub.description) { %><small><%= sub.description %></small><% } %>
+                            </span>
+                            <% if (sub.external) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                          </a>
+                        </li>
+                      <% }) %>
+                    </ul>
+                  </div>
+                <% } else { %>
+                  <a href="<%= _menubarHref(item) %>" class="docmd-topbar-link<%= !item.text && item.icon ? ' is-icon-only' : '' %>"<%- _menubarTarget(item) %><% if (!item.text && item.ariaLabel) { %> aria-label="<%= item.ariaLabel %>"<% } else if (!item.text && item.title) { %> aria-label="<%= item.title %>" title="<%= item.title %>"<% } %>>
+                    <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                    <% if (item.text) { %><span><%= item.text %></span><% } %>
+                    <% if (item.external && item.text) { %><%- renderIcon('arrow-up-right', { class: 'menubar-ext-icon' }) %><% } %>
+                  </a>
+                <% } %>
+              <% }) %>
+            </div>
+          <% } %>
+          <% if (optionsMenu?.position === 'header' || optionsMenu?.position === 'menubar' || (!optionsMenu?.position && optionsMenu)) { %>
+            <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
+          <% } %>
+        </div>
+      </div>
+    </header>
+    <% } %>
+
+    <% if (_hasMenubar && !_mergeMenubarInTopbar && menubarConfig.position === 'header') { %>
+      <%- await include('partials/menubar', { menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu: locals.optionsMenu, t: typeof t === 'function' ? t : null }) %>
+    <% } %>
+
+    <%# ── Centered 3-Column Sticky Shell ────────────────────────────────── %>
+    <div class="docmd-shell">
+      <div class="docmd-sidebar-backdrop" aria-hidden="true"></div>
+
+      <% if (_hasSidebar) { %>
+      <aside class="sidebar docmd-sidebar" aria-label="<%= typeof t === 'function' ? t('mainNavigation') : 'Sidebar navigation' %>">
+        <div class="sidebar-header docmd-sidebar-mobile-header">
           <% if (logo && logo.light && logo.dark) { %>
-<a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
-              <img
-                src="<%= assetBaseUrl %><%= logo.light.startsWith('/') ? logo.light.substring(1) : logo.light %>"
-                alt="<%= logo.alt || siteTitle %>" class="logo logo-light light-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
-              <img
-                src="<%= assetBaseUrl %><%= logo.dark.startsWith('/') ? logo.dark.substring(1) : logo.dark %>"
-                alt="<%= logo.alt || siteTitle %>" class="logo logo-dark dark-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+            <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
+              <img src="<%= assetBaseUrl %><%= logo.light.startsWith('/') ? logo.light.substring(1) : logo.light %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-light light-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              <img src="<%= assetBaseUrl %><%= logo.dark.startsWith('/') ? logo.dark.substring(1) : logo.dark %>" alt="<%= logo.alt || siteTitle %>" class="logo logo-dark dark-logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
             </a>
           <% } else if (logo && (logo.light || logo.dark)) { %>
             <% const logoSrc = logo.light || logo.dark; %>
             <a href="<%= logo.href ? buildRelativeUrl(logo.href) : buildRelativeUrl('/') %>" class="logo-link">
-              <img
-                src="<%= assetBaseUrl %><%= logoSrc.startsWith('/') ? logoSrc.substring(1) : logoSrc %>"
-                alt="<%= logo.alt || siteTitle %>" class="logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
+              <img src="<%= assetBaseUrl %><%= logoSrc.startsWith('/') ? logoSrc.substring(1) : logoSrc %>" alt="<%= logo.alt || siteTitle %>" class="logo" <% if (logo.height) { %>style="height: <%= logo.height %>;"<% } %>>
             </a>
           <% } else { %>
-            <h1><a href="<%= buildRelativeUrl('/') %>">
-                <%= siteTitle %>
-              </a></h1>
+            <a href="<%= buildRelativeUrl('/') %>" class="docmd-brand-title"><%= siteTitle %></a>
           <% } %>
-          <span class="mobile-view sidebar-menu-button float-right">
-            <%- renderIcon("menu") %>
-          </span>
+          <button type="button" class="mobile-view sidebar-menu-button docmd-mobile-close-btn" aria-label="Close navigation">
+            <%- renderIcon('x') %>
+          </button>
         </div>
+
         <div class="sidebar-top-group">
           <% if (locals.config && config.layout && (config.layout.banners?.['sidebar-top'] || (config.layout.banner && config.layout.banner.position === 'sidebar-top'))) { %>
             <div class="sidebar-banner-wrapper">
               <%- await include('partials/banner', { position: 'sidebar-top', banner: config.layout.banners?.['sidebar-top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.workspace && workspace.switcher.enabled && workspace.switcher.position === 'sidebar-top') { %>
-            <div class="sidebar-project-switcher-wrapper">
-                <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+          <% if (_showProjectInTopbar) { %>
+            <div class="sidebar-project-switcher-wrapper docmd-mobile-only-switcher">
+              <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.optionsMenu && optionsMenu.position==='sidebar-top' ) { %>
+          <% if (_mergeMenubarInTopbar && (_menubarLeft.length > 0 || _menubarRight.length > 0)) { %>
+            <div class="docmd-mobile-menubar">
+              <% [..._menubarLeft, ..._menubarRight].forEach(item => { %>
+                <% if (item.type === 'dropdown' && Array.isArray(item.items) && item.items.length > 0) { %>
+                  <div class="docmd-mobile-menubar-group">
+                    <span class="docmd-mobile-menubar-heading"><%= item.text %></span>
+                    <% item.items.forEach(sub => { %>
+                      <a href="<%= _menubarHref(sub) %>" class="docmd-mobile-menubar-link"<%- _menubarTarget(sub) %>>
+                        <% if (sub.icon) { %><%- renderIcon(sub.icon, { class: 'menubar-icon' }) %><% } %>
+                        <span><%= sub.text %></span>
+                      </a>
+                    <% }) %>
+                  </div>
+                <% } else if (item.url) { %>
+                  <a href="<%= _menubarHref(item) %>" class="docmd-mobile-menubar-link"<%- _menubarTarget(item) %>>
+                    <% if (item.icon) { %><%- renderIcon(item.icon, { class: 'menubar-icon' }) %><% } %>
+                    <span><%= item.text || item.title || item.ariaLabel || '' %></span>
+                  </a>
+                <% } %>
+              <% }) %>
+            </div>
+          <% } %>
+          <% if (locals.optionsMenu && optionsMenu.position === 'sidebar-top') { %>
             <div class="sidebar-options-wrapper">
               <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (config.versions && config.versions.position==='sidebar-top' ) { %>
+          <% if (config.versions && config.versions.position === 'sidebar-top') { %>
             <div class="sidebar-version-wrapper">
-              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion:
-                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion: config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
           <% if (locals.allLocales && allLocales && allLocales.length > 1 && config.i18n && config.i18n.position === 'sidebar-top') { %>
@@ -163,17 +413,18 @@
             </div>
           <% } %>
         </div>
+
         <%- navigationHtml %>
+
         <div class="sidebar-bottom-group mt-auto">
           <% if (locals.config && config.layout && (config.layout.banners?.['sidebar-bottom'] || (config.layout.banner && config.layout.banner.position === 'sidebar-bottom'))) { %>
             <div class="sidebar-banner-wrapper">
               <%- await include('partials/banner', { position: 'sidebar-bottom', banner: config.layout.banners?.['sidebar-bottom'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (config.versions && config.versions.position==='sidebar-bottom' ) { %>
+          <% if (config.versions && config.versions.position === 'sidebar-bottom') { %>
             <div class="sidebar-version-wrapper">
-              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion:
-                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+              <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion: config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
           <% if (locals.allLocales && allLocales && allLocales.length > 1 && config.i18n && config.i18n.position === 'sidebar-bottom') { %>
@@ -181,12 +432,12 @@
               <%- await include('partials/language-switcher', { allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config, renderIcon, compact: false, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.workspace && workspace.switcher.enabled && workspace.switcher.position === 'sidebar-bottom') { %>
+          <% if (locals.workspace && workspace.switcher && workspace.switcher.enabled !== false && workspace.switcher.position === 'sidebar-bottom') { %>
             <div class="sidebar-project-switcher-wrapper">
               <%- await include('partials/project-switcher', { workspace, config, renderIcon, compact: false, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
-          <% if (locals.optionsMenu && optionsMenu.position==='sidebar-bottom' ) { %>
+          <% if (locals.optionsMenu && optionsMenu.position === 'sidebar-bottom') { %>
             <div class="sidebar-options-wrapper">
               <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
             </div>
@@ -194,46 +445,59 @@
         </div>
       </aside>
       <% } %>
-      <div class="main-content-wrapper">
-        <% if (_hasTopBanner) { %>
-          <%- await include('partials/banner', { position: 'top', banner: config.layout.banners?.['top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
-        <% } %>
-        <% if (locals.menubarConfig && menubarConfig?.enabled !==false && menubarConfig.position==='header' ) { %>
-          <%- await include('partials/menubar', { menubarConfig, relativePathToRoot, assetBaseUrl, renderIcon, optionsMenu:
-            locals.optionsMenu, t: typeof t === 'function' ? t : null }) %>
-        <% } %>
-        <% if (headerConfig?.enabled !==false) { %>
-          <header class="page-header">
-            <div class="header-left">
-              <% if (sidebarConfig?.collapsible) { %>
-                <button id="sidebar-toggle-button" class="sidebar-toggle-button"
-                  aria-label="<%= typeof t === 'function' ? t('toggleSidebar') : 'Toggle sidebar' %>">
-                  <%- renderIcon('chevron-left') %>
-                </button>
-              <% } %>
-              <div class="header-titles-wrapper">
-                <span class="header-title">
-                  <%= pageTitle %>
-                </span>
-              </div>
-            </div>
-            <div class="header-right">
-              <% if (optionsMenu?.position==='header' ) { %>
-                <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
-              <% } %>
-            </div>
-          </header>
-        <% } %>
+
+      <% if (_showArticleRail) { %>
+      <aside class="docmd-article-rail" aria-label="<%= typeof t === 'function' ? t('allPosts') : 'All posts' %>">
+        <div class="docmd-article-rail-inner">
+          <% if (_showArticleBack) { %>
+            <a href="<%= _articleBackHref %>" class="docmd-article-rail-back">
+              <%- renderIcon('arrow-left') %>
+              <span><%= _articleBackLabel %></span>
+            </a>
+          <% } %>
+          <% if (_articleList.length > 0) { %>
+            <div class="docmd-article-rail-heading"><%= _totalArticlesCount > _articleList.length ? (typeof t === 'function' ? t('recentPosts') : 'Recent posts') : (typeof t === 'function' ? t('allPosts') : 'All posts') %></div>
+            <ul class="docmd-article-rail-list">
+              <% _articleList.forEach(item => { %>
+                <li>
+                  <a href="<%= item.url %>" class="docmd-article-rail-link<%= item.isActive ? ' is-active' : '' %>"<%- item.isActive ? ' aria-current="page"' : '' %>><%= item.title %></a>
+                </li>
+              <% }) %>
+            </ul>
+            <% if (_totalArticlesCount > _articleList.length) { %>
+              <a href="<%= _articleBackHref %>" class="docmd-article-rail-more"><%= typeof t === 'function' ? t('viewAll') : 'View all' %> (<%= _totalArticlesCount %>) <%- renderIcon('arrow-right') %></a>
+            <% } %>
+          <% } %>
+        </div>
+      </aside>
+      <% } %>
+
+      <div class="main-content-wrapper docmd-main-shell">
         <div class="content-theme-cover">
           <main class="content-area" id="main-content">
             <div class="content-layout">
               <div class="main-content">
-                <div class="docmd-breadcrumbs-row">
+                <% const _hasBreadcrumbs = !_isArticleLayout && !_isLandingLayout && config.layout?.breadcrumbs !== false && locals.breadcrumbs && breadcrumbs.length > 0; %>
+                <% if (_hasBreadcrumbs || _showCopyWidgets || _showArticleBack || (_isArticleLayout && _articleTags.length > 0)) { %>
+                <div class="docmd-breadcrumbs-row<%= _isArticleLayout ? ' is-article-bar' : '' %>">
                   <div id="docmd-raw-markdown" data-content="<%= encodeURIComponent(rawMarkdown) %>" style="display: none;"></div>
-                  <% if (config.layout?.breadcrumbs !== false && locals.breadcrumbs && breadcrumbs.length > 0) { %>
+                  <% if (_isArticleLayout) { %>
+                    <div class="docmd-article-bar-left">
+                      <% if (_showArticleBack) { %>
+                        <a href="<%= _articleBackHref %>" class="docmd-article-back docmd-article-back-inline<%= _showArticleRail ? ' is-mobile-only' : '' %>">
+                          <%- renderIcon('arrow-left') %>
+                          <span><%= _articleBackLabel %></span>
+                        </a>
+                      <% } %>
+                      <% if (_articleTags.length > 0) { %>
+                        <div class="docmd-article-tags">
+                          <% _articleTags.forEach(tag => { %><span class="docmd-article-tag"><%= tag %></span><% }) %>
+                        </div>
+                      <% } %>
+                    </div>
+                  <% } else if (_hasBreadcrumbs) { %>
                     <nav aria-label="<%= typeof t === 'function' ? t('breadcrumb') : 'Breadcrumb' %>" class="docmd-breadcrumbs">
                       <ol>
-                        <% const _bcPrefix = (typeof outputPrefix !== 'undefined' && outputPrefix) ? outputPrefix : ''; %>
                         <% breadcrumbs.forEach((crumb, index) => { %>
                           <li class="breadcrumb-item <%= index === breadcrumbs.length - 1 ? 'active' : '' %>" <%- index === breadcrumbs.length - 1 ? 'aria-current="page"' : '' %>>
                             <% if (crumb.path && index < breadcrumbs.length - 1) { %>
@@ -252,117 +516,391 @@
                     <div class="docmd-breadcrumbs-spacer"></div>
                   <% } %>
 
-                  <% const _copyWidgetsConfig = config.layout?.copyWidgets || config.theme?.copyWidgets; %>
-                  <% if (_copyWidgetsConfig?.enabled !== false || _isPrintEnabled) { %>
-                    <div class="docmd-copy-widgets">
-                      <% if (_copyWidgetsConfig?.enabled !== false && _copyWidgetsConfig?.raw !== false) { %>
-                        <button class="docmd-copy-btn docmd-copy-raw-btn" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %>" aria-label="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('copy') %></span>
+                  <% if (_showCopyWidgets) { %>
+                    <div class="docmd-copy-widgets docmd-page-actions">
+                      <% if (_copyWidgetsConfig?.enabled !== false) { %>
+                      <div class="docmd-action-pill" data-action-menu="copy">
+                        <button type="button" class="docmd-action-trigger" aria-haspopup="true" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('copy') : 'Copy' %>">
+                          <span class="docmd-action-icon"><%- renderIcon('copy') %></span>
+                          <span class="docmd-action-label"><span><%= typeof t === 'function' ? t('copy') : 'Copy' %></span></span>
                         </button>
+                        <div class="docmd-action-menu" role="menu">
+                          <% if (_copyWidgetsConfig?.raw !== false) { %>
+                          <button type="button" class="docmd-action-item docmd-copy-raw-btn" role="menuitem" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>">
+                            <span class="docmd-action-item-icon"><%- renderIcon('file-text') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %></strong>
+                              <small><%= typeof t === 'function' ? t('copyMarkdownDesc') : 'Raw page source without frontmatter' %></small>
+                            </span>
+                          </button>
+                          <% } %>
+                          <% if (_copyWidgetsConfig?.context !== false) { %>
+                          <button type="button" class="docmd-action-item docmd-copy-context-btn" role="menuitem" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>">
+                            <span class="docmd-action-item-icon"><%- renderIcon('sparkles') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyContext') : 'Copy AI Context' %></strong>
+                              <small><%= typeof t === 'function' ? t('copyContextDesc') : 'URL, metadata, and full Markdown' %></small>
+                            </span>
+                          </button>
+                          <% } %>
+                          <button type="button" class="docmd-action-item docmd-copy-url-btn" role="menuitem" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>">
+                            <span class="docmd-action-item-icon"><%- renderIcon('link') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong class="docmd-btn-label"><%= typeof t === 'function' ? t('copyPageUrl') : 'Copy Page URL' %></strong>
+                              <small><%= typeof t === 'function' ? t('copyPageUrlDesc') : 'Direct shareable link to this page' %></small>
+                            </span>
+                          </button>
+                        </div>
+                      </div>
                       <% } %>
-                      <% if (_copyWidgetsConfig?.enabled !== false && _copyWidgetsConfig?.context !== false) { %>
-                        <button class="docmd-copy-btn docmd-copy-context-btn" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('message-square') || renderIcon('copy') %></span>
-                          <span class="docmd-btn-text"><%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %></span>
+
+                      <div class="docmd-action-pill" data-action-menu="export">
+                        <button type="button" class="docmd-action-trigger" aria-haspopup="true" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('export') : 'Export' %>">
+                          <span class="docmd-action-icon"><%- renderIcon('download') %></span>
+                          <span class="docmd-action-label"><span><%= typeof t === 'function' ? t('export') : 'Export' %></span></span>
                         </button>
-                      <% } %>
-                      <% if (_isPrintEnabled) { %>
-                        <button class="docmd-copy-btn print-button" type="button" title="<%= typeof t === 'function' ? t('print') : 'Print' %>" aria-label="<%= typeof t === 'function' ? t('print') : 'Print' %>">
-                          <span class="docmd-btn-icon"><%- renderIcon('printer', { class: 'icon-print' }) %></span>
-                          <span class="docmd-btn-text"><%= typeof t === 'function' ? t('print') : 'Print' %></span>
+                        <div class="docmd-action-menu" role="menu">
+                          <button type="button" class="docmd-action-item docmd-export-md-btn" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('file-code') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('downloadMarkdown') : 'Download Markdown' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadMarkdownDesc') : 'Save page source as .md' %></small>
+                            </span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-export-txt-btn" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('file-text') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('downloadPlainText') : 'Download Plain Text' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadPlainTextDesc') : 'Clean readable .txt document' %></small>
+                            </span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-export-json-btn" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('braces') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('downloadJson') : 'Download JSON Context' %></strong>
+                              <small><%= typeof t === 'function' ? t('downloadJsonDesc') : 'Structured page data for pipelines' %></small>
+                            </span>
+                          </button>
+                          <% if (_isPrintEnabled) { %>
+                          <button type="button" class="docmd-action-item print-button" role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('printer') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('printSavePdf') : 'Print / Save as PDF' %></strong>
+                              <small><%= typeof t === 'function' ? t('printSavePdfDesc') : 'Print-ready layout or PDF export' %></small>
+                            </span>
+                          </button>
+                          <% } %>
+                        </div>
+                      </div>
+
+                      <% if (_copyWidgetsConfig?.enabled !== false && _copyWidgetsConfig?.aiShare !== false) { %>
+                      <div class="docmd-action-pill" data-action-menu="ai">
+                        <button type="button" class="docmd-action-trigger" aria-haspopup="true" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('askAi') : 'Ask AI' %>">
+                          <span class="docmd-action-icon"><%- renderIcon('sparkles') %></span>
+                          <span class="docmd-action-label"><span><%= typeof t === 'function' ? t('askAi') : 'Ask AI' %></span></span>
                         </button>
+                        <div class="docmd-action-menu" role="menu">
+                          <% if (_hasDocmdAssistant) { %>
+                          <button type="button" class="docmd-action-item docmd-ai-assistant-trigger-btn" data-ai-open-assistant role="menuitem">
+                            <span class="docmd-action-item-icon"><%- renderIcon('sparkles') %></span>
+                            <span class="docmd-action-item-text">
+                              <strong><%= typeof t === 'function' ? t('askDocmdAssistant') : 'Ask docmd Assistant' %></strong>
+                              <small><%= typeof t === 'function' ? t('askDocmdAssistantDesc') : 'Ask about this page in the built-in AI chat' %></small>
+                            </span>
+                          </button>
+                          <div class="docmd-action-divider" role="separator"></div>
+                          <% } %>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="chatgpt" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08L8.704 5.46a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/></svg></span>
+                            <span class="docmd-action-item-text">
+                              <strong>Open in ChatGPT</strong>
+                              <small>Ask questions about this page</small>
+                            </span>
+                            <span class="docmd-action-ext"><%- renderIcon('arrow-up-right') %></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="claude" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.304 3.541l-3.68 16.918h-2.75l3.68-16.918h2.75zm-7.55 0L4.1 20.459h2.89l1.28-4.12h4.91l.83 4.12h2.84L13.15 3.541h-3.396zm-.72 10.33l1.79-5.77 1.18 5.77H9.034z"/></svg></span>
+                            <span class="docmd-action-item-text">
+                              <strong>Open in Claude</strong>
+                              <small>Analyze and discuss with Claude</small>
+                            </span>
+                            <span class="docmd-action-ext"><%- renderIcon('arrow-up-right') %></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="perplexity" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M5 6l7 6 7-6M5 18l7-6 7 6M5 6v12M19 6v12"/></svg></span>
+                            <span class="docmd-action-item-text">
+                              <strong>Open in Perplexity</strong>
+                              <small>Research with live citations</small>
+                            </span>
+                            <span class="docmd-action-ext"><%- renderIcon('arrow-up-right') %></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="gemini" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.2 4.8 9.3 10 10-5.2.7-9.3 4.8-10 10-.7-5.2-4.8-9.3-10-10 5.2-.7 9.3-4.8 10-10z"/></svg></span>
+                            <span class="docmd-action-item-text">
+                              <strong>Open in Gemini</strong>
+                              <small>Explore this page with Gemini</small>
+                            </span>
+                            <span class="docmd-action-ext"><%- renderIcon('arrow-up-right') %></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="grok" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M19 5L5 19"/></svg></span>
+                            <span class="docmd-action-item-text">
+                              <strong>Open in Grok</strong>
+                              <small>Ask Grok about this guide</small>
+                            </span>
+                            <span class="docmd-action-ext"><%- renderIcon('arrow-up-right') %></span>
+                          </button>
+                          <button type="button" class="docmd-action-item docmd-ai-share-btn" data-ai-provider="mistral" role="menuitem">
+                            <span class="docmd-action-item-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h4v4H3V4zm14 0h4v4h-4V4zM3 10h8v4H3v-4zm10 0h8v4h-8v-4zM3 16h4v4H3v-4zm7 0h4v4h-4v-4zm7 0h4v4h-4v-4z"/></svg></span>
+                            <span class="docmd-action-item-text">
+                              <strong>Open in Le Chat</strong>
+                              <small>Continue in Mistral Le Chat</small>
+                            </span>
+                            <span class="docmd-action-ext"><%- renderIcon('arrow-up-right') %></span>
+                          </button>
+                        </div>
+                      </div>
                       <% } %>
                     </div>
                   <% } %>
                 </div>
-                <% if (headerConfig?.enabled===false) { %>
-                  <h1>
-                    <%= pageTitle %>
-                  </h1>
                 <% } else { %>
-                  <h1 class="docmd-focus-title">
-                    <%= pageTitle %>
-                  </h1>
+                  <div id="docmd-raw-markdown" data-content="<%= encodeURIComponent(rawMarkdown) %>" style="display: none;"></div>
                 <% } %>
-                <%- content %>
-                <% if (config.pageNavigation && (prevPage || nextPage)) { %>
-                  <div class="page-navigation">
+
+                <% const _hasContentH1 = typeof content === 'string' && /<h1[\s>]/i.test(content); %>
+                <% if (_isArticleLayout) { %>
+                  <header class="docmd-article-header">
+                    <% if (pageTitle && !_hasContentH1) { %>
+                      <h1 class="docmd-article-title"><%= pageTitle %></h1>
+                    <% } %>
+                    <% if (description) { %>
+                      <p class="docmd-article-lead"><%= description %></p>
+                    <% } %>
+                    <%
+                      const _metaItems = [];
+                      if (_articleAuthor) _metaItems.push('author');
+                      if (_articleDateFmt) _metaItems.push('date');
+                      if (locals.readingTime) _metaItems.push('read');
+                    %>
+                    <% if (_metaItems.length > 0) { %>
+                      <div class="docmd-article-meta">
+                        <% _metaItems.forEach((kind, mIdx) => { %>
+                          <% if (mIdx > 0) { %><span class="docmd-article-sep" aria-hidden="true">·</span><% } %>
+                          <% if (kind === 'author') { %>
+                            <span class="docmd-article-author">
+                              <strong><%= _articleAuthor %></strong><% if (_articleAuthorRole) { %><span class="docmd-article-role">, <%= _articleAuthorRole %></span><% } %>
+                            </span>
+                          <% } else if (kind === 'date') { %>
+                            <time datetime="<%= _articleDateRaw %>"><%= _articleDateFmt %></time>
+                          <% } else if (kind === 'read') { %>
+                            <span><%= readingTime %> <%= typeof t === 'function' ? t('minRead') : 'min read' %></span>
+                          <% } %>
+                        <% }) %>
+                      </div>
+                    <% } %>
+                    <% if (_articleCoverSafe) { %>
+                      <figure class="docmd-article-cover">
+                        <img src="<%= _articleCoverSafe %>" alt="<%= pageTitle || '' %>" loading="eager" decoding="async">
+                      </figure>
+                    <% } %>
+                  </header>
+                <% } else if (config.autoTitleFromH1 !== false && pageTitle && !_hasContentH1 && !_isLandingLayout) { %>
+                  <h1><%= pageTitle %></h1>
+                <% } else if (!_isLandingLayout) { %>
+                  <h1 class="docmd-focus-title"><%= pageTitle %></h1>
+                <% } %>
+
+                <article class="docmd-prose">
+                  <%- content %>
+                </article>
+
+                <% if (_showPageNav && (prevPage || nextPage)) { %>
+                  <nav class="page-navigation" aria-label="Page navigation">
                     <% if (prevPage) { %>
                       <a href="<%= prevPage.url %>" class="prev-page">
                         <%- renderIcon('arrow-left', { class: 'page-nav-icon' }) %>
-                        <span><small><%= typeof t === 'function' ? t('previous') : 'Previous' %></small><strong>
-                            <%= prevPage.title %>
-                          </strong></span>
+                        <span>
+                          <small><%= _isArticleLayout ? (typeof t === 'function' ? t('newerPost') : 'Newer post') : (typeof t === 'function' ? t('previous') : 'Previous') %></small>
+                          <strong><%= prevPage.title %></strong>
+                        </span>
                       </a>
                     <% } else { %>
-                      <div class="prev-page-placeholder">
-                      </div>
+                      <div class="prev-page-placeholder"></div>
                     <% } %>
                     <% if (nextPage) { %>
                       <a href="<%= nextPage.url %>" class="next-page">
-                        <span><small><%= typeof t === 'function' ? t('next') : 'Next' %></small>
-                          <strong>
-                            <%= nextPage.title %>
-                          </strong></span>
+                        <span>
+                          <small><%= _isArticleLayout ? (typeof t === 'function' ? t('olderPost') : 'Older post') : (typeof t === 'function' ? t('next') : 'Next') %></small>
+                          <strong><%= nextPage.title %></strong>
+                        </span>
                         <%- renderIcon('arrow-right', { class: 'page-nav-icon' }) %>
                       </a>
                     <% } else { %>
-                      <div class="next-page-placeholder">
-                      </div>
+                      <div class="next-page-placeholder"></div>
                     <% } %>
-                  </div>
+                  </nav>
+                <% } %>
+
+                <% if (_showFooterActions) { %>
+                <div class="page-footer-actions">
+                  <% if (locals.frontmatter && locals.frontmatter._git && locals.frontmatter._git.lastUpdatedTimestamp) { %>
+                    <span class="git-last-updated" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>">
+                      <svg class="git-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                      </svg>
+                      <span class="git-label"><%= typeof t === 'function' ? t('lastUpdated') : 'Last updated' %>:</span>
+                      <span class="git-time" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>"></span>
+                      <% if (locals.frontmatter._git.commits && locals.frontmatter._git.commits.length > 0) { %>
+                      <div class="git-commit-tooltip" role="tooltip">
+                        <div class="git-tooltip-title"><%= typeof t === 'function' ? t('recentCommits') : 'Recent commits' %></div>
+                        <ul class="git-commit-list">
+                          <% locals.frontmatter._git.commits.slice(0, 6).forEach(function(commit) { %>
+                            <li class="git-commit-item">
+                              <div class="git-commit-avatar" title="<%= commit.author %>">
+                                <% if (commit.avatarUrl) { %>
+                                  <img src="<%= commit.avatarUrl %>" alt="<%= commit.author %>">
+                                <% } else { %>
+                                  <%= commit.author.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() %>
+                                <% } %>
+                              </div>
+                              <div class="git-commit-details">
+                                <div class="git-commit-message" title="<%= commit.message %>"><%= commit.message.length > 40 ? commit.message.substring(0, 37) + '...' : commit.message %></div>
+                                <div class="git-commit-meta">
+                                  <span class="git-commit-author"><%= commit.author %></span>
+                                  <span class="git-commit-time" data-timestamp="<%= commit.timestamp %>"></span>
+                                </div>
+                              </div>
+                            </li>
+                          <% }); %>
+                        </ul>
+                      </div>
+                      <% } %>
+                    </span>
+                  <% } %>
+                  <% if (editUrl) { %>
+                    <a href="<%= editUrl %>" target="_blank" rel="noopener noreferrer" class="edit-link">
+                      <%- renderIcon('square-pen') %> <%= editLinkText %>
+                    </a>
+                  <% } %>
+                </div>
+                <% } %>
+
+                <% if (!_isArticleLayout) { %>
+                <%- await include('partials/footer', { footerConfig: locals.footerConfig, footerHtml: locals.footerHtml, config: locals.config, siteRootAbs: locals.siteRootAbs, isOfflineMode: locals.isOfflineMode, relativePathToRoot, assetBaseUrl, renderIcon, logo: locals.logo, siteTitle: locals.siteTitle, blogRssRelPath: locals.blogRssRelPath, t: typeof t === 'function' ? t : null }) %>
                 <% } %>
               </div>
-              <% 
-                const _hasTocTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-top'] || (config.layout.banner && config.layout.banner.position === 'toc-top')));
-                const _hasTocBottomBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-bottom'] || (config.layout.banner && config.layout.banner.position === 'toc-bottom')));
-              %>
-              <% if (!_tocDisabled || _hasTocTopBanner || _hasTocBottomBanner) { %>
-              <div class="toc-sidebar">
-                <% if (_hasTocTopBanner) { %>
-                  <div class="toc-banner-wrapper">
-                    <%- await include('partials/banner', { position: 'toc-top', banner: config.layout.banners?.['toc-top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
+
+              <% if (_showArticleShare && !_showTocRail) { %>
+              <aside class="docmd-article-share-rail" aria-label="<%= typeof t === 'function' ? t('share') : 'Share' %>">
+                <div class="docmd-article-share-sticky">
+                  <div class="docmd-share-buttons">
+                    <button type="button" class="docmd-share-btn" data-share-copy aria-label="Copy link" title="Copy link">
+                      <%- renderIcon('link') %>
+                    </button>
+                    <button type="button" class="docmd-share-btn" data-share-network="x" aria-label="Share on X" title="Share on X">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    </button>
+                    <button type="button" class="docmd-share-btn" data-share-network="linkedin" aria-label="Share on LinkedIn" title="Share on LinkedIn">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+                    </button>
+                    <button type="button" class="docmd-share-btn" data-share-network="reddit" aria-label="Share on Reddit" title="Share on Reddit">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5.8 11.33c.02.14.03.28.03.42 0 2.15-2.5 3.9-5.58 3.9-3.08 0-5.58-1.75-5.58-3.9 0-.14.01-.28.03-.42a1.4 1.4 0 0 1-.53-1.1c0-.78.63-1.41 1.41-1.41.38 0 .72.15.97.39.96-.67 2.27-1.1 3.72-1.15l.71-3.32a.3.3 0 0 1 .36-.23l2.33.5a1 1 0 1 1-.13.59l-2.06-.44-.62 2.9c1.41.06 2.69.49 3.63 1.15.25-.24.59-.39.97-.39.78 0 1.41.63 1.41 1.41 0 .45-.21.84-.53 1.1zM9.75 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm4.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-4.12 3.13a.29.29 0 0 0 .41 0c.43.42 1.14.57 1.46.57.32 0 1.03-.15 1.46-.57a.29.29 0 0 0-.41-.41c-.3.3-.83.4-.99.4h-.12c-.16 0-.69-.1-.99-.4a.29.29 0 0 0-.41.41z"/></svg>
+                    </button>
+                    <button type="button" class="docmd-share-btn" data-share-network="hn" aria-label="Share on Hacker News" title="Share on Hacker News">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm6.86 10.22V18h2.28v-4.78L16.85 6h-2.52l-2.32 4.86L9.7 6H7.15l3.71 7.22z"/></svg>
+                    </button>
+                    <button type="button" class="docmd-share-btn" data-share-network="email" aria-label="Share via Email" title="Share via Email">
+                      <%- renderIcon('mail') %>
+                    </button>
                   </div>
-                <% } %>
-                <% if (!_tocDisabled) { %>
-                  <%- await include('toc', { content, headings, navigationHtml, isActivePage, t: typeof t === 'function' ? t : null }) %>
-                <% } %>
-                <% if (_hasTocBottomBanner) { %>
-                  <div class="toc-banner-wrapper">
-                    <%- await include('partials/banner', { position: 'toc-bottom', banner: config.layout.banners?.['toc-bottom'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
-                  </div>
-                <% } %>
-              </div>
+                </div>
+              </aside>
               <% } %>
-            </div>
-            <div class="page-footer-actions">
-              <%# Git Plugin: Last updated timestamp (core plugin, always inject) %>
-              <% if (locals.frontmatter && locals.frontmatter._git && locals.frontmatter._git.lastUpdatedTimestamp) { %>
-                <span class="git-last-updated" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>">
-                  <svg class="git-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 16 14"></polyline>
-                  </svg>
-                  <span class="git-label"><%= typeof t === 'function' ? t('lastUpdated') : 'Last updated' %>:</span>
-                  <span class="git-time" data-timestamp="<%= locals.frontmatter._git.lastUpdatedTimestamp %>"></span>
-                  <% if (locals.frontmatter._git.commits && locals.frontmatter._git.commits.length > 0) { %>
-                  <div class="git-commit-tooltip" role="tooltip">
-                    <div class="git-tooltip-title"><%= typeof t === 'function' ? t('recentCommits') : 'Recent commits' %></div>
-                    <ul class="git-commit-list">
-                      <% locals.frontmatter._git.commits.slice(0, 6).forEach(function(commit) { %>
-                        <li class="git-commit-item">
-                          <div class="git-commit-avatar" title="<%= commit.author %>">
+
+              <% if (_showTocRail) { %>
+              <aside class="toc-sidebar" aria-label="<%= typeof t === 'function' ? t('onThisPage') : 'On this page' %>">
+                <div class="toc-scroll-area">
+                  <% if (_hasTocTopBanner) { %>
+                    <div class="toc-banner-wrapper">
+                      <%- await include('partials/banner', { position: 'toc-top', banner: config.layout.banners?.['toc-top'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
+                    </div>
+                  <% } %>
+                  <%- await include('toc', { content, headings, navigationHtml, isActivePage, t: typeof t === 'function' ? t : null }) %>
+                  <% if (_hasTocBottomBanner) { %>
+                    <div class="toc-banner-wrapper">
+                      <%- await include('partials/banner', { position: 'toc-bottom', banner: config.layout.banners?.['toc-bottom'] || config.layout.banner, config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
+                    </div>
+                  <% } %>
+                </div>
+
+                <%
+                  const _gitData = locals.frontmatter && locals.frontmatter._git;
+                  const _hasGitHistory = Boolean(_gitData && Array.isArray(_gitData.commits) && _gitData.commits.length > 0);
+                %>
+                <div class="toc-bottom-dock" data-dock-view="main">
+                  <div class="toc-dock-main">
+                    <% if (_gitData && _gitData.lastUpdatedTimestamp) { %>
+                      <% if (_hasGitHistory) { %>
+                        <button type="button" class="toc-dock-btn toc-git-trigger" aria-label="<%= typeof t === 'function' ? t('recentCommits') : 'View commit history' %>">
+                          <span class="toc-dock-icon"><%- renderIcon('history') %></span>
+                          <span class="toc-dock-text">
+                            <span class="toc-dock-label"><%= typeof t === 'function' ? t('lastUpdated') : 'Updated' %></span>
+                            <span class="git-time" data-timestamp="<%= _gitData.lastUpdatedTimestamp %>"></span>
+                          </span>
+                          <span class="toc-dock-chevron"><%- renderIcon('chevron-right') %></span>
+                        </button>
+                      <% } else { %>
+                        <div class="toc-dock-btn toc-dock-static">
+                          <span class="toc-dock-icon"><%- renderIcon('clock') %></span>
+                          <span class="toc-dock-text">
+                            <span class="toc-dock-label"><%= typeof t === 'function' ? t('lastUpdated') : 'Updated' %></span>
+                            <span class="git-time" data-timestamp="<%= _gitData.lastUpdatedTimestamp %>"></span>
+                          </span>
+                        </div>
+                      <% } %>
+                    <% } %>
+
+                    <% if (editUrl) { %>
+                      <a href="<%= editUrl %>" target="_blank" rel="noopener noreferrer" class="toc-dock-btn toc-dock-edit">
+                        <span class="toc-dock-icon"><%- renderIcon('square-pen') %></span>
+                        <span class="toc-dock-text"><%= editLinkText %></span>
+                        <span class="toc-dock-ext"><%- renderIcon('arrow-up-right') %></span>
+                      </a>
+                    <% } %>
+
+                    <button type="button" class="toc-dock-btn docmd-scroll-top-btn" aria-label="<%= typeof t === 'function' ? t('goToTop') : 'Scroll to top' %>">
+                      <span class="toc-dock-icon"><%- renderIcon('arrow-up') %></span>
+                      <span class="toc-dock-text"><%= typeof t === 'function' ? t('goToTop') : 'Scroll to top' %></span>
+                    </button>
+
+                    <div class="toc-dock-ai-slot" id="docmd-toc-ai-slot"></div>
+                  </div>
+
+                  <% if (_hasGitHistory) { %>
+                  <div class="toc-dock-history" aria-label="<%= typeof t === 'function' ? t('recentCommits') : 'Commit history' %>">
+                    <div class="toc-dock-history-header">
+                      <button type="button" class="toc-dock-back-btn" aria-label="Back">
+                        <%- renderIcon('arrow-left') %>
+                      </button>
+                      <span class="toc-dock-history-title"><%= typeof t === 'function' ? t('recentCommits') : 'Recent commits' %></span>
+                    </div>
+                    <ul class="toc-dock-commit-list">
+                      <% _gitData.commits.slice(0, 6).forEach(function(commit) { %>
+                        <li class="toc-dock-commit-item">
+                          <div class="toc-dock-commit-avatar" title="<%= commit.author %>">
                             <% if (commit.avatarUrl) { %>
                               <img src="<%= commit.avatarUrl %>" alt="<%= commit.author %>">
                             <% } else { %>
                               <%= commit.author.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase() %>
                             <% } %>
                           </div>
-                          <div class="git-commit-details">
-                            <div class="git-commit-message" title="<%= commit.message %>"><%= commit.message.length > 40 ? commit.message.substring(0, 37) + '...' : commit.message %></div>
-                            <div class="git-commit-meta">
-                              <span class="git-commit-author"><%= commit.author %></span>
-                              <span class="git-commit-date" data-timestamp="<%= commit.timestamp %>"></span>
+                          <div class="toc-dock-commit-body">
+                            <div class="toc-dock-commit-msg" title="<%= commit.message %>"><%= commit.message %></div>
+                            <div class="toc-dock-commit-meta">
+                              <span class="toc-dock-commit-author"><%= commit.author %></span>
+                              <span class="git-time toc-dock-commit-date" data-timestamp="<%= commit.timestamp %>"></span>
                             </div>
                           </div>
                         </li>
@@ -370,39 +908,38 @@
                     </ul>
                   </div>
                   <% } %>
-                </span>
-              <% } %>
-              <span class="git-spacer"></span>
-              <% if (locals.editUrl) { %>
-                <a href="<%= editUrl %>" target="_blank" rel="noopener noreferrer" class="edit-link">
-                  <%- renderIcon('pencil') %>
-                  <%= editLinkText %>
-                </a>
+                </div>
+              </aside>
               <% } %>
             </div>
           </main>
-          <%- await include('partials/footer', { footerConfig, config, relativePathToRoot, assetBaseUrl, logo, siteTitle,
-            footerHtml, t: typeof t === 'function' ? t : null }) %>
         </div>
       </div>
-      <% if (locals.allLocales && allLocales && allLocales.length > 1) { %>
+    </div>
+
+    <% if (_isArticleLayout) { %>
+    <div class="docmd-article-footer-wrap">
+      <%- await include('partials/footer', { footerConfig: locals.footerConfig, footerHtml: locals.footerHtml, config: locals.config, siteRootAbs: locals.siteRootAbs, isOfflineMode: locals.isOfflineMode, relativePathToRoot, assetBaseUrl, renderIcon, logo: locals.logo, siteTitle: locals.siteTitle, blogRssRelPath: locals.blogRssRelPath, t: typeof t === 'function' ? t : null }) %>
+    </div>
+    <% } %>
+
+    <%- await include('partials/cookie-consent', { config, t: typeof t === 'function' ? t : null }) %>
+
+    <% if (locals.allLocales && allLocales && allLocales.length > 1) { %>
       <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-manifest.js?v=<%= buildHash %>" defer></script>
-      <% } %>
-      <% if (locals.pageVariables && Object.keys(pageVariables).length > 0) { %>
+    <% } %>
+    <% if (locals.pageVariables && Object.keys(pageVariables).length > 0) { %>
       <script>window.__DOCMD_VARIABLES__ = <%- JSON.stringify(pageVariables).replace(/</g, '\\u003c') %>;</script>
-      <% } %>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>" defer></script>
-      <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>" defer></script>
-      <%- pluginBodyScriptsHtml || '' %>
-      <% (customJsFiles || []).forEach(jsFile=> {
-        if (jsFile && jsFile.trim() !== '') { %>
-        <script
-          src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>" defer></script>
-        <% }
-      }); %>
-      <%# Cookie consent dialog (new in 0.8.7). Rendered only when config.cookie is set. %>
-      <% if (locals.config && config.cookie && config.cookie.enabled !== false) { %>
-        <%- await include('partials/cookie-consent', { config, relativePathToRoot, assetBaseUrl, renderIcon, t: typeof t === 'function' ? t : null }) %>
-      <% } %>
+    <% } %>
+    <script src="<%= assetBaseUrl %>assets/js/docmd-runtime.js?v=<%= buildHash %>" defer></script>
+    <% if (locals.i18nStringMode) { %>
+      <script src="<%= assetBaseUrl %>assets/js/docmd-i18n-strings.js?v=<%= buildHash %>" defer></script>
+    <% } %>
+    <script src="<%= assetBaseUrl %>assets/js/docmd-main.js?v=<%= buildHash %>" defer></script>
+    <%- pluginBodyScriptsHtml || '' %>
+    <% (customJsFiles || []).forEach(jsFile => {
+      if (jsFile && jsFile.trim() !== '') { %>
+      <script src="<%= assetBaseUrl %><%= jsFile.startsWith('/') ? jsFile.substring(1) : jsFile %>?v=<%= buildHash %>" defer></script>
+    <% } }); %>
   </body>
 </html>

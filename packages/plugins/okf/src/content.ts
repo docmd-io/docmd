@@ -38,8 +38,11 @@ const PATH_TYPE_MAP: Array<[RegExp, string]> = [
 ];
 
 export function slugify(input: string): string {
-  return String(input || '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'bundle';
+  let s = String(input || '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+/, '');
+  while (s.endsWith('-')) s = s.slice(0, -1);
+  return s.slice(0, 80) || 'bundle';
 }
 
 export function resolveType(

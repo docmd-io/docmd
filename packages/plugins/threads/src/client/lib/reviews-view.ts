@@ -1,10 +1,12 @@
 /** Same segment slug the site generator applies to output paths. */
 function slugSegment(seg: string): string {
-  return seg
+  let s = seg
     .replace(/\s+/g, '-')
     .replace(/[^a-zA-Z0-9\-_.~]/g, '-')
     .replace(/-{2,}/g, '-')
-    .replace(/^-+|-+$/g, '') || seg;
+    .replace(/^-+/, '');
+  while (s.endsWith('-')) s = s.slice(0, -1);
+  return s || seg;
 }
 
 /**

@@ -83,13 +83,43 @@ export function scriptLiteral(value: unknown): string {
  * event handlers; the trust model + sanitised <script>/<style>/URI removal is
  * the structural fence.
  */
+function stripHtmlTagBlocks(html: string, tagName: string): string {
+  const openToken = `<${tagName}`;
+  const closeToken = `</${tagName}`;
+  let out = html;
+  while (true) {
+    const lower = out.toLowerCase();
+    const start = lower.indexOf(openToken);
+    if (start === -1) break;
+    const afterOpen = start + openToken.length;
+    const nextChar = lower[afterOpen];
+    // Ensure tag boundary (whitespace, '>', '/', or end-of-string) so e.g. <scripting> isn't mis-parsed
+    if (nextChar && /[a-z0-9_-]/.test(nextChar)) {
+      // Skip past this non-matching prefix by advancing search
+      const tail = stripHtmlTagBlocks(out.slice(afterOpen), tagName);
+      out = out.slice(0, afterOpen) + tail;
+      break;
+    }
+    const closeIdx = lower.indexOf(closeToken, afterOpen);
+    if (closeIdx === -1) {
+      out = out.slice(0, start);
+      break;
+    }
+    const closeEnd = lower.indexOf('>', closeIdx + closeToken.length);
+    if (closeEnd === -1) {
+      out = out.slice(0, start);
+      break;
+    }
+    out = out.slice(0, start) + out.slice(closeEnd + 1);
+  }
+  return out;
+}
+
 export function sanitizeHeadInjection(html: string): string {
   if (typeof html !== 'string' || html.length === 0) return '';
-  let out = html;
-  // Strip <script>...</script> blocks
-  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, '');
-  // Strip <style>...</style> blocks
-  out = out.replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, '');
+  // Linear-time index-based removal of <script> and <style> blocks (CWE-116 / CWE-79)
+  let out = stripHtmlTagBlocks(html, 'script');
+  out = stripHtmlTagBlocks(out, 'style');
   // Neutralise javascript: / vbscript: URIs in href / src attributes.
   // The pattern requires a real opening tag followed by attribute list, so
   // escaped text like "&lt;a href=javascript:...&gt;" is not affected.

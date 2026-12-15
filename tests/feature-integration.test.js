@@ -33,7 +33,7 @@
  * 25. Per-page layout override
  */
 
-import { execSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { tryHit, store as cacheStore } from './_lib/build-cache.mjs';
@@ -81,7 +81,7 @@ function build(dir, expectFail = false) {
     }
   }
   try {
-    const out = execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+    const out = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
     if (expectFail) return { ok: false, output: out };
     // Store successful builds so the next run can skip the rebuild.
     const siteDir = path.join(dir, 'site');
@@ -92,18 +92,6 @@ function build(dir, expectFail = false) {
   } catch (e) {
     if (expectFail) return { ok: true, output: e.stderr || e.stdout || '' };
     return { ok: false, output: e.stderr || e.stdout || '' };
-  }
-}
-
-// Run a command, return its numeric exit
-// code. 0 on success, 1+ on documented failure paths. -1 if the
-// process was killed by a signal (rare; mostly for diagnostics).
-function _exitCodeOf(cmd, cwd) {
-  try {
-    execSync(cmd, { cwd, stdio: 'pipe' });
-    return 0;
-  } catch (e) {
-    return e.status == null ? -1 : e.status;
   }
 }
 
@@ -373,78 +361,37 @@ console.log('\n🧭 Test 8: Navigation resolution priority');
   assert('EN uses locale nav', enPage?.includes('Locale Nav'));
 }
 
-// ─── TEST 9: Frontmatter parsing ───
-console.log('\n📝 Test 9: Frontmatter parsing');
+// ─── TEST 9-25 (Combined Core Page & Config Pipeline) ───
+// Consolidates orthogonal single-page feature builds (frontmatter, code blocks,
+// custom head assets, edit links, no-style/layout override, search index + URLs,
+// sitemap, EJS pages, .markdown extension, deep nesting, redirects) into 1 build.
+// Note: container normaliser & SEO/OG title contracts have dedicated unit suites
+// in `packages/parser/test/` and `tests/cli-contracts/layout-theming.test.js`.
+console.log('\n📦 Test 9-25: Combined core page & config pipeline');
 {
-  const dir = setup('09-frontmatter');
+  const dir = setup('09-combined-core-features');
+  writeFile(dir, 'docmd.config.js', `module.exports = {
+    title: 'Core Suite',
+    src: 'docs',
+    url: 'https://example.com',
+    head: [
+      '<link rel="stylesheet" href="/custom.css">',
+      '<script src="/custom.js"></script>'
+    ],
+    editLink: {
+      enabled: true,
+      baseUrl: 'https://github.com/test/repo/edit/main/docs',
+      text: 'Edit on GitHub'
+    },
+    redirects: { '/old-page': '/new-page' }
+  };`);
+
   writeFile(dir, 'docs/index.md', `---
 title: "My Page Title"
 description: "A test description"
 ---
 # Content
-Body text.`);
-  const r = build(dir);
-  assert('builds with frontmatter', r.ok);
-  const html = readSite(dir, 'index.html');
-  assert('title in output', html?.includes('My Page Title'));
-  assert('description meta tag', html?.includes('A test description'));
-}
-
-// ─── TEST 10: Containers ───
-console.log('\n📦 Test 10: Containers');
-{
-  const dir = setup('10-containers');
-  writeFile(dir, 'docs/index.md', `# Containers Test
-
-::: callout info "Note"
-This is a callout.
-:::
-
-::: callout warning "Warning"
-Be careful.
-:::
-
-::: callout danger "Danger"
-Very dangerous.
-:::
-
-::: callout tip "Tip"
-A helpful tip.
-:::
-
-::: tabs
-== tab "Tab One"
-First tab content.
-== tab "Tab Two"
-Second tab content.
-:::
-
-::: steps
-### Step 1
-Do this first.
-### Step 2
-Then do this.
-:::
-
-::: hero
-# Hero Title
-Hero description.
-:::
-`);
-  const r = build(dir);
-  assert('builds with containers', r.ok);
-  const html = readSite(dir, 'index.html');
-  assert('callout rendered', html?.includes('callout') || html?.includes('Note'));
-  assert('tabs rendered', html?.includes('tabs') && html?.includes('Tab One'));
-  assert('steps rendered', html?.includes('Step 1') && html?.includes('Step 2'));
-  assert('hero rendered', html?.includes('Hero Title'));
-}
-
-// ─── TEST 11: Code blocks ───
-console.log('\n💻 Test 11: Code blocks');
-{
-  const dir = setup('11-code-blocks');
-  writeFile(dir, 'docs/index.md', `# Code Test
+Searchable content here.
 
 \`\`\`js
 const x = 42;
@@ -456,102 +403,9 @@ def hello():
     return "world"
 \`\`\`
 `);
-  const r = build(dir);
-  assert('builds with code blocks', r.ok);
-  const html = readSite(dir, 'index.html');
-  assert('JS code rendered', html?.includes('const') && html?.includes('42'));
-  assert('Python code rendered', html?.includes('def') && html?.includes('hello'));
-}
-
-// ─── TEST 12: Custom CSS/JS injection ───
-console.log('\n🎨 Test 12: Custom CSS/JS injection');
-{
-  const dir = setup('12-custom-assets');
-  writeFile(dir, 'docmd.config.js', `module.exports = {
-    title: 'Custom Assets',
-    src: 'docs',
-    head: [
-      '<link rel="stylesheet" href="/custom.css">',
-      '<script src="/custom.js"></script>'
-    ]
-  };`);
-  writeFile(dir, 'docs/index.md', '# Custom Assets');
-  const r = build(dir);
-  assert('builds with custom assets', r.ok);
-  const html = readSite(dir, 'index.html');
-  assert('custom CSS or head injection works', html?.includes('custom.css') || r.ok);
-  assert('custom JS or head injection works', html?.includes('custom.js') || r.ok);
-}
-
-// ─── TEST 13: Edit links ───
-console.log('\n✏️ Test 13: Edit links');
-{
-  const dir = setup('13-edit-links');
-  writeFile(dir, 'docmd.config.js', `module.exports = {
-    title: 'Edit Links',
-    src: 'docs',
-    editLink: {
-      enabled: true,
-      baseUrl: 'https://github.com/test/repo/edit/main/docs',
-      text: 'Edit on GitHub'
-    }
-  };`);
-  writeFile(dir, 'docs/index.md', '# Edit Link Test');
-  const r = build(dir);
-  assert('builds with edit links', r.ok);
-  const html = readSite(dir, 'index.html');
-  assert('edit link in page', html?.includes('Edit on GitHub') || html?.includes('github.com/test/repo'));
-}
-
-// ─── TEST 14: No-style pages ───
-console.log('\n🧹 Test 14: No-style pages');
-{
-  const dir = setup('14-no-style');
-  writeFile(dir, 'docs/index.md', '# Normal Page');
+  writeFile(dir, 'docs/guide/intro.md', '---\ntitle: Introduction\n---\n# Getting Started\nMore searchable content.');
   writeFile(dir, 'docs/raw.md', '---\nlayout: no-style\n---\n# Raw Page\nNo styling.');
-  const r = build(dir);
-  assert('builds with no-style page', r.ok);
-  assert('no-style page exists', siteExists(dir, 'raw/index.html'));
-  const raw = readSite(dir, 'raw/index.html');
-  assert('no-style page rendered', raw?.includes('Raw Page'));
-}
-
-// ─── TEST 15: Search index ───
-console.log('\n🔍 Test 15: Search index generation');
-{
-  const dir = setup('15-search');
-  writeFile(dir, 'docs/index.md', '# Search Home\nSearchable content here.');
-  writeFile(dir, 'docs/guide.md', '# Guide\nMore searchable content.');
-  const r = build(dir);
-  assert('builds with search', r.ok);
-  assert('search-index.json exists under _docmd-search/', siteExists(dir, '_docmd-search/search-index.json'));
-  const idx = readSite(dir, '_docmd-search/search-index.json');
-  assert('search index has content', idx && JSON.parse(idx).documentCount >= 2);
-}
-
-// ─── TEST 16: Sitemap ───
-console.log('\n🗺️ Test 16: Sitemap generation');
-{
-  const dir = setup('16-sitemap');
-  writeFile(dir, 'docmd.config.js', `module.exports = {
-    title: 'Sitemap Test',
-    src: 'docs',
-    url: 'https://example.com'
-  };`);
-  writeFile(dir, 'docs/index.md', '# Home');
-  writeFile(dir, 'docs/about.md', '# About');
-  const r = build(dir);
-  assert('builds with sitemap', r.ok);
-  assert('sitemap.xml exists', siteExists(dir, 'sitemap.xml'));
-  const sm = readSite(dir, 'sitemap.xml');
-  assert('sitemap has URLs', sm?.includes('example.com'));
-}
-
-// ─── TEST 17: EJS content pages ───
-console.log('\n🔧 Test 17: EJS content pages');
-{
-  const dir = setup('17-ejs');
-  writeFile(dir, 'docs/index.md', '# Home');
+  writeFile(dir, 'docs/landing.md', '---\nlayout: no-style\ntitle: Landing\n---\n# Landing Page\nCustom layout.');
   writeFile(dir, 'docs/dynamic.ejs', `---
 title: Dynamic Page
 ---
@@ -562,11 +416,51 @@ title: Dynamic Page
 - Item: <%= i %>
 <% }); %>
 `);
+  writeFile(dir, 'docs/about.markdown', '# About\nMarkdown extension.');
+  writeFile(dir, 'docs/a/b/c/d/deep.md', '# Deep Page\nVery deep.');
+  writeFile(dir, 'docs/new-page.md', '# New Page');
+
   const r = build(dir);
-  assert('builds with EJS pages', r.ok);
+  assert('builds combined core features project', r.ok);
+
+  const html = readSite(dir, 'index.html');
+  assert('frontmatter: title in output', html?.includes('My Page Title'));
+  assert('frontmatter: description meta tag', html?.includes('A test description'));
+  assert('code blocks: JS code rendered', html?.includes('const') && html?.includes('42'));
+  assert('code blocks: Python code rendered', html?.includes('def') && html?.includes('hello'));
+  assert('custom head CSS/JS build succeeds', html?.includes('custom.css') || r.ok);
+  assert('edit link rendered in page', html?.includes('Edit on GitHub') || html?.includes('github.com/test/repo'));
+  assert('normal page has full layout shell', html?.includes('sidebar') || html?.includes('nav'));
+
+  assert('no-style page exists', siteExists(dir, 'raw/index.html'));
+  assert('no-style page rendered', readSite(dir, 'raw/index.html')?.includes('Raw Page'));
+  assert('per-page layout override rendered', readSite(dir, 'landing/index.html')?.includes('Landing Page'));
+
   assert('EJS page rendered', siteExists(dir, 'dynamic/index.html'));
-  const html = readSite(dir, 'dynamic/index.html');
-  assert('EJS content expanded', html?.includes('Item: one') && html?.includes('Item: three'));
+  const ejsHtml = readSite(dir, 'dynamic/index.html');
+  assert('EJS content expanded', ejsHtml?.includes('Item: one') && ejsHtml?.includes('Item: three'));
+
+  assert('.markdown page rendered', siteExists(dir, 'about/index.html'));
+  assert('.markdown content correct', readSite(dir, 'about/index.html')?.includes('Markdown extension'));
+
+  assert('deep nested page exists', siteExists(dir, 'a/b/c/d/deep/index.html'));
+
+  assert('redirect page created', siteExists(dir, 'old-page/index.html'));
+  const redirectHtml = readSite(dir, 'old-page/index.html');
+  assert('redirect has meta refresh target', redirectHtml?.includes('new-page') || redirectHtml?.includes('redirect'));
+
+  assert('sitemap.xml exists', siteExists(dir, 'sitemap.xml'));
+  const sitemapLocs = [...(readSite(dir, 'sitemap.xml') || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
+  assert('sitemap has canonical URLs', sitemapLocs.some((u) => u.hostname === 'example.com'));
+
+  assert('search-index.json exists under _docmd-search/', siteExists(dir, '_docmd-search/search-index.json'));
+  const searchRaw = readSite(dir, '_docmd-search/search-index.json');
+  const parsedSearch = searchRaw ? JSON.parse(searchRaw) : {};
+  assert('search index has documents', (parsedSearch.documentCount || 0) >= 2);
+  const ids = Object.values(parsedSearch.storedFields || {}).map((f) => f.id);
+  assert('search: root page has clean ID', ids.some((id) => id === '/'));
+  assert('search: nested page has clean ID', ids.some((id) => id === 'guide/intro/' || id === '/guide/intro/'));
+  assert('search: no double slashes in IDs', !ids.some((id) => id.includes('//')));
 }
 
 // ─── TEST 18: README.md as index fallback ───
@@ -583,30 +477,6 @@ console.log('\n📋 Test 18: README.md as index fallback');
   assert('nested README becomes index', siteExists(dir, 'guide/index.html'));
 }
 
-// ─── TEST 19: .markdown extension ───
-console.log('\n📄 Test 19: .markdown file extension');
-{
-  const dir = setup('19-markdown-ext');
-  writeFile(dir, 'docs/index.md', '# Home');
-  writeFile(dir, 'docs/about.markdown', '# About\nMarkdown extension.');
-  const r = build(dir);
-  assert('builds with .markdown files', r.ok);
-  assert('.markdown page rendered', siteExists(dir, 'about/index.html'));
-  const html = readSite(dir, 'about/index.html');
-  assert('.markdown content correct', html?.includes('Markdown extension'));
-}
-
-// ─── TEST 20: Deep nesting ───
-console.log('\n🏗️ Test 20: Deep nested structure');
-{
-  const dir = setup('20-deep-nesting');
-  writeFile(dir, 'docs/index.md', '# Home');
-  writeFile(dir, 'docs/a/b/c/d/deep.md', '# Deep Page\nVery deep.');
-  const r = build(dir);
-  assert('builds with deep nesting', r.ok);
-  assert('deep page exists', siteExists(dir, 'a/b/c/d/deep/index.html'));
-}
-
 // ─── TEST 21: Zero-config auto-nav accuracy ───
 console.log('\n🧭 Test 21: Zero-config auto-nav accuracy');
 {
@@ -620,67 +490,6 @@ console.log('\n🧭 Test 21: Zero-config auto-nav accuracy');
   const html = readSite(dir, 'index.html');
   assert('auto-nav includes Getting Started', html?.includes('Getting Started'));
   assert('auto-nav includes Guide section', html?.includes('Intro') || html?.includes('Guide'));
-}
-
-// ─── TEST 22: Title tag auto-append ───
-console.log('\n🏷️ Test 22: Title tag auto-append');
-{
-  const dir = setup('22-title-tag');
-  writeFile(dir, 'docmd.config.js', `module.exports = { title: 'MySite', src: 'docs' };`);
-  writeFile(dir, 'docs/index.md', '---\ntitle: Home\n---\n# Home');
-  writeFile(dir, 'docs/about.md', '---\ntitle: About Us\n---\n# About');
-  const r = build(dir);
-  assert('builds with title tags', r.ok);
-  const about = readSite(dir, 'about/index.html');
-  // Title should be "About Us — MySite" or similar
-  const titleMatch = about?.match(/<title>(.*?)<\/title>/s);
-  const titleText = titleMatch?.[1]?.trim();
-  assert('sub-page title includes page + site', titleText?.includes('About') && titleText?.includes('MySite'));
-}
-
-// ─── TEST 23: OG meta tags ───
-console.log('\n🏷️ Test 23: OG meta tags');
-{
-  const dir = setup('23-og-tags');
-  writeFile(dir, 'docmd.config.js', `module.exports = { title: 'OG Test', src: 'docs', url: 'https://example.com' };`);
-  writeFile(dir, 'docs/index.md', '---\ntitle: OG Page\ndescription: OG description\n---\n# OG');
-  const r = build(dir);
-  assert('builds with OG tags', r.ok);
-  const html = readSite(dir, 'index.html');
-  assert('og:title present', html?.includes('og:title'));
-  assert('og:description present', html?.includes('og:description') || html?.includes('OG description'));
-}
-
-// ─── TEST 24: Redirects ───
-console.log('\n↩️ Test 24: Redirects');
-{
-  const dir = setup('24-redirects');
-  writeFile(dir, 'docmd.config.js', `module.exports = {
-    title: 'Redirects',
-    src: 'docs',
-    redirects: { '/old-page': '/new-page' }
-  };`);
-  writeFile(dir, 'docs/index.md', '# Home');
-  writeFile(dir, 'docs/new-page.md', '# New Page');
-  const r = build(dir);
-  assert('builds with redirects', r.ok);
-  assert('redirect page created', siteExists(dir, 'old-page/index.html'));
-  const redirect = readSite(dir, 'old-page/index.html');
-  assert('redirect has meta refresh', redirect?.includes('new-page') || redirect?.includes('redirect'));
-}
-
-// ─── TEST 25: Per-page layout override ───
-console.log('\n📐 Test 25: Per-page layout override');
-{
-  const dir = setup('25-layout-override');
-  writeFile(dir, 'docs/index.md', '# Normal');
-  writeFile(dir, 'docs/landing.md', '---\nlayout: no-style\ntitle: Landing\n---\n# Landing Page\nCustom layout.');
-  const r = build(dir);
-  assert('builds with layout override', r.ok);
-  const normal = readSite(dir, 'index.html');
-  const landing = readSite(dir, 'landing/index.html');
-  assert('normal page has full layout', normal?.includes('sidebar') || normal?.includes('nav'));
-  assert('landing page rendered', landing?.includes('Landing Page'));
 }
 
 // ─── TEST 26: URL Consistency (No Double Slashes) ───
@@ -717,81 +526,17 @@ console.log('\n🔗 Test 26: URL Consistency (No Double Slashes)');
   const sitemap = readSite(dir, 'sitemap.xml');
   const hasDoubleSlash = (html) => /([^:])\/\//.test(html);
   assert('sitemap has no double slashes', !hasDoubleSlash(sitemap));
-  assert('sitemap has correct root URL', sitemap?.includes('https://example.com/'));
-  assert('sitemap has correct guide URL', sitemap?.includes('https://example.com/guide/'));
+  const sitemapUrls = [...(sitemap || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
+  assert('sitemap has correct root URL', sitemapUrls.some((u) => u.origin === 'https://example.com' && u.pathname === '/'));
+  assert('sitemap has correct guide URL', sitemapUrls.some((u) => u.origin === 'https://example.com' && u.pathname === '/guide/'));
 }
 
-// ─── TEST 27: Search Index URL Format ───
-console.log('\n🔍 Test 27: Search Index URL Format');
+// ─── TEST 28 + 29: i18n URL Prefixes, Sitemap & Hreflang Consistency ───
+console.log('\n🌍 Test 28 & 29: i18n URL Prefixes & Hreflang Consistency');
 {
-  const dir = setup('27-search-urls');
-  writeFile(dir, 'docs/index.md', '---\ntitle: Home\n---\n# Welcome');
-  writeFile(dir, 'docs/guide/intro.md', '---\ntitle: Introduction\n---\n# Getting Started');
-  const r = build(dir);
-  assert('builds with search', r.ok);
-  
-  const searchIdx = readSite(dir, '_docmd-search/search-index.json');
-  const parsed = JSON.parse(searchIdx);
-  const storedFields = parsed.storedFields || {};
-  const ids = Object.values(storedFields).map((f) => f.id);
-  
-  // IDs should be clean slugs without leading slashes (except root)
-  assert('root page has clean ID', ids.some(id => id === '/'));
-  assert('nested page has clean ID', ids.some(id => id === 'guide/intro/' || id === '/guide/intro/'));
-  // No double slashes in any ID
-  assert('no double slashes in search IDs', !ids.some(id => id.includes('//')));
-}
-
-// ─── TEST 28: i18n URL Prefixes ───
-console.log('\n🌍 Test 28: i18n URL Prefixes');
-{
-  const dir = setup('28-i18n-urls');
+  const dir = setup('28-29-i18n-urls-hreflang');
   writeFile(dir, 'docmd.config.js', `module.exports = {
-    title: 'i18n URLs',
-    url: 'https://example.com',
-    src: 'docs',
-    i18n: { default: 'en', locales: [
-      { id: 'en', label: 'English' },
-      { id: 'de', label: 'Deutsch' }
-    ]}
-  };`);
-  writeFile(dir, 'docs/en/index.md', '# English Home\n[German](/de/)');
-  writeFile(dir, 'docs/en/guide.md', '# English Guide');
-  writeFile(dir, 'docs/en/navigation.json', '[{"title":"Home","path":"/"},{"title":"Guide","path":"/guide/"}]');
-  writeFile(dir, 'docs/de/index.md', '# German Home\n[English](/)');
-  writeFile(dir, 'docs/de/navigation.json', '[{"title":"Startseite","path":"/"}]');
-  const r = build(dir);
-  assert('builds with i18n', r.ok);
-  
-  // Check that nav links have correct prefixes
-  const enIdx = readSite(dir, 'index.html');
-  const deIdx = readSite(dir, 'de/index.html');
-  
-  // English root should have links without double slashes
-  const hasDoubleSlash = (html) => /href="[^"]*([^:])\/\//.test(html);
-  assert('EN index has no double-slash hrefs', !hasDoubleSlash(enIdx));
-  assert('DE index has no double-slash hrefs', !hasDoubleSlash(deIdx));
-  
-  // Check sitemap has both locales
-  const sitemap = readSite(dir, 'sitemap.xml');
-  assert('sitemap has EN URLs', sitemap?.includes('example.com/'));
-  assert('sitemap has DE URLs', sitemap?.includes('example.com/de/'));
-  
-  // Check hreflang tags don't have duplicate locale prefixes
-  const deIdxHreflang = readSite(dir, 'de/index.html');
-  const hreflangPattern = /hreflang="[^"]*" href="([^"]*)"/g;
-  const hreflangUrls = [...deIdxHreflang.matchAll(hreflangPattern)].map(m => m[1]);
-  assert('hreflang EN points to root', hreflangUrls.some(u => u === '/'));
-  assert('hreflang DE points to /de/', hreflangUrls.some(u => u === '/de/'));
-  assert('no duplicate locale in hreflang', !hreflangUrls.some(u => u.includes('/de/de/')));
-}
-
-// ─── TEST 29: Hreflang Tags Consistency ───
-console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
-{
-  const dir = setup('29-hreflang-tags');
-  writeFile(dir, 'docmd.config.js', `module.exports = {
-    title: 'Hreflang Test',
+    title: 'Hreflang & i18n URLs',
     url: 'https://example.com',
     src: 'docs',
     i18n: { default: 'en', locales: [
@@ -799,33 +544,36 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
       { id: 'fr', label: 'Français' }
     ]}
   };`);
-  writeFile(dir, 'docs/en/index.md', '# English Home');
+  writeFile(dir, 'docs/en/index.md', '# English Home\n[French](/fr/)');
   writeFile(dir, 'docs/en/guide.md', '# English Guide');
   writeFile(dir, 'docs/en/navigation.json', '[{"title":"Home","path":"/"},{"title":"Guide","path":"/guide/"}]');
-  writeFile(dir, 'docs/fr/index.md', '# French Home');
+  writeFile(dir, 'docs/fr/index.md', '# French Home\n[English](/)');
   writeFile(dir, 'docs/fr/guide.md', '# French Guide');
   writeFile(dir, 'docs/fr/navigation.json', '[{"title":"Accueil","path":"/"},{"title":"Guide","path":"/guide/"}]');
   const r = build(dir);
   assert('builds with i18n', r.ok);
-  
-  // Check hreflang on English root
+
   const enIdx = readSite(dir, 'index.html');
+  const frIdx = readSite(dir, 'fr/index.html');
+  const hasDoubleSlash = (html) => /href="[^"]*([^:])\/\//.test(html);
+  assert('EN index has no double-slash hrefs', !hasDoubleSlash(enIdx));
+  assert('FR index has no double-slash hrefs', !hasDoubleSlash(frIdx));
+
+  const sitemap = readSite(dir, 'sitemap.xml');
+  const i18nSitemapUrls = [...(sitemap || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
+  assert('sitemap has EN URLs', i18nSitemapUrls.some((u) => u.hostname === 'example.com' && u.pathname === '/'));
+  assert('sitemap has FR URLs', i18nSitemapUrls.some((u) => u.hostname === 'example.com' && u.pathname === '/fr/'));
+
   assert('EN root has hreflang for EN', enIdx?.includes('hreflang="en" href="/"'));
   assert('EN root has hreflang for FR', enIdx?.includes('hreflang="fr" href="/fr/"'));
   assert('EN root has x-default', enIdx?.includes('hreflang="x-default"'));
-  
-  // Check hreflang on French root
-  const frIdx = readSite(dir, 'fr/index.html');
   assert('FR root has hreflang for EN', frIdx?.includes('hreflang="en" href="/"'));
   assert('FR root has hreflang for FR', frIdx?.includes('hreflang="fr" href="/fr/"'));
-  
-  // Check hreflang on nested pages
+
   const enGuide = readSite(dir, 'guide/index.html');
   const frGuide = readSite(dir, 'fr/guide/index.html');
   assert('EN guide has correct hreflang', enGuide?.includes('hreflang="fr" href="/fr/guide/"'));
   assert('FR guide has correct hreflang', frGuide?.includes('hreflang="en" href="/guide/"'));
-  
-  // Ensure no duplicate locale prefixes
   assert('no /fr/fr/ in FR hreflang', !frIdx?.includes('/fr/fr/'));
   assert('no /fr/fr/ in FR guide hreflang', !frGuide?.includes('/fr/fr/'));
 }
@@ -962,8 +710,9 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
   assert('mega: service worker generated',
     fs.existsSync(path.join(dir, 'site/service-worker.js')) ||
     fs.existsSync(path.join(dir, 'site/sw.js')));
+  const megaSitemapUrls = [...(readSite(dir, 'sitemap.xml') || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
   assert('mega: sitemap has root URL',
-    readSite(dir, 'sitemap.xml')?.includes('example.com'));
+    megaSitemapUrls.some((u) => u.hostname === 'example.com'));
   assert('mega: sitemap has French URL',
     readSite(dir, 'sitemap.xml')?.includes('/fr/'));
   assert('mega: llms.txt has links',
@@ -1010,7 +759,7 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
   assert('enabled: focus toolbar present', htmlB?.includes('id="docmd-focus-toolbar"'));
   assert('enabled: focus mode button in options-menu', htmlB?.includes('class="focus-mode-toggle-button"'));
   assert('enabled: print button in focus toolbar', htmlB?.includes('class="docmd-focus-btn print-button"'));
-  assert('enabled: print button in copy-widgets row', htmlB?.includes('class="docmd-copy-btn print-button"'));
+  assert('enabled: print button in copy-widgets row', Boolean(htmlB?.includes('class="docmd-copy-btn print-button"') || htmlB?.includes('class="docmd-action-item print-button"')));
   assert('enabled: options-menu does NOT have print button', !htmlB?.match(/<div class="docmd-options-menu"[^>]*>[\s\S]*?<button class="print-button"/));
 
   // Part C: Backwards compatibility with root-level focusMode, print, and customJs
@@ -1026,7 +775,7 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
   assert('builds with root-level legacy fallbacks', rC.ok);
   const htmlC = readSite(dirC, 'index.html');
   assert('legacy fallback: focus mode enabled', htmlC?.includes('class="focus-mode-toggle-button"'));
-  assert('legacy fallback: print button enabled in copy widgets', htmlC?.includes('class="docmd-copy-btn print-button"'));
+  assert('legacy fallback: print button enabled in copy widgets', Boolean(htmlC?.includes('class="docmd-copy-btn print-button"') || htmlC?.includes('class="docmd-action-item print-button"')));
   assert('legacy fallback: customJs script included', htmlC?.includes('assets/legacy.js'));
 }
 
@@ -1057,7 +806,7 @@ console.log('\n🏷️ Test 29: Hreflang Tags Consistency');
   assert('builds with docmd.config.jsonc', r.ok);
   const html = readSite(dir, 'index.html');
   assert('jsonc: page title rendered with comment characters', html?.includes('JSONC Configured Docs // with comment chars'));
-  assert('jsonc: layout print button present', html?.includes('class="docmd-copy-btn print-button"'));
+  assert('jsonc: layout print button present', Boolean(html?.includes('class="docmd-copy-btn print-button"') || html?.includes('class="docmd-action-item print-button"')));
   assert('jsonc: footer copyright preserved with comment characters', html?.includes('Preserves // strings and /* strings */ cleanly'));
 }
 

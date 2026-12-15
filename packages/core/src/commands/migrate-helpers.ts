@@ -193,8 +193,16 @@ export function detectSourcePlatform(cwd: string): MigrateSourceId | null {
  * into a docmd navigation array.
  */
 export function parseMarkdownSummaryNav(raw: string): any[] {
-  // Commented-out entries are not part of the navigation.
-  const lines = raw.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/);
+  // Commented-out entries are not part of the navigation. Strip iteratively so nested/re-formed
+  // comment markers cannot survive a single-pass regex replacement (CWE-116 / CodeQL alert #166).
+  let stripped = raw;
+  let prev: string;
+  do {
+    prev = stripped;
+    stripped = stripped.replace(/<!--[\s\S]*?--!?>/g, '');
+  } while (stripped !== prev);
+  stripped = stripped.replace(/<!--[\s\S]*$/g, '');
+  const lines = stripped.split(/\r?\n/);
   const root: any[] = [];
   // `node` is the entry that gets the items nested below; its `children` is added with the first one.
   const stack: { indent: number; node: any }[] = [{ indent: -1, node: { children: root } }];

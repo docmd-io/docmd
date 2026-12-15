@@ -45,6 +45,7 @@ import { TUI } from '@docmd/tui';
 import { loadConfig } from '../utils/config-loader.js';
 import { buildSite } from '../commands/build.js';
 import { copyStaticAssets } from './assets.js';
+import { classifyConfigChange } from './build-cache.js';
 import { createOriginVerify } from '../utils/ws-origin-guard.js';
 import { preflightEnsureRuntimeDeps, type PreflightRequirements } from '@docmd/api';
 
@@ -57,10 +58,27 @@ export interface ProjectEntry {
   src: string;
   /** Optional: Display title for the project switcher. */
   title?: string;
+  /** Internal / optional group label propagated from a ProjectGroupEntry. */
+  group?: string;
+  /** Optional: Build the project normally without listing it in the switcher (unless currently active). */
+  hidden?: boolean;
 }
 
+export interface ProjectGroupEntry {
+  /** Group heading label defined once for all items in this section. */
+  group: string;
+  /** Projects belonging to this group. */
+  items?: ProjectEntry[];
+  /** Alias for `items`. */
+  projects?: ProjectEntry[];
+}
+
+export type WorkspaceProjectsInput =
+  | Array<ProjectEntry | ProjectGroupEntry>
+  | Record<string, ProjectEntry[]>;
+
 export interface WorkspaceConfig {
-  /** The list of projects in the workspace. */
+  /** Normalized project list (raw config may supply a `{ "Group": [...] }` map or flat array). */
   projects: ProjectEntry[];
   /** Project switcher configuration. */
   switcher?: {
@@ -84,24 +102,80 @@ export interface WorkspaceRootConfig {
 
 /* ── Detection ─────────────────────────────────────────────── */
 
+function isValidProjectEntry(p: any): p is ProjectEntry {
+  return Boolean(p && typeof p === 'object' && typeof p.prefix === 'string' && typeof p.src === 'string');
+}
+
+function isValidProjectGroup(g: any): g is ProjectGroupEntry {
+  if (!g || typeof g !== 'object' || typeof g.group !== 'string') return false;
+  const list = Array.isArray(g.items) ? g.items : (Array.isArray(g.projects) ? g.projects : null);
+  return Boolean(list && list.length > 0 && list.every(isValidProjectEntry));
+}
+
+function isValidProjectMap(raw: any): raw is Record<string, ProjectEntry[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const entries = Object.entries(raw);
+  if (entries.length === 0) return false;
+  return entries.every(([group, list]) =>
+    typeof group === 'string' && group.trim().length > 0 && Array.isArray(list) && list.length > 0 && list.every(isValidProjectEntry)
+  );
+}
+
+/**
+ * Flatten a `workspace.projects` declaration into a single ordered ProjectEntry list
+ * with each entry carrying its parent `group` name.
+ *
+ * Accepts:
+ *   1. Grouped object map (recommended): `{ "Core": [...], "Libraries": [...] }`
+ *   2. Flat array: `[{ prefix, src, title }]`
+ *   3. Grouped array blocks: `[{ group: "Core", items: [...] }]`
+ */
+export function flattenWorkspaceProjects(raw: any): ProjectEntry[] {
+  const result: ProjectEntry[] = [];
+  if (isValidProjectMap(raw)) {
+    for (const [group, list] of Object.entries(raw)) {
+      for (const item of list) {
+        result.push({ ...item, group });
+      }
+    }
+    return result;
+  }
+  if (!Array.isArray(raw)) return result;
+  for (const entry of raw) {
+    if (isValidProjectGroup(entry)) {
+      const list = Array.isArray(entry.items) ? entry.items : entry.projects!;
+      for (const item of list) {
+        result.push({ ...item, group: entry.group });
+      }
+    } else if (isValidProjectEntry(entry)) {
+      result.push({ ...entry });
+    }
+  }
+  return result;
+}
+
 /**
  * Check if a raw config object is a workspace config.
  */
 export function isWorkspace(rawConfig: any): rawConfig is WorkspaceRootConfig {
   if (!rawConfig) return false;
 
-  // New 'workspace' schema
-  if (rawConfig.workspace && Array.isArray(rawConfig.workspace.projects)) {
-    return rawConfig.workspace.projects.every((p: any) =>
-      typeof p.prefix === 'string' && typeof p.src === 'string'
-    );
+  // New 'workspace' schema (grouped object map, flat array, or { group, items } array)
+  if (rawConfig.workspace && rawConfig.workspace.projects) {
+    const p = rawConfig.workspace.projects;
+    if (isValidProjectMap(p)) return true;
+    if (Array.isArray(p) && p.length > 0) {
+      return p.every((entry: any) => isValidProjectEntry(entry) || isValidProjectGroup(entry));
+    }
   }
 
   // Legacy 'projects' schema (for backward compatibility)
-  if (Array.isArray(rawConfig.projects) && rawConfig.projects.length > 0) {
-    return rawConfig.projects.every((p: any) =>
-      typeof p.prefix === 'string' && typeof p.src === 'string'
-    );
+  if (rawConfig.projects) {
+    const p = rawConfig.projects;
+    if (isValidProjectMap(p)) return true;
+    if (Array.isArray(p) && p.length > 0) {
+      return p.every((entry: any) => isValidProjectEntry(entry) || isValidProjectGroup(entry));
+    }
   }
 
   return false;
@@ -164,12 +238,14 @@ export async function detectWorkspace(configPathOption: string): Promise<Workspa
       rawConfig._resolvedPath = absolutePath;
 
       // Internal normalization: map legacy 'projects' to 'workspace.projects'
+      // and flatten grouped `{ group, items }` entries cleanly.
       if (!rawConfig.workspace && rawConfig.projects) {
         rawConfig.workspace = {
-          projects: rawConfig.projects,
+          projects: flattenWorkspaceProjects(rawConfig.projects),
           switcher: { enabled: true, position: 'sidebar-top' }
         };
       } else if (rawConfig.workspace) {
+        rawConfig.workspace.projects = flattenWorkspaceProjects(rawConfig.workspace.projects || []);
         // Ensure default switcher settings
         rawConfig.workspace.switcher = {
           enabled: true,
@@ -257,14 +333,16 @@ function validateProjects(projects: ProjectEntry[]): void {
  */
 export async function buildWorkspace(
   workspaceConfig: WorkspaceRootConfig,
-  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean } = {}
+  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean; noCache?: boolean } = {}
 ): Promise<void> {
   const CWD = process.cwd();
   const rootOutDir = path.resolve(CWD, workspaceConfig.out || 'site');
   const totalElapsed = TUI.timer();
 
   const workspace = workspaceConfig.workspace!;
-  validateProjects(workspace.projects);
+  const flatProjects = flattenWorkspaceProjects(workspace.projects || []);
+  workspace.projects = flatProjects;
+  validateProjects(flatProjects);
 
   // Extract global defaults
   const globalDefaults: Record<string, any> = {};
@@ -276,7 +354,7 @@ export async function buildWorkspace(
   }
 
   // Sort: root project first, then alphabetical
-  const sorted = [...workspace.projects].sort((a, b) => {
+  const sorted = [...flatProjects].sort((a, b) => {
     if (a.prefix === '/') return -1;
     if (b.prefix === '/') return 1;
     return a.prefix.localeCompare(b.prefix);
@@ -322,6 +400,7 @@ export async function buildWorkspace(
     semanticSearch: false,
   };
 
+  if (globalDefaults.template) preflightReqs.templates!.push(globalDefaults.template);
   if (globalDefaults.theme?.template) preflightReqs.templates!.push(globalDefaults.theme.template);
   if (globalDefaults.site?.template) preflightReqs.templates!.push(globalDefaults.site.template);
   if (globalDefaults.engine) preflightReqs.engines!.push(globalDefaults.engine);
@@ -345,6 +424,7 @@ export async function buildWorkspace(
         try {
           if (c.endsWith('.json') || c.endsWith('.jsonc')) {
             const parsed = parseJsonc(nativeFs.readFileSync(p, 'utf8'));
+            if (parsed.template) preflightReqs.templates!.push(parsed.template);
             if (parsed.theme?.template) preflightReqs.templates!.push(parsed.theme.template);
             if (parsed.site?.template) preflightReqs.templates!.push(parsed.site.template);
             if (parsed.engine) preflightReqs.engines!.push(parsed.engine);
@@ -377,7 +457,11 @@ export async function buildWorkspace(
 
   await preflightEnsureRuntimeDeps(preflightReqs, CWD);
 
-  for (const project of sorted) {
+  let totalPages = 0;
+  let totalConcerns = 0;
+
+  for (let pIdx = 0; pIdx < sorted.length; pIdx++) {
+    const project = sorted[pIdx];
     const prefix = project.prefix === '/' ? '/' : project.prefix.replace(/\/$/, '');
     const projectSrcDir = path.resolve(CWD, project.src);
 
@@ -389,39 +473,20 @@ export async function buildWorkspace(
         break;
       }
     }
-    const hasProjectConfig = resolvedConfigName !== null;
     const configFileToUse = resolvedConfigName || 'docmd.config.js';
 
     const projectOutDir = prefix === '/'
       ? rootOutDir
       : path.join(rootOutDir, prefix.replace(/^\//, ''));
 
-    const label = prefix === '/' ? `/ (root)` : prefix;
+    const label = prefix === '/' ? '/ (root)' : prefix;
+    const projectElapsed = TUI.timer();
 
     if (!opts.quiet) {
-      TUI.section(`Building Project: ${label}`);
-
-      const originalCwdCheck = process.cwd();
-      process.chdir(projectSrcDir);
-      try {
-        const childConfig = await loadConfig(configFileToUse, { isDev: opts.isDev, quiet: true });
-        const childDetails = TUI.extractProjectDetails(childConfig, projectOutDir, CWD);
-        TUI.projectDetails({
-          engine: childConfig.engine && childConfig.engine !== 'js' ? childConfig.engine : undefined,
-          source: `${project.src}/`,
-          output: `${path.relative(CWD, projectOutDir)}/`,
-          versions: childDetails.versions,
-          locales: childDetails.locales,
-        });
-      } catch {
-        TUI.item('Source', `${project.src}/`, TUI.dim, TUI.cyan);
-        TUI.item('Output', `${path.relative(CWD, projectOutDir)}/`, TUI.dim, TUI.cyan);
-      } finally {
-        process.chdir(originalCwdCheck);
-      }
-
-      if (!hasProjectConfig) {
-        TUI.item('Config', 'zero-config (no docmd.config.json found)', TUI.dim, TUI.cyan);
+      if (opts.verbose) {
+        TUI.section(`Building Project: ${label}`);
+      } else {
+        TUI.liveProgress(`${pIdx + 1}/${sorted.length} · ${label}`, pIdx, sorted.length);
       }
     }
 
@@ -432,38 +497,43 @@ export async function buildWorkspace(
       process.env.DOCMD_PROJECT_OUT = projectOutDir;
       process.env.DOCMD_PROJECT_PREFIX = prefix;
 
-      if (nativeFs.existsSync(sharedAssetsDir)) {
-        await fs.ensureDir(path.join(projectOutDir, 'assets'));
-        await fs.copy(sharedAssetsDir, path.join(projectOutDir, 'assets'));
-      }
-
-      await buildSite(configFileToUse, {
+      const result: any = await buildSite(configFileToUse, {
         isDev:   opts.isDev   || false,
         offline: opts.offline || false,
-        // Pass through quiet so the first build (quiet:false) shows git/search
-        // indexing progress. Live-reload rebuilds always arrive with quiet:true
-        // from buildWorkspaceProject, so they stay silent.
-        quiet:   opts.quiet   || false,
-        // Forward --verbose so the per-project normaliser prints every
-        // container issue (unclosed ::: card, stray :::, etc.). Without
-        // this, `docmd build --verbose` on a workspace config silently
-        // drops the flag and only the aggregate error count is shown.
+        noCache: opts.noCache || false,
+        // Minimal workspace output: collapse per-project build chatter unless --verbose
+        quiet:   opts.quiet || !opts.verbose,
         verbose: opts.verbose || false,
+        skipPreflight: true,
+        _sharedAssetsDir: nativeFs.existsSync(sharedAssetsDir) ? sharedAssetsDir : undefined,
         _globalDefaults: globalDefaults,
         _workspace: workspace,
         _activePrefix: prefix
       });
 
+      const pagesBuilt = result?.pages ?? 0;
+      const concernsFound = result?.concerns ?? 0;
+      const wasCached = result?.cached === true;
+      totalPages += pagesBuilt;
+      totalConcerns += concernsFound;
+
       if (!opts.quiet) {
-        TUI.footer(TUI.cyan);
+        if (opts.verbose) {
+          TUI.footer(TUI.cyan);
+        } else {
+          TUI.projectLine({
+            label,
+            pages: pagesBuilt,
+            duration: wasCached ? `cached · ${projectElapsed()}` : projectElapsed(),
+            concerns: concernsFound
+          });
+        }
       }
 
     } catch (err: any) {
       if (!opts.quiet) {
-        TUI.step(`Project ${label} build failed`, 'FAIL', TUI.cyan);
-        TUI.footer(TUI.cyan);
+        TUI.projectLine({ label, error: err.message || String(err) });
       }
-      TUI.error(`Build failed for ${label}`, err.message);
       if (!opts.isDev) process.exit(1);
     } finally {
       process.chdir(originalCwd);
@@ -473,8 +543,14 @@ export async function buildWorkspace(
   }
 
   if (!opts.quiet) {
+    TUI.clearLiveProgress();
     const totalSize = await getDirectorySize(rootOutDir);
-    TUI.success(`Workspace build complete. ${sorted.length} projects → ${path.relative(CWD, rootOutDir)}/ (${formatBytes(totalSize)}) in ${totalElapsed()}.\n`);
+    console.log('');
+    TUI.success(`Build complete. ${sorted.length} projects (${totalPages} pages · ${formatBytes(totalSize)}) → ${path.relative(CWD, rootOutDir)}/ in ${totalElapsed()}.`);
+    if (totalConcerns > 0) {
+      TUI.warn(`Doctor: ${totalConcerns} total ${totalConcerns === 1 ? 'concern' : 'concerns'} across workspace - run 'docmd doctor' to inspect`);
+    }
+    console.log('');
   }
 }
 
@@ -483,7 +559,7 @@ export async function buildWorkspace(
 async function buildWorkspaceProject(
   project: ProjectEntry,
   workspaceConfig: WorkspaceRootConfig,
-  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean; targetFiles?: string[] } = {}
+  opts: { isDev?: boolean; offline?: boolean; quiet?: boolean; verbose?: boolean; targetFiles?: string[]; skipHeavyPlugins?: boolean } = {}
 ): Promise<void> {
   const CWD = process.cwd();
   const rootOutDir = path.resolve(CWD, workspaceConfig.out || 'site');
@@ -536,6 +612,8 @@ async function buildWorkspaceProject(
       // normaliser issues are listed per file in verbose mode.
       verbose: opts.verbose || false,
       targetFiles: opts.targetFiles,
+      skipHeavyPlugins: opts.skipHeavyPlugins === true,
+      noCache: true,
       _globalDefaults: globalDefaults,
       _workspace: workspace,
       _activePrefix: prefix
@@ -755,11 +833,24 @@ export async function devWorkspace(
   // events that don't actually mutate the file are silently ignored.
   const signatureTracker = new FileSignatureTracker();
 
+  // Snapshot each project's JSON config so dev edits can classify visual-only vs full changes
+  const projectConfigSnapshots = new Map<string, Record<string, any> | null>();
+  const readProjectConfigSnapshot = (srcDir: string): Record<string, any> | null => {
+    for (const c of ['docmd.config.jsonc', 'docmd.config.json']) {
+      const p = path.join(srcDir, c);
+      if (nativeFs.existsSync(p)) {
+        try { return parseJsonc(nativeFs.readFileSync(p, 'utf8')); } catch { return null; }
+      }
+    }
+    return null;
+  };
+
   const workspace = workspaceConfig.workspace!;
   for (const project of workspace.projects) {
     const projectSrcDir = path.resolve(CWD, project.src);
 
     if (!nativeFs.existsSync(projectSrcDir)) continue;
+    projectConfigSnapshots.set(projectSrcDir, readProjectConfigSnapshot(projectSrcDir));
 
     nativeFs.watch(projectSrcDir, { recursive: true }, (event, filename) => {
       if (!filename) return;
@@ -788,13 +879,32 @@ export async function devWorkspace(
         if (isRebuilding) return;
         isRebuilding = true;
 
-        const isConfigUpdate = (filename.includes('docmd.config') && !filename.includes('docmd.config-')) || filename.includes('navigation.json');
+        const isNavUpdate = filename.includes('navigation.json');
+        const isConfigUpdate = (filename.includes('docmd.config') && !filename.includes('docmd.config-')) || isNavUpdate;
         const label = project.prefix === '/' ? '/' : project.prefix;
         const displayPath = filename.replace(/^[^/]+\//, '');
         const rebuildElapsed = TUI.timer();
 
+        let skipHeavyPlugins = false;
         if (isConfigUpdate) {
-          TUI.step(`Reloading config and rebuilding [${label}]`, 'WAIT', TUI.blue, true);
+          if (isNavUpdate) {
+            skipHeavyPlugins = true;
+          } else {
+            const prevCfg = projectConfigSnapshots.get(projectSrcDir);
+            const nextCfg = readProjectConfigSnapshot(projectSrcDir);
+            projectConfigSnapshots.set(projectSrcDir, nextCfg);
+            if (classifyConfigChange(prevCfg, nextCfg) === 'visual-only') {
+              skipHeavyPlugins = true;
+            }
+          }
+          TUI.step(
+            skipHeavyPlugins
+              ? `Applying visual/layout config update [${label}]`
+              : `Reloading config and rebuilding [${label}]`,
+            'WAIT',
+            TUI.blue,
+            true
+          );
         } else {
           TUI.step(`Rebuilding [${label}] ${displayPath}`, 'WAIT', TUI.blue, true);
         }
@@ -803,7 +913,8 @@ export async function devWorkspace(
           const fullChangedPath = path.resolve(projectSrcDir, filename);
           await buildWorkspaceProject(project, workspaceConfig, {
             isDev: true,
-            targetFiles: isConfigUpdate ? undefined : [fullChangedPath]
+            targetFiles: isConfigUpdate ? undefined : [fullChangedPath],
+            skipHeavyPlugins,
           });
           if (isConfigUpdate) {
             lastConfigRebuildAt = Date.now();
@@ -896,20 +1007,36 @@ export async function devWorkspace(
         isRebuilding = true;
 
         const rebuildElapsed = TUI.timer();
-        TUI.step('Shared assets changed — rebuilding all', 'WAIT', TUI.blue, true);
+        const relAsset = path.relative(sharedAssetsDir, filePath);
+        TUI.step(`Syncing shared asset: ${relAsset}`, 'WAIT', TUI.blue, true);
 
         try {
-          await buildWorkspace(workspaceConfig, { isDev: true, quiet: true });
+          // Surgical asset copy: sync ONLY the modified file to every mounted project output
+          if (nativeFs.existsSync(filePath) && nativeFs.statSync(filePath).isFile()) {
+            const projects = workspaceConfig.workspace?.projects || [];
+            await Promise.all(
+              projects.map(async (proj) => {
+                const pfx = proj.prefix === '/' ? '' : proj.prefix.replace(/^\/|\/$/g, '');
+                const dest = pfx
+                  ? path.join(rootOutDir, pfx, 'assets', relAsset)
+                  : path.join(rootOutDir, 'assets', relAsset);
+                await fs.ensureDir(path.dirname(dest));
+                await nativeFs.promises.copyFile(filePath, dest);
+              })
+            );
+          } else {
+            await buildWorkspace(workspaceConfig, { isDev: true, quiet: true });
+          }
           lastContentRebuildAt = Date.now();
           broadcastReload();
-          TUI.step(`All projects rebuilt in ${rebuildElapsed()}`, 'DONE', TUI.blue, true);
+          TUI.step(`Synced shared asset ${relAsset} in ${rebuildElapsed()}`, 'DONE', TUI.blue, true);
         } catch (err: any) {
-          TUI.step('Rebuild all projects', 'FAIL', TUI.blue, true);
-          TUI.error('Rebuild failed', err.message);
+          TUI.step(`Sync shared asset ${relAsset}`, 'FAIL', TUI.blue, true);
+          TUI.error('Asset sync failed', err.message);
         } finally {
           isRebuilding = false;
         }
-      }, 600); // 600ms idle: rebuild only after user stops saving
+      }, 200);
     });
   }
 

@@ -17,11 +17,9 @@
  */
 
 import {
-  setup,
-  writeFile,
   runTestFile
 } from '../shared.js';
-import { spawn, execSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { waitForExit } from '../../packages/core/dist/commands/stop.js';
 
 let passed = 0;

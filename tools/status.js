@@ -16,13 +16,18 @@ const args = process.argv.slice(2);
 const TYPE = args[0];
 const skipHeader = args.includes('--skip-header');
 
-// TUI Design Tokens
+const fs = require('fs');
+const path = require('path');
+const rootPkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8'));
+
+// TUI Design Tokens (single accent + semantic status)
 const C = {
     reset: '\x1b[0m',
     bold: '\x1b[1m',
     dim: '\x1b[2m',
-    blue: '\x1b[34m',
-    cyan: '\x1b[36m',
+    accent: '\x1b[38;5;39m',
+    blue: '\x1b[38;5;39m',
+    cyan: '\x1b[38;5;39m',
     green: '\x1b[32m',
     yellow: '\x1b[33m',
     red: '\x1b[31m',
@@ -30,20 +35,26 @@ const C = {
     black: '\x1b[30m'
 };
 
-const LOGO = `
-    _                 _ 
-  _| |___ ___ _____ _| |
- | . | . |  _|     | . |
- |___|___|___|_|_|_|___|
-`;
+const LOGO_LINES = [
+    '    _                 _ ',
+    '  _| |___ ___ _____ _| |',
+    ' | . | . |  _|     | . |',
+    ' |___|___|___|_|_|_|___|'
+];
 
 /**
  * Modern TUI Components
  */
 const TUI = {
-    header: (title) => {
-        console.log(`\n${C.blue}${LOGO}${C.reset}`);
-        console.log(`${C.dim} ${title} ${C.reset}\n`);
+    header: (title, context = 'verify') => {
+        const sep = `  ${C.dim}│${C.reset}  `;
+        console.log(
+            '\n' +
+            `${C.accent}${LOGO_LINES[0]}${C.reset}\n` +
+            `${C.accent}${LOGO_LINES[1]}${C.reset}${sep}${C.bold}v${rootPkg.version}${C.reset}\n` +
+            `${C.accent}${LOGO_LINES[2]}${C.reset}${sep}${C.dim}${context}${C.reset}\n` +
+            `${C.accent}${LOGO_LINES[3]}${C.reset}${sep}${C.dim}${title.toLowerCase()}${C.reset}\n`
+        );
     },
     
     section: (label, color = C.cyan) => {

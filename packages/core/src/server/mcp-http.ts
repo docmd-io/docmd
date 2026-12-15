@@ -122,7 +122,17 @@ export function createMcpHttpHandler(opts: McpHttpOptions) {
         sendJson(res, 400, rpcError(-32600, 'Invalid Request: empty batch'));
         return;
       }
-      const replies = (await Promise.all(message.map((m) => opts.handler.handle(m)))).filter((r) => r !== null);
+      const MAX_BATCH_SIZE = 20;
+      if (message.length > MAX_BATCH_SIZE) {
+        sendJson(res, 400, rpcError(-32600, `Invalid Request: batch size exceeds limit of ${MAX_BATCH_SIZE}`));
+        return;
+      }
+      // Execute batch sequentially to prevent unbounded concurrent disk-scan amplification (CWE-400)
+      const replies: unknown[] = [];
+      for (const m of message) {
+        const r = await opts.handler.handle(m);
+        if (r !== null) replies.push(r);
+      }
       if (replies.length === 0) {
         res.writeHead(202, { 'Content-Length': 0 });
         res.end();

@@ -1,0 +1,222 @@
+/* --------------------------------------------------------------------
+ * @docmd/plugin-search — Default / Fallback Search Modal & Version Tags CSS
+ * Templates can override any token or selector via higher-priority CSS.
+ * -------------------------------------------------------------------- */
+
+:root {
+  --search-accent: var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)));
+  --search-solid-fg: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  --search-solid-fg: #08111d;
+}
+
+.docmd-search-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 9vh 1rem 1rem;
+  background-color: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.docmd-search-modal.open,
+.docmd-search-modal[style*="display: flex"] {
+  display: flex;
+}
+
+.docmd-search-box,
+.docmd-search-modal-content {
+  width: 100%;
+  max-width: 620px;
+  border-radius: 16px;
+  border: 1px solid var(--border-color, var(--summer-border, rgba(15, 23, 42, 0.12)));
+  background-color: var(--bg-color, var(--summer-surface, #ffffff));
+  color: var(--text-color, var(--summer-ink, #0f172a));
+  box-shadow: 0 24px 56px -12px rgba(15, 23, 42, 0.26);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.docmd-search-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1.15rem;
+  border-bottom: 1px solid var(--border-color, var(--summer-border, rgba(15, 23, 42, 0.08)));
+}
+
+.docmd-search-header svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--text-muted, var(--summer-ink-muted, #64748b));
+}
+
+#docmd-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-family-sans, var(--summer-font-sans, system-ui, sans-serif));
+  font-size: 0.96875rem;
+  color: var(--text-heading, var(--summer-ink, #0f172a));
+}
+
+#docmd-search-input::placeholder {
+  color: var(--text-muted, var(--summer-ink-muted, #64748b));
+}
+
+.docmd-search-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted, var(--summer-ink-muted, #64748b));
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.docmd-search-close:hover {
+  background-color: color-mix(in srgb, var(--text-heading, #0f172a) 6%, transparent);
+  color: var(--text-heading, var(--summer-ink, #0f172a));
+}
+
+/* Monochrome Accent-Shade Version Filter Bar & Result Badges */
+.docmd-search-filters {
+  padding: 0.6rem 1.15rem;
+  border-bottom: 1px solid var(--border-color, var(--summer-border, rgba(15, 23, 42, 0.08)));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.search-filter-tag {
+  appearance: none;
+  border: 1px solid var(--v-border, transparent);
+  border-radius: 999px;
+  padding: 0.2rem 0.62rem;
+  font-family: var(--font-family-sans, var(--summer-font-sans, system-ui, sans-serif));
+  font-size: 0.71875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background-color: var(--v-bg, color-mix(in srgb, var(--search-accent) 14%, transparent));
+  color: var(--v-fg, var(--search-accent));
+  transition: transform 120ms ease, opacity 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+
+.search-filter-tag:hover {
+  transform: translateY(-0.5px);
+  filter: brightness(0.96);
+}
+
+.search-filter-tag.active {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--search-accent) 26%, transparent);
+  border-color: var(--search-accent);
+}
+
+.search-filter-tag.dimmed {
+  opacity: 0.44;
+}
+
+.search-result-version {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--v-border, transparent);
+  letter-spacing: 0.01em;
+  background-color: var(--v-bg, color-mix(in srgb, var(--search-accent) 14%, transparent));
+  color: var(--v-fg, var(--search-accent));
+}
+
+.search-result-version[data-version-tone="solid"],
+.search-filter-tag[data-version-tone="solid"] {
+  background-color: var(--search-accent);
+  border-color: var(--search-accent);
+  color: var(--search-solid-fg);
+}
+
+.docmd-search-results {
+  padding: 0.45rem;
+  max-height: min(56vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.search-result-item {
+  display: block;
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  margin-bottom: 2px;
+  text-decoration: none;
+  color: inherit;
+  transition: background-color 120ms ease;
+}
+
+.search-result-item.selected,
+.search-result-item:focus,
+.search-result-item:hover {
+  background-color: color-mix(in srgb, var(--text-heading, #0f172a) 5%, transparent);
+  text-decoration: none;
+}
+
+.search-result-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.90625rem;
+  font-weight: 600;
+  color: var(--text-heading, var(--summer-ink, #0f172a));
+  margin-bottom: 0.22rem;
+}
+
+.search-result-item.selected .search-result-title,
+.search-result-item:hover .search-result-title {
+  color: var(--accent-color, var(--link-color, var(--summer-accent, #2563eb)));
+}
+
+.search-result-preview {
+  font-size: 0.8125rem;
+  color: var(--text-muted, var(--summer-ink-muted, #64748b));
+  line-height: 1.48;
+}
+
+.search-result-preview mark {
+  background-color: color-mix(in srgb, var(--accent-color, var(--link-color, var(--summer-accent, #2563eb))) 16%, transparent);
+  color: var(--accent-color, var(--link-color, var(--summer-accent, #2563eb)));
+  font-weight: 560;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.docmd-search-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 1.15rem;
+  background-color: color-mix(in srgb, var(--text-heading, #0f172a) 3%, transparent);
+  border-top: 1px solid var(--border-color, var(--summer-border, rgba(15, 23, 42, 0.08)));
+  font-size: 0.75rem;
+  color: var(--text-muted, var(--summer-ink-muted, #64748b));
+}

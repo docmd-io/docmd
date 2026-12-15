@@ -37,7 +37,7 @@ export interface SemanticSearchContext {
     };
     activeVersionFilters: Set<string>;
     globalAllVersions: string[];
-    globalVersionColors: Record<string, { bg: string; fg: string }>;
+    globalVersionColors: Record<string, { bg: string; fg: string; border?: string; tone?: string }>;
     selectedIndex: number;
     updateSelection: (items: NodeListOf<HTMLElement>) => void;
     showConfidence?: boolean;
@@ -86,10 +86,27 @@ export async function loadSemanticIndex(ctx: SemanticSearchContext): Promise<boo
                 ctx.globalAllVersions.push(...vData.map(v => v.label));
                 // Store pathPrefix alongside label for filtering
                 (ctx.globalVersionColors as any).__semanticVersions = vData;
-                const huePresets = [210, 150, 30, 330, 270, 60, 180, 0];
+                const totalVersions = Math.max(1, ctx.globalAllVersions.length);
                 ctx.globalAllVersions.forEach((label, i) => {
-                    const hue = huePresets[i % huePresets.length];
-                    ctx.globalVersionColors[label] = { bg: `hsl(${hue}, 55%, 92%)`, fg: `hsl(${hue}, 60%, 35%)` };
+                    if (i === 0) {
+                        ctx.globalVersionColors[label] = {
+                            bg: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            fg: 'var(--search-solid-fg, #ffffff)',
+                            border: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            tone: 'solid'
+                        };
+                    } else {
+                        const t = totalVersions <= 2 ? 0.55 : (totalVersions - 1 - i) / (totalVersions - 2);
+                        const bgPct = Math.round(6 + t * 36);
+                        const borderPct = Math.round(8 + t * 28);
+                        const fgPct = Math.round(52 + t * 48);
+                        ctx.globalVersionColors[label] = {
+                            bg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${bgPct}%, transparent)`,
+                            fg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${fgPct}%, var(--text-muted, var(--summer-fg-muted, #64748b)))`,
+                            border: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${borderPct}%, transparent)`,
+                            tone: 'soft'
+                        };
+                    }
                 });
             }
         }
@@ -209,8 +226,12 @@ export function performSemanticSearch(query: string, ctx: SemanticSearchContext)
                     if (vc) {
                         const badge = document.createElement('span');
                         badge.className = 'search-result-version';
+                        const rank = Math.max(0, ctx.globalAllVersions.indexOf(verLabel));
+                        badge.dataset.versionRank = String(rank);
+                        badge.dataset.versionTone = vc.tone || (rank === 0 ? 'solid' : 'soft');
                         badge.style.background = vc.bg;
                         badge.style.color = vc.fg;
+                        if (vc.border) badge.style.borderColor = vc.border;
                         badge.textContent = verLabel;
                         metaDiv.appendChild(badge);
                     }

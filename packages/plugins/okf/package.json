@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-okf",
-  "version": "0.10.3",
+  "version": "0.11.0-beta.0",
   "description": "Open Knowledge Format (OKF) bundle generator and manifest emitter for docmd.",
   "type": "module",
   "main": "dist/index.js",
@@ -26,8 +26,8 @@
   },
   "devDependencies": {
     "@docmd/api": "workspace:*",
-    "@types/node": "^26.6.11",
-    "tsx": "^4.23.15"
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16"
   },
   "keywords": [
     "docmd",
@@ -56,5 +56,8 @@
   },
   "homepage": "https://docmd.io",
   "funding": "https://github.com/sponsors/docmd-io",
-  "license": "MIT"
+  "license": "MIT",
+  "peerDependencies": {
+    "@docmd/api": "workspace:*"
+  }
 }

@@ -12,9 +12,8 @@
  * --------------------------------------------------------------------
  */
 
-export function defineConfig(config: any): any {
-  return config;
-}
+// Typed config helper. Implementation and types live in @docmd/api.
+export { defineConfig } from '@docmd/api';
 
 export { buildSite as build } from './commands/build.js';
 export { startDevServer as dev } from './commands/dev.js';
@@ -34,8 +33,28 @@ export { buildWorkspace, detectWorkspace, isWorkspace } from './engine/workspace
 // are encouraged to migrate to @docmd/api.
 export { createActionDispatcher, safePath, createSourceTools } from '@docmd/api';
 
-// Plugin API types (re-exported from @docmd/api)
+// Config & Plugin API types (re-exported from @docmd/api)
 export type {
+  UserConfig,
+  DocmdConfig,
+  DocConfigShape,
+  BlogConfig,
+  NavItem,
+  LogoConfig,
+  CustomPaletteConfig,
+  ThemeConfig,
+  BannerConfig,
+  LayoutConfig,
+  FooterConfig,
+  VersionsConfig,
+  I18nConfig,
+  WorkspaceProject,
+  WorkspaceProjectGroup,
+  WorkspaceConfig,
+  SecurityConfig,
+  MarkdownConfig,
+  EditLinkConfig,
+  ServeConfig,
   ActionCaller,
   ServerHandle,
   ActionContext,

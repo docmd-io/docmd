@@ -21,4 +21,6 @@ export interface DeployContext {
   isSpa: boolean;
   configFile: string | null;
   version: string;
+  base?: string;
+  redirects?: Record<string, string>;
 }

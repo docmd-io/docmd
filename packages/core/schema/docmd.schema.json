@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://docmd.io/schema/docmd.schema.json",
+  "title": "docmd Configuration",
+  "description": "Configuration schema for docmd documentation sites and multi-project workspaces.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema reference for editor validation."
+    },
+    "title": {
+      "type": "string",
+      "description": "Site title shown in page titles, header branding, and SEO metadata."
+    },
+    "url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Canonical public URL of the deployed site (e.g. https://docs.example.com)."
+    },
+    "base": {
+      "type": "string",
+      "default": "/",
+      "description": "Subpath base URL when hosting under a subdirectory (e.g. /docs/)."
+    },
+    "src": {
+      "type": "string",
+      "default": "docs",
+      "description": "Directory containing Markdown source pages."
+    },
+    "out": {
+      "type": "string",
+      "default": "site",
+      "description": "Output directory for generated static files."
+    },
+    "favicon": {
+      "type": "string",
+      "description": "Path to favicon image relative to project root."
+    },
+    "template": {
+      "type": "string",
+      "default": "default",
+      "description": "Active layout template ('default', 'classic', 'summer', or npm package name)."
+    },
+    "logo": {
+      "type": "object",
+      "description": "Site logo configuration with light/dark theme variants.",
+      "properties": {
+        "light": { "type": "string" },
+        "dark": { "type": "string" },
+        "alt": { "type": "string" },
+        "href": { "type": "string" },
+        "height": { "type": "string" }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "description": "Visual appearance, palette, typography preset, and custom CSS/JS.",
+      "properties": {
+        "palette": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "object", "additionalProperties": { "type": "string" } }
+          ]
+        },
+        "font": { "type": "string" },
+        "appearance": { "type": "string", "enum": ["light", "dark", "system"] },
+        "defaultMode": { "type": "string", "enum": ["light", "dark", "system"] },
+        "enableModeToggle": { "type": "boolean" },
+        "customCss": { "type": "array", "items": { "type": "string" } },
+        "customJs": { "type": "array", "items": { "type": "string" } },
+        "codeCopy": { "type": "boolean" },
+        "name": { "type": "string" }
+      }
+    },
+    "layout": {
+      "type": "object",
+      "description": "Shell layout options (SPA router, sidebar, TOC, menubar, banners, footer).",
+      "properties": {
+        "spa": { "type": "boolean", "default": true },
+        "breadcrumbs": { "type": "boolean", "default": true },
+        "focusMode": { "type": "boolean", "default": false },
+        "print": { "type": "boolean", "default": false },
+        "titleSeparator": { "type": "string" },
+        "titleAppend": { "type": "boolean" },
+        "header": { "type": "object" },
+        "sidebar": { "type": "object" },
+        "toc": { "type": "object" },
+        "menubar": { "type": "object" },
+        "optionsMenu": { "type": "object" },
+        "copyWidgets": { "type": "object" },
+        "banner": { "type": "object" },
+        "banners": { "type": "object" },
+        "footer": { "type": "object" }
+      }
+    },
+    "footer": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": {
+            "style": { "type": "string", "enum": ["minimal", "complete"] },
+            "copyright": { "type": "string" },
+            "branding": { "type": "boolean" },
+            "description": { "type": "string" },
+            "columns": { "type": "array" }
+          }
+        }
+      ]
+    },
+    "navigation": {
+      "type": "array",
+      "description": "Explicit sidebar navigation items.",
+      "items": { "type": "object" }
+    },
+    "blog": {
+      "type": "object",
+      "description": "Blog and editorial articles configuration (RSS feed, rail limit, share defaults).",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "path": { "type": "string", "default": "/blog" },
+        "rss": { "type": "boolean", "default": true },
+        "rssInFooter": { "type": "boolean", "default": true },
+        "railLimit": { "type": "integer", "minimum": 1, "default": 12 },
+        "share": { "type": "boolean", "default": true },
+        "pageNavigation": { "type": "boolean", "default": true },
+        "articleList": { "type": "boolean", "default": true }
+      }
+    },
+    "autoNav": {
+      "oneOf": [{ "type": "boolean" }, { "type": "object" }]
+    },
+    "autoTitleFromH1": { "type": "boolean", "default": true },
+    "pageNavigation": { "type": "boolean", "default": true },
+    "copyCode": { "type": "boolean", "default": true },
+    "search": { "oneOf": [{ "type": "boolean" }, { "type": "object" }] },
+    "minify": { "type": "boolean", "default": true },
+    "strict": { "type": "boolean", "default": false },
+    "editLink": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "baseUrl": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    },
+    "plugins": {
+      "type": "object",
+      "description": "Plugin configuration keyed by short name or full package name.",
+      "additionalProperties": true
+    },
+    "versions": { "type": "object" },
+    "i18n": { "type": "object" },
+    "workspace": { "type": "object" },
+    "projects": { "type": "array" },
+    "redirects": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "notFound": { "type": "object" },
+    "static": {
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "string" },
+        { "type": "array", "items": { "type": "string" } }
+      ]
+    },
+    "markdown": {
+      "type": "object",
+      "properties": {
+        "breaks": { "type": "boolean" },
+        "linkify": { "type": "boolean" },
+        "typographer": { "type": "boolean" },
+        "linkifyDefaultScheme": { "type": "string", "enum": ["https", "http"] },
+        "headingIds": { "type": "string", "enum": ["nested", "github"] }
+      }
+    },
+    "security": {
+      "type": "object",
+      "properties": {
+        "html": { "type": "string", "enum": ["allow", "escape", "strip"] },
+        "allowEnv": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "variables": {
+      "oneOf": [{ "type": "string" }, { "type": "object" }]
+    },
+    "engine": { "type": "string" },
+    "serve": { "type": "object" },
+    "cloud": { "type": "object" },
+    "cookie": { "type": "object" },
+    "sponsor": { "oneOf": [{ "type": "string" }, { "type": "object" }] },
+    "customCss": { "type": "array", "items": { "type": "string" } },
+    "customJs": { "type": "array", "items": { "type": "string" } }
+  }
+}

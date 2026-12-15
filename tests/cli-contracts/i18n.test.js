@@ -24,7 +24,7 @@ import {
   writeFile,
   runTestFile
 } from '../shared.js';
-import { execSync, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -78,16 +78,14 @@ export const test = runTestFile({
         }
       }, null, 2) + '\n');
 
-      let output = '';
       let code = -1;
       try {
-        output = execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
         // Successful execSync returns null status on some Node versions when
         // the child process calls process.exit() with no error. Treat any
         // successful invocation as code=0.
         code = 0;
       } catch (e) {
-        output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
         code = e.status == null ? 1 : e.status;
       }
 
@@ -184,13 +182,11 @@ export const test = runTestFile({
       writeFile(dir, 'docs/en/index.md', '# Home\n');
       writeFile(dir, 'docs/zh-TW/index.md', '# 首頁\n');
 
-      let output = '';
       let code = -1;
       try {
-        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
         code = 0;
       } catch (e) {
-        output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
         code = e.status == null ? 0 : e.status;
       }
 

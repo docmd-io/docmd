@@ -23,9 +23,10 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { TUI } from '@docmd/tui';
-import { loadPlugins, runPluginDoctorChecks, type DoctorCheckResult } from '@docmd/api';
+import { loadPlugins, runPluginDoctorChecks, isValidRuntimeDepName, type DoctorCheckResult } from '@docmd/api';
 import { validateConfig } from '@docmd/parser';
 import { loadConfig } from '../utils/config-loader.js';
+import { inspectDocsContent } from './doctor-inspector.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -136,7 +137,8 @@ function verifyNavigationLinks(nav: any, srcDir: string, cwd: string): Diagnosti
       const target = item.path ?? item.file ?? item.url;
       if (typeof target === 'string' && !target.startsWith('http://') && !target.startsWith('https://') && !target.startsWith('//') && !target.startsWith('external:') && !target.startsWith('#')) {
         // Strip query, hash, and leading/trailing slashes
-        const clean = target.split('?')[0].split('#')[0].replace(/^\/+/g, '').replace(/\/+$/g, '');
+        let clean = target.split('?')[0].split('#')[0].replace(/^\/+/g, '');
+        while (clean.endsWith('/')) clean = clean.slice(0, -1);
         if (clean === '') {
           const rootCandidates = [
             path.resolve(srcDir, 'index.md'),
@@ -282,9 +284,14 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
     });
   }
 
-  // 3. Navigation link checks
+  // 3. Navigation link checks & static content inspection
   const navIssues = verifyNavigationLinks(config.navigation, absSrcDir, cwd);
   projectDiagnostics.push(...navIssues);
+
+  if (srcExists) {
+    const contentAudit = inspectDocsContent(absSrcDir, cwd, config);
+    projectDiagnostics.push(...contentAudit.diagnostics);
+  }
 
   // 4. Static assets check
   if (config.static) {
@@ -412,7 +419,7 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
         else if (item.status === 'error') report.summary.errors++;
       }
     }
-  } catch (err: any) {
+  } catch {
     report.summary.warnings++;
   }
 
@@ -425,24 +432,27 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
 
   // 11. Optional Auto-Fix
   if (opts.fix && report.autoInstallCandidates.length > 0) {
-    const { spawnSync } = await import('node:child_process');
-    TUI.step(`Auto-installing ${report.autoInstallCandidates.length} candidate(s) via ${pkgManager}`, 'WAIT');
-    try {
-      const res = spawnSync(pkgManager, ['add', ...report.autoInstallCandidates], {
-        stdio: 'inherit',
-        cwd,
-        timeout: 180000,
-        shell: process.platform === 'win32'
-      });
-      if (res.status === 0) {
-        TUI.step(`Successfully installed candidates`, 'DONE');
-        report.autoInstallCandidates = [];
-      } else {
-        TUI.step(`Auto-install completed with warnings (exit code ${res.status})`, 'WARN');
+    const safeCandidates = report.autoInstallCandidates.filter((pkg) => isValidRuntimeDepName(pkg));
+    if (safeCandidates.length > 0) {
+      const { spawnSync } = await import('node:child_process');
+      TUI.step(`Auto-installing ${safeCandidates.length} candidate(s) via ${pkgManager}`, 'WAIT');
+      try {
+        const res = spawnSync(pkgManager, ['add', ...safeCandidates], {
+          stdio: 'inherit',
+          cwd,
+          timeout: 180000,
+          shell: process.platform === 'win32'
+        });
+        if (res.status === 0) {
+          TUI.step(`Successfully installed candidates`, 'DONE');
+          report.autoInstallCandidates = [];
+        } else {
+          TUI.step(`Auto-install completed with warnings (exit code ${res.status})`, 'WARN');
+        }
+      } catch (e: any) {
+        TUI.step(`Auto-install failed: ${e.message}`, 'FAIL');
+        report.summary.errors++;
       }
-    } catch (e: any) {
-      TUI.step(`Auto-install failed: ${e.message}`, 'FAIL');
-      report.summary.errors++;
     }
   }
 

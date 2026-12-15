@@ -15,16 +15,14 @@
 import path from 'path';
 import fs from 'fs/promises';
 import nativeFs from 'fs';
-import MiniSearch from 'minisearch';
 import MarkdownIt from 'markdown-it';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import type { PluginDescriptor } from '@docmd/api';
 import {
-  outputPathToSlug,
-  sanitizeUrl,
   installPackages,
-  manualResolvePackageEntry
+  manualResolvePackageEntry,
+  createLogger
 } from '@docmd/api';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -493,23 +491,13 @@ function maybeReportPeerStatus(tui: any, sc: SearchConfig, quiet: boolean): void
  * on `config._searchConfig` for the rest of the build pipeline. Also
  * emits the first-install peer-status TUI block if appropriate.
  */
-const fallbackTui = {
-  step: (msg: string, status?: string) => {
-    if (status === 'WAIT') console.log(`[docmd-search]   ${msg}...`);
-    else if (status === 'DONE') console.log(`[docmd-search]   ${msg}`);
-    else if (status === 'FAIL') console.log(`[docmd-search]   ${msg}`);
-    else console.log(`[docmd-search]   ${msg}`);
-  },
-  warn: (msg: string) => {
-    console.warn(`[docmd-search]   ${msg}`);
-  }
-};
+const searchLogger = createLogger('search');
 
 export async function onConfigResolved(config: any): Promise<void> {
   const pluginOptions = (config.plugins && config.plugins.search) || {};
   if (pluginOptions.semantic === true && !config.offline) {
     try {
-      const res = await ensureDocmdSearch(fallbackTui, false);
+      const res = await ensureDocmdSearch(searchLogger, false);
       if (res.freshInstall) {
         _searchState.freshInstall = true;
       }
@@ -729,7 +717,7 @@ export async function onPostBuild({ config, pages, outputDir, tui, options, runW
         } else {
           if (showTui) tui.warn('  Subprocess completed but semantic manifest is missing — falling back to keyword search.');
         }
-      } catch (err: any) {
+      } catch {
         if (showTui) tui.warn('  Subprocess indexing failed — semantic search unavailable this build.');
       }
     } else {
@@ -1157,6 +1145,13 @@ export function getAssets(options: any) {
     miniSearchAsset = { url: `https://cdn.jsdelivr.net/npm/minisearch@${msVer}/dist/umd/index.min.js`, type: 'js', location: 'body' };
   }
 
+  const searchCssAsset = {
+    src: path.resolve(__dirname, '..', 'assets', 'docmd-search.css'),
+    dest: 'assets/css/docmd-search.css',
+    type: 'css',
+    location: 'head',
+  };
+
   if (isSemantic) {
     // Semantic mode: serve the docmd-search client bundle at a known path
     // so the search client can dynamically import it at runtime.
@@ -1171,6 +1166,7 @@ export function getAssets(options: any) {
     } catch { /* not installed */ }
 
     const assets: any[] = [
+      searchCssAsset,
       // Always include MiniSearch + keyword client as fallback
       miniSearchAsset,
       { src: path.join(__dirname, 'docmd-search.js'), dest: 'assets/js/docmd-search.js', type: 'js', location: 'body' },
@@ -1192,6 +1188,7 @@ export function getAssets(options: any) {
 
   // Default: keyword search via MiniSearch
   return [
+    searchCssAsset,
     miniSearchAsset,
     { src: path.join(__dirname, 'docmd-search.js'), dest: 'assets/js/docmd-search.js', type: 'js', location: 'body' }
   ];

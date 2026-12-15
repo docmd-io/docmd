@@ -303,9 +303,23 @@ function extractBody(lines: string[]): string {
   return stripped.join('\n');
 }
 
-/** True when a line of `text` would open or close a container (`:::` or `::: name`), so it could fake or end a block of the file. */
+/**
+ * True when `text` would open or close a container (`:::` or `:::name` / `::: name`),
+ * embed an inline container (`::: embed` / `::: button` / `::: tag`), or inject a
+ * Mermaid diagram fence inside a comment body.
+ */
 export const hasContainerFence = (text: string): boolean =>
-  text.split('\n').some((l) => l.trim() === ':::' || l.trim().startsWith('::: '));
+  text.split('\n').some((l) => {
+    const trimmed = l.trim();
+    if (trimmed === ':::' || trimmed.startsWith('::: ')) return true;
+    if (/:::\s*(?:embed|button|tag|tooltip|tip|playground|openapi|diff)\b/i.test(l)) {
+      return true;
+    }
+    if (/^`{3,}\s*mermaid\b/i.test(trimmed) || /^~{3,}\s*mermaid\b/i.test(trimmed)) {
+      return true;
+    }
+    return false;
+  });
 
 /**
  * Parse a comment container's content lines into body and reactions.

@@ -20,34 +20,44 @@
 
 :root {
     --bg-color: #ffffff;
-    --text-color: #1f1f20;
-    --text-muted: #6b6b75;
-    --text-heading: #09090b;
-    --link-color: #068ad5;
-    --link-color-hover: #0b76b3;
-    --border-color: #e4e4e7;
-    --border-color-codeblock: #0a0a0a17;
-    --border-color-hover: #dedee0;
-    --header-bg: rgba(255, 255, 255, 0.8);
-    --header-border: #e4e4e7;
-    --sidebar-bg: #fafafa;
-    --sidebar-text: #3f3f46;
-    --sidebar-link-active-bg: #55bbf91c;
-    --sidebar-link-active-text: #18181b;
-    --code-bg: #fafafa;
-    --code-text: #27272a;
-    --sponsor-red: #f43f5e;
-    --font-family-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-family-mono: "JetBrains Mono", SFMono-Regular, Consolas, Menlo, monospace;
-    --font-size-base: 16px;
-    --line-height-relaxed: 1.625;
-    --radius-sm: 4px;
-    --radius-md: 6px;
+    --surface-subtle: #f6f8fb;
+    --surface-elevated: #eef1f6;
+    --text-color: #2b3445;
+    --text-muted: #556073;
+    --text-heading: #0f172a;
+    --accent-color: #0369a1;
+    --accent-hover: #075985;
+    --accent-soft: rgba(3, 105, 161, 0.085);
+    --link-color: var(--accent-color);
+    --link-color-hover: var(--accent-hover);
+    --border-color: rgba(15, 23, 42, 0.075);
+    --border-color-codeblock: rgba(15, 23, 42, 0.055);
+    --border-color-hover: rgba(15, 23, 42, 0.15);
+    --header-bg: rgba(255, 255, 255, 0.84);
+    --header-border: rgba(15, 23, 42, 0.05);
+    --sidebar-bg: #f6f8fb;
+    --sidebar-text: #434d60;
+    --sidebar-link-active-bg: var(--accent-soft);
+    --sidebar-link-active-text: var(--accent-color);
+    --code-bg: #f5f7fb;
+    --code-text: #18202c;
+    --sponsor-red: #be123c;
+    --callout-info: #0369a1;
+    --callout-tip: #047857;
+    --callout-warning: #b45309;
+    --callout-danger: #b91c1c;
+    --font-family-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-family-heading: var(--font-family-sans);
+    --font-family-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, Menlo, monospace;
+    --font-size-base: 0.96875rem;
+    --line-height-relaxed: 1.74;
+    --radius-sm: 6px;
+    --radius-md: 8px;
     --radius-lg: 12px;
     --radius-xl: 16px;
-    --shadow-sm: 0 2px 5px -3px #00000026;
-    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.035);
+    --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    --shadow-lg: 0 22px 48px -12px rgba(15, 23, 42, 0.16), 0 4px 14px -2px rgba(15, 23, 42, 0.06);
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 0.75rem;
@@ -56,50 +66,61 @@
     --space-8: 2rem;
     --space-12: 3rem;
     --ui-element-size: 32px;
-    --sidebar-width: 260px;
-    --menubar-h: 44px;
-    --header-h: 44px;
-    --scrollbar-thumb: #e4e4e7;
-    --scrollbar-thumb-hover: #a1a1aa;
-    --sidebar-group-bg: #3352660d;
+    --sidebar-width: 268px;
+    --menubar-h: 46px;
+    --header-h: 58px;
+    --scrollbar-thumb: rgba(15, 23, 42, 0.14);
+    --scrollbar-thumb-hover: rgba(15, 23, 42, 0.28);
+    --sidebar-group-bg: transparent;
     --sidebar-group-border: transparent;
     color-scheme: light;
-    --image-shadow: 0 0 10px -3px rgb(0 0 0 / 13%);
+    --image-shadow: 0 8px 24px -8px rgba(15, 23, 42, 0.1);
     --image-border-radius: 12px;
-    --image-border-color: #ededed;
-    --glow-color: rgba(6, 138, 213, 0.10);
-    --glow-color-strong: rgba(6, 138, 213, 0.18);
-    --halo-soft: 0 0 0 4px rgba(6, 138, 213, 0.10);
-    --docmd-tooltip-bg: #1e293b;
+    --image-border-color: rgba(15, 23, 42, 0.06);
+    --glow-color: rgba(2, 132, 199, 0.1);
+    --glow-color-strong: rgba(2, 132, 199, 0.18);
+    --halo-soft: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    --docmd-tooltip-bg: #0f172a;
     --docmd-tooltip-color: #f8fafc;
-    --docmd-tooltip-border: #334155;
+    --docmd-tooltip-border: #1e293b;
 }
 
 :root[data-theme=dark] {
-    --bg-color: #0d0d0f;
-    --text-color: #d4d4d8;
-    --text-muted: #94949e;
-    --text-heading: #fafafa;
-    --link-color: #38bdf8;
-    --border-color: #27272a;
-    --border-color-codeblock: #fafafa17;
-    --header-bg: rgb(20 20 22 / 68%);
-    --header-border: #27272a;
-    --sidebar-bg: #111113;
-    --sidebar-text: #d4d4d8;
-    --sidebar-link-active-bg: #1e1e22;
-    --sidebar-link-active-text: #ffffff;
-    --code-bg: #16161a;
-    --code-text: #e4e4e7;
-    --sponsor-red: #e11d48;
-    --scrollbar-thumb: #27272a;
-    --scrollbar-thumb-hover: #52525b;
-    --glow-color: rgba(56, 189, 248, 0.18);
-    --glow-color-strong: rgba(56, 189, 248, 0.28);
-    --halo-soft: 0 0 0 4px rgba(56, 189, 248, 0.18);
-    --docmd-tooltip-bg: #0f172a;
+    --bg-color: #0b0d12;
+    --surface-subtle: #11151d;
+    --surface-elevated: #171c27;
+    --text-color: #c8d0de;
+    --text-muted: #828ea3;
+    --text-heading: #f1f5f9;
+    --accent-color: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --accent-soft: rgba(56, 189, 248, 0.12);
+    --link-color: var(--accent-color);
+    --link-color-hover: var(--accent-hover);
+    --border-color: rgba(255, 255, 255, 0.07);
+    --border-color-codeblock: rgba(255, 255, 255, 0.065);
+    --border-color-hover: rgba(255, 255, 255, 0.14);
+    --header-bg: rgba(11, 13, 18, 0.82);
+    --header-border: rgba(255, 255, 255, 0.05);
+    --sidebar-bg: #080a0e;
+    --sidebar-text: #9aa6ba;
+    --sidebar-link-active-bg: var(--accent-soft);
+    --sidebar-link-active-text: var(--accent-color);
+    --code-bg: #11151e;
+    --code-text: #e2e8f0;
+    --sponsor-red: #fb7185;
+    --callout-info: #38bdf8;
+    --callout-tip: #34d399;
+    --callout-warning: #fbbf24;
+    --callout-danger: #f87171;
+    --scrollbar-thumb: rgba(255, 255, 255, 0.13);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
+    --glow-color: rgba(56, 189, 248, 0.15);
+    --glow-color-strong: rgba(56, 189, 248, 0.24);
+    --halo-soft: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    --docmd-tooltip-bg: #171c27;
     --docmd-tooltip-color: #f8fafc;
-    --docmd-tooltip-border: #334155;
+    --docmd-tooltip-border: rgba(255, 255, 255, 0.1);
     color-scheme: dark;
 }
 
@@ -719,8 +740,8 @@ img {
 }
 
 :root {
-    --menubar-h: 44px;
-    --header-h: 44px;
+    --menubar-h: 46px;
+    --header-h: 58px;
 
     --fixed-top-offset: 0px;
     --header-top-offset: 0px;
@@ -4553,10 +4574,4872 @@ body.focus-mode .docmd-focus-title {
 }
 
 /* ==========================================================================
+   docmd v0.10.4 Ground-Up Default Template UI (`body.docmd-v2`)
+   Border-free open canvas + palette-tinted melting sidebar + unified modular
+   typography + modern Mintlify/Blume-caliber containers & minimal TOC.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 210ms;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html.docmd-theme-transitioning::view-transition-old(root),
+    html.docmd-theme-transitioning::view-transition-new(root) {
+        animation-duration: 420ms;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+/* Smooth uniform melting fade fallback when View Transitions API is unavailable */
+html.docmd-theme-fading,
+html.docmd-theme-fading * {
+    transition: background-color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 400ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html {
+    accent-color: var(--accent-color);
+    caret-color: var(--accent-color);
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::selection {
+    background-color: color-mix(in srgb, var(--accent-color) 18%, transparent);
+    color: var(--text-heading);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+body.docmd-v2 {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: var(--font-family-sans);
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-relaxed);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    display: block;
+    margin: 0;
+    overflow-x: clip;
+}
+
+/* Smooth, subtle SPA page mount transition */
+@keyframes docmd-page-enter {
+    from {
+        opacity: 0.4;
+        transform: translateY(2px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.main-content.docmd-spa-entering {
+    animation: docmd-page-enter 130ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .main-content.docmd-spa-entering {
+        animation: none;
+    }
+}
+
+/* ── Global Logo Theme Visibility Fix (Prevents Light + Dark Double Logo) ── */
+body.docmd-v2 .logo-link img {
+    float: none;
+    margin: 0;
+}
+
+body.docmd-v2 .logo-link img.logo-light,
+body.docmd-v2 .logo-link img.light-logo {
+    display: block;
+}
+
+body.docmd-v2 .logo-link img.logo-dark,
+body.docmd-v2 .logo-link img.dark-logo {
+    display: none;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .logo-link img.logo-light,
+:root[data-theme="dark"] body.docmd-v2 .logo-link img.light-logo {
+    display: none;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .logo-link img.logo-dark,
+:root[data-theme="dark"] body.docmd-v2 .logo-link img.dark-logo {
+    display: block;
+}
+
+/* ── Top Announcement Banner (Border-Free Soft Wash & Single-Row Mobile) ── */
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner {
+    font-size: 0.84375rem;
+    border-bottom: none;
+    background-color: color-mix(in srgb, var(--accent-color) 7.5%, var(--surface-subtle));
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner--success {
+    background-color: color-mix(in srgb, var(--callout-tip) 8%, var(--surface-subtle));
+}
+
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner--warning {
+    background-color: color-mix(in srgb, var(--callout-warning) 9%, var(--surface-subtle));
+}
+
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner--danger {
+    background-color: color-mix(in srgb, var(--callout-danger) 8%, var(--surface-subtle));
+}
+
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner__inner {
+    max-width: 1520px;
+    padding: 0.5rem clamp(1rem, 2.5vw, 2rem);
+    justify-content: center;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: nowrap;
+}
+
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner__icon {
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner__content {
+    flex: 0 1 auto;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+body.docmd-v2 .docmd-top-banner-slot .docmd-banner__link {
+    color: var(--accent-color);
+    border-bottom-color: color-mix(in srgb, var(--accent-color) 40%, transparent);
+    font-weight: 600;
+}
+
+/* ── Full-Width Sticky Translucent Top Bar (Border-Free) ─────────────────── */
+body.docmd-v2 .docmd-topbar.page-header {
+    position: sticky;
+    top: var(--header-top-offset, 0px);
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    width: 100%;
+    height: var(--header-h);
+    margin: 0;
+    padding: 0;
+    background: color-mix(in srgb, var(--bg-color) 84%, transparent);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-bottom: none;
+    box-shadow:
+        0 1px 0 color-mix(in srgb, var(--text-heading) 4.2%, transparent),
+        0 10px 28px -18px rgba(15, 23, 42, 0.08);
+    display: block;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-topbar.page-header {
+    box-shadow:
+        0 1px 0 rgba(255, 255, 255, 0.045),
+        0 12px 30px -18px rgba(0, 0, 0, 0.45);
+}
+
+body.docmd-v2 .docmd-topbar-inner {
+    max-width: 1520px;
+    height: 100%;
+    margin: 0 auto;
+    padding-inline: clamp(1rem, 2.5vw, 2rem);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+body.docmd-v2 .docmd-topbar-left.header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    margin-inline: 0;
+}
+
+body.docmd-v2 .docmd-topbar-right.header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-shrink: 0;
+    margin-inline: 0;
+}
+
+body.docmd-v2 .docmd-topbar-brand {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+body.docmd-v2 .docmd-topbar-brand .logo-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-topbar-brand img.logo {
+    height: 24px;
+    width: auto;
+    object-fit: contain;
+}
+
+body.docmd-v2 .docmd-topbar-brand .docmd-brand-title {
+    font-size: 0.96875rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    color: var(--text-heading);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-topbar-sep {
+    color: color-mix(in srgb, var(--text-muted) 38%, transparent);
+    font-size: 1rem;
+    font-weight: 300;
+    line-height: 1;
+    user-select: none;
+    margin-inline: 0.1rem;
+}
+
+body.docmd-v2 .docmd-topbar-project {
+    position: relative;
+}
+
+body.docmd-v2 .docmd-topbar-project .project-switcher-toggle {
+    height: 32px;
+    padding: 0 0.65rem;
+    gap: 0.38rem;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--text-heading) 4.2%, transparent);
+    border: none;
+    color: var(--text-heading);
+    font-size: 0.84375rem;
+    font-weight: 550;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .docmd-topbar-project .project-switcher-toggle:hover,
+body.docmd-v2 .docmd-topbar-project .docmd-project-switcher.open .project-switcher-toggle {
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-topbar-project .project-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-topbar-project .project-chevron {
+    width: 13px;
+    height: 13px;
+    color: var(--text-muted);
+    opacity: 0.75;
+}
+
+body.docmd-v2 .docmd-topbar-project .project-switcher-menu {
+    min-width: 244px;
+    max-width: 310px;
+    max-height: min(28rem, 72vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    top: calc(100% + 8px);
+    padding: 0.4rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-lg);
+    z-index: 1400;
+}
+
+/* ── Topbar Controls: Sidebar Hide/Show Toggle, Search Pill, Action Icons ── */
+body.docmd-v2 .sidebar-toggle-button,
+body.docmd-v2 .docmd-mobile-menu-btn,
+body.docmd-v2 .docmd-mobile-close-btn {
+    position: static;
+    inset: auto;
+    top: auto;
+    transform: none;
+    box-shadow: none;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .sidebar-toggle-button {
+    display: none;
+}
+
+body.docmd-v2.sidebar-collapsible .sidebar-toggle-button {
+    display: inline-flex;
+}
+
+body.docmd-v2 .sidebar-toggle-button .lucide-icon,
+body.docmd-v2 .docmd-mobile-menu-btn .lucide-icon,
+body.docmd-v2 .docmd-mobile-close-btn .lucide-icon {
+    width: 17px;
+    height: 17px;
+    transform: none;
+}
+
+body.docmd-v2 .sidebar-toggle-button:hover,
+body.docmd-v2 .docmd-mobile-menu-btn:hover,
+body.docmd-v2 .docmd-mobile-close-btn:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 5.5%, transparent);
+    color: var(--text-heading);
+    box-shadow: none;
+}
+
+/* Clear active state when sidebar is collapsed so re-expanding is effortless */
+body.docmd-v2.sidebar-collapsed .sidebar-toggle-button {
+    justify-content: center;
+    padding: 0;
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+body.docmd-v2.sidebar-collapsed .sidebar-toggle-button .lucide-icon {
+    transform: none;
+}
+
+body.docmd-v2.sidebar-collapsed .sidebar-toggle-button:hover {
+    background-color: color-mix(in srgb, var(--accent-color) 15%, transparent);
+    color: var(--accent-hover);
+}
+
+body.docmd-v2 .docmd-mobile-menu-btn {
+    display: none;
+}
+
+body.docmd-v2 .docmd-options-menu {
+    gap: 0.35rem;
+}
+
+body.docmd-v2 .docmd-options-menu .docmd-search-trigger {
+    height: 34px;
+    min-width: 224px;
+    justify-content: space-between;
+    padding: 0 0.45rem 0 0.78rem;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--text-heading) 4.6%, transparent);
+    border: none;
+    color: var(--text-muted);
+    font-size: 0.84375rem;
+    box-shadow: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .docmd-options-menu .docmd-search-trigger:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 7.5%, transparent);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .docmd-options-menu .docmd-search-trigger .lucide-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.78;
+}
+
+body.docmd-v2 .docmd-search-trigger .search-label {
+    font-size: 0.84375rem;
+    font-weight: 450;
+    color: inherit;
+    margin-inline-end: auto;
+    padding-inline-start: 0.15rem;
+}
+
+/* Unified single-capsule shortcut badge (no double kbd borders!) */
+body.docmd-v2 .docmd-search-trigger .search-keys {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5px;
+    height: 22px;
+    padding: 0 0.48rem;
+    border-radius: 999px;
+    border: none;
+    background-color: var(--bg-color);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-search-trigger .search-keys {
+    background-color: rgba(255, 255, 255, 0.075);
+    box-shadow: none;
+}
+
+body.docmd-v2 .docmd-search-trigger .search-keys .docmd-kbd {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+    border-radius: 0;
+    font-family: var(--font-family-sans);
+    font-size: 0.71875rem;
+    font-weight: 560;
+    line-height: 1;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .docmd-options-menu .theme-toggle-button,
+body.docmd-v2 .docmd-options-menu .print-button,
+body.docmd-v2 .docmd-options-menu .focus-mode-toggle-button,
+body.docmd-v2 .docmd-options-menu .sponsor-link-button {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: none;
+    background-color: transparent;
+    color: var(--text-muted);
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .docmd-options-menu .theme-toggle-button:hover,
+body.docmd-v2 .docmd-options-menu .print-button:hover,
+body.docmd-v2 .docmd-options-menu .focus-mode-toggle-button:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 5.5%, transparent);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .docmd-options-menu .sponsor-link-button {
+    color: var(--sponsor-red);
+}
+
+body.docmd-v2 .docmd-options-menu .sponsor-link-button:hover {
+    background-color: color-mix(in srgb, var(--sponsor-red) 11%, transparent);
+    color: var(--sponsor-red);
+}
+
+/* ── Centered 3-Column Shell & Palette-Tinted Melting Sidebar ────────────── */
+body.docmd-v2 .docmd-shell {
+    max-width: 1520px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    align-items: start;
+    min-height: calc(100dvh - var(--header-h));
+    position: relative;
+}
+
+/* Soft ambient palette wash on the sidebar that melts smoothly into --bg-color */
+@media (min-width: 1025px) {
+    body.docmd-v2:not(.no-sidebar):not(.sidebar-collapsed) .docmd-shell::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        inset-inline-start: calc(-1 * max(0px, (100vw - 1520px) / 2));
+        width: calc(max(0px, (100vw - 1520px) / 2) + var(--sidebar-width) + 64px);
+        background: linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--accent-color) 4.2%, #f4f6fa) 0%,
+            color-mix(in srgb, var(--accent-color) 2.2%, #f8f9fc) 60%,
+            color-mix(in srgb, var(--accent-color) 0.6%, var(--bg-color)) 84%,
+            transparent 100%
+        );
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    :root[data-theme="dark"] body.docmd-v2:not(.no-sidebar):not(.sidebar-collapsed) .docmd-shell::before {
+        background: linear-gradient(
+            90deg,
+            color-mix(in srgb, var(--accent-color) 5.5%, #07090e) 0%,
+            color-mix(in srgb, var(--accent-color) 2.6%, #090c12) 60%,
+            color-mix(in srgb, var(--accent-color) 0.7%, var(--bg-color)) 84%,
+            transparent 100%
+        );
+    }
+
+    [dir="rtl"] body.docmd-v2:not(.no-sidebar):not(.sidebar-collapsed) .docmd-shell::before {
+        background: linear-gradient(
+            270deg,
+            color-mix(in srgb, var(--accent-color) 4.2%, #f4f6fa) 0%,
+            color-mix(in srgb, var(--accent-color) 2.2%, #f8f9fc) 60%,
+            color-mix(in srgb, var(--accent-color) 0.6%, var(--bg-color)) 84%,
+            transparent 100%
+        );
+    }
+
+    :root[data-theme="dark"][dir="rtl"] body.docmd-v2:not(.no-sidebar):not(.sidebar-collapsed) .docmd-shell::before {
+        background: linear-gradient(
+            270deg,
+            color-mix(in srgb, var(--accent-color) 5.5%, #07090e) 0%,
+            color-mix(in srgb, var(--accent-color) 2.6%, #090c12) 60%,
+            color-mix(in srgb, var(--accent-color) 0.7%, var(--bg-color)) 84%,
+            transparent 100%
+        );
+    }
+}
+
+body.docmd-v2.no-sidebar .docmd-shell,
+body.docmd-v2.sidebar-collapsed .docmd-shell {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+body.docmd-v2.sidebar-collapsed .docmd-sidebar {
+    display: none;
+}
+
+.docmd-sidebar-backdrop {
+    display: none;
+}
+
+/* ── Left Navigation Rail (Border-Free, Tighter Left Margin, Banner-Aware Height) */
+body.docmd-v2 .docmd-sidebar.sidebar {
+    position: sticky;
+    top: var(--sticky-top-offset, var(--header-h));
+    left: auto;
+    right: auto;
+    bottom: auto;
+    z-index: 20;
+    width: var(--sidebar-width);
+    height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1.35rem 0.65rem 0.85rem clamp(0.6rem, 1.15vw, 0.95rem);
+    display: flex;
+    flex-direction: column;
+    transform: none;
+    visibility: visible;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+body.docmd-v2.no-sidebar .docmd-sidebar.sidebar,
+body.docmd-v2.sidebar-collapsed .docmd-sidebar.sidebar {
+    display: none;
+}
+
+body.docmd-v2 .docmd-sidebar-mobile-header,
+body.docmd-v2 .docmd-mobile-only-switcher {
+    display: none;
+}
+
+/* Borderless Version + Language switcher pills at top of sidebar */
+body.docmd-v2 .sidebar-top-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.4rem;
+    padding: 0 0 0.75rem;
+    margin: 0 0 0.25rem;
+    border-bottom: none;
+}
+
+body.docmd-v2 .sidebar-top-group:empty {
+    display: none;
+}
+
+body.docmd-v2 .sidebar-top-group .sidebar-version-wrapper,
+body.docmd-v2 .sidebar-top-group .sidebar-language-wrapper,
+body.docmd-v2 .sidebar-bottom-group .sidebar-version-wrapper,
+body.docmd-v2 .sidebar-bottom-group .sidebar-language-wrapper {
+    flex: 1 1 0;
+    min-width: 72px;
+}
+
+body.docmd-v2 .sidebar-top-group .sidebar-project-switcher-wrapper,
+body.docmd-v2 .sidebar-bottom-group .sidebar-project-switcher-wrapper {
+    flex: 1 1 110px;
+    min-width: 0;
+}
+
+body.docmd-v2 .sidebar-top-group .sidebar-banner-wrapper,
+body.docmd-v2 .sidebar-top-group .sidebar-options-wrapper,
+body.docmd-v2 .sidebar-top-group .docmd-mobile-menubar,
+body.docmd-v2 .sidebar-bottom-group .sidebar-banner-wrapper,
+body.docmd-v2 .sidebar-bottom-group .sidebar-options-wrapper {
+    flex: 1 0 100%;
+    width: 100%;
+}
+
+body.docmd-v2 .sidebar-bottom-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 0.4rem;
+    padding: 0.75rem 0 0;
+}
+
+body.docmd-v2 .sidebar-bottom-group:empty {
+    display: none;
+}
+
+body.docmd-v2 .sidebar-top-group .docmd-project-switcher,
+body.docmd-v2 .sidebar-top-group .docmd-version-dropdown,
+body.docmd-v2 .sidebar-top-group .docmd-language-switcher,
+body.docmd-v2 .sidebar-bottom-group .docmd-project-switcher,
+body.docmd-v2 .sidebar-bottom-group .docmd-version-dropdown,
+body.docmd-v2 .sidebar-bottom-group .docmd-language-switcher {
+    width: 100%;
+}
+
+body.docmd-v2 .sidebar-top-group .project-switcher-toggle,
+body.docmd-v2 .sidebar-top-group .version-dropdown-toggle,
+body.docmd-v2 .sidebar-top-group .language-switcher-toggle,
+body.docmd-v2 .sidebar-bottom-group .project-switcher-toggle,
+body.docmd-v2 .sidebar-bottom-group .version-dropdown-toggle,
+body.docmd-v2 .sidebar-bottom-group .language-switcher-toggle {
+    width: 100%;
+    height: 31px;
+    justify-content: space-between;
+    padding: 0 0.65rem;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--text-heading) 4.8%, transparent);
+    border: none;
+    color: var(--text-heading);
+    font-size: 0.8125rem;
+    font-weight: 550;
+    box-shadow: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .sidebar-top-group .project-switcher-toggle:hover,
+body.docmd-v2 .sidebar-top-group .version-dropdown-toggle:hover,
+body.docmd-v2 .sidebar-top-group .language-switcher-toggle:hover,
+body.docmd-v2 .sidebar-bottom-group .project-switcher-toggle:hover,
+body.docmd-v2 .sidebar-bottom-group .version-dropdown-toggle:hover,
+body.docmd-v2 .sidebar-bottom-group .language-switcher-toggle:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 8%, transparent);
+}
+
+body.docmd-v2 .sidebar-top-group .project-label,
+body.docmd-v2 .sidebar-top-group .version-label,
+body.docmd-v2 .sidebar-top-group .language-label,
+body.docmd-v2 .sidebar-bottom-group .project-label,
+body.docmd-v2 .sidebar-bottom-group .version-label,
+body.docmd-v2 .sidebar-bottom-group .language-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.version-dropdown-menu,
+.language-switcher-menu,
+.project-switcher-menu {
+    min-width: 100%;
+    max-height: min(26rem, 65vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.35rem;
+    border-radius: 11px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-lg);
+}
+
+.version-dropdown-item,
+.language-switcher-item,
+.project-switcher-item {
+    margin: 0;
+    padding: 0.42rem 0.65rem;
+    font-size: 0.84375rem;
+    border-radius: 7px;
+}
+
+.project-switcher-group-label {
+    padding: 0.42rem 0.65rem 0.22rem;
+    font-size: 0.71875rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+    user-select: none;
+    list-style: none;
+}
+
+.project-switcher-group-label.has-divider {
+    margin-top: 0.35rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Modern airy sidebar navigation tree */
+body.docmd-v2 .sidebar-nav {
+    padding: 0.15rem 0 0.75rem;
+}
+
+body.docmd-v2 .sidebar nav li {
+    margin: 3px 0;
+}
+
+body.docmd-v2 .sidebar nav > ul > li {
+    margin: 4px 0;
+}
+
+body.docmd-v2 .sidebar nav li a,
+body.docmd-v2 .sidebar nav li .nav-label {
+    font-size: 0.84375rem;
+    font-weight: 470;
+    line-height: 1.42;
+    padding: 0.4rem 0.65rem;
+    border-radius: 8px;
+    color: var(--sidebar-text);
+    gap: 0.5rem;
+    transition: background-color 130ms ease, color 130ms ease;
+}
+
+body.docmd-v2 .sidebar-nav .lucide-icon {
+    width: 15px;
+    height: 15px;
+    margin-inline-end: 0;
+    flex-shrink: 0;
+    stroke-width: 1.85;
+    color: var(--text-muted);
+    opacity: 0.85;
+    transition: color 130ms ease, opacity 130ms ease, transform 180ms ease;
+}
+
+body.docmd-v2 .sidebar-nav .collapse-icon-wrapper {
+    margin-inline-start: auto;
+    padding: 2px;
+    border-radius: 5px;
+}
+
+body.docmd-v2 .sidebar-nav .collapse-icon-wrapper .collapse-icon {
+    width: 14px;
+    height: 14px;
+    opacity: 0.65;
+}
+
+/* Universal top-level rhythm: collapsible parents and leaf/external links share identical spacing */
+body.docmd-v2 .sidebar nav li.nav-group {
+    background: transparent;
+    border: none;
+    margin: 4px 0;
+    padding-block-start: 0;
+}
+
+body.docmd-v2 .sidebar nav li.nav-group:first-child {
+    margin-block-start: 0;
+}
+
+/* Nested sub-groups inside submenus stay tight */
+body.docmd-v2 .sidebar nav .submenu li.nav-group {
+    margin: 2px 0;
+}
+
+body.docmd-v2 .sidebar nav li.nav-group > .nav-label,
+body.docmd-v2 .sidebar nav li.nav-group > a {
+    font-size: 0.84375rem;
+    font-weight: 600;
+    letter-spacing: -0.006em;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .sidebar nav .submenu {
+    margin-inline-start: 0.85rem;
+    padding-inline-start: 0.55rem;
+    margin-block: 0.15rem 0.35rem;
+    border-inline-start: 1px solid color-mix(in srgb, var(--text-heading) 8%, transparent);
+}
+
+body.docmd-v2 .sidebar nav li a:hover,
+body.docmd-v2 .sidebar nav li.collapsible > .nav-label:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 4.4%, transparent);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .sidebar nav li a:hover .lucide-icon {
+    color: var(--text-heading);
+    opacity: 1;
+}
+
+body.docmd-v2 .sidebar nav li.active-parent > a,
+body.docmd-v2 .sidebar nav li.active-parent > .nav-label {
+    color: var(--text-heading);
+    font-weight: 600;
+    background-color: transparent;
+}
+
+body.docmd-v2 .sidebar nav li > a.active {
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    color: var(--accent-color);
+    font-weight: 590;
+    position: relative;
+}
+
+body.docmd-v2 .sidebar nav li > a.active .lucide-icon {
+    color: var(--accent-color);
+    opacity: 1;
+}
+
+body.docmd-v2 .sidebar nav li > a.active::before,
+body.docmd-v2 .sidebar nav li.active-parent > a::before {
+    display: none;
+}
+
+/* ── Main Reading Shell & Content Grid ───────────────────────────────────── */
+body.docmd-v2 .main-content-wrapper {
+    position: relative;
+    z-index: 1;
+    margin-inline-start: 0;
+    width: 100%;
+    min-width: 0;
+}
+
+body.docmd-v2 .content-theme-cover {
+    position: static;
+    height: auto;
+    overflow: visible;
+    border: none;
+    margin: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+body.docmd-v2 .content-area {
+    padding: 0;
+    width: 100%;
+    max-width: none;
+}
+
+body.docmd-v2 .content-area::before {
+    display: none;
+}
+
+body.docmd-v2 .content-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    gap: 1.75rem;
+    align-items: start;
+    width: 100%;
+}
+
+body.docmd-v2.toc-disabled .content-layout {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+body.docmd-v2 .main-content {
+    width: 100%;
+    max-width: 864px;
+    margin-inline: auto;
+    padding: 1.35rem clamp(1.4rem, 2.8vw, 2.5rem) 2.5rem;
+    min-width: 0;
+    min-height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
+    display: flex;
+    flex-direction: column;
+    font-size: var(--font-size-base);
+    line-height: var(--line-height-relaxed);
+    color: var(--text-color);
+}
+
+body.docmd-v2 .docmd-prose > p,
+body.docmd-v2 .docmd-prose > ul,
+body.docmd-v2 .docmd-prose > ol {
+    max-width: none;
+}
+
+/* ── Researched Modular Typography (Border-Free Headings) ────────────────── */
+body.docmd-v2 .main-content h1,
+body.docmd-v2 .main-content h2,
+body.docmd-v2 .main-content h3,
+body.docmd-v2 .main-content h4,
+body.docmd-v2 .main-content h5,
+body.docmd-v2 .main-content h6 {
+    font-family: var(--font-family-heading);
+    color: var(--text-heading);
+    text-wrap: balance;
+    scroll-margin-top: calc(var(--sticky-top-offset, var(--header-h)) + 1.5rem);
+}
+
+body.docmd-v2 .main-content h1,
+body.docmd-v2 .docmd-focus-title {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.2;
+    margin-block-start: 0;
+    margin-block-end: 1.1rem;
+    border: none;
+    padding: 0;
+}
+
+/* Modern Hero Container Proportions */
+body.docmd-v2 .docmd-hero {
+    margin-block: 1.25rem 2.75rem;
+    padding-block: 1.5rem;
+}
+
+body.docmd-v2 .docmd-hero .hero-content h1 {
+    font-size: clamp(2.25rem, 4.2vw, 2.875rem);
+    font-weight: 740;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    margin-block-end: 0.85rem;
+}
+
+body.docmd-v2 .docmd-hero .hero-content p {
+    font-size: clamp(1rem, 1.35vw, 1.1rem);
+    line-height: 1.64;
+    color: var(--text-muted);
+    max-width: 58ch;
+    margin-block-end: 1.4rem;
+    text-wrap: balance;
+}
+
+body.docmd-v2 .docmd-hero.hero-banner .hero-content p {
+    margin-inline: auto;
+}
+
+body.docmd-v2 .main-content h2 {
+    font-size: 1.375rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    margin-block-start: 2.5rem;
+    margin-block-end: 0.8rem;
+    padding-block: 0;
+    border-top: none;
+    border-bottom: none;
+}
+
+body.docmd-v2 .main-content h1 + h2,
+body.docmd-v2 .docmd-prose > h2:first-child {
+    margin-block-start: 1.4rem;
+}
+
+body.docmd-v2 .main-content h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.014em;
+    line-height: 1.38;
+    margin-block-start: 1.85rem;
+    margin-block-end: 0.6rem;
+}
+
+body.docmd-v2 .main-content h4 {
+    font-size: 0.96875rem;
+    font-weight: 600;
+    letter-spacing: -0.008em;
+    line-height: 1.45;
+    margin-block-start: 1.4rem;
+    margin-block-end: 0.45rem;
+}
+
+body.docmd-v2 .main-content p {
+    margin-block-start: 0;
+    margin-block-end: 1.15rem;
+    text-wrap: pretty;
+}
+
+body.docmd-v2 .main-content ul,
+body.docmd-v2 .main-content ol {
+    margin-block: 0.5rem 1.2rem;
+    padding-inline-start: 1.4rem;
+}
+
+body.docmd-v2 .main-content li {
+    margin-block: 0.3rem;
+}
+
+body.docmd-v2 .main-content hr {
+    margin-block: 2.25rem;
+    margin-inline: 0;
+    border: none;
+    height: 1px;
+    background-color: var(--border-color);
+}
+
+/* Full-width minimal blockquote (resets user-agent 40px inline margins!) */
+body.docmd-v2 .main-content blockquote {
+    margin-block: 1.4rem;
+    margin-inline: 0;
+    max-width: 100%;
+    padding: 0.25rem 0 0.25rem 1.15rem;
+    border-inline-start: 2px solid color-mix(in srgb, var(--accent-color) 45%, transparent);
+    background: transparent;
+    border-radius: 0;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .main-content blockquote p:last-child {
+    margin-block-end: 0;
+}
+
+/* Clean underline-free hyperlinks in prose (subtle underline only on hover) */
+body.docmd-v2 .docmd-prose a:not(.docmd-button):not(.button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.step-permalink):not(.changelog-permalink) {
+    color: var(--link-color);
+    font-weight: 500;
+    text-decoration: none;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+    transition: color 130ms ease, text-decoration-color 130ms ease;
+}
+
+body.docmd-v2 .docmd-prose a:not(.docmd-button):not(.button):not(.card):not(.docmd-tag-link):not(.heading-anchor):not(.step-permalink):not(.changelog-permalink):hover {
+    color: var(--link-color-hover);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--link-color-hover) 55%, transparent);
+}
+
+/* ── Modern Default Template Images, Figures & Galleries (Shadow-Free Default) */
+body.docmd-v2 .docmd-prose > p > img,
+body.docmd-v2 .docmd-prose figure img,
+body.docmd-v2 .docmd-prose .image-gallery img,
+body.docmd-v2 .docmd-prose img.lightbox,
+body.docmd-v2 .docmd-prose img.with-border,
+body.docmd-v2 .docmd-prose img.with-shadow {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+    background-color: var(--surface-subtle);
+    box-shadow: none;
+    margin-block: 1.4rem;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose > p > img,
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose figure img,
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose .image-gallery img,
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose img.lightbox,
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose img.with-border,
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose img.with-shadow {
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
+body.docmd-v2 .docmd-prose figure img,
+body.docmd-v2 .docmd-prose .image-gallery img {
+    margin-block: 0;
+}
+
+body.docmd-v2 .docmd-prose img.lightbox {
+    cursor: zoom-in;
+}
+
+body.docmd-v2 .docmd-prose img.lightbox:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 32%, transparent);
+}
+
+body.docmd-v2 .docmd-prose img.with-border {
+    border: 1px solid color-mix(in srgb, var(--text-heading) 14%, transparent);
+}
+
+body.docmd-v2 .docmd-prose img:not(.with-shadow) {
+    box-shadow: none;
+}
+
+body.docmd-v2 .docmd-prose img.with-shadow {
+    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.22);
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-prose img.with-shadow {
+    box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.65);
+}
+
+body.docmd-v2 .docmd-prose figure {
+    margin: 1.75rem 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+body.docmd-v2 .docmd-prose figcaption {
+    font-size: 0.8125rem;
+    font-style: normal;
+    line-height: 1.48;
+    color: var(--text-muted);
+    text-align: center;
+    max-width: 64ch;
+}
+
+body.docmd-v2 .docmd-prose .image-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+    margin: 1.75rem 0;
+}
+
+body.docmd-v2 .docmd-prose .image-gallery figure {
+    margin: 0;
+}
+
+/* ── Breadcrumbs & Zero-Jitter Morphing Circular Page-Action Pills ───────── */
+body.docmd-v2 .docmd-breadcrumbs-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    margin-block-end: 1.1rem;
+    gap: 0.5rem 0.75rem;
+    min-height: 32px;
+}
+
+body.docmd-v2 .docmd-breadcrumbs {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+body.docmd-v2 .docmd-breadcrumbs,
+body.docmd-v2 .docmd-breadcrumbs ol {
+    font-size: 0.84375rem;
+    color: var(--text-muted);
+    margin: 0;
+    padding-inline-start: 0;
+}
+
+body.docmd-v2 .docmd-breadcrumbs a {
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 130ms ease;
+}
+
+body.docmd-v2 .docmd-breadcrumbs a:hover {
+    color: var(--text-heading);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-breadcrumbs .active {
+    color: var(--text-heading);
+    font-weight: 560;
+}
+
+/* Zero dead-gap outer hitboxes so gliding across adjacent pills swaps smoothly without jitter */
+body.docmd-v2 .docmd-copy-widgets,
+body.docmd-v2 .docmd-page-actions {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-inline-start: auto;
+    gap: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    overflow: visible;
+    flex-shrink: 0;
+}
+
+body.docmd-v2 .docmd-action-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 3px;
+}
+
+body.docmd-v2 .docmd-action-pill:first-child {
+    padding-inline-start: 0;
+}
+
+body.docmd-v2 .docmd-action-pill:last-child {
+    padding-inline-end: 0;
+}
+
+body.docmd-v2 .docmd-action-trigger {
+    height: 32px;
+    min-width: 32px;
+    padding: 0 8.5px;
+    border-radius: 999px;
+    border: none;
+    background-color: color-mix(in srgb, var(--text-heading) 4.8%, transparent);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-family: var(--font-family-sans);
+    transition: background-color 160ms ease,
+                color 160ms ease,
+                padding 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.docmd-v2 .docmd-action-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+body.docmd-v2 .docmd-action-icon svg {
+    width: 15px;
+    height: 15px;
+    stroke-width: 1.9;
+}
+
+body.docmd-v2 .docmd-action-label {
+    display: inline-grid;
+    grid-template-columns: 0fr;
+    align-items: center;
+    opacity: 0;
+    overflow: hidden;
+    margin-inline-start: 0;
+    padding-block: 2px;
+    font-size: 0.8125rem;
+    font-weight: 540;
+    line-height: 1.35;
+    white-space: nowrap;
+    transition: grid-template-columns 200ms cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 160ms ease,
+                margin-inline-start 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.docmd-v2 .docmd-action-divider {
+    height: 1px;
+    margin: 0.3rem 0.45rem;
+    background-color: color-mix(in srgb, var(--text-heading) 8%, transparent);
+}
+
+body.docmd-v2 .docmd-action-label > span {
+    min-width: 0;
+    overflow: hidden;
+}
+
+body.docmd-v2 .docmd-action-pill:hover .docmd-action-trigger,
+body.docmd-v2 .docmd-action-trigger:focus-visible,
+body.docmd-v2 .docmd-action-pill.open .docmd-action-trigger {
+    padding: 0 11px 0 9.5px;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-action-pill:hover .docmd-action-label,
+body.docmd-v2 .docmd-action-trigger:focus-visible .docmd-action-label,
+body.docmd-v2 .docmd-action-pill.open .docmd-action-label {
+    grid-template-columns: 1fr;
+    opacity: 1;
+    margin-inline-start: 0.38rem;
+}
+
+body.docmd-v2 .docmd-action-menu {
+    position: absolute;
+    top: calc(100% + 7px);
+    inset-inline-end: 0;
+    min-width: 244px;
+    max-width: calc(100vw - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.35rem;
+    border-radius: 13px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-lg);
+    z-index: 2200;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px) scale(0.985);
+    transform-origin: top right;
+    transition: opacity 150ms ease, transform 170ms cubic-bezier(0.22, 1, 0.36, 1), visibility 150ms ease;
+}
+
+[dir="rtl"] body.docmd-v2 .docmd-action-menu {
+    transform-origin: top left;
+}
+
+body.docmd-v2 .docmd-action-pill.open .docmd-action-menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+}
+
+body.docmd-v2 .docmd-action-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-color);
+    font-family: var(--font-family-sans);
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+body.docmd-v2 .docmd-action-item:hover {
+    background-color: var(--surface-subtle);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .docmd-action-item.copied {
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-action-item-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background-color: color-mix(in srgb, var(--text-heading) 4.5%, transparent);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+body.docmd-v2 .docmd-action-item-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+body.docmd-v2 .docmd-action-item:hover .docmd-action-item-icon {
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-action-item-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+    gap: 1px;
+}
+
+body.docmd-v2 .docmd-action-item-text strong {
+    font-size: 0.8125rem;
+    font-weight: 580;
+    line-height: 1.25;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .docmd-action-item.copied .docmd-action-item-text strong {
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-action-item-text small {
+    font-size: 0.71875rem;
+    line-height: 1.3;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.docmd-v2 .docmd-action-ext {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-muted);
+    opacity: 0.5;
+    flex-shrink: 0;
+    transition: opacity 120ms ease, transform 140ms ease, color 120ms ease;
+}
+
+body.docmd-v2 .docmd-action-ext svg {
+    width: 13px;
+    height: 13px;
+}
+
+body.docmd-v2 .docmd-action-item:hover .docmd-action-ext {
+    opacity: 1;
+    color: var(--accent-color);
+    transform: translate(1px, -1px);
+}
+
+/* ── Classy Minimal Right-Rail TOC + Fixed Bottom Utility Dock ───────────── */
+body.docmd-v2 .toc-sidebar {
+    position: sticky;
+    top: var(--sticky-top-offset, var(--header-h));
+    height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
+    max-height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
+    width: 280px;
+    overflow: hidden;
+    padding: 1.35rem 1.2rem 1.05rem 0;
+    margin: 0;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* Keep right-rail utility dock + banners visible even on pages without H2/H3 headings */
+@media (min-width: 1241px) {
+    body.docmd-v2.no-toc:not(.toc-disabled) .toc-sidebar {
+        visibility: visible;
+        height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
+        overflow: hidden;
+    }
+
+    body.docmd-v2:not(.toc-disabled) .page-footer-actions {
+        display: none;
+    }
+}
+
+body.docmd-v2 .toc-scroll-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding-bottom: 1rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+body.docmd-v2 .toc-banner-wrapper {
+    margin: 0;
+    width: 100%;
+}
+
+body.docmd-v2 .toc-container {
+    background: transparent;
+    border: none;
+    padding: 0;
+    margin: 0;
+    max-width: 224px;
+}
+
+body.docmd-v2 .toc-title {
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.75rem;
+    font-weight: 620;
+    letter-spacing: 0.015em;
+    text-transform: none;
+    color: var(--text-heading);
+    margin: 0 0 0.6rem;
+    padding: 0;
+    border: none;
+    cursor: default;
+}
+
+body.docmd-v2 .toc-title::before {
+    content: "";
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    background-color: var(--text-muted);
+    opacity: 0.75;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='3' y1='6' x2='21' y2='6'/%3E%3Cline x1='3' y1='12' x2='15' y2='12'/%3E%3Cline x1='3' y1='18' x2='18' y2='18'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cline x1='3' y1='6' x2='21' y2='6'/%3E%3Cline x1='3' y1='12' x2='15' y2='12'/%3E%3Cline x1='3' y1='18' x2='18' y2='18'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+body.docmd-v2 .toc-title .mobile-view {
+    display: none;
+}
+
+body.docmd-v2 .toc-list {
+    border: none;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+body.docmd-v2 .toc-item {
+    margin: 0;
+    padding: 0;
+}
+
+body.docmd-v2 .toc-item.toc-level-1,
+body.docmd-v2 .toc-item.toc-level-2 {
+    padding-inline-start: 0;
+    font-weight: 450;
+}
+
+body.docmd-v2 .toc-item.toc-level-3 {
+    padding-inline-start: 0.7rem;
+}
+
+body.docmd-v2 .toc-item.toc-level-4 {
+    padding-inline-start: 1.35rem;
+}
+
+body.docmd-v2 .toc-list a.toc-link {
+    position: relative;
+    display: block;
+    font-size: 0.84375rem;
+    font-weight: 440;
+    line-height: 1.42;
+    padding: 0.28rem 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-muted);
+    text-decoration: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    transition: color 130ms ease;
+}
+
+body.docmd-v2 .toc-list a.toc-link:hover {
+    color: var(--text-heading);
+    background: transparent;
+    text-decoration: none;
+}
+
+body.docmd-v2 .toc-list a.toc-link.active {
+    color: var(--accent-color);
+    background: transparent;
+    font-weight: 650;
+}
+
+/* Borderless Soft Card Banners (Sidebar & TOC) */
+body.docmd-v2 .docmd-banner--card,
+body.docmd-v2 .toc-sidebar .docmd-banner {
+    border: 1px solid color-mix(in srgb, var(--accent-color) 11%, transparent);
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--accent-color) 5.5%, var(--surface-subtle));
+    margin: 0;
+    box-shadow: none;
+}
+
+body.docmd-v2 .docmd-banner--card .docmd-banner__card {
+    padding: 0.8rem 0.9rem;
+}
+
+body.docmd-v2 .docmd-banner--card .docmd-banner__content {
+    font-size: 0.8rem;
+    line-height: 1.48;
+    color: var(--text-color);
+}
+
+/* ── Fixed Bottom Utility Dock Inside TOC (Git + History + Edit + Top + AI) */
+@keyframes docmd-dock-fade {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+body.docmd-v2 .toc-bottom-dock {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding-top: 0.8rem;
+    border-top: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
+    display: flex;
+    flex-direction: column;
+}
+
+body.docmd-v2 .toc-bottom-dock[data-dock-view="main"] .toc-dock-history {
+    display: none;
+}
+
+body.docmd-v2 .toc-bottom-dock[data-dock-view="history"] .toc-dock-main {
+    display: none;
+}
+
+body.docmd-v2 .toc-bottom-dock[data-dock-view="history"] .toc-dock-history {
+    display: flex;
+    flex-direction: column;
+    animation: docmd-dock-fade 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.docmd-v2 .toc-dock-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+}
+
+body.docmd-v2 .toc-dock-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: calc(100% + 0.8rem);
+    margin-inline: -0.4rem;
+    padding: 0.36rem 0.45rem;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.8125rem;
+    font-weight: 470;
+    line-height: 1.35;
+    text-decoration: none;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 130ms ease, color 130ms ease, opacity 160ms ease, max-height 180ms ease, padding 180ms ease;
+}
+
+body.docmd-v2 .toc-dock-static {
+    cursor: default;
+}
+
+body.docmd-v2 .toc-dock-btn:not(.toc-dock-static):hover {
+    background-color: color-mix(in srgb, var(--text-heading) 4.5%, transparent);
+    color: var(--text-heading);
+    text-decoration: none;
+}
+
+body.docmd-v2 .toc-dock-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: color 130ms ease;
+}
+
+body.docmd-v2 .toc-dock-icon svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.9;
+}
+
+body.docmd-v2 .toc-dock-btn:not(.toc-dock-static):hover .toc-dock-icon {
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .toc-dock-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.28rem;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.docmd-v2 .toc-dock-text .git-time {
+    color: var(--text-heading);
+    font-weight: 560;
+}
+
+body.docmd-v2 .toc-dock-chevron,
+body.docmd-v2 .toc-dock-ext {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-muted);
+    opacity: 0.55;
+    flex-shrink: 0;
+    transition: transform 140ms ease, opacity 130ms ease, color 130ms ease;
+}
+
+body.docmd-v2 .toc-dock-chevron svg,
+body.docmd-v2 .toc-dock-ext svg {
+    width: 13px;
+    height: 13px;
+}
+
+body.docmd-v2 .toc-dock-btn:hover .toc-dock-chevron {
+    opacity: 1;
+    color: var(--accent-color);
+    transform: translateX(2px);
+}
+
+body.docmd-v2 .toc-dock-btn:hover .toc-dock-ext {
+    opacity: 1;
+    color: var(--accent-color);
+    transform: translate(1px, -1px);
+}
+
+body.docmd-v2 .docmd-scroll-top-btn {
+    max-height: 0;
+    padding-block: 0;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+body.docmd-v2 .docmd-scroll-top-btn.is-visible {
+    max-height: 36px;
+    padding-block: 0.36rem;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Inline Commit History inside TOC Bottom Dock (minimal, borderless, flush) */
+body.docmd-v2 .toc-dock-history {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+}
+
+body.docmd-v2 .toc-dock-history-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0 0.45rem;
+    margin-bottom: 0.25rem;
+    border-bottom: none;
+}
+
+body.docmd-v2 .toc-dock-back-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 130ms ease, color 130ms ease;
+}
+
+body.docmd-v2 .toc-dock-back-btn svg {
+    width: 13px;
+    height: 13px;
+}
+
+body.docmd-v2 .toc-dock-back-btn:hover {
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .toc-dock-history-title {
+    font-size: 0.78125rem;
+    font-weight: 620;
+    color: var(--text-heading);
+    letter-spacing: 0.005em;
+}
+
+body.docmd-v2 .toc-dock-commit-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    max-height: 236px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+body.docmd-v2 .toc-dock-commit-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.45rem 0.4rem;
+    border-radius: 8px;
+    transition: background-color 120ms ease;
+}
+
+body.docmd-v2 .toc-dock-commit-item:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 4.2%, transparent);
+}
+
+body.docmd-v2 .toc-dock-commit-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+    font-size: 0.625rem;
+    font-weight: 650;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+    margin-top: 2px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--text-heading) 8%, transparent);
+}
+
+body.docmd-v2 .toc-dock-commit-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+body.docmd-v2 .toc-dock-commit-body {
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+body.docmd-v2 .toc-dock-commit-msg {
+    font-size: 0.78125rem;
+    font-weight: 530;
+    line-height: 1.38;
+    color: var(--text-heading);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+body.docmd-v2 .toc-dock-commit-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-top: 3px;
+    font-size: 0.7rem;
+    line-height: 1.3;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .toc-dock-commit-author {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.docmd-v2 .toc-dock-commit-date {
+    flex-shrink: 0;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+/* ── Docked AI Assistant Bar & Anchored Expanded Chat Popover Card ───────── */
+body.docmd-v2 .toc-dock-ai-slot {
+    width: 100%;
+    margin-top: 0.55rem;
+}
+
+body.docmd-v2 .toc-dock-ai-slot:empty {
+    display: none;
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    z-index: auto;
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.97) !important;
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-prompt-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 5px 5px 5px 10px;
+    gap: 7px;
+    border-radius: 11px;
+    background-color: var(--surface-subtle);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
+    box-shadow: none;
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-prompt-bar:hover,
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-prompt-bar:focus-within {
+    width: 100% !important;
+    background-color: var(--bg-color);
+    border-color: color-mix(in srgb, var(--accent-color) 42%, transparent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-sparkle-icon {
+    color: var(--accent-color);
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-sparkle-icon svg {
+    width: 14px;
+    height: 14px;
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-bar-input {
+    font-family: var(--font-family-sans);
+    font-size: 0.78125rem;
+    font-weight: 480;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-bar-input::placeholder {
+    color: var(--text-muted);
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-shortcut-badge {
+    display: none;
+}
+
+body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-submit-btn {
+    width: 26px;
+    height: 26px;
+    background-color: var(--accent-color);
+    color: #ffffff;
+    border-radius: 8px;
+}
+
+:root[data-theme="dark"] body.docmd-v2 #docmd-ai-bar-wrap.docmd-ai-bar-docked .docmd-ai-submit-btn,
+:root[data-theme="dark"] body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-submit-btn,
+:root[data-theme="dark"] body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-send-btn {
+    color: #08111d;
+}
+
+/* Complete Default Template Redesign: Anchored Floating Chat Popover expanding from bottom-right */
+body.docmd-v2 #docmd-ai-plugin-root {
+    font-family: var(--font-family-sans);
+    --ai-primary: var(--accent-color);
+    --ai-primary-hover: var(--accent-hover);
+    --ai-bg: var(--bg-color);
+    --ai-header-bg: var(--bg-color);
+    --ai-border: color-mix(in srgb, var(--text-heading) 7.5%, transparent);
+    --ai-text: var(--text-heading);
+    --ai-text-muted: var(--text-muted);
+    --ai-radius: 16px;
+    --ai-bubble-user: var(--accent-color);
+    --ai-bubble-assistant: var(--surface-subtle);
+    --ai-input-bg: var(--surface-subtle);
+    --ai-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.24), 0 0 0 1px color-mix(in srgb, var(--text-heading) 7%, transparent);
+}
+
+:root[data-theme="dark"] body.docmd-v2 #docmd-ai-plugin-root {
+    --ai-shadow: 0 28px 64px -16px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer {
+    position: fixed;
+    top: auto;
+    bottom: 18px;
+    right: 20px;
+    left: auto;
+    width: 472px;
+    max-width: calc(100vw - 32px);
+    height: min(650px, 78dvh);
+    border-radius: 18px;
+    border: 1px solid var(--ai-border);
+    background-color: var(--bg-color);
+    box-shadow: var(--ai-shadow);
+    transform-origin: bottom right;
+    transform: translateY(14px) scale(0.96);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 230ms cubic-bezier(0.22, 1, 0.36, 1), opacity 190ms ease;
+}
+
+[dir="rtl"] body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer {
+    right: auto;
+    left: 20px;
+    transform-origin: bottom left;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer.open {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-header {
+    background-color: var(--bg-color);
+    border-bottom: none;
+    padding: 0.9rem 0.95rem 0.45rem 1.15rem;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-title-text {
+    font-size: 0.875rem;
+    font-weight: 620;
+    letter-spacing: -0.01em;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-icon-action {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-icon-action:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 5.5%, transparent);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-messages-list {
+    padding: 0.75rem 1.15rem 1rem;
+    gap: 0.85rem;
+    background-color: var(--bg-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    border-radius: 14px;
+    padding: 0.75rem 0.95rem;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble.assistant {
+    background-color: var(--surface-subtle);
+    border: none;
+    border-bottom-left-radius: 5px;
+    color: var(--text-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble.user {
+    background-color: var(--accent-color);
+    color: #ffffff;
+    border-bottom-right-radius: 5px;
+}
+
+:root[data-theme="dark"] body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-chat-bubble.user {
+    color: #08111d;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-suggestions-row {
+    margin-top: 0.75rem;
+    gap: 0.42rem;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-pill-btn {
+    border-radius: 999px;
+    padding: 0.34rem 0.72rem;
+    font-size: 0.765rem;
+    font-weight: 520;
+    background-color: var(--bg-color);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 8%, transparent);
+    color: var(--text-heading);
+    transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-pill-btn:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 38%, transparent);
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-code-wrap {
+    border-radius: 10px;
+    border: 1px solid var(--border-color-codeblock);
+    background-color: var(--code-bg);
+    overflow: hidden;
+    margin: 0.65rem 0;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-code-wrap pre {
+    font-family: var(--font-family-mono);
+    font-size: 0.78rem;
+    line-height: 1.55;
+    padding: 0.75rem 0.9rem;
+    margin: 0;
+    border: none;
+    background: transparent;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-footer {
+    padding: 0.45rem 1rem 0.75rem;
+    border-top: none;
+    background-color: var(--bg-color);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 6px 5px 14px;
+    border-radius: 12px;
+    background-color: var(--surface-subtle);
+    border: 1px solid color-mix(in srgb, var(--text-heading) 8%, transparent);
+    transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-form:focus-within {
+    background-color: var(--bg-color);
+    border-color: color-mix(in srgb, var(--accent-color) 45%, transparent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none !important;
+    background: transparent !important;
+    padding: 6px 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    font-family: var(--font-family-sans);
+    font-size: 0.85rem;
+    color: var(--text-heading);
+    outline: none;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-send-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0 !important;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 8px;
+    background-color: var(--accent-color);
+    color: #ffffff;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer-send-btn svg {
+    display: block;
+    width: 14px;
+    height: 14px;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-footer-branding {
+    margin-top: 0.45rem;
+    font-size: 0.7rem;
+}
+
+body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-prompt-bar {
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 768px) {
+    body.docmd-v2 #docmd-ai-plugin-root .docmd-ai-drawer {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+        height: min(540px, 76dvh);
+    }
+}
+
+/* ── Base Container Reset (Eliminate Classic Box Shadows & Borders) ──────── */
+body.docmd-v2 .docmd-container {
+    box-shadow: none;
+    border: none;
+    background: transparent;
+}
+
+/* ── Inline Code & Fenced Code Blocks (Soft Borderless Surfaces) ─────────── */
+body.docmd-v2 .main-content :not(pre) > code {
+    font-family: var(--font-family-mono);
+    font-size: 0.84em;
+    font-weight: 480;
+    padding: 0.16em 0.44em;
+    border-radius: 6px;
+    background-color: color-mix(in srgb, var(--text-heading) 5.8%, transparent);
+    border: none;
+    color: var(--code-text);
+}
+
+body.docmd-v2 .main-content pre,
+body.docmd-v2 .docmd-code-block-wrapper {
+    border-radius: 12px;
+    border: 1px solid var(--border-color-codeblock);
+    background-color: var(--code-bg);
+    box-shadow: none;
+    margin-block: 1.35rem;
+}
+
+body.docmd-v2 .main-content pre {
+    padding: 1rem 1.15rem;
+    font-size: 0.855rem;
+    line-height: 1.65;
+}
+
+body.docmd-v2 .docmd-code-block-wrapper pre {
+    border: none;
+    box-shadow: none;
+    margin-block: 0;
+    border-radius: 0 0 12px 12px;
+}
+
+body.docmd-v2 .docmd-code-block-header {
+    background-color: color-mix(in srgb, var(--text-heading) 2.5%, var(--code-bg));
+    border-bottom: 1px solid var(--border-color-codeblock);
+    padding: 0.52rem 1rem;
+    font-family: var(--font-family-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    border-radius: 12px 12px 0 0;
+}
+
+body.docmd-v2 .docmd-code-block-title {
+    font-family: var(--font-family-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .copy-code-button {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 7px;
+    border: none;
+    background-color: color-mix(in srgb, var(--bg-color) 85%, transparent);
+    color: var(--text-muted);
+    transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+body.docmd-v2 .copy-code-button svg {
+    width: 14px;
+    height: 14px;
+}
+
+body.docmd-v2 .copy-code-button:hover {
+    background-color: var(--bg-color);
+    color: var(--text-heading);
+}
+
+/* ── Modern Mintlify/Blume Callouts (Distinct Semantic Tones + Auto Icons) ─ */
+body.docmd-v2 .callout,
+body.docmd-v2 .docmd-container.callout {
+    --callout-tone: var(--callout-info);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--callout-tone) 14%, transparent);
+    background-color: color-mix(in srgb, var(--callout-tone) 6.5%, var(--surface-subtle));
+    padding: 0.95rem 1.15rem;
+    margin-block: 1.35rem;
+    box-shadow: none;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .callout,
+:root[data-theme="dark"] body.docmd-v2 .docmd-container.callout {
+    border-color: color-mix(in srgb, var(--callout-tone) 18%, transparent);
+    background-color: color-mix(in srgb, var(--callout-tone) 10%, var(--surface-subtle));
+}
+
+body.docmd-v2 .callout.callout-info,
+body.docmd-v2 .docmd-container.callout.callout-info {
+    --callout-tone: var(--callout-info);
+    --callout-color: var(--callout-info);
+}
+
+body.docmd-v2 .callout.callout-tip,
+body.docmd-v2 .callout.callout-success,
+body.docmd-v2 .docmd-container.callout.callout-tip,
+body.docmd-v2 .docmd-container.callout.callout-success {
+    --callout-tone: var(--callout-tip);
+    --callout-color: var(--callout-tip);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/%3E%3Cpath d='M9 18h6'/%3E%3Cpath d='M10 22h4'/%3E%3C/svg%3E");
+}
+
+body.docmd-v2 .callout.callout-warning,
+body.docmd-v2 .docmd-container.callout.callout-warning {
+    --callout-tone: var(--callout-warning);
+    --callout-color: var(--callout-warning);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+body.docmd-v2 .callout.callout-danger,
+body.docmd-v2 .callout.callout-alert,
+body.docmd-v2 .docmd-container.callout.callout-danger,
+body.docmd-v2 .docmd-container.callout.callout-alert {
+    --callout-tone: var(--callout-danger);
+    --callout-color: var(--callout-danger);
+    --callout-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2'/%3E%3Cline x1='12' y1='8' x2='12' y2='12'/%3E%3Cline x1='12' y1='16' x2='12.01' y2='16'/%3E%3C/svg%3E");
+}
+
+body.docmd-v2 .callout-title {
+    display: flex;
+    align-items: center;
+    gap: 0.48rem;
+    font-size: 0.875rem;
+    font-weight: 620;
+    color: var(--callout-tone);
+    margin-block-end: 0.35rem;
+}
+
+body.docmd-v2 .callout-title:not(:has(svg))::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    background-color: var(--callout-tone);
+    -webkit-mask: var(--callout-icon) no-repeat center / contain;
+    mask: var(--callout-icon) no-repeat center / contain;
+}
+
+/* Untitled callouts get the same semantic icon aligned inline with text */
+body.docmd-v2 .callout:not(:has(.callout-title)) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+}
+
+body.docmd-v2 .callout:not(:has(.callout-title))::before {
+    content: "";
+    width: 17px;
+    height: 17px;
+    margin-top: 0.22rem;
+    flex-shrink: 0;
+    background-color: var(--callout-tone);
+    -webkit-mask: var(--callout-icon) no-repeat center / contain;
+    mask: var(--callout-icon) no-repeat center / contain;
+}
+
+body.docmd-v2 .callout-content {
+    font-size: 0.90625rem;
+    line-height: 1.62;
+    color: var(--text-color);
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+body.docmd-v2 .callout-content > :last-child {
+    margin-block-end: 0;
+}
+
+body.docmd-v2 .callout code:not(.callout pre code) {
+    background-color: color-mix(in srgb, var(--callout-tone) 12%, transparent);
+    color: var(--text-heading);
+}
+
+/* ── Modern Soft Surface Cards & Symmetric Grids ─────────────────────────── */
+body.docmd-v2 .docmd-container.grids {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+    margin: 1.5rem 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    overflow: visible;
+}
+
+body.docmd-v2 .docmd-container.grid-item {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    gap: 1rem;
+    overflow: visible;
+}
+
+body.docmd-v2 .docmd-container.grids .card,
+body.docmd-v2 .docmd-container.grids .docmd-container.card,
+body.docmd-v2 .docmd-container.grid-item > .docmd-container {
+    margin: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+body.docmd-v2 .docmd-container.card,
+body.docmd-v2 .card {
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--text-heading) 4.5%, transparent);
+    background-color: var(--surface-subtle);
+    padding: 1.25rem 1.35rem;
+    box-shadow: none;
+    transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+body.docmd-v2 .card .card-title {
+    margin: 0 0 0.45rem;
+    padding: 0;
+    min-height: 0;
+    border-bottom: none;
+    background: transparent;
+    font-size: 0.96875rem;
+    font-weight: 630;
+    letter-spacing: -0.01em;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .card .card-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex: 1 1 auto;
+    font-size: 0.90625rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .card .card-content > p {
+    margin-block-end: 0.75rem;
+}
+
+body.docmd-v2 .card .card-content > p:last-child {
+    margin-block-end: 0;
+}
+
+/* Smart bottom-aligned card CTA buttons so rows of varying text length align symmetrically */
+body.docmd-v2 .docmd-container.grids .card .card-content > .docmd-button:last-child,
+body.docmd-v2 .docmd-container.grids .card .card-content > a.docmd-button:last-child {
+    margin-top: auto;
+}
+
+body.docmd-v2 .docmd-container.grids .card .card-content > p:last-child:has(> .docmd-button:only-child),
+body.docmd-v2 .docmd-container.grids .card .card-content > p:last-child:has(> a.docmd-button) {
+    margin-top: auto;
+    padding-top: 0.5rem;
+}
+
+body.docmd-v2 .card:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 22%, transparent);
+    background-color: color-mix(in srgb, var(--accent-color) 3.5%, var(--surface-subtle));
+    transform: none;
+}
+
+/* Sleek modern buttons (standalone and compact pill inside cards) */
+body.docmd-v2 .docmd-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    height: 36px;
+    padding: 0 1.05rem;
+    margin: 0.35rem 0.45rem 0.35rem 0;
+    border-radius: 9px;
+    background-color: var(--accent-color);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 560;
+    box-shadow: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .docmd-button:hover {
+    background-color: var(--accent-hover);
+    filter: none;
+    transform: none;
+    box-shadow: none;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-button {
+    color: #08111d;
+}
+
+body.docmd-v2 .card .docmd-button,
+:root[data-theme="dark"] body.docmd-v2 .card .docmd-button {
+    height: 31px;
+    padding: 0 0.85rem;
+    margin: 0.75rem 0 0;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 580;
+    background-color: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .card .docmd-button:hover {
+    background-color: var(--accent-color);
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .card .docmd-button:hover {
+    color: #08111d;
+}
+
+/* ── Modern Tags / Chips ─────────────────────────────────────────────────── */
+body.docmd-v2 .docmd-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.14rem 0.62rem;
+    border-radius: 999px;
+    font-size: 0.78125rem;
+    font-weight: 560;
+    line-height: 1.45;
+    background-color: color-mix(in srgb, var(--accent-color) 9%, var(--surface-subtle));
+    color: var(--accent-color);
+    border: 1px solid color-mix(in srgb, var(--accent-color) 15%, transparent);
+    margin: 0.1rem 0.25rem 0.1rem 0;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .docmd-tag .tag-icon {
+    width: 0.95em;
+    height: 0.95em;
+    margin-inline-end: 0;
+}
+
+body.docmd-v2 a.docmd-tag-link .docmd-tag:hover {
+    filter: none;
+    transform: none;
+    background-color: color-mix(in srgb, var(--accent-color) 15%, var(--surface-subtle));
+    border-color: color-mix(in srgb, var(--accent-color) 28%, transparent);
+}
+
+/* ── Modern Hero Controls & Surfaces ─────────────────────────────────────── */
+body.docmd-v2 .docmd-hero.hero-glow::before {
+    background: radial-gradient(circle, var(--accent-color) 0%, transparent 68%);
+    opacity: 0.065;
+    filter: blur(88px);
+}
+
+body.docmd-v2 .docmd-hero.hero-slider {
+    border-radius: 16px;
+    background-color: var(--surface-subtle);
+    padding-block: 1.25rem 1.75rem;
+}
+
+body.docmd-v2 .hero-slider-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    background-color: var(--bg-color);
+    color: var(--text-muted);
+    box-shadow: var(--shadow-sm);
+}
+
+body.docmd-v2 .hero-slider-btn:hover {
+    background-color: var(--accent-color);
+    color: #ffffff;
+}
+
+body.docmd-v2 .hero-slider-dot {
+    width: 7px;
+    height: 7px;
+    background-color: color-mix(in srgb, var(--text-heading) 16%, transparent);
+}
+
+body.docmd-v2 .hero-slider-dot.active {
+    width: 20px;
+    border-radius: 999px;
+    transform: none;
+    background-color: var(--accent-color);
+}
+
+/* ── Modern Interactive Playground Container ─────────────────────────────── */
+body.docmd-v2 .docmd-playground {
+    --pg-bg: var(--code-bg);
+    --pg-header-bg: color-mix(in srgb, var(--text-heading) 2.6%, var(--code-bg));
+    --pg-border: var(--border-color-codeblock);
+    --pg-text: var(--text-heading);
+    --pg-text-muted: var(--text-muted);
+    --pg-editor-bg: var(--code-bg);
+    --pg-accent: var(--accent-color);
+    --pg-accent-hover: var(--accent-hover);
+    --pg-radius: 14px;
+    border: 1px solid var(--border-color-codeblock);
+    border-radius: 14px;
+    box-shadow: none;
+    font-family: var(--font-family-sans);
+    margin-block: 1.5rem;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-playground {
+    --pg-bg: var(--code-bg);
+    --pg-header-bg: color-mix(in srgb, #ffffff 3%, var(--code-bg));
+    --pg-border: var(--border-color-codeblock);
+    --pg-editor-bg: var(--code-bg);
+    box-shadow: none;
+}
+
+body.docmd-v2 .docmd-playground-header {
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--border-color-codeblock);
+}
+
+body.docmd-v2 .docmd-playground-badge {
+    border-radius: 999px;
+    padding: 0.16rem 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 620;
+    background: var(--accent-soft);
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-playground-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 0.36rem 0.68rem;
+    background: color-mix(in srgb, var(--text-heading) 5%, transparent);
+    color: var(--text-heading);
+    font-family: var(--font-family-sans);
+    font-size: 0.78rem;
+    font-weight: 560;
+}
+
+body.docmd-v2 .docmd-playground-btn:hover {
+    background: color-mix(in srgb, var(--text-heading) 9%, transparent);
+}
+
+body.docmd-v2 .docmd-playground-run-btn {
+    background: var(--accent-color);
+    color: #ffffff;
+}
+
+body.docmd-v2 .docmd-playground-run-btn:hover {
+    background: var(--accent-hover);
+    color: #ffffff;
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-playground-run-btn {
+    color: #08111d;
+}
+
+body.docmd-v2 .docmd-playground-editor,
+body.docmd-v2 .docmd-playground-console {
+    font-family: var(--font-family-mono);
+}
+
+/* ── Modern Mermaid Diagrams Surface (Full Width & Spacious Pan/Zoom Stage) ─ */
+body.docmd-v2 .docmd-mermaid-container {
+    width: 100%;
+    margin: 1.5rem 0;
+    padding: 0.65rem;
+    border: 1px solid var(--border-color-codeblock);
+    border-radius: 14px;
+    background-color: var(--surface-subtle);
+    box-shadow: none;
+    box-sizing: border-box;
+}
+
+body.docmd-v2 .docmd-mermaid-container .mermaid-wrapper {
+    width: 100%;
+    min-height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem 0.75rem;
+    box-sizing: border-box;
+}
+
+body.docmd-v2 .docmd-mermaid-container .mermaid-wrapper > svg {
+    width: 100%;
+    max-width: 100% !important;
+    height: auto;
+}
+
+body.docmd-v2 .mermaid-controls {
+    bottom: 12px;
+    inset-inline-end: 12px;
+    flex-direction: row;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg-color) 86%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: var(--shadow-md);
+}
+
+body.docmd-v2 .mermaid-controls button {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+body.docmd-v2 .mermaid-controls button:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
+    color: var(--text-heading);
+}
+
+/* ── Flat Borderless Tabs (No Box-in-Box Around Code Blocks!) ────────────── */
+body.docmd-v2 .docmd-tabs {
+    border-radius: 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    margin-block: 1.5rem;
+    overflow: visible;
+}
+
+body.docmd-v2 .docmd-tabs-nav {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0;
+    background: transparent;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 8%, transparent);
+}
+
+body.docmd-v2 .docmd-tabs-nav-item {
+    padding: 0.52rem 0.85rem;
+    font-size: 0.84375rem;
+    font-weight: 520;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    background: transparent;
+    transition: color 130ms ease, border-color 130ms ease;
+}
+
+body.docmd-v2 .docmd-tabs-nav-item:hover {
+    color: var(--text-heading);
+    background: transparent;
+}
+
+body.docmd-v2 .docmd-tabs-nav-item.active {
+    color: var(--accent-color);
+    border-bottom-color: var(--accent-color);
+    background: transparent;
+    font-weight: 600;
+}
+
+body.docmd-v2 .docmd-tabs-content {
+    padding: 0.9rem 0 0;
+    background: transparent;
+}
+
+body.docmd-v2 .docmd-tabs-content > .docmd-tab-pane > :first-child {
+    margin-block-start: 0;
+}
+
+body.docmd-v2 .docmd-tabs-content > .docmd-tab-pane > :last-child {
+    margin-block-end: 0;
+}
+
+/* ── Modern Minimal Steps Timeline (Unclipped Left Hover Ring!) ──────────── */
+body.docmd-v2 .docmd-container.steps,
+body.docmd-v2 .docmd-container.steps-reset {
+    padding: 0;
+    margin-block: 1.5rem;
+    background: transparent;
+    border: none;
+    overflow: visible;
+}
+
+body.docmd-v2 .docmd-container.steps-reset ol.steps-list {
+    padding-inline-start: 2.75rem;
+    margin: 1.25rem 0;
+    overflow: visible;
+}
+
+body.docmd-v2 .docmd-container.steps-reset ol.steps-list::before {
+    top: 0.9rem;
+    bottom: 0.9rem;
+    inset-inline-start: 1.15rem;
+    width: 1.5px;
+    background: color-mix(in srgb, var(--text-heading) 8.5%, transparent);
+}
+
+body.docmd-v2 .docmd-container.steps-reset ol.steps-list > li.step-item {
+    margin-block: 0 1.65rem;
+}
+
+body.docmd-v2 .docmd-container.steps-reset ol.steps-list > li.step-item:last-child {
+    margin-block-end: 0;
+}
+
+body.docmd-v2 .docmd-container.steps-reset ol.steps-list > li.step-item::before,
+body.docmd-v2 .step::before {
+    width: 1.75rem;
+    height: 1.75rem;
+    inset-inline-start: -2.42rem;
+    top: 0.08rem;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, var(--bg-color));
+    border: 2px solid var(--bg-color);
+    color: var(--accent-color);
+    font-size: 0.78rem;
+    font-weight: 650;
+    box-shadow: none;
+}
+
+body.docmd-v2 .docmd-container.steps-reset ol.steps-list > li.step-item:hover::before,
+body.docmd-v2 .step:hover::before {
+    background-color: var(--accent-color);
+    color: #ffffff;
+    border-color: var(--bg-color);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+:root[data-theme="dark"] body.docmd-v2 .docmd-container.steps-reset ol.steps-list > li.step-item:hover::before,
+:root[data-theme="dark"] body.docmd-v2 .step:hover::before {
+    color: #08111d;
+}
+
+/* ── Borderless Soft Collapsible Details ─────────────────────────────────── */
+body.docmd-v2 .docmd-container.collapsible {
+    padding: 0;
+    margin-block: 1.25rem;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--text-heading) 4.5%, transparent);
+    background-color: var(--surface-subtle);
+    box-shadow: none;
+    overflow: hidden;
+}
+
+body.docmd-v2 .docmd-container.collapsible[open] {
+    border-color: color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+body.docmd-v2 .collapsible-summary {
+    padding: 0.85rem 1.15rem;
+    font-size: 0.925rem;
+    font-weight: 590;
+    color: var(--text-heading);
+    background-color: transparent;
+}
+
+body.docmd-v2 .collapsible-summary:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 3%, transparent);
+}
+
+body.docmd-v2 .collapsible-content {
+    padding: 0.1rem 1.15rem 1rem;
+    border-top: none;
+    font-size: 0.925rem;
+    color: var(--text-color);
+}
+
+body.docmd-v2 .collapsible-content > :last-child {
+    margin-block-end: 0;
+}
+
+/* ── Borderless Modern Tables with Soft Pill Header ──────────────────────── */
+body.docmd-v2 .table-wrapper {
+    border-radius: 0;
+    border: none;
+    background: transparent;
+    overflow-x: auto;
+    margin-block: 1.4rem;
+    box-shadow: none;
+}
+
+body.docmd-v2 .main-content table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.89rem;
+    font-variant-numeric: tabular-nums;
+}
+
+body.docmd-v2 .main-content table thead th {
+    background-color: var(--surface-subtle);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-bottom: none;
+    padding: 0.62rem 0.95rem;
+    text-align: start;
+}
+
+body.docmd-v2 .main-content table thead th:first-child {
+    border-radius: 9px 0 0 9px;
+}
+
+body.docmd-v2 .main-content table thead th:last-child {
+    border-radius: 0 9px 9px 0;
+}
+
+body.docmd-v2 .main-content table td {
+    padding: 0.72rem 0.95rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+}
+
+body.docmd-v2 .main-content table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+body.docmd-v2 .main-content table tbody tr:hover td {
+    background-color: color-mix(in srgb, var(--text-heading) 2.2%, transparent);
+}
+
+/* ── Editorial Hairline Prev / Next Pager (Distinct from Classic Box Cards) ─ */
+body.docmd-v2 .page-navigation {
+    margin-block-start: 3.25rem;
+    padding-block: 1.35rem 0.25rem;
+    border-top: 1px solid color-mix(in srgb, var(--text-heading) 7%, transparent);
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 1.25rem;
+}
+
+body.docmd-v2 .page-navigation a.prev-page,
+body.docmd-v2 .page-navigation a.next-page {
+    min-width: 0;
+    flex: 1 1 0;
+    max-width: 50%;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    padding: 0.65rem 0.85rem;
+    margin-inline: -0.85rem;
+    box-shadow: none;
+    color: var(--text-heading);
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .page-navigation a.prev-page {
+    margin-inline-end: 0;
+}
+
+body.docmd-v2 .page-navigation a.next-page {
+    margin-inline-start: 0;
+}
+
+body.docmd-v2 .page-navigation a.prev-page small,
+body.docmd-v2 .page-navigation a.next-page small {
+    font-size: 0.71875rem;
+    font-weight: 560;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 1;
+    margin-bottom: 0.2rem;
+}
+
+body.docmd-v2 .page-navigation a.prev-page strong,
+body.docmd-v2 .page-navigation a.next-page strong {
+    font-size: 0.9375rem;
+    font-weight: 610;
+    color: var(--text-heading);
+    transition: color 140ms ease;
+}
+
+body.docmd-v2 .page-navigation .page-nav-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: color 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.docmd-v2 .page-navigation a.prev-page:hover,
+body.docmd-v2 .page-navigation a.next-page:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 3.5%, transparent);
+}
+
+body.docmd-v2 .page-navigation a.prev-page:hover strong,
+body.docmd-v2 .page-navigation a.next-page:hover strong,
+body.docmd-v2 .page-navigation a.prev-page:hover .page-nav-icon,
+body.docmd-v2 .page-navigation a.next-page:hover .page-nav-icon {
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .page-navigation a.prev-page:hover .page-nav-icon {
+    transform: translateX(-3px);
+}
+
+body.docmd-v2 .page-navigation a.next-page:hover .page-nav-icon {
+    transform: translateX(3px);
+}
+
+/* ── Modern Git Last Updated Row & Floating Commit History Card ──────────── */
+body.docmd-v2 .page-footer-actions {
+    margin-block: 1.5rem 1.85rem;
+    padding: 0.9rem 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+    font-size: 0.84375rem;
+    color: var(--text-muted);
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+}
+
+body.docmd-v2 .page-footer-actions:empty {
+    display: none;
+}
+
+body.docmd-v2 .git-last-updated {
+    font-size: 0.84375rem;
+    color: var(--text-muted);
+    padding: 0.25rem 0.55rem;
+    margin-inline-start: -0.55rem;
+    border-radius: 8px;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .git-last-updated.has-history:hover,
+body.docmd-v2 .git-last-updated.has-history:focus-within {
+    background-color: color-mix(in srgb, var(--text-heading) 4%, transparent);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .git-label {
+    opacity: 1;
+}
+
+body.docmd-v2 .git-time {
+    color: var(--text-heading);
+    font-weight: 560;
+}
+
+body.docmd-v2 .git-commit-tooltip {
+    min-width: 300px;
+    max-width: 360px;
+    padding: 0.85rem;
+    border-radius: 14px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-lg);
+    bottom: calc(100% + 8px);
+}
+
+body.docmd-v2 .git-commit-tooltip::after {
+    display: none;
+}
+
+body.docmd-v2 .git-tooltip-title {
+    font-size: 0.71875rem;
+    font-weight: 620;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+}
+
+body.docmd-v2 .git-commit-list,
+body.docmd-v2 .main-content .git-commit-list {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+body.docmd-v2 .git-commit-item,
+body.docmd-v2 .main-content .git-commit-item {
+    padding: 0.45rem 0.55rem;
+    margin: 0 !important;
+    border-radius: 9px;
+    transition: background-color 120ms ease;
+}
+
+body.docmd-v2 .git-commit-item:hover {
+    background-color: var(--surface-subtle);
+}
+
+body.docmd-v2 .git-commit-avatar {
+    width: 1.65rem;
+    height: 1.65rem;
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+    font-size: 0.65rem;
+    font-weight: 650;
+}
+
+body.docmd-v2 .git-commit-message {
+    font-size: 0.8125rem;
+    font-weight: 520;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .git-commit-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .edit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.55rem;
+    margin-inline-end: -0.55rem;
+    border-radius: 8px;
+    color: var(--text-muted);
+    font-size: 0.84375rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .edit-link:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 4%, transparent);
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+/* ── Modern Default Template Footer & Machine-Readable Output Pills ──────── */
+.footer-meta-right {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.95rem;
+}
+
+.footer-output-links {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+}
+
+.footer-output-link {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 0.52rem;
+    border-radius: 999px;
+    font-family: var(--font-family-mono);
+    font-size: 0.71875rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    background-color: color-mix(in srgb, var(--text-heading) 4.8%, transparent);
+    text-decoration: none;
+    transition: background-color 130ms ease, color 130ms ease;
+}
+
+.footer-output-link:hover {
+    background-color: var(--accent-soft);
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+body.docmd-v2 .page-navigation {
+    margin-block-end: 1.25rem;
+}
+
+body.docmd-v2 .page-footer {
+    background: transparent;
+    border-top: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
+    padding: 1.25rem 0 0;
+    margin-top: auto;
+    font-size: 0.84375rem;
+    color: var(--text-muted);
+    text-align: start;
+}
+
+body.docmd-v2 .page-footer .footer-content {
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem 1.25rem;
+    font-size: 0.84375rem;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .footer-complete {
+    background-color: var(--surface-subtle);
+    border-top: none;
+    border-radius: 16px;
+    padding: 1.85rem 1.85rem 1.35rem;
+    margin-top: auto;
+    font-size: 0.84375rem;
+    color: var(--text-muted);
+    text-align: start;
+}
+
+body.docmd-v2 .footer-complete-top {
+    display: grid;
+    grid-template-columns: minmax(175px, 1fr) minmax(0, 2.2fr);
+    gap: 1.75rem 2rem;
+    margin: 0 0 1.65rem;
+    max-width: none;
+}
+
+body.docmd-v2 .footer-brand {
+    max-width: 260px;
+}
+
+body.docmd-v2 .footer-brand .logo-link {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 0 0.7rem;
+    text-decoration: none;
+}
+
+body.docmd-v2 .footer-desc {
+    margin: 0;
+    font-size: 0.84375rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+body.docmd-v2 .footer-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
+    gap: 1.25rem 1.35rem;
+    justify-content: start;
+    width: 100%;
+}
+
+body.docmd-v2 .footer-column {
+    min-width: 0;
+}
+
+body.docmd-v2 .footer-column-title {
+    font-size: 0.8125rem;
+    font-weight: 620;
+    letter-spacing: -0.005em;
+    text-transform: none;
+    color: var(--text-heading);
+    margin: 0 0 0.75rem;
+}
+
+body.docmd-v2 .footer-column ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+}
+
+body.docmd-v2 .footer-column ul li {
+    margin: 0;
+    padding: 0;
+}
+
+body.docmd-v2 .footer-column ul a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.84375rem;
+    font-weight: 450;
+    line-height: 1.45;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 130ms ease;
+}
+
+body.docmd-v2 .footer-column ul a .lucide-icon,
+body.docmd-v2 .footer-column ul a svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    opacity: 0.72;
+    transition: opacity 130ms ease, color 130ms ease;
+}
+
+body.docmd-v2 .footer-column ul a:hover {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+body.docmd-v2 .footer-column ul a:hover .lucide-icon,
+body.docmd-v2 .footer-column ul a:hover svg {
+    opacity: 1;
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .footer-complete-bottom {
+    max-width: none;
+    margin: 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.7rem 1.25rem;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .footer-complete-bottom a,
+body.docmd-v2 .page-footer a {
+    text-decoration: none;
+}
+
+body.docmd-v2 .branding-footer {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+    font-weight: 480;
+    color: var(--text-muted);
+    opacity: 1;
+}
+
+body.docmd-v2 .branding-footer svg {
+    width: 14px;
+    height: 14px;
+    color: var(--sponsor-red);
+}
+
+body.docmd-v2 .branding-footer a {
+    color: var(--text-heading);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+body.docmd-v2 .branding-footer a:hover {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+/* ── Modern Command Palette Search Modal & Monochrome Version Shade Pills ── */
+.docmd-search-filters {
+    padding: 0.6rem 1.15rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.search-filter-tag {
+    appearance: none;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0.2rem 0.62rem;
+    font-family: var(--font-family-sans);
+    font-size: 0.71875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    transition: transform 120ms ease, opacity 140ms ease, box-shadow 140ms ease;
+}
+
+.search-filter-tag:hover {
+    transform: translateY(-0.5px);
+}
+
+.search-filter-tag.active {
+    box-shadow: 0 0 0 2px var(--accent-soft);
+    border-color: currentColor;
+}
+
+.search-filter-tag.dimmed {
+    opacity: 0.48;
+}
+
+body.docmd-v2 .docmd-search-modal {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    background-color: rgba(15, 23, 42, 0.36);
+    padding: 9vh 1rem 1rem;
+}
+
+body.docmd-v2 .docmd-search-box,
+body.docmd-v2 .docmd-search-modal-content {
+    max-width: 620px;
+    border-radius: 18px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
+    background-color: var(--bg-color);
+}
+
+body.docmd-v2 .docmd-search-header {
+    padding: 0.85rem 1.15rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 6.5%, transparent);
+    gap: 0.75rem;
+}
+
+body.docmd-v2 .docmd-search-header svg {
+    width: 18px;
+    height: 18px;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 #docmd-search-input {
+    font-family: var(--font-family-sans);
+    font-size: 0.96875rem;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 #docmd-search-input::placeholder {
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .docmd-search-close {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+body.docmd-v2 .docmd-search-close:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 5%, transparent);
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .docmd-search-results {
+    padding: 0.45rem;
+    max-height: min(56vh, 420px);
+}
+
+body.docmd-v2 .search-result-item {
+    padding: 0.7rem 0.9rem;
+    border-radius: 11px;
+    border-inline-start: none;
+    margin-bottom: 2px;
+    transition: background-color 120ms ease;
+}
+
+body.docmd-v2 .search-result-item.selected,
+body.docmd-v2 .search-result-item:focus,
+body.docmd-v2 .search-result-item:hover {
+    background-color: var(--surface-subtle);
+    border-inline-start-color: transparent;
+}
+
+body.docmd-v2 .search-result-title {
+    font-size: 0.90625rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    margin-bottom: 0.22rem;
+}
+
+body.docmd-v2 .search-result-item.selected .search-result-title,
+body.docmd-v2 .search-result-item:hover .search-result-title {
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .search-result-preview {
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+    line-height: 1.48;
+}
+
+body.docmd-v2 .search-result-preview mark {
+    background-color: color-mix(in srgb, var(--accent-color) 16%, transparent);
+    color: var(--accent-color);
+    font-weight: 560;
+    padding: 0 3px;
+    border-radius: 4px;
+}
+
+body.docmd-v2 .search-result-version {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 0.12rem 0.48rem;
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0.01em;
+}
+
+body.docmd-v2 .docmd-search-footer {
+    padding: 0.6rem 1.15rem;
+    background-color: var(--surface-subtle);
+    border-top: 1px solid color-mix(in srgb, var(--text-heading) 6%, transparent);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+/* Self-Adjusting Responsive Footer & Clean Mobile Git Bar */
+@media (max-width: 1240px) {
+    body.docmd-v2 .page-footer-actions {
+        margin-block: 0.75rem 1.35rem;
+        padding: 0.9rem 0 0;
+        gap: 0.5rem 1rem;
+    }
+
+    body.docmd-v2 .git-last-updated,
+    body.docmd-v2 .edit-link {
+        margin-inline: 0;
+        padding: 0.2rem 0;
+        background: transparent !important;
+    }
+
+    body.docmd-v2 .git-last-updated.has-history {
+        cursor: default;
+    }
+
+    /* On smaller devices, show clean last-edit time without the floating history tooltip */
+    body.docmd-v2 .git-commit-tooltip {
+        display: none !important;
+        pointer-events: none !important;
+    }
+}
+
+@media (max-width: 900px) {
+    body.docmd-v2 .footer-complete {
+        padding: 1.55rem 1.45rem 1.2rem;
+    }
+
+    body.docmd-v2 .footer-complete-top {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.4rem;
+    }
+
+    body.docmd-v2 .footer-brand {
+        max-width: 420px;
+        margin: 0;
+        text-align: start;
+    }
+
+    body.docmd-v2 .footer-brand .logo-link {
+        justify-content: flex-start;
+        margin: 0 0 0.65rem;
+    }
+
+    body.docmd-v2 .footer-columns {
+        grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+        gap: 1.35rem 1.75rem;
+    }
+}
+
+@media (max-width: 640px) {
+    body.docmd-v2 .footer-complete {
+        padding: 1.35rem 1.2rem 1.15rem;
+        border-radius: 14px;
+    }
+
+    body.docmd-v2 .footer-complete-top {
+        gap: 1.35rem;
+        margin-bottom: 1.25rem;
+    }
+
+    body.docmd-v2 .footer-brand {
+        max-width: 100%;
+    }
+
+    body.docmd-v2 .footer-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.2rem 1.35rem;
+        text-align: start;
+    }
+
+    body.docmd-v2 .footer-complete-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+        text-align: start;
+        gap: 0.7rem;
+        padding-top: 1rem;
+    }
+
+    body.docmd-v2 .footer-meta-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.5rem 0.75rem;
+    }
+
+    body.docmd-v2 .page-navigation {
+        flex-direction: row;
+        gap: 0.75rem;
+    }
+
+    body.docmd-v2 .page-navigation a.prev-page,
+    body.docmd-v2 .page-navigation a.next-page {
+        margin-inline: 0;
+        padding: 0.55rem 0.65rem;
+    }
+}
+
+@media (max-width: 480px) {
+    body.docmd-v2 .page-navigation {
+        flex-direction: column;
+    }
+
+    body.docmd-v2 .page-navigation a.prev-page,
+    body.docmd-v2 .page-navigation a.next-page {
+        max-width: 100%;
+    }
+
+    body.docmd-v2 .footer-meta-right {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.55rem;
+    }
+}
+
+/* ── Responsive Breakpoints (Laptop, Tablet, Mobile) ─────────────────────── */
+@media (max-width: 1240px) {
+    body.docmd-v2 .content-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.docmd-v2 .toc-sidebar {
+        display: none;
+    }
+}
+
+@media (max-width: 1024px) {
+    body.docmd-v2 .docmd-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.docmd-v2 .sidebar-toggle-button,
+    body.docmd-v2.sidebar-collapsible .sidebar-toggle-button,
+    body.docmd-v2 .docmd-topbar-sep,
+    body.docmd-v2 .docmd-topbar-project {
+        display: none;
+    }
+
+    body.docmd-v2 .docmd-mobile-menu-btn {
+        display: inline-flex;
+    }
+
+    body.docmd-v2 .docmd-sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1450;
+        background: rgba(15, 23, 42, 0.4);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 200ms ease;
+    }
+
+    body.docmd-v2.mobile-nav-open .docmd-sidebar-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    body.docmd-v2 .docmd-sidebar.sidebar,
+    body.docmd-v2.sidebar-collapsed .docmd-sidebar.sidebar {
+        display: flex;
+        visibility: visible;
+        position: fixed;
+        inset-block: 0;
+        inset-inline-start: 0;
+        top: 0;
+        height: 100dvh;
+        width: min(304px, 84vw);
+        z-index: 1500;
+        background-color: var(--bg-color);
+        border: none;
+        box-shadow: var(--shadow-lg);
+        padding: 0 0.95rem 2rem;
+        transform: translateX(-105%);
+        transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Keep drawer internals rendered smoothly even below 768px */
+    body.docmd-v2 .docmd-sidebar.sidebar .sidebar-nav {
+        display: block;
+        max-height: none;
+        opacity: 1;
+    }
+
+    body.docmd-v2 .docmd-sidebar.sidebar .sidebar-top-group:not(:empty),
+    body.docmd-v2 .docmd-sidebar.sidebar .sidebar-bottom-group:not(:empty) {
+        display: flex;
+        max-height: none;
+        opacity: 1;
+    }
+
+    [dir="rtl"] body.docmd-v2 .docmd-sidebar.sidebar,
+    [dir="rtl"] body.docmd-v2.sidebar-collapsed .docmd-sidebar.sidebar {
+        transform: translateX(105%);
+    }
+
+    body.docmd-v2 .docmd-sidebar.sidebar.mobile-expanded,
+    body.docmd-v2.sidebar-collapsed .docmd-sidebar.sidebar.mobile-expanded {
+        transform: translateX(0);
+    }
+
+    body.docmd-v2 .docmd-sidebar-mobile-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: var(--header-h);
+        padding: 0 0.15rem;
+        margin-bottom: 0.4rem;
+        border-bottom: none;
+    }
+
+    body.docmd-v2 .docmd-sidebar-mobile-header img.logo {
+        height: 22px;
+        width: auto;
+    }
+
+    body.docmd-v2 .docmd-mobile-only-switcher {
+        display: block;
+    }
+}
+
+@media (max-width: 640px) {
+    /* Compact single-row top banner on mobile */
+    body.docmd-v2 .docmd-top-banner-slot .docmd-banner__inner {
+        justify-content: space-between;
+        padding: 0.45rem 0.9rem;
+        gap: 0.5rem;
+        flex-wrap: nowrap;
+        text-align: start;
+    }
+
+    body.docmd-v2 .docmd-top-banner-slot .docmd-banner__content {
+        justify-content: flex-start;
+        flex: 1 1 auto;
+        flex-wrap: wrap;
+        gap: 0.2rem 0.45rem;
+        font-size: 0.78125rem;
+        line-height: 1.38;
+    }
+
+    body.docmd-v2 .docmd-options-menu .docmd-search-trigger {
+        width: 34px;
+        min-width: 34px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 9px;
+    }
+
+    body.docmd-v2 .docmd-search-trigger .search-label,
+    body.docmd-v2 .docmd-search-trigger .search-keys {
+        display: none;
+    }
+
+    body.docmd-v2 .main-content {
+        padding: 1.35rem 1.1rem 4.75rem;
+    }
+
+    body.docmd-v2 .heading-anchor {
+        display: none;
+    }
+
+    body.docmd-v2 .main-content h1,
+    body.docmd-v2 .docmd-focus-title {
+        font-size: 1.6875rem;
+    }
+
+    body.docmd-v2 .page-footer .footer-content {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+    }
+}
+
+/* Focus Mode overrides for v2 shell */
+body.docmd-v2.focus-mode .docmd-topbar,
+body.docmd-v2.focus-mode .docmd-top-banner-slot,
+body.docmd-v2.focus-mode .docmd-sidebar,
+body.docmd-v2.focus-mode .toc-sidebar,
+body.docmd-v2.focus-mode .docmd-shell::before {
+    display: none !important;
+}
+
+body.docmd-v2.focus-mode .docmd-shell,
+body.docmd-v2.focus-mode .content-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+/* Legacy WebKit scrollbar fallback only when standard scrollbar-color is unsupported */
+@supports not (scrollbar-color: auto) {
+    html,
+    .sidebar,
+    .toc-list {
+        scrollbar-width: auto;
+    }
+}
+
+/* ==========================================================================
+   docmd v0.11.0 Containers & Keyboard Shortcuts UX
+   Code Groups, Diff Viewer, Filetree, Param / Field, Accordion Group,
+   Color Swatches, Preview Tiles, and `?` Shortcuts Cheat Sheet Modal.
+   ========================================================================== */
+
+/* 1. Code Group (Synced Multi-Ecosystem Code Tabs) */
+:root {
+    --bg-subtle: var(--code-bg, #f5f7fb);
+}
+
+.docmd-code-group {
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    background-color: var(--code-bg, var(--bg-subtle));
+    overflow: hidden;
+}
+
+/* 1. Code Group — matches Default Template flat underline Tabs UI seamlessly */
+body.docmd-v2 .docmd-code-group {
+    margin: 1.5rem 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    margin: 0 0 0.7rem;
+    background: transparent;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 8%, transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav::-webkit-scrollbar {
+    display: none;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav > .docmd-tabs-nav-item {
+    appearance: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    margin-bottom: -1px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.84375rem;
+    font-weight: 520;
+    padding: 0.52rem 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 130ms ease, border-color 130ms ease;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav > .docmd-tabs-nav-item:hover {
+    color: var(--text-heading);
+    background: transparent;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav > .docmd-tabs-nav-item.active {
+    color: var(--accent-color);
+    border-bottom-color: var(--accent-color);
+    background: transparent;
+    font-weight: 600;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content {
+    padding: 0;
+    background: transparent;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane {
+    padding: 0;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane pre,
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .docmd-code-block-wrapper,
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-block-wrapper {
+    margin: 0 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-color-codeblock) !important;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .docmd-code-block-wrapper pre,
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-block-wrapper pre {
+    border: none !important;
+}
+
+/* 2. Diff Container (Unified + Split Side-by-Side) */
+.docmd-diff {
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    background-color: var(--bg-color);
+    overflow: hidden;
+}
+
+.docmd-diff-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.55rem 0.9rem;
+    background-color: color-mix(in srgb, var(--bg-subtle) 85%, var(--bg-color));
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    font-size: 0.8125rem;
+}
+
+.docmd-diff-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-family-mono);
+    font-size: 0.8rem;
+    font-weight: 550;
+    color: var(--text-heading);
+    min-width: 0;
+}
+
+.docmd-diff-arrow {
+    color: var(--text-muted);
+    opacity: 0.65;
+}
+
+.docmd-diff-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.docmd-diff-stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-family-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.docmd-diff-stat-add {
+    color: #16a34a;
+}
+
+.docmd-diff-stat-del {
+    color: #dc2626;
+}
+
+[data-theme="dark"] .docmd-diff-stat-add {
+    color: #4ade80;
+}
+
+[data-theme="dark"] .docmd-diff-stat-del {
+    color: #f87171;
+}
+
+.docmd-diff-toggle {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
+}
+
+.docmd-diff-mode-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.75rem;
+    font-weight: 540;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.docmd-diff-mode-btn.active {
+    background-color: var(--bg-color);
+    color: var(--text-heading);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.docmd-diff-body {
+    overflow-x: auto;
+    font-family: var(--font-family-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+}
+
+.docmd-diff[data-diff-view="unified"] .docmd-diff-split,
+.docmd-diff[data-diff-view="split"] .docmd-diff-unified {
+    display: none;
+}
+
+.docmd-diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 !important;
+    border: none !important;
+    display: table !important;
+}
+
+.docmd-diff-table tr {
+    border: none !important;
+    background: transparent !important;
+}
+
+.docmd-diff-table td {
+    padding: 0.08rem 0.55rem !important;
+    border: none !important;
+    vertical-align: top;
+    white-space: pre;
+}
+
+.docmd-diff-ln {
+    width: 1%;
+    min-width: 2.3rem;
+    text-align: right;
+    color: var(--text-muted);
+    opacity: 0.52;
+    user-select: none;
+    font-size: 0.74rem;
+}
+
+.docmd-diff-sign {
+    width: 1%;
+    min-width: 1.2rem;
+    text-align: center;
+    user-select: none;
+    font-weight: 600;
+}
+
+.docmd-diff-code {
+    width: auto;
+    color: var(--text-color);
+}
+
+.docmd-diff-code code {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    font-size: inherit;
+    color: inherit;
+    white-space: pre;
+}
+
+.docmd-diff-split .docmd-diff-code {
+    width: 46%;
+}
+
+.docmd-diff-split-mid {
+    border-inline-start: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent) !important;
+}
+
+.docmd-diff-row.is-add,
+.docmd-diff-split-row td.is-add {
+    background-color: rgba(22, 163, 74, 0.1) !important;
+}
+
+.docmd-diff-row.is-add .docmd-diff-sign,
+.docmd-diff-split-row td.docmd-diff-sign.is-add {
+    color: #16a34a;
+}
+
+.docmd-diff-row.is-remove,
+.docmd-diff-split-row td.is-remove {
+    background-color: rgba(220, 38, 38, 0.09) !important;
+}
+
+.docmd-diff-row.is-remove .docmd-diff-sign,
+.docmd-diff-split-row td.docmd-diff-sign.is-remove {
+    color: #dc2626;
+}
+
+.docmd-diff-split-row td.is-empty {
+    background-color: color-mix(in srgb, var(--bg-subtle) 55%, transparent) !important;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-add,
+[data-theme="dark"] .docmd-diff-split-row td.is-add {
+    background-color: rgba(34, 197, 94, 0.14) !important;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-add .docmd-diff-sign,
+[data-theme="dark"] .docmd-diff-split-row td.docmd-diff-sign.is-add {
+    color: #4ade80;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-remove,
+[data-theme="dark"] .docmd-diff-split-row td.is-remove {
+    background-color: rgba(248, 113, 113, 0.14) !important;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-remove .docmd-diff-sign,
+[data-theme="dark"] .docmd-diff-split-row td.docmd-diff-sign.is-remove {
+    color: #f87171;
+}
+
+/* 3. Filetree Container */
+.docmd-filetree,
+body.docmd-v2 .docmd-container.docmd-filetree {
+    margin: 1.5rem 0;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
+    background-color: color-mix(in srgb, var(--bg-subtle) 65%, var(--bg-color));
+    overflow: hidden;
+    font-family: var(--font-family-mono);
+    font-size: 0.835rem;
+}
+
+.docmd-ft-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+    font-family: var(--font-family-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    background-color: color-mix(in srgb, var(--bg-subtle) 92%, var(--bg-color));
+}
+
+.docmd-ft-list {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.docmd-ft-root {
+    padding: 0.65rem 0.85rem !important;
+}
+
+.docmd-ft-item > .docmd-ft-list {
+    margin-top: 3px !important;
+    margin-inline-start: 0.55rem !important;
+    padding-inline-start: 0.95rem !important;
+    border-inline-start: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+
+.docmd-ft-item {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.docmd-ft-row {
+    display: flex;
+    align-items: center;
+    gap: 0.48rem;
+    padding: 0.22rem 0.45rem;
+    border-radius: 6px;
+    line-height: 1.45;
+}
+
+.docmd-ft-item.is-highlighted > .docmd-ft-row {
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    color: var(--accent-color);
+    font-weight: 600;
+}
+
+.docmd-ft-icon {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.docmd-ft-icon.is-folder {
+    color: var(--accent-color);
+    opacity: 0.9;
+}
+
+.docmd-ft-item.is-dir > .docmd-ft-row > .docmd-ft-name {
+    color: var(--text-heading);
+    font-weight: 560;
+}
+
+.docmd-ft-item.is-highlighted > .docmd-ft-row > .docmd-ft-name,
+.docmd-ft-item.is-highlighted > .docmd-ft-row > .docmd-ft-icon {
+    color: var(--accent-color);
+}
+
+.docmd-ft-item.is-placeholder > .docmd-ft-row {
+    color: var(--text-muted);
+    font-style: italic;
+    font-family: var(--font-family-sans);
+    font-size: 0.78rem;
+}
+
+.docmd-ft-comment {
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    font-family: var(--font-family-sans);
+    font-size: 0.78rem;
+    font-weight: 420;
+    color: var(--text-muted);
+}
+
+/* 4. Param / Field / Response-Field Container (Borderless Tonal Surfaces) */
+.docmd-param,
+body.docmd-v2 .docmd-container.docmd-param {
+    margin: 0.7rem 0;
+    padding: 0.95rem 1.15rem;
+    border: none;
+    border-radius: 12px;
+    background-color: var(--surface-subtle, var(--bg-subtle));
+}
+
+.docmd-param:first-of-type,
+body.docmd-v2 .docmd-container.docmd-param:first-of-type {
+    border-top: none;
+}
+
+.docmd-param-body .docmd-param,
+body.docmd-v2 .docmd-param-body .docmd-container.docmd-param {
+    margin: 0.65rem 0 0;
+    padding: 0.8rem 1rem;
+    border: none;
+    border-inline-start: 2.5px solid color-mix(in srgb, var(--accent-color) 35%, transparent);
+    border-radius: 10px;
+    background-color: var(--bg-color);
+}
+
+.docmd-param-body .docmd-param .docmd-param-body .docmd-param,
+body.docmd-v2 .docmd-param-body .docmd-param .docmd-param-body .docmd-container.docmd-param {
+    background-color: var(--surface-subtle, var(--bg-subtle));
+}
+
+.docmd-param-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.55rem;
+    margin-bottom: 0.4rem;
+}
+
+.docmd-param-name {
+    font-family: var(--font-family-mono);
+    font-size: 0.875rem;
+    font-weight: 650;
+    color: var(--text-heading) !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+.docmd-param-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.docmd-param-type,
+.docmd-param-in,
+.docmd-param-badge,
+.docmd-param-default {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.73rem;
+    line-height: 1.25;
+    padding: 0.14rem 0.48rem;
+    border-radius: 6px;
+}
+
+.docmd-param-type {
+    font-family: var(--font-family-mono);
+    font-weight: 540;
+    color: var(--text-muted);
+    background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
+}
+
+.docmd-param-in {
+    font-family: var(--font-family-mono);
+    color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+}
+
+.docmd-param-badge.is-required {
+    font-weight: 600;
+    color: #dc2626;
+    background-color: rgba(220, 38, 38, 0.1);
+}
+
+[data-theme="dark"] .docmd-param-badge.is-required {
+    color: #fca5a5;
+    background-color: rgba(248, 113, 113, 0.16);
+}
+
+.docmd-param-badge.is-optional {
+    color: var(--text-muted);
+    background-color: color-mix(in srgb, var(--text-heading) 5%, transparent);
+}
+
+.docmd-param-badge.is-deprecated {
+    font-weight: 600;
+    color: #b45309;
+    background-color: rgba(245, 158, 11, 0.14);
+}
+
+[data-theme="dark"] .docmd-param-badge.is-deprecated {
+    color: #fcd34d;
+}
+
+.docmd-param-default {
+    color: var(--text-muted);
+    background-color: color-mix(in srgb, var(--text-heading) 4%, transparent);
+}
+
+.docmd-param-default code {
+    font-size: 0.72rem;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+.docmd-param-body {
+    font-size: 0.92rem;
+    color: var(--text-color);
+}
+
+.docmd-param-body > p:first-child {
+    margin-top: 0;
+}
+
+.docmd-param-body > p:last-child {
+    margin-bottom: 0;
+}
+
+/* 5. Accordion Group / Collapsible Group */
+.docmd-accordion-group {
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    overflow: hidden;
+    background-color: var(--bg-color);
+}
+
+.docmd-accordion-group > details.collapsible {
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.docmd-accordion-group > details.collapsible + details.collapsible {
+    border-top: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent) !important;
+}
+
+/* 6. Color Palette Blocks (::: color / ::: colors) */
+.docmd-colors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 0.85rem;
+    margin: 1.5rem 0;
+}
+
+.docmd-color-card {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    text-align: start;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    background-color: var(--bg-color);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.docmd-color-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.docmd-color-chip {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    height: 76px;
+    padding: 0.5rem 0.65rem;
+    width: 100%;
+    position: relative;
+}
+
+.docmd-color-copy-hint {
+    font-family: var(--font-family-sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    opacity: 0;
+    transform: translateY(2px);
+    transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.docmd-color-chip.tone-light .docmd-color-copy-hint {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.docmd-color-chip.tone-dark .docmd-color-copy-hint {
+    background: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+}
+
+.docmd-color-card:hover .docmd-color-copy-hint,
+.docmd-color-card.is-copied .docmd-color-copy-hint {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.docmd-color-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.65rem 0.75rem 0.75rem;
+}
+
+.docmd-color-name {
+    font-family: var(--font-family-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-heading);
+}
+
+.docmd-color-values {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.docmd-color-hex {
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted) !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+.docmd-color-rgb {
+    font-family: var(--font-family-mono);
+    font-size: 0.69rem;
+    color: var(--text-muted);
+    opacity: 0.72;
+}
+
+.docmd-color-note {
+    font-family: var(--font-family-sans);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+    margin-top: 0.15rem;
+}
+
+/* Compact horizontal pill layout */
+.docmd-colors.is-compact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.docmd-colors.is-compact .docmd-color-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 0.4rem 0.75rem 0.4rem 0.45rem;
+    gap: 0.6rem;
+    border-radius: 10px;
+}
+
+.docmd-colors.is-compact .docmd-color-chip {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    padding: 0;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.docmd-colors.is-compact .docmd-color-copy-hint {
+    display: none;
+}
+
+.docmd-colors.is-compact .docmd-color-info {
+    padding: 0;
+    gap: 0.08rem;
+}
+
+.docmd-colors.is-compact .docmd-color-values {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.docmd-colors.is-compact .docmd-color-rgb,
+.docmd-colors.is-compact .docmd-color-note {
+    display: none;
+}
+
+.docmd-colors.is-compact .docmd-color-card.is-copied {
+    border-color: var(--accent-color);
+}
+
+/* 7. Preview Tile (Edge-to-Edge Melt Media + Faded Dot-Grid Icon Centerpiece) */
+.docmd-tile,
+body.docmd-v2 .docmd-container.docmd-tile {
+    --tile-bg: var(--surface-subtle, var(--bg-subtle));
+    display: flex;
+    flex-direction: column;
+    margin: 1.25rem 0;
+    padding: 0 !important;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--text-heading) 7.5%, transparent);
+    background-color: var(--tile-bg);
+    color: inherit;
+    text-decoration: none !important;
+    overflow: hidden;
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.grids .docmd-tile,
+.grid-item > .docmd-tile,
+.docmd-blogs-grid .docmd-tile,
+body.docmd-v2 .grids .docmd-container.docmd-tile,
+body.docmd-v2 .grid-item > .docmd-container.docmd-tile,
+body.docmd-v2 .docmd-blogs-grid .docmd-container.docmd-tile {
+    margin: 0;
+    height: 100%;
+}
+
+.docmd-tile.has-link:hover,
+body.docmd-v2 .docmd-container.docmd-tile.has-link:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 42%, transparent);
+    background-color: color-mix(in srgb, var(--accent-color) 3%, var(--tile-bg));
+}
+
+/* Cover image centerpiece melting seamlessly into the lower body */
+.docmd-tile-media {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 156px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: var(--tile-bg);
+}
+
+.docmd-tile-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        transparent 38%,
+        color-mix(in srgb, var(--tile-bg) 78%, transparent) 80%,
+        var(--tile-bg) 100%
+    );
+}
+
+.docmd-tile-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Icon centerpiece with faded dot-grid background (scales symmetrically with media tiles) */
+.docmd-tile-stage {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 124px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1.25rem 1rem;
+    overflow: hidden;
+}
+
+.docmd-tile-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(color-mix(in srgb, var(--text-heading) 16%, transparent) 1px, transparent 1px);
+    background-size: 16px 16px;
+    mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, rgba(0, 0, 0, 0.85) 20%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, rgba(0, 0, 0, 0.85) 20%, transparent 100%);
+}
+
+.docmd-tile-stage .docmd-tile-icon {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, var(--bg-color));
+    border: 1px solid color-mix(in srgb, var(--accent-color) 18%, transparent);
+    color: var(--accent-color);
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.docmd-tile.has-link:hover .docmd-tile-stage .docmd-tile-icon {
+    background-color: color-mix(in srgb, var(--accent-color) 16%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--accent-color) 34%, transparent);
+}
+
+.docmd-tile-stage .docmd-tile-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.docmd-tile-icon.is-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    color: var(--accent-color);
+    flex-shrink: 0;
+}
+
+.docmd-tile-icon.is-inline svg {
+    width: 16px;
+    height: 16px;
+}
+
+.docmd-tile-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding: 0.9rem 1.25rem 1.2rem;
+    gap: 0.45rem;
+}
+
+.docmd-tile:not(.has-media):not(.has-icon) .docmd-tile-body {
+    flex: 1 1 auto;
+    margin-top: 0;
+    padding-top: 1.2rem;
+}
+
+.docmd-tile-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.docmd-tile-titles {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.docmd-tile-title {
+    font-size: 1rem;
+    font-weight: 630;
+    color: var(--text-heading);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.docmd-tile-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+    color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    flex-shrink: 0;
+}
+
+.docmd-tile-desc {
+    font-size: 0.89rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+.docmd-tile-desc > p:first-child {
+    margin-top: 0;
+}
+
+.docmd-tile-desc > p:last-child {
+    margin-bottom: 0;
+}
+
+.docmd-tile-footer {
+    margin-top: auto;
+    padding-top: 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 560;
+    color: var(--accent-color);
+}
+
+.docmd-tile-arrow {
+    transition: transform 150ms ease;
+}
+
+.docmd-tile.has-link:hover .docmd-tile-arrow {
+    transform: translateX(3px);
+}
+
+/* 8. Keyboard Shortcuts Cheat Sheet Modal (`?`) */
+.docmd-shortcuts-dialog {
+    padding: 0;
+    border: none;
+    background: transparent;
+    max-width: min(560px, calc(100vw - 2rem));
+    width: 100%;
+    overflow: visible;
+    color: var(--text-color);
+}
+
+.docmd-shortcuts-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(4px);
+}
+
+.docmd-shortcuts-card {
+    background-color: var(--bg-color);
+    border: 1px solid color-mix(in srgb, var(--border-color) 90%, transparent);
+    border-radius: 16px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
+    overflow: hidden;
+}
+
+.docmd-shortcuts-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+
+.docmd-shortcuts-title {
+    font-size: 0.95rem;
+    font-weight: 650;
+    color: var(--text-heading);
+}
+
+.docmd-shortcuts-close {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 1.35rem;
+    line-height: 1;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.docmd-shortcuts-close:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 7%, transparent);
+    color: var(--text-heading);
+}
+
+.docmd-shortcuts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    padding: 1.15rem 1.25rem 1.3rem;
+}
+
+@media (max-width: 560px) {
+    .docmd-shortcuts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.docmd-shortcuts-group-title {
+    font-size: 0.72rem;
+    font-weight: 650;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 0.65rem;
+}
+
+.docmd-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.36rem 0;
+    font-size: 0.84rem;
+}
+
+.docmd-shortcut-desc {
+    color: var(--text-color);
+}
+
+.docmd-shortcut-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+}
+
+.docmd-shortcut-keys kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 0.42rem;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 95%, transparent);
+    background-color: var(--bg-subtle);
+    color: var(--text-heading);
+    font-family: var(--font-family-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--border-color) 90%, transparent);
+}
+
+.docmd-kbd-sep {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+/* 9. API Reference Mode (layout: reference / auto-detected OpenAPI pages) */
+body.docmd-v2.layout-reference .content-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    max-width: 1240px;
+}
+
+body.docmd-v2.layout-reference .main-content {
+    max-width: 100%;
+    padding-inline: clamp(1.25rem, 3vw, 2.75rem);
+}
+
+body.docmd-v2.layout-reference .toc-sidebar {
+    display: none !important;
+}
+
+/* ==========================================================================
    Print Stylesheet (@media print)
    ========================================================================== */
 
 @media print {
+    .docmd-shortcuts-dialog,
     .sidebar,
     .page-header,
     .docmd-menubar,
@@ -4659,4 +9542,1054 @@ samp {
     [dir="rtl"] body.sidebar-collapsed .sidebar {
         transform: translateX(100%);
     }
+}
+
+/* ==========================================================================
+   v0.11 — Navigation Badges & HTTP Method Tags
+   ========================================================================== */
+
+.sidebar-nav .nav-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding: 0.1rem 0.42rem;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    vertical-align: middle;
+    background-color: color-mix(in srgb, var(--text-muted) 12%, transparent);
+    color: var(--text-muted);
+}
+
+.sidebar-nav .nav-badge.is-method {
+    font-family: var(--font-family-mono);
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border-radius: 5px;
+    padding: 0.08rem 0.36rem;
+    text-transform: uppercase;
+}
+
+.sidebar-nav .nav-badge.is-accent {
+    background-color: color-mix(in srgb, var(--accent-color) 13%, transparent);
+    color: var(--accent-color);
+}
+
+.sidebar-nav .nav-badge.is-green {
+    background-color: rgba(16, 185, 129, 0.14);
+    color: #059669;
+}
+
+[data-theme="dark"] .sidebar-nav .nav-badge.is-green {
+    background-color: rgba(16, 185, 129, 0.18);
+    color: #34d399;
+}
+
+.sidebar-nav .nav-badge.is-blue {
+    background-color: rgba(59, 130, 246, 0.14);
+    color: #2563eb;
+}
+
+[data-theme="dark"] .sidebar-nav .nav-badge.is-blue {
+    background-color: rgba(59, 130, 246, 0.2);
+    color: #60a5fa;
+}
+
+.sidebar-nav .nav-badge.is-amber {
+    background-color: rgba(245, 158, 11, 0.15);
+    color: #b45309;
+}
+
+[data-theme="dark"] .sidebar-nav .nav-badge.is-amber {
+    background-color: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+}
+
+.sidebar-nav .nav-badge.is-red {
+    background-color: rgba(239, 68, 68, 0.14);
+    color: #dc2626;
+}
+
+[data-theme="dark"] .sidebar-nav .nav-badge.is-red {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+}
+
+.sidebar-nav .nav-badge.is-purple {
+    background-color: rgba(139, 92, 246, 0.14);
+    color: #7c3aed;
+}
+
+[data-theme="dark"] .sidebar-nav .nav-badge.is-purple {
+    background-color: rgba(139, 92, 246, 0.2);
+    color: #a78bfa;
+}
+
+.sidebar-nav .nav-badge.is-custom {
+    background-color: color-mix(in srgb, var(--badge-color, var(--accent-color)) 15%, transparent);
+    color: var(--badge-color, var(--accent-color));
+}
+
+.sidebar-nav .nav-badge + .collapse-icon-wrapper,
+body.docmd-v2 .sidebar-nav .nav-badge + .collapse-icon-wrapper,
+.sidebar-nav .nav-badge + .nav-external-icon,
+body.docmd-v2 .sidebar-nav .nav-badge + .nav-external-icon {
+    margin-inline-start: -0.15rem;
+}
+
+/* ==========================================================================
+   v0.11 — Merged Universal Header Menubar (Default Template)
+   ========================================================================== */
+
+body.docmd-v2 .docmd-topbar-menu {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+body.docmd-v2 .docmd-topbar-right-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    margin-inline-end: 0.35rem;
+    padding-inline-end: 0.45rem;
+    border-inline-end: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+}
+
+body.docmd-v2 .docmd-topbar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 30px;
+    padding: 0 0.55rem;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.84rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+body.docmd-v2 .docmd-topbar-link:hover,
+body.docmd-v2 .docmd-topbar-link:focus-visible,
+body.docmd-v2 .docmd-topbar-dropdown.is-open > .docmd-topbar-link {
+    background-color: color-mix(in srgb, var(--text-heading) 5.5%, transparent);
+    color: var(--text-heading);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-topbar-link.is-icon-only {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+}
+
+body.docmd-v2 .docmd-topbar-link .menubar-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+body.docmd-v2 .docmd-topbar-link .menubar-chevron,
+body.docmd-v2 .docmd-topbar-link .menubar-ext-icon {
+    width: 13px;
+    height: 13px;
+    opacity: 0.65;
+    transition: transform 160ms ease;
+}
+
+body.docmd-v2 .docmd-topbar-dropdown {
+    position: relative;
+}
+
+body.docmd-v2 .docmd-topbar-dropdown:hover > .docmd-topbar-link .menubar-chevron,
+body.docmd-v2 .docmd-topbar-dropdown.is-open > .docmd-topbar-link .menubar-chevron {
+    transform: rotate(180deg);
+}
+
+body.docmd-v2 .docmd-topbar-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    inset-inline-start: 0;
+    min-width: 210px;
+    max-width: 290px;
+    max-height: min(24rem, 65vh);
+    overflow-y: auto;
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+    border-radius: 11px;
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-color);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-4px);
+    transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+    z-index: 260;
+}
+
+body.docmd-v2 .docmd-topbar-dropdown-menu.menubar-dropdown-right {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
+body.docmd-v2 .docmd-topbar-dropdown:hover > .docmd-topbar-dropdown-menu,
+body.docmd-v2 .docmd-topbar-dropdown:focus-within > .docmd-topbar-dropdown-menu,
+body.docmd-v2 .docmd-topbar-dropdown.is-open > .docmd-topbar-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+body.docmd-v2 .docmd-topbar-dropdown-menu li a {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.48rem 0.6rem;
+    border-radius: 7px;
+    color: var(--text-color);
+    font-size: 0.84rem;
+    text-decoration: none;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+body.docmd-v2 .docmd-topbar-dropdown-menu li a:hover {
+    background-color: color-mix(in srgb, var(--accent-color) 9%, transparent);
+    color: var(--text-heading);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-topbar-dropdown-menu .menubar-icon {
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    flex-shrink: 0;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .docmd-topbar-dropdown-menu li a:hover .menubar-icon {
+    color: var(--accent-color);
+}
+
+body.docmd-v2 .docmd-topbar-sub-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+    flex: 1;
+}
+
+body.docmd-v2 .docmd-topbar-sub-text strong {
+    font-weight: 550;
+    font-size: 0.84rem;
+    line-height: 1.3;
+    color: var(--text-heading);
+}
+
+body.docmd-v2 .docmd-topbar-sub-text small {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--text-muted);
+}
+
+body.docmd-v2 .docmd-mobile-menubar {
+    display: none;
+}
+
+@media (max-width: 1024px) {
+    body.docmd-v2 .docmd-menubar-sep,
+    body.docmd-v2 .docmd-topbar-menu,
+    body.docmd-v2 .docmd-topbar-right-links {
+        display: none;
+    }
+
+    body.docmd-v2 .docmd-mobile-menubar {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding: 0.4rem 0 0.65rem;
+        margin-bottom: 0.35rem;
+        border-bottom: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+    }
+
+    body.docmd-v2 .docmd-mobile-menubar-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        margin-top: 0.35rem;
+    }
+
+    body.docmd-v2 .docmd-mobile-menubar-heading {
+        font-size: 0.7rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-muted);
+        padding: 0.2rem 0.5rem;
+    }
+
+    body.docmd-v2 .docmd-mobile-menubar-link {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.55rem;
+        border-radius: 7px;
+        font-size: 0.86rem;
+        font-weight: 500;
+        color: var(--text-color);
+        text-decoration: none;
+    }
+
+    body.docmd-v2 .docmd-mobile-menubar-link:hover {
+        background-color: color-mix(in srgb, var(--text-heading) 5%, transparent);
+        color: var(--text-heading);
+    }
+
+    body.docmd-v2 .docmd-mobile-menubar-link .menubar-icon {
+        width: 15px;
+        height: 15px;
+        color: var(--text-muted);
+    }
+}
+
+/* ==========================================================================
+   v0.11 — Unified Layouts (Article / Blog 3-Column Editorial Shell & Landing)
+   ========================================================================== */
+
+body.docmd-v2.layout-article .docmd-main-shell,
+body.docmd-v2.layout-landing .docmd-main-shell {
+    margin-inline-start: 0;
+}
+
+body.docmd-v2.layout-article .docmd-shell {
+    display: flex;
+    align-items: flex-start;
+    max-width: 1440px;
+    margin-inline: auto;
+}
+
+/* Left borderless sticky blog-post rail (replaces docs sidebar cleanly) */
+body.docmd-v2 .docmd-article-rail {
+    width: 248px;
+    flex-shrink: 0;
+    position: sticky;
+    top: calc(var(--docmd-topbar-h, 58px) + var(--docmd-banner-visible, 0px));
+    max-height: calc(100vh - var(--docmd-topbar-h, 58px) - var(--docmd-banner-visible, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1.85rem 1rem 3rem 1.6rem;
+    background: transparent;
+    border: none;
+}
+
+body.docmd-v2 .docmd-article-rail-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 550;
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-more svg {
+    width: 13px;
+    height: 13px;
+}
+
+body.docmd-v2 .docmd-article-rail-more:hover {
+    text-decoration: underline;
+}
+
+body.docmd-v2 .docmd-article-rail-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+body.docmd-v2 .docmd-article-rail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    margin-bottom: 1.35rem;
+    font-size: 0.84rem;
+    font-weight: 560;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-back:hover {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-back svg {
+    width: 15px;
+    height: 15px;
+    transition: transform 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-back:hover svg {
+    transform: translateX(-2px);
+}
+
+body.docmd-v2 .docmd-article-rail-heading {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 0.78;
+    margin-bottom: 0.5rem;
+}
+
+body.docmd-v2 .docmd-article-rail-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+body.docmd-v2 .docmd-article-rail-link {
+    display: block;
+    padding: 0.36rem 0.55rem;
+    margin-inline-start: -0.55rem;
+    border-radius: 7px;
+    font-size: 0.845rem;
+    line-height: 1.42;
+    font-weight: 450;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease, background-color 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-link:hover {
+    color: var(--text-heading);
+    background-color: color-mix(in srgb, var(--text-heading) 4%, transparent);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-link.is-active {
+    color: var(--accent-color);
+    font-weight: 600;
+    background-color: color-mix(in srgb, var(--accent-color) 8%, transparent);
+}
+
+body.docmd-v2.layout-article .content-layout {
+    display: flex !important;
+    flex-direction: row;
+    justify-content: center;
+    align-items: stretch;
+    gap: 2.25rem;
+}
+
+body.docmd-v2.layout-article .main-content {
+    max-width: 860px;
+    width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+    padding-top: 1.75rem;
+}
+
+body.docmd-v2.layout-article .docmd-breadcrumbs-row.is-article-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.15rem;
+}
+
+body.docmd-v2.layout-article .docmd-article-bar-left {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
+}
+
+body.docmd-v2.layout-article .docmd-article-bar-left .docmd-article-tags {
+    margin-bottom: 0;
+}
+
+body.docmd-v2.layout-article .docmd-breadcrumbs-row.is-article-bar .docmd-page-actions {
+    margin-inline-start: auto;
+}
+
+body.docmd-v2.layout-article .docmd-article-back-inline {
+    margin-bottom: 0;
+}
+
+body.docmd-v2.layout-article .docmd-article-back-inline.is-mobile-only {
+    display: none;
+}
+
+/* Right sticky Share rail — centered inside former TOC column width, aligned with Copy/Export pills */
+body.docmd-v2 .docmd-article-share-rail {
+    width: 220px;
+    flex-shrink: 0;
+    padding-top: 1.75rem;
+    align-self: stretch;
+    display: flex;
+    justify-content: center;
+}
+
+body.docmd-v2 .docmd-article-share-sticky {
+    position: sticky;
+    top: calc(var(--docmd-topbar-h, 58px) + var(--docmd-banner-visible, 0px) + 1.75rem);
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+/* Full-width centered footer wrapper on article pages (matches Blog index width) */
+body.docmd-v2 .docmd-article-footer-wrap {
+    max-width: 1140px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 1.5rem 2.25rem;
+    box-sizing: border-box;
+}
+
+/* Hide floating center AI bar on Blog / Article / Landing pages (use Ask AI -> Ask docmd Assistant or Cmd+I) */
+body.docmd-v2.layout-article #docmd-ai-bar-wrap:not(.docmd-ai-bar-docked),
+body.docmd-v2.layout-landing #docmd-ai-bar-wrap:not(.docmd-ai-bar-docked) {
+    display: none !important;
+}
+
+body.docmd-v2 .docmd-share-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 0.72;
+}
+
+body.docmd-v2 .docmd-share-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.42rem;
+}
+
+body.docmd-v2 .docmd-share-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: none;
+    background-color: color-mix(in srgb, var(--text-heading) 4.8%, transparent);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+body.docmd-v2 .docmd-share-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.docmd-v2 .docmd-share-btn:hover {
+    background-color: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    color: var(--accent-color);
+    transform: translateY(-1px);
+}
+
+body.docmd-v2 .docmd-share-btn.is-copied {
+    background-color: rgba(16, 185, 129, 0.15);
+    color: #059669;
+}
+
+[data-theme="dark"] body.docmd-v2 .docmd-share-btn.is-copied {
+    color: #34d399;
+}
+
+@media (max-width: 1240px) {
+    body.docmd-v2 .docmd-article-rail {
+        display: none;
+    }
+
+    body.docmd-v2.layout-article .docmd-article-back-inline.is-mobile-only {
+        display: inline-flex;
+    }
+
+    body.docmd-v2.layout-article .content-layout {
+        flex-direction: column !important;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    body.docmd-v2.layout-article .docmd-article-share-rail {
+        width: 100%;
+        max-width: 860px;
+        margin: 0 auto 1.25rem;
+        padding: 0 1.25rem;
+        justify-content: flex-start;
+    }
+
+    body.docmd-v2 .docmd-article-share-sticky {
+        position: static;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 0.75rem;
+    }
+
+    body.docmd-v2 .docmd-share-buttons {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+}
+
+body.docmd-v2.layout-landing .content-layout {
+    justify-content: center;
+}
+
+body.docmd-v2.layout-landing .main-content {
+    max-width: 1140px;
+    width: 100%;
+    margin-inline: auto;
+    padding-top: 1.75rem;
+}
+
+.docmd-article-header {
+    margin-bottom: 2.25rem;
+}
+
+.docmd-article-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.84rem;
+    font-weight: 550;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease, transform 140ms ease;
+}
+
+.docmd-article-back:hover {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+.docmd-article-back svg {
+    width: 15px;
+    height: 15px;
+    transition: transform 140ms ease;
+}
+
+.docmd-article-back:hover svg {
+    transform: translateX(-2px);
+}
+
+.docmd-article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.85rem;
+}
+
+.docmd-article-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 550;
+    letter-spacing: 0.01em;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    color: var(--accent-color);
+}
+
+.docmd-article-title {
+    margin: 0 0 0.75rem !important;
+    font-size: clamp(1.85rem, 3.6vw, 2.5rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.18 !important;
+    letter-spacing: -0.025em !important;
+    color: var(--text-heading);
+}
+
+.docmd-article-lead {
+    margin: 0 0 1.25rem;
+    font-size: 1.08rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+}
+
+.docmd-article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+
+.docmd-article-author strong {
+    color: var(--text-heading);
+    font-weight: 600;
+}
+
+.docmd-article-role {
+    color: var(--text-muted);
+}
+
+.docmd-article-sep {
+    opacity: 0.55;
+}
+
+.docmd-article-cover {
+    margin: 1.5rem 0 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: var(--bg-subtle);
+    border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+
+.docmd-article-cover img {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: cover;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   v0.11 — ::: blogs / ::: articles Dynamic Collection Container
+   ========================================================================== */
+
+body.docmd-v2 .docmd-container.docmd-blogs,
+.docmd-container.docmd-blogs {
+    padding: 0 0 1.5rem !important;
+    margin: 1.75rem 0 2.5rem;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.docmd-blogs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+}
+
+.docmd-blogs-tag-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.34rem 0.78rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 90%, transparent);
+    background-color: var(--bg-color);
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.docmd-blogs-tag-btn:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 40%, var(--border-color));
+    color: var(--text-heading);
+}
+
+.docmd-blogs-tag-btn.is-active {
+    background-color: color-mix(in srgb, var(--accent-color) 12%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--accent-color) 45%, transparent);
+    color: var(--accent-color);
+    font-weight: 600;
+}
+
+.docmd-blogs-tag-count {
+    font-size: 0.72rem;
+    opacity: 0.72;
+}
+
+.docmd-blogs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+}
+
+.docmd-blogs-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+    .docmd-blogs-grid.cols-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .docmd-blogs-grid,
+    .docmd-blogs-grid.cols-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.docmd-blog-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none !important;
+    height: 100%;
+}
+
+.docmd-blog-card[hidden],
+.docmd-blog-row[hidden] {
+    display: none !important;
+}
+
+.docmd-blog-card .docmd-tile-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.docmd-blog-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.5rem;
+}
+
+.docmd-blog-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 550;
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    color: var(--accent-color);
+}
+
+.docmd-blog-excerpt {
+    margin: 0.45rem 0 0 !important;
+    font-size: 0.87rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.docmd-blog-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.docmd-blog-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.docmd-blog-sep {
+    opacity: 0.5;
+}
+
+.docmd-blog-read-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 550;
+    color: var(--accent-color);
+    white-space: nowrap;
+}
+
+.docmd-blog-card:hover .docmd-blog-read-link .docmd-tile-arrow {
+    transform: translateX(3px);
+}
+
+/* List view */
+.docmd-blogs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 1.25rem 0 1.75rem;
+    padding: 0;
+    border-top: none;
+}
+
+.docmd-blog-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.35rem;
+    padding: 1.2rem 1.35rem;
+    border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    border-radius: 13px;
+    background-color: var(--bg-color);
+    text-decoration: none !important;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.docmd-blog-row:hover {
+    background-color: color-mix(in srgb, var(--accent-color) 3.5%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--accent-color) 32%, var(--border-color));
+}
+
+.docmd-blog-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.docmd-blog-row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.docmd-blog-row-head .docmd-blog-tags {
+    margin-bottom: 0;
+}
+
+.docmd-blog-title {
+    font-size: 1.02rem;
+    font-weight: 620;
+    color: var(--text-heading);
+    line-height: 1.35;
+}
+
+.docmd-blog-row:hover .docmd-blog-title {
+    color: var(--accent-color);
+}
+
+.docmd-blog-row-arrow {
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: transform 150ms ease, color 150ms ease;
+}
+
+.docmd-blog-row:hover .docmd-blog-row-arrow {
+    color: var(--accent-color);
+    transform: translateX(3px);
+}
+
+/* Pagination */
+.docmd-blogs-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 2rem 0 1rem;
+    padding-top: 0.5rem;
+}
+
+.docmd-blogs-pagination[hidden] {
+    display: none;
+}
+
+.docmd-blogs-page-nums,
+.docmd-blogs-pages {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.docmd-blogs-page-btn,
+.docmd-blogs-page-nav {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 0.8rem;
+    border-radius: 9px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 90%, transparent);
+    background-color: var(--bg-color);
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.82rem;
+    font-weight: 560;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.docmd-blogs-page-nav {
+    padding: 0 0.95rem;
+}
+
+.docmd-blogs-page-btn:hover:not(:disabled),
+.docmd-blogs-page-nav:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+    background-color: color-mix(in srgb, var(--accent-color) 6%, var(--bg-color));
+    color: var(--text-heading);
+}
+
+.docmd-blogs-page-btn.is-active {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #fff;
+}
+
+:root[data-theme="dark"] .docmd-blogs-page-btn.is-active {
+    color: #08111d;
+}
+
+.docmd-blogs-page-btn:disabled,
+.docmd-blogs-page-nav:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.docmd-blogs-empty {
+    margin: 0;
+    padding: 2rem 1.25rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--text-heading) 3%, transparent);
 }

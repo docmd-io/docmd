@@ -28,9 +28,9 @@ const KNOWN_KEYS = [
   'siteTitle', 'siteUrl', 'srcDir', 'outputDir',
 
   // Shared Features
-  'logo', 'sidebar', 'theme', 'customCss', 'customJs', 'autoTitleFromH1',
+  'logo', 'sidebar', 'theme', 'template', 'templates', 'customCss', 'customJs', 'autoTitleFromH1',
   'copyCode', 'plugins', 'navigation', 'footer', 'sponsor', 'favicon',
-  'search', 'minify', 'editLink', 'pageNavigation', 'i18n',
+  'search', 'minify', 'editLink', 'pageNavigation', 'i18n', 'blog',
   'markdown', 'security', 'htmlPolicy', 'focusMode', 'print', 'copyWidgets',
   'cookie', 'tmp', 'titleSeparator', 'titleAppend',
 

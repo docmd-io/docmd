@@ -12,7 +12,7 @@
  * --------------------------------------------------------------------
  */
 
-const { execSync } = require('child_process');
+const { execFileSync, spawnSync } = require('child_process');
 const path = require('path');
 
 const args = process.argv.slice(2);
@@ -20,51 +20,79 @@ const isCI = process.env.CI === 'true' || args.includes('--skip-setup');
 const shouldLink = args.includes('--link');
 const skipHeader = args.includes('--skip-header');
 
-function run(cmd, silent = true) {
-    // Pipe stdout/stderr so a failing child surfaces its real output. With
-    // stdio 'inherit', a CI runner (no TTY) discards the child's output and
-    // execSync's error object carries no captured buffers — leaving us with
-    // an opaque "exit code 1" and no way to see which assertion failed.
-    try {
-        execSync(cmd, {
-            stdio: silent ? 'ignore' : 'pipe',
+function runFile(bin, cmdArgs, { silent = true, stream = false } = {}) {
+    if (stream) {
+        const res = spawnSync(bin, cmdArgs, {
+            stdio: process.stdout.isTTY ? 'inherit' : ['ignore', 'pipe', 'pipe'],
             maxBuffer: 64 * 1024 * 1024,
+            encoding: 'utf8',
         });
+        if (!process.stdout.isTTY) {
+            if (res.stdout) process.stdout.write(res.stdout);
+            if (res.stderr) process.stderr.write(res.stderr);
+        }
+        if (res.status !== 0) {
+            process.exit(res.status || 1);
+        }
+        return;
+    }
+
+    try {
+        const out = execFileSync(bin, cmdArgs, {
+            stdio: silent ? 'ignore' : ['ignore', 'pipe', 'pipe'],
+            maxBuffer: 64 * 1024 * 1024,
+            encoding: 'utf8',
+        });
+        if (!silent && out) process.stdout.write(out);
     } catch (e) {
         if (e.stdout) process.stderr.write(e.stdout);
         if (e.stderr) process.stderr.write(e.stderr);
-        if (!silent) console.error(e);
         process.exit(1);
     }
 }
 
 // 1. Show starting logo (only if not in CI or if user wants it)
 if (!isCI) {
-    const headerCmd = skipHeader ? 'node tools/status.js start:verify --skip-header' : 'node tools/status.js start:verify';
-    run(headerCmd, false);
+    const statusArgs = skipHeader ? ['tools/status.js', 'start:verify', '--skip-header'] : ['tools/status.js', 'start:verify'];
+    runFile(process.execPath, statusArgs, { silent: false });
 }
 
-// 2. Run the categorised test suite (tests/runner.js replaced the
-// legacy scripts/failsafe.mjs after the tests/scripts split).
-// Forwarding arguments so --skip-setup / future flags reach the runner.
-const failsafeArgs = args.filter(a => a !== '--link' && a !== '--skip-header').join(' ');
-run(`node tests/runner.js ${failsafeArgs}`, false);
+// 2. Run CodeQL-aligned AST static security & privacy audit before tests
+{
+    const auditStart = Date.now();
+    const res = spawnSync(process.execPath, ['tools/security-audit.mjs', '--skip-header'], {
+        stdio: ['ignore', 'pipe', 'pipe'],
+        encoding: 'utf8',
+        maxBuffer: 32 * 1024 * 1024,
+    });
+    const ms = Date.now() - auditStart;
+    if (res.status !== 0) {
+        console.error('\x1b[31m[ FAIL ]\x1b[0m Static security & privacy audit (CodeQL AST Engine)');
+        if (res.stdout) process.stderr.write(res.stdout);
+        if (res.stderr) process.stderr.write(res.stderr);
+        process.exit(res.status || 1);
+    }
+    console.log(`\x1b[32m[ DONE ]\x1b[0m \x1b[2mStatic security & privacy audit (lite-audit · ${ms}ms)\x1b[0m`);
+}
 
-// 3. Handle global linking if requested
+// 3. Run the categorised test suite (forwarding arguments like --only=... / --serial)
+const runnerArgs = args.filter(a => a !== '--link' && a !== '--skip-header' && a !== '--skip-setup');
+runFile(process.execPath, ['tests/runner.js', ...runnerArgs], { stream: true });
+
+// 4. Handle global linking if requested
 if (shouldLink) {
-    process.stdout.write(`\x1b[34m│\x1b[0m  \x1b[2mLinking docmd globally...\x1b[0m`);
+    process.stdout.write('\x1b[38;5;39m│\x1b[0m  \x1b[2mLinking docmd globally...\x1b[0m');
     try {
-        execSync('npm link --silent', { cwd: path.join(process.cwd(), 'packages/core'), stdio: 'ignore' });
+        execFileSync('npm', ['link', '--silent'], { cwd: path.join(process.cwd(), 'packages/core'), stdio: 'ignore' });
         console.log(' \x1b[32m[ DONE ]\x1b[0m');
     } catch {
         console.log(' \x1b[31m[ FAIL ]\x1b[0m');
     }
 }
 
-// 4. Show final completion status
+// 5. Show final completion status
 if (!isCI) {
-    const statusCmd = 'node tools/status.js verify';
-    run(statusCmd, false);
+    runFile(process.execPath, ['tools/status.js', 'verify'], { silent: false });
 } else {
-    console.log('\n\x1b[32m\x1b[1m⬢ Docmd verification passed!\x1b[0m\n');
+    console.log('\n\x1b[32m\x1b[1m✓ Docmd verification passed!\x1b[0m\n');
 }

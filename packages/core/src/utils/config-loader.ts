@@ -107,7 +107,8 @@ export function inferZeroConfigDefaults(cwd: string, srcDir: string): {
           const refMatch = headText.match(/^ref:\s*refs\/heads\/(.+)$/);
           if (refMatch && refMatch[1]) branch = refMatch[1].trim();
         }
-        const cleanSrc = (!srcDir || srcDir === '.') ? '' : `/${srcDir.replace(/^\/+|\/+$/g, '')}`;
+        const cleanSrcSeg = (!srcDir || srcDir === '.') ? '' : srcDir.split('/').filter(Boolean).join('/');
+        const cleanSrc = cleanSrcSeg ? `/${cleanSrcSeg}` : '';
         result.editLink = {
           enabled: true,
           baseUrl: `https://github.com/${ghRepo}/edit/${branch}${cleanSrc}`,
@@ -679,7 +680,6 @@ export async function loadConfig(configPath: string, options: any = {}) {
       }
 
       validateConfig(rawConfig);
-      const hasExplicitNav = 'navigation' in rawConfig;
 
       // Merge with global defaults: deep merge nested objects like plugins, layout, theme
       // so workspace-level keys (e.g. plugins.ai) cascade to child projects without
@@ -716,19 +716,22 @@ export async function loadConfig(configPath: string, options: any = {}) {
       // Only the last pathname segment matters: the URL doesn't encode the
       // owner (that's fixed by the host), so the repo name is what must match.
       // Skip in dev mode — the warning is only actionable before a real deploy.
-      if (!options.quiet && !options.isDev && normalized.url) {
+      if (!options.quiet && !options.isDev && normalized.url && !process.env.DOCMD_PROJECT_PREFIX) {
         const remotePath = readGitHubRemotePathname(cwd);
         if (remotePath) {
           try {
-            const urlPath = new URL(normalized.url).pathname.replace(/\/+$/, '');
-            const urlRepo = urlPath.split('/').filter(Boolean).pop();
-            const remoteRepo = remotePath.split('/').filter(Boolean).pop();
-            if (urlRepo && remoteRepo && urlRepo !== remoteRepo) {
-              TUI.warn(
-                `config.url points at "${normalized.url}" but the git remote is "${remotePath}". ` +
-                `Asset paths, sitemap, canonical, and og:url all use the stale repo name. ` +
-                `Update \`url\` in docmd.config.json to match the current repo.`,
-              );
+            const parsedUrl = new URL(normalized.url);
+            // Only compare repo slug on GitHub Pages hostnames (custom domains use subpaths for projects/versions)
+            if (parsedUrl.hostname.toLowerCase().endsWith('.github.io')) {
+              const urlRepo = parsedUrl.pathname.split('/').filter(Boolean).pop();
+              const remoteRepo = remotePath.split('/').filter(Boolean).pop();
+              if (urlRepo && remoteRepo && urlRepo !== remoteRepo) {
+                TUI.warn(
+                  `config.url points at "${normalized.url}" but the git remote is "${remotePath}". ` +
+                  `Asset paths, sitemap, canonical, and og:url all use the stale repo name. ` +
+                  `Update \`url\` in docmd.config.json to match the current repo.`,
+                );
+              }
             }
           } catch { /* malformed url — already caught elsewhere */ }
         }

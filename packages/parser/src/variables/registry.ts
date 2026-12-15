@@ -32,6 +32,8 @@ export interface VariableRegistryOptions {
   version?: string;
   gitCommit?: string;
   gitBranch?: string;
+  /** Explicit allowlist of non-DOCMD_VAR_* process.env keys to expose via `env.*`. */
+  allowEnv?: string[];
 }
 
 let _nodeRequire: any = null;
@@ -96,18 +98,26 @@ function getPackageVersion(): string {
   return 'dev';
 }
 
+const BLOCKED_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /**
- * Resolve a dot-notated or direct path in an object.
+ * Resolve a dot-notated or direct path in an object safely (own properties only).
  * e.g., getNestedValue({ docmd: { buildYear: 2026 } }, 'docmd.buildYear') => 2026
  */
 export function getNestedValue(obj: Record<string, any>, keyPath: string): any {
   if (!obj || typeof obj !== 'object') return undefined;
-  if (keyPath in obj) return obj[keyPath];
+  if (!BLOCKED_PROTO_KEYS.has(keyPath) && Object.prototype.hasOwnProperty.call(obj, keyPath)) {
+    return obj[keyPath];
+  }
 
   const parts = keyPath.split('.');
   let current: any = obj;
   for (const part of parts) {
+    if (BLOCKED_PROTO_KEYS.has(part)) return undefined;
     if (current === null || current === undefined || typeof current !== 'object') {
+      return undefined;
+    }
+    if (!Object.prototype.hasOwnProperty.call(current, part)) {
       return undefined;
     }
     current = current[part];
@@ -167,18 +177,22 @@ export class VariableRegistry {
       this.baseVariables['siteTitle'] = options.siteTitle;
     }
 
-    // 2. Environment variables from system (process.env)
+    // 2. Opt-in environment variables ONLY (CWE-200 / CWE-526):
+    // Never dump raw process.env (CI tokens, API keys, secrets) into built HTML.
+    // Expose DOCMD_VAR_* automatically, plus any keys explicitly allowlisted via `options.allowEnv`.
     const envVars: Record<string, string> = {};
+    const allowEnvSet = new Set(Array.isArray(options.allowEnv) ? options.allowEnv : []);
     if (typeof process !== 'undefined' && process.env) {
       for (const [k, v] of Object.entries(process.env)) {
-        if (v !== undefined) {
+        if (v === undefined) continue;
+        if (k.startsWith('DOCMD_VAR_')) {
+          const cleanKey = k.substring('DOCMD_VAR_'.length);
           envVars[k] = v;
-          // Auto-promote DOCMD_VAR_* to top-level key
-          if (k.startsWith('DOCMD_VAR_')) {
-            const cleanKey = k.substring('DOCMD_VAR_'.length);
-            this.baseVariables[cleanKey] = v;
-            this.baseVariables[k] = v;
-          }
+          envVars[cleanKey] = v;
+          this.baseVariables[cleanKey] = v;
+          this.baseVariables[k] = v;
+        } else if (allowEnvSet.has(k)) {
+          envVars[k] = v;
         }
       }
     }
@@ -256,7 +270,11 @@ export class VariableRegistry {
       if (cleanKey.startsWith('frontmatter.') && context.frontmatter) {
         return getNestedValue(context.frontmatter, cleanKey.substring('frontmatter.'.length));
       }
-      if (context.frontmatter && cleanKey in context.frontmatter) {
+      if (
+        context.frontmatter &&
+        !BLOCKED_PROTO_KEYS.has(cleanKey) &&
+        Object.prototype.hasOwnProperty.call(context.frontmatter, cleanKey)
+      ) {
         return context.frontmatter[cleanKey];
       }
     }

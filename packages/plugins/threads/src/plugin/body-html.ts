@@ -12,10 +12,14 @@ const renderers = new WeakMap<object, Renderer>();
 let bare: Renderer | undefined;
 
 function rendererFor(config: unknown): Renderer {
-  if (typeof config !== 'object' || config === null) return (bare ??= createMarkdownProcessor({}, undefined) as Renderer);
+  if (typeof config !== 'object' || config === null) {
+    return (bare ??= createMarkdownProcessor({ security: { html: 'escape' } }, undefined) as Renderer);
+  }
   let renderer = renderers.get(config);
   if (!renderer) {
-    renderer = createMarkdownProcessor(config, undefined) as Renderer;
+    // Always enforce html: 'escape' for user-authored thread comments (CWE-79)
+    const safeConfig = { ...(config as Record<string, unknown>), security: { html: 'escape' } };
+    renderer = createMarkdownProcessor(safeConfig, undefined) as Renderer;
     renderers.set(config, renderer);
   }
   return renderer;

@@ -20,7 +20,7 @@ import {
   writeFile,
   runTestFile
 } from '../shared.js';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -55,7 +55,7 @@ export const test = runTestFile({
 
       let output = '';
       try {
-        output = execSync(`node ${DOCMD} deploy --docker`, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+        output = execFileSync(process.execPath, [DOCMD, 'deploy', '--docker'], { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
       } catch (e) {
         output = (typeof e.stdout === 'string' ? e.stdout : (e.stdout ? e.stdout.toString() : '')) +
                  (typeof e.stderr === 'string' ? e.stderr : (e.stderr ? e.stderr.toString() : ''));
@@ -73,7 +73,7 @@ export const test = runTestFile({
       writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'N2', src: './docs', out: './site' }, null, 2) + '\n');
       writeFile(dir, 'Dockerfile', 'FROM existing:keep-me\n');
 
-      execSync(`node ${DOCMD} deploy --docker --force`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'deploy', '--docker', '--force'], { cwd: dir, stdio: 'pipe' });
       const after = fs.readFileSync(path.join(dir, 'Dockerfile'), 'utf8');
       assert(after !== 'FROM existing:keep-me\n', 'N-2: with --force, existing Dockerfile is overwritten');
       assert(/FROM .+/.test(after), 'N-2: overwritten Dockerfile contains a real FROM directive');
@@ -86,7 +86,7 @@ export const test = runTestFile({
       writeFile(dir, 'docs/index.md', '# Hi\n');
       writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'N2', src: './docs', out: './site' }, null, 2) + '\n');
 
-      execSync(`node ${DOCMD} deploy --docker`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'deploy', '--docker'], { cwd: dir, stdio: 'pipe' });
       assert(fs.existsSync(path.join(dir, 'Dockerfile')), 'N-2: without --force and no existing file, Dockerfile is created');
     }
 
@@ -101,10 +101,35 @@ export const test = runTestFile({
       writeFile(dir, 'docs/index.md', '# Hi\n');
       writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'TZ9', src: './docs', out: './site', layout: { spa: true } }, null, 2) + '\n');
 
-      execSync(`node ${DOCMD} deploy --netlify`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'deploy', '--netlify'], { cwd: dir, stdio: 'pipe' });
       const toml = fs.readFileSync(path.join(dir, 'netlify.toml'), 'utf8');
       assert(!/\[\[redirects\]\]/.test(toml), 'T-Z9: no [[redirects]] block in generated netlify.toml');
       assert(!/from\s*=\s*"\/\*"\s*\n\s*to\s*=\s*"\/index\.html"/m.test(toml), 'T-Z9: no catch-all redirect to /index.html');
+    }
+
+    // v0.11.0 — Cloudflare preset generates wrangler.jsonc, _headers, and config-driven _redirects
+    {
+      const dir = setup('deploy-v011-cloudflare-and-redirects');
+      writeFile(dir, 'docs/index.md', '# Hi\n');
+      writeFile(dir, 'docmd.config.json', JSON.stringify({
+        title: 'Cloudflare Docs',
+        src: './docs',
+        out: './site',
+        redirects: { '/old-guide': '/new-guide' }
+      }, null, 2) + '\n');
+
+      execFileSync(process.execPath, [DOCMD, 'deploy', '--cloudflare', '--vercel', '--netlify'], { cwd: dir, stdio: 'pipe' });
+      assert(fs.existsSync(path.join(dir, 'wrangler.jsonc')), 'CF-1: wrangler.jsonc generated');
+      assert(fs.existsSync(path.join(dir, 'site/_headers')), 'CF-2: site/_headers generated');
+      assert(fs.existsSync(path.join(dir, 'site/_redirects')), 'CF-3: site/_redirects generated from config.redirects');
+      const cfRedirects = fs.readFileSync(path.join(dir, 'site/_redirects'), 'utf8');
+      assert(cfRedirects.includes('/old-guide /new-guide 301'), 'CF-4: _redirects contains 301 mapping');
+
+      const vercelJson = JSON.parse(fs.readFileSync(path.join(dir, 'vercel.json'), 'utf8'));
+      assert(Array.isArray(vercelJson.redirects) && vercelJson.redirects[0].source === '/old-guide', 'VERCEL-1: vercel.json translates config.redirects');
+
+      const netlifyToml = fs.readFileSync(path.join(dir, 'netlify.toml'), 'utf8');
+      assert(netlifyToml.includes('from = "/old-guide"') && netlifyToml.includes('to = "/new-guide"'), 'NETLIFY-1: netlify.toml translates explicit config.redirects');
     }
   }
 });

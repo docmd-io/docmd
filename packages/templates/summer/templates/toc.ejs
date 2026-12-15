@@ -9,8 +9,18 @@
 %>
 
 <%
+const _HTML_ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
 function decodeHtmlEntities(html) {
-  return String(html).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ');
+  return String(html).replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => _HTML_ENTITIES[m] || m);
+}
+function stripTagsLoop(raw) {
+  let out = String(raw || '');
+  let prev = '';
+  do {
+    prev = out;
+    out = out.replace(/<\/?\w+[^>]*>/g, '');
+  } while (out !== prev);
+  return out;
 }
 
 // Skip on the no-style fallback and on pages that opt out via frontmatter.
@@ -26,8 +36,11 @@ if (!_tocDisabled) {
     while ((match = headingRegex.exec(contentStr)) !== null) {
       const level = parseInt(match[1], 10);
       let id = match[2];
-      const text = decodeHtmlEntities(match[3].replace(/<\/?\w+[^>]*>/g, ''));
-      if (!id) id = text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').replace(/^-+|-+$/g, '');
+      const text = decodeHtmlEntities(stripTagsLoop(match[3]));
+      if (!id) {
+        id = text.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').replace(/^-+/, '');
+        while (id.endsWith('-')) id = id.slice(0, -1);
+      }
       tocHeadings.push({ id, level, text });
     }
   }

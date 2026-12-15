@@ -1,0 +1,115 @@
+<!--
+  ---------------------------------------------------------------
+  docmd : the zero-config documentation engine.
+  @website https://docmd.io
+  [docmd-source] - Please do not remove this header.
+  ---------------------------------------------------------------
+-->
+
+<!DOCTYPE html>
+<html lang="<%= (locals.activeLocale && locals.activeLocale.id) ? locals.activeLocale.id : 'en' %>"<%- (locals.activeLocale && locals.activeLocale.dir && locals.activeLocale.dir !== 'ltr') ? ' dir="' + String(locals.activeLocale.dir).replace(/[^\w-]/g, '') + '"' : '' %><%- (locals.palette && locals.palette !== 'default') ? ' data-palette="' + String(locals.palette).replace(/[^\w-]/g, '') + '"' : '' %><%- (locals.font && locals.font !== 'default') ? ' data-font="' + String(locals.font).replace(/[^\w-]/g, '') + '"' : '' %>>
+<head>
+  <meta charset="UTF-8">
+  <meta name="generator" content="docmd<%= typeof coreVersion !== 'undefined' && coreVersion ? ' v' + coreVersion : '' %>">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title><%= pageTitle %></title>
+  <%- faviconLinkHtml || '' %>
+  <%- themeInitScript %>
+  <link rel="stylesheet" href="<%= relativePathToRoot %>assets/template/classic.css?v=<%= buildHash %>">
+  <% if ((locals.palette && locals.palette !== 'default') || (locals.font && locals.font !== 'default')) { %>
+    <link rel="stylesheet" href="<%= relativePathToRoot %>assets/template/<%= locals.templatePaletteCss || 'classic-palettes.css' %>?v=<%= buildHash %>">
+  <% } %>
+  <% (customCssFiles || []).forEach(cssFile => {
+    const cleanPath = cssFile.startsWith('/') ? cssFile.substring(1) : cssFile;
+  %>
+    <link rel="stylesheet" href="<%= relativePathToRoot %><%= cleanPath %>?v=<%= buildHash %>">
+  <% }); %>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 32px 20px;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      position: relative;
+      overflow-x: hidden;
+    }
+    .docmd-404 {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      width: 100%;
+      padding: 40px 32px;
+      border-radius: var(--radius-xl, 12px);
+      background-color: var(--bg-color);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(0, 0, 0, 0.08));
+    }
+    .docmd-404__code {
+      font-size: 5.5rem;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      margin: 0 0 12px;
+      color: var(--link-color);
+    }
+    .docmd-404__title {
+      font-size: 1.45rem;
+      font-weight: 600;
+      margin: 0 0 8px;
+      color: var(--text-heading, var(--text-color));
+    }
+    .docmd-404__msg {
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      margin: 0 0 28px;
+    }
+    .docmd-404__actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .docmd-404__btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: var(--radius-md, 8px);
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .docmd-404__btn--primary {
+      background-color: var(--link-color);
+      color: #ffffff;
+      border: 1px solid var(--link-color);
+    }
+    .docmd-404__btn--primary:hover { opacity: 0.92; color: #ffffff; text-decoration: none; }
+    .docmd-404__btn--ghost {
+      background-color: transparent;
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+    }
+    .docmd-404__btn--ghost:hover { border-color: var(--link-color); color: var(--link-color); }
+  </style>
+</head>
+<body>
+  <main class="docmd-404" role="main">
+    <h1 class="docmd-404__code"><%= typeof t === 'function' ? t('errorCode404') : '404' %></h1>
+    <h2 class="docmd-404__title"><%= pageTitle %></h2>
+    <p class="docmd-404__msg"><%= locals.content || locals.message || (typeof t === 'function' ? t('pageNotFoundMsg') : 'The page you are looking for could not be found.') %></p>
+    <div class="docmd-404__actions">
+      <a href="<%= locals.homeUrl || relativePathToRoot || '/' %>" class="docmd-404__btn docmd-404__btn--primary"><%= typeof t === 'function' ? t('returnHome') : 'Return Home' %></a>
+      <button type="button" class="docmd-404__btn docmd-404__btn--ghost" onclick="window.history.length > 1 ? window.history.back() : (window.location.href = '<%= locals.homeUrl || relativePathToRoot || '/' %>')"><%= typeof t === 'function' ? t('goBack') : 'Go Back' %></button>
+    </div>
+  </main>
+</body>
+</html>

@@ -88,13 +88,30 @@
   <% }); %>
 
   <%
-    const _noSidebar = (sidebarConfig?.enabled === false);
-    const _tocDisabled = (config.theme?.toc === false) || (locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden'));
+    const _fmLayout = locals.frontmatter && typeof frontmatter.layout === 'string' ? frontmatter.layout.trim().toLowerCase() : '';
+    const _pageLayout = locals.pageLayout || (
+      (_fmLayout === 'article' || _fmLayout === 'blog' || _fmLayout === 'post') ? 'article' :
+      (_fmLayout === 'landing' || _fmLayout === 'page' || _fmLayout === 'full') ? 'landing' :
+      (_fmLayout === 'reference' || _fmLayout === 'api' || _fmLayout === 'api-reference') ? 'reference' : 'doc'
+    );
+    const _hasOpenApi = Boolean(content && /class="oa-spec[\s"]/.test(String(content)));
+    const _isArticleLayout = _pageLayout === 'article';
+    const _isLandingLayout = _pageLayout === 'landing';
+    const _isReferenceLayout = _pageLayout === 'reference' || (_hasOpenApi && _fmLayout !== 'doc' && _fmLayout !== 'default' && !_isArticleLayout && !_isLandingLayout);
+    const _fmSidebarExplicit = locals.frontmatter && (frontmatter.sidebar === true || frontmatter.sidebar === 'true');
+    const _fmSidebarHidden = locals.frontmatter && (frontmatter.sidebar === false || frontmatter.sidebar === 'false');
+    const _noSidebar = (sidebarConfig?.enabled === false) || _fmSidebarHidden || ((_isArticleLayout || _isLandingLayout) && !_fmSidebarExplicit);
+    const _fmTocExplicit = locals.frontmatter && (frontmatter.toc === true || frontmatter.toc === 'true');
+    const _fmTocHidden = locals.frontmatter && (frontmatter.toc === false || frontmatter.toc === 'false' || frontmatter.toc === 'hidden');
+    const _tocDisabled = _isReferenceLayout || ((_isArticleLayout || _isLandingLayout) && !_fmTocExplicit) || (config.theme?.toc === false) || _fmTocHidden;
     const _noHeader = (headerConfig?.enabled === false);
     const _hasMenubar = (locals.menubarConfig && menubarConfig?.enabled !== false);
     const _banner = (locals.config && config.layout && (config.layout.banners?.['top'] || (config.layout.banner && (!config.layout.banner.position || config.layout.banner.position === 'top')))) || null;
     const _hasBanner = Boolean(_banner && (_banner.content || _banner.html || (_banner.link && _banner.link.url) || (typeof _banner === 'string' && _banner.trim())));
     const _bodyClasses = ['summer-template'];
+    if (_isReferenceLayout) _bodyClasses.push('layout-reference');
+    if (_isArticleLayout) _bodyClasses.push('layout-article');
+    if (_isLandingLayout) _bodyClasses.push('layout-landing');
     if (_noSidebar) _bodyClasses.push('no-sidebar');
     if (_tocDisabled) _bodyClasses.push('toc-disabled');
     // We can also add no-toc class to body so that JS behaves properly on load
@@ -102,6 +119,73 @@
     if (_noHeader) _bodyClasses.push('no-header');
     if (_hasMenubar) _bodyClasses.push('has-menubar');
     if (_hasBanner) _bodyClasses.push('has-banner');
+
+    const _blogCfg = config.blog || {};
+    const _blogBaseHref = '/' + (String(_blogCfg.path || '/blog').split('/').filter(Boolean).join('/') || 'blog') + '/';
+    const _copyWidgetsConfig = config.layout?.copyWidgets || config.theme?.copyWidgets;
+    const _fmPageNav = locals.frontmatter && (frontmatter.pageNavigation !== undefined ? frontmatter.pageNavigation : frontmatter.prevNext);
+    const _showPageNav = _fmPageNav === false || _fmPageNav === 'false'
+      ? false
+      : (_fmPageNav === true || _fmPageNav === 'true'
+        ? true
+        : (_isLandingLayout
+          ? false
+          : (_isArticleLayout
+            ? (_blogCfg.pageNavigation !== false && config.pageNavigation !== false)
+            : Boolean(config.pageNavigation))));
+    const _fmCopyWidgets = locals.frontmatter && (frontmatter.copyWidgets !== undefined ? frontmatter.copyWidgets : frontmatter.pageActions);
+    const _showCopyWidgets = _fmCopyWidgets === false || _fmCopyWidgets === 'false'
+      ? false
+      : (_fmCopyWidgets === true || _fmCopyWidgets === 'true'
+        ? true
+        : (_isLandingLayout ? false : Boolean(_copyWidgetsConfig?.enabled !== false)));
+    const _fmFooterActions = locals.frontmatter && (frontmatter.footerActions !== undefined ? frontmatter.footerActions : frontmatter.git);
+    const _showFooterActions = _fmFooterActions === false || _fmFooterActions === 'false'
+      ? false
+      : (_fmFooterActions === true || _fmFooterActions === 'true'
+        ? true
+        : !_isLandingLayout);
+    const _articleTags = Array.isArray(frontmatter?.tags)
+      ? frontmatter.tags.map(t => String(t).trim()).filter(Boolean)
+      : (typeof frontmatter?.tags === 'string' ? frontmatter.tags.split(',').map(t => t.trim()).filter(Boolean) : []);
+    const _articleAuthor = typeof frontmatter?.author === 'string'
+      ? frontmatter.author
+      : (frontmatter?.author && typeof frontmatter.author === 'object' ? String(frontmatter.author.name || '') : '');
+    const _articleAuthorRole = (frontmatter?.author && typeof frontmatter.author === 'object' ? String(frontmatter.author.role || '') : '') || (frontmatter?.authorRole ? String(frontmatter.authorRole) : '');
+    const _articleDateRaw = frontmatter?.date instanceof Date
+      ? frontmatter.date.toISOString().slice(0, 10)
+      : (frontmatter?.date ? String(frontmatter.date).trim() : '');
+    let _articleDateFmt = _articleDateRaw;
+    if (_articleDateRaw) {
+      const _dObj = new Date(_articleDateRaw);
+      if (!Number.isNaN(_dObj.getTime())) {
+        try { _articleDateFmt = _dObj.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }); } catch {}
+      }
+    }
+    const _articleCover = frontmatter?.cover || frontmatter?.image || '';
+    const _articleCoverSafe = _articleCover && (/^https?:\/\//i.test(_articleCover) || _articleCover.startsWith('/') || _articleCover.startsWith('./') || _articleCover.startsWith('../') || !/^[a-z][a-z0-9+.-]*:/i.test(_articleCover))
+      ? (/^https?:\/\//i.test(_articleCover) ? _articleCover : (_articleCover.startsWith('/') ? assetBaseUrl + _articleCover.replace(/^\/+/, '') : _articleCover))
+      : '';
+    const _showArticleBack = Boolean(_isArticleLayout && ((locals.currentPagePath && /^\/blog\/.+/.test(currentPagePath)) || frontmatter?.backUrl));
+    const _articleBackHref = frontmatter?.backUrl ? buildRelativeUrl(frontmatter.backUrl) : buildRelativeUrl(_blogBaseHref);
+    const _articleBackLabel = frontmatter?.backLabel || (typeof t === 'function' ? t('backToBlog') : 'Back to Blog');
+    const _articleList = Array.isArray(locals.siteArticles) ? siteArticles : [];
+    const _totalArticlesCount = Number(locals.totalArticlesCount || _articleList.length);
+    const _articleListAllowed = frontmatter?.articleList !== undefined
+      ? (frontmatter.articleList !== false && frontmatter.articleList !== 'false')
+      : (_blogCfg.articleList !== false);
+    const _showArticleRail = Boolean(_isArticleLayout && _noSidebar && _articleListAllowed && (_articleList.length > 0 || _showArticleBack));
+    const _articleShareAllowed = frontmatter?.share !== undefined
+      ? (frontmatter.share !== false && frontmatter.share !== 'false')
+      : (_blogCfg.share !== false);
+    const _showArticleShare = Boolean(_isArticleLayout && _articleShareAllowed);
+    const _hasDocmdAssistant = Boolean(
+      (locals.pluginBodyScriptsHtml && String(pluginBodyScriptsHtml).includes('docmd-ai')) ||
+      config.cloud?.assistant ||
+      (config.plugins?.ai && config.plugins.ai !== false && config.plugins.ai.enabled !== false)
+    );
+    if (_showArticleRail) _bodyClasses.push('has-article-rail');
+    if (_showArticleShare) _bodyClasses.push('has-article-share');
   %>
 </head>
 <body class="<%= _bodyClasses.join(' ') %>"
@@ -508,14 +592,53 @@
       </aside>
     <% } %>
 
+    <% if (_showArticleRail) { %>
+      <aside class="docmd-article-rail summer-article-rail" aria-label="<%= typeof t === 'function' ? t('allPosts') : 'All posts' %>">
+        <div class="docmd-article-rail-inner">
+          <% if (_showArticleBack) { %>
+            <a href="<%= _articleBackHref %>" class="docmd-article-rail-back">
+              <%- renderIcon('arrow-left') %>
+              <span><%= _articleBackLabel %></span>
+            </a>
+          <% } %>
+          <% if (_articleList.length > 0) { %>
+            <div class="docmd-article-rail-heading"><%= _totalArticlesCount > _articleList.length ? (typeof t === 'function' ? t('recentPosts') : 'Recent posts') : (typeof t === 'function' ? t('allPosts') : 'All posts') %></div>
+            <ul class="docmd-article-rail-list">
+              <% _articleList.forEach(item => { %>
+                <li><a href="<%= item.url %>" class="docmd-article-rail-link<%= item.isActive ? ' is-active' : '' %>"<%- item.isActive ? ' aria-current="page"' : '' %>><%= item.title %></a></li>
+              <% }) %>
+            </ul>
+            <% if (_totalArticlesCount > _articleList.length) { %>
+              <a href="<%= _articleBackHref %>" class="docmd-article-rail-more"><%= typeof t === 'function' ? t('viewAll') : 'View all' %> (<%= _totalArticlesCount %>) <%- renderIcon('arrow-right') %></a>
+            <% } %>
+          <% } %>
+        </div>
+      </aside>
+    <% } %>
+
     <%# ── Main content (center) ── %>
     <main class="summer-main" id="main-content">
-      <% if (headerConfig?.enabled !== false) { %>
+      <% const _hasSummerBreadcrumbs = !_isArticleLayout && !_isLandingLayout && config.layout?.breadcrumbs !== false && locals.breadcrumbs && breadcrumbs.length > 0; %>
+      <% if (headerConfig?.enabled !== false && (_hasSummerBreadcrumbs || _showCopyWidgets || (_isPrintEnabled && !_isLandingLayout) || _showArticleBack || (_isArticleLayout && _articleTags.length > 0))) { %>
         <div class="summer-pageheader">
           <div class="summer-pageheader__inner">
-            <%# Breadcrumb + page title row %>
+            <%# Breadcrumb or Article tags row %>
             <div class="summer-pageheader__meta">
-              <% if (config.layout?.breadcrumbs !== false && locals.breadcrumbs && breadcrumbs.length > 0) { %>
+              <% if (_isArticleLayout) { %>
+                <div class="docmd-article-bar-left">
+                  <% if (_showArticleBack) { %>
+                    <a href="<%= _articleBackHref %>" class="docmd-article-back docmd-article-back-inline<%= _showArticleRail ? ' is-mobile-only' : '' %>">
+                      <%- renderIcon('arrow-left') %>
+                      <span><%= _articleBackLabel %></span>
+                    </a>
+                  <% } %>
+                  <% if (_articleTags.length > 0) { %>
+                    <div class="docmd-article-tags">
+                      <% _articleTags.forEach(tag => { %><span class="docmd-article-tag"><%= tag %></span><% }) %>
+                    </div>
+                  <% } %>
+                </div>
+              <% } else if (_hasSummerBreadcrumbs) { %>
                 <nav aria-label="<%= typeof t === 'function' ? t('breadcrumb') : 'Breadcrumb' %>" class="summer-breadcrumbs">
                   <ol class="summer-breadcrumbs__list">
                     <% const _bcPrefix = (typeof outputPrefix !== 'undefined' && outputPrefix) ? outputPrefix : ''; %>
@@ -533,34 +656,74 @@
               <% } %>
             </div>
 
+            <% if (_showCopyWidgets || (_isPrintEnabled && !_isLandingLayout)) { %>
             <div class="summer-copy-widgets">
-              <% const _copyWidgetsConfig = config.layout?.copyWidgets || config.theme?.copyWidgets; %>
-              <% if (_copyWidgetsConfig?.enabled !== false && _copyWidgetsConfig?.raw !== false) { %>
+              <% if (_showCopyWidgets && _copyWidgetsConfig?.raw !== false) { %>
                 <button class="summer-copy-btn docmd-copy-raw-btn" type="button" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy page as Markdown' %>" aria-label="<%= typeof t === 'function' ? t('copyMarkdown') : 'Copy Markdown' %>">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                   <span><%= typeof t === 'function' ? t('copyMarkdown') : 'Copy page' %></span>
                 </button>
               <% } %>
-              <% if (_copyWidgetsConfig?.enabled !== false && _copyWidgetsConfig?.context !== false) { %>
+              <% if (_showCopyWidgets && _copyWidgetsConfig?.context !== false) { %>
                 <button class="summer-copy-btn docmd-copy-context-btn" type="button" data-copied="<%= typeof t === 'function' ? t('copiedToClipboard') : 'Copied!' %>" title="<%= typeof t === 'function' ? t('copyContext') : 'Copy page + context for AI' %>" aria-label="<%= typeof t === 'function' ? t('copyContext') : 'Copy Context' %>">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
                   <span><%= typeof t === 'function' ? t('copyContext') : 'Copy context' %></span>
                 </button>
               <% } %>
-              <% if (_isPrintEnabled) { %>
+              <% if (_showCopyWidgets && _hasDocmdAssistant) { %>
+                <button class="summer-copy-btn" type="button" data-ai-open-assistant title="<%= typeof t === 'function' ? t('askAi') : 'Ask AI' %>" aria-label="<%= typeof t === 'function' ? t('askAi') : 'Ask AI' %>">
+                  <%- renderIcon('sparkles') %>
+                  <span><%= typeof t === 'function' ? t('askAi') : 'Ask AI' %></span>
+                </button>
+              <% } %>
+              <% if (_isPrintEnabled && !_isLandingLayout) { %>
                 <button class="summer-copy-btn print-button" type="button" title="<%= typeof t === 'function' ? t('print') : 'Print' %>" aria-label="<%= typeof t === 'function' ? t('print') : 'Print' %>">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></svg>
                   <span><%= typeof t === 'function' ? t('print') : 'Print' %></span>
                 </button>
               <% } %>
             </div>
+            <% } %>
           </div>
         </div>
       <% } %>
 
-      <% if (headerConfig?.enabled === false) { %>
+      <% const _hasContentH1 = typeof content === 'string' && /<h1[\s>]/i.test(content); %>
+      <% if (_isArticleLayout) { %>
+        <header class="docmd-article-header">
+          <% if (pageTitle && !_hasContentH1) { %>
+            <h1 class="docmd-article-title"><%= pageTitle %></h1>
+          <% } %>
+          <% if (description) { %>
+            <p class="docmd-article-lead"><%= description %></p>
+          <% } %>
+          <%
+            const _metaItems = [];
+            if (_articleAuthor) _metaItems.push('author');
+            if (_articleDateFmt) _metaItems.push('date');
+            if (locals.readingTime) _metaItems.push('read');
+          %>
+          <% if (_metaItems.length > 0) { %>
+            <div class="docmd-article-meta">
+              <% _metaItems.forEach((kind, mIdx) => { %>
+                <% if (mIdx > 0) { %><span class="docmd-article-sep" aria-hidden="true">·</span><% } %>
+                <% if (kind === 'author') { %>
+                  <span class="docmd-article-author"><strong><%= _articleAuthor %></strong><% if (_articleAuthorRole) { %><span class="docmd-article-role">, <%= _articleAuthorRole %></span><% } %></span>
+                <% } else if (kind === 'date') { %>
+                  <time datetime="<%= _articleDateRaw %>"><%= _articleDateFmt %></time>
+                <% } else if (kind === 'read') { %>
+                  <span><%= readingTime %> <%= typeof t === 'function' ? t('minRead') : 'min read' %></span>
+                <% } %>
+              <% }) %>
+            </div>
+          <% } %>
+          <% if (_articleCoverSafe) { %>
+            <figure class="docmd-article-cover"><img src="<%= _articleCoverSafe %>" alt="<%= pageTitle || '' %>" loading="eager" decoding="async"></figure>
+          <% } %>
+        </header>
+      <% } else if (headerConfig?.enabled === false && !_isLandingLayout) { %>
         <h1 class="summer-content__title"><%= pageTitle %></h1>
-      <% } else { %>
+      <% } else if (!_isLandingLayout) { %>
         <h1 class="summer-content__title docmd-focus-title"><%= pageTitle %></h1>
       <% } %>
 
@@ -570,13 +733,13 @@
         <%- content %>
       </article>
 
-      <% if (config.pageNavigation && (prevPage || nextPage)) { %>
+      <% if (_showPageNav && (prevPage || nextPage)) { %>
         <nav class="summer-pagenav<%= (!prevPage ? ' no-prev' : '') %><%= (!nextPage ? ' no-next' : '') %>" aria-label="Page navigation">
           <% if (prevPage) { %>
             <a href="<%= prevPage.url %>" class="summer-pagenav__link summer-pagenav__link--prev">
               <svg class="summer-pagenav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
               <span class="summer-pagenav__label">
-                <span class="summer-pagenav__small"><%= typeof t === 'function' ? t('previous') : 'Previous' %></span>
+                <span class="summer-pagenav__small"><%= _isArticleLayout ? (typeof t === 'function' ? t('newerPost') : 'Newer post') : (typeof t === 'function' ? t('previous') : 'Previous') %></span>
                 <span class="summer-pagenav__title"><%= prevPage.title %></span>
               </span>
             </a>
@@ -584,7 +747,7 @@
           <% if (nextPage) { %>
             <a href="<%= nextPage.url %>" class="summer-pagenav__link summer-pagenav__link--next">
               <span class="summer-pagenav__label">
-                <span class="summer-pagenav__small"><%= typeof t === 'function' ? t('next') : 'Next' %></span>
+                <span class="summer-pagenav__small"><%= _isArticleLayout ? (typeof t === 'function' ? t('olderPost') : 'Older post') : (typeof t === 'function' ? t('next') : 'Next') %></span>
                 <span class="summer-pagenav__title"><%= nextPage.title %></span>
               </span>
               <svg class="summer-pagenav__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
@@ -593,7 +756,7 @@
         </nav>
       <% } %>
 
-      <% if (locals.frontmatter?._git?.lastUpdatedTimestamp || locals.editUrl) { %>
+      <% if (_showFooterActions && (locals.frontmatter?._git?.lastUpdatedTimestamp || locals.editUrl)) { %>
         <div class="summer-pagefooter">
           <% if (locals.editUrl) { %>
             <a href="<%= editUrl %>" target="_blank" rel="noopener noreferrer" title="<%= typeof editLinkText !== 'undefined' ? editLinkText : (typeof t === 'function' ? t('editThisPage') : 'Edit this page') %>">
@@ -638,6 +801,21 @@
       <% } %>
     </main>
 
+    <% if (_showArticleShare && _tocDisabled) { %>
+      <aside class="docmd-article-share-rail summer-article-share-rail" aria-label="<%= typeof t === 'function' ? t('share') : 'Share' %>">
+        <div class="docmd-article-share-sticky">
+          <div class="docmd-share-buttons">
+            <button type="button" class="docmd-share-btn" data-share-copy aria-label="<%= typeof t === 'function' ? t('copyLink') : 'Copy link' %>" title="<%= typeof t === 'function' ? t('copyLink') : 'Copy link' %>"><%- renderIcon('link') %></button>
+            <button type="button" class="docmd-share-btn" data-share-network="x" aria-label="X" title="X"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></button>
+            <button type="button" class="docmd-share-btn" data-share-network="linkedin" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg></button>
+            <button type="button" class="docmd-share-btn" data-share-network="reddit" aria-label="Reddit" title="Reddit"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5.8 11.33c.02.14.03.28.03.42 0 2.15-2.5 3.9-5.58 3.9-3.08 0-5.58-1.75-5.58-3.9 0-.14.01-.28.03-.42a1.4 1.4 0 0 1-.53-1.1c0-.78.63-1.41 1.41-1.41.38 0 .72.15.97.39.96-.67 2.27-1.1 3.72-1.15l.71-3.32a.3.3 0 0 1 .36-.23l2.33.5a1 1 0 1 1-.13.59l-2.06-.44-.62 2.9c1.41.06 2.69.49 3.63 1.15.25-.24.59-.39.97-.39.78 0 1.41.63 1.41 1.41 0 .45-.21.84-.53 1.1zM9.75 13a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm4.5 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm-4.12 3.13a.29.29 0 0 0 .41 0c.43.42 1.14.57 1.46.57.32 0 1.03-.15 1.46-.57a.29.29 0 0 0-.41-.41c-.3.3-.83.4-.99.4h-.12c-.16 0-.69-.1-.99-.4a.29.29 0 0 0-.41.41z"/></svg></button>
+            <button type="button" class="docmd-share-btn" data-share-network="hn" aria-label="Hacker News" title="Hacker News"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm6.86 10.22V18h2.28v-4.78L16.85 6h-2.52l-2.32 4.86L9.7 6H7.15l3.71 7.22z"/></svg></button>
+            <button type="button" class="docmd-share-btn" data-share-network="email" aria-label="Email" title="Email"><%- renderIcon('mail') %></button>
+          </div>
+        </div>
+      </aside>
+    <% } %>
+
     <%# ── Right-rail TOC (INLINED) ── %>
     <% if (!_tocDisabled) { %>
       <%
@@ -648,11 +826,21 @@
           } else if (typeof content !== 'undefined' && content) {
             const _hr = /<h([1-4])[^>]*?(?:id="([^"]*)")?[^>]*?>([\s\S]*?)<\/h\1>/g;
             const _cs = content.toString();
+            const _ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' };
             for (const _m of _cs.matchAll(_hr)) {
               const _lvl = parseInt(_m[1], 10);
               let _id = _m[2];
-              const _txt = String(_m[3]).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/<\/?\w+[^>]*>/g, '');
-              if (!_id) _id = _txt.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').replace(/^-+|-+$/g, '');
+              let _rawTxt = String(_m[3]);
+              let _prevTxt = '';
+              do {
+                _prevTxt = _rawTxt;
+                _rawTxt = _rawTxt.replace(/<\/?\w+[^>]*>/g, '');
+              } while (_rawTxt !== _prevTxt);
+              const _txt = _rawTxt.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => _ENT[m] || m);
+              if (!_id) {
+                _id = _txt.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '').replace(/--+/g, '-').replace(/^-+/, '');
+                while (_id.endsWith('-')) _id = _id.slice(0, -1);
+              }
               _tocHeadings.push({ id: _id, level: _lvl, text: _txt });
             }
           }
@@ -662,15 +850,14 @@
       const _hasTocTopBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-top'] || (config.layout.banner && config.layout.banner.position === 'toc-top')));
       const _hasTocBottomBanner = Boolean(locals.config && config.layout && (config.layout.banners?.['toc-bottom'] || (config.layout.banner && config.layout.banner.position === 'toc-bottom')));
     %>
-    <% if (!_tocDisabled || _hasTocTopBanner || _hasTocBottomBanner) { %>
+    <% if (!_tocDisabled && _tocHeadings.length > 1) { %>
       <div class="summer-toc" aria-label="<%= typeof t === 'function' ? t('onThisPage') : 'On this page' %>">
         <% if (_hasTocTopBanner) { %>
           <div class="summer-toc-banner-wrapper">
             <%- _renderSummerBanner('toc-top') %>
           </div>
         <% } %>
-        <% if (!_tocDisabled && _tocHeadings.length > 1) { %>
-          <aside class="summer-toc__inner">
+        <aside class="summer-toc__inner">
             <h2 class="summer-toc__title">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14" aria-hidden="true">
                 <line x1="21" y1="5" x2="3" y2="5"></line>
@@ -690,7 +877,6 @@
               <% }) %>
             </ul>
           </aside>
-        <% } %>
         <% if (_hasTocBottomBanner) { %>
           <div class="summer-toc-banner-wrapper">
             <%- _renderSummerBanner('toc-bottom') %>
@@ -710,6 +896,31 @@
       ───────────────────────────────────────────────────────────── %>
   <%
     const _fc = (typeof footerConfig !== 'undefined' ? footerConfig : (locals.footerConfig || {}));
+    const _sPlugins = (config && config.plugins) ? config.plugins : {};
+    const _sShowOutputs = !(_fc && _fc.outputLinks === false);
+    const _sOutBase = (locals.isOfflineMode || !locals.siteRootAbs)
+      ? (typeof relativePathToRoot !== 'undefined' ? relativePathToRoot : './')
+      : (String(locals.siteRootAbs).endsWith('/') ? String(locals.siteRootAbs) : String(locals.siteRootAbs) + '/');
+    const _sOutputSources = [];
+    if (_sShowOutputs) {
+      const _llmsOpt = _sPlugins.llms;
+      if (!(_llmsOpt === false || (_llmsOpt && typeof _llmsOpt === 'object' && _llmsOpt.enabled === false))) {
+        _sOutputSources.push({ label: 'llms.txt', href: _sOutBase + 'llms.txt' });
+      }
+      const _okfOpt = _sPlugins.okf;
+      if (!(_okfOpt === false || (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.enabled === false))) {
+        const _okfDir = (_okfOpt && typeof _okfOpt === 'object' && _okfOpt.outputDir) ? (String(_okfOpt.outputDir).split('/').filter(Boolean).join('/') || 'okf') : 'okf';
+        const _okfGraph = Boolean(_okfOpt && typeof _okfOpt === 'object' && (_okfOpt.graph === true || (_okfOpt.graph === undefined && _okfOpt.generateGraphViewer === true)));
+        _sOutputSources.push({ label: 'OKF', href: _sOutBase + _okfDir + (_okfGraph ? '/' : '/okf.yaml') });
+      }
+      const _smOpt = _sPlugins.sitemap;
+      if (!(_smOpt === false || (_smOpt && typeof _smOpt === 'object' && _smOpt.enabled === false)) && config && config.url) {
+        _sOutputSources.push({ label: 'Sitemap', href: _sOutBase + 'sitemap.xml' });
+      }
+      if (locals.blogRssRelPath && _blogCfg.enabled !== false && _blogCfg.rss !== false && _blogCfg.rssInFooter !== false) {
+        _sOutputSources.push({ label: 'RSS', href: _sOutBase + String(locals.blogRssRelPath).replace(/^\/+/, '') });
+      }
+    }
   %>
   <% if (_fc?.style === 'complete' && Array.isArray(_fc.columns) && _fc.columns.length) { %>
     <footer class="summer-footer summer-footer--complete">
@@ -742,40 +953,58 @@
       </div>
       <div class="summer-footer__inner">
         <div class="summer-footer__user"><%- footerHtml || (_fc.copyright ? _fc.copyright : '') %></div>
-        <% if (_fc.branding !== false) { %>
-          <div class="summer-footer__branding">
-            <span><%= typeof t === 'function' ? t('builtWith') : 'Built with' %></span>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
-            <a href="https://docmd.io" target="_blank" rel="noopener">docmd</a>
-            <% if (_sponsorUrl && (_sponsorPos === 'footer' || _sponsorPos === 'both')) { %>
-              <span class="summer-footer__sep" aria-hidden="true">·</span>
-              <a href="<%= _sponsorUrl %>" target="_blank" rel="noopener" class="summer-footer__sponsor">
-                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" width="14" height="14" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                <span>Sponsor</span>
-              </a>
-            <% } %>
-          </div>
-        <% } %>
+        <div class="summer-footer__meta-right">
+          <% if (_sOutputSources.length > 0) { %>
+            <nav class="summer-footer__outputs" aria-label="Machine-readable outputs">
+              <% _sOutputSources.forEach(src => { %>
+                <a href="<%= src.href %>" class="summer-footer__output-link" target="_blank" rel="noopener" data-spa-ignore><%= src.label %></a>
+              <% }) %>
+            </nav>
+          <% } %>
+          <% if (_fc.branding !== false) { %>
+            <div class="summer-footer__branding">
+              <span><%= typeof t === 'function' ? t('builtWith') : 'Built with' %></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+              <a href="https://docmd.io" target="_blank" rel="noopener">docmd</a>
+              <% if (_sponsorUrl && (_sponsorPos === 'footer' || _sponsorPos === 'both')) { %>
+                <span class="summer-footer__sep" aria-hidden="true">·</span>
+                <a href="<%= _sponsorUrl %>" target="_blank" rel="noopener" class="summer-footer__sponsor">
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" width="14" height="14" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  <span>Sponsor</span>
+                </a>
+              <% } %>
+            </div>
+          <% } %>
+        </div>
       </div>
     </footer>
   <% } else { %>
     <footer class="summer-footer">
       <div class="summer-footer__inner">
         <div class="summer-footer__user"><%- footerHtml || (_fc?.copyright ? _fc.copyright : '') %></div>
-        <% if (_fc?.branding !== false) { %>
-          <div class="summer-footer__branding">
-            <span><%= typeof t === 'function' ? t('builtWith') : 'Built with' %></span>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
-            <a href="https://docmd.io" target="_blank" rel="noopener">docmd</a>
-            <% if (_sponsorUrl && (_sponsorPos === 'footer' || _sponsorPos === 'both')) { %>
-              <span class="summer-footer__sep" aria-hidden="true">·</span>
-              <a href="<%= _sponsorUrl %>" target="_blank" rel="noopener" class="summer-footer__sponsor">
-                <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" width="14" height="14" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-                <span>Sponsor</span>
-              </a>
-            <% } %>
-          </div>
-        <% } %>
+        <div class="summer-footer__meta-right">
+          <% if (_sOutputSources.length > 0) { %>
+            <nav class="summer-footer__outputs" aria-label="Machine-readable outputs">
+              <% _sOutputSources.forEach(src => { %>
+                <a href="<%= src.href %>" class="summer-footer__output-link" target="_blank" rel="noopener" data-spa-ignore><%= src.label %></a>
+              <% }) %>
+            </nav>
+          <% } %>
+          <% if (_fc?.branding !== false) { %>
+            <div class="summer-footer__branding">
+              <span><%= typeof t === 'function' ? t('builtWith') : 'Built with' %></span>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+              <a href="https://docmd.io" target="_blank" rel="noopener">docmd</a>
+              <% if (_sponsorUrl && (_sponsorPos === 'footer' || _sponsorPos === 'both')) { %>
+                <span class="summer-footer__sep" aria-hidden="true">·</span>
+                <a href="<%= _sponsorUrl %>" target="_blank" rel="noopener" class="summer-footer__sponsor">
+                  <svg viewBox="0 0 24 24" fill="currentColor" stroke="none" width="14" height="14" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  <span>Sponsor</span>
+                </a>
+              <% } %>
+            </div>
+          <% } %>
+        </div>
       </div>
     </footer>
   <% } %>

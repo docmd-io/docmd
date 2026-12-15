@@ -102,9 +102,21 @@ export interface NormalizedHref {
 export function resolveHref(href: string): NormalizedHref {
   if (!href) return { href, isExternal: false, isRaw: false };
 
-  // 1. Handle `raw:` prefix - bypass all normalisation, keep extension
+  const stripCtl = (s: string) => {
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      if (s.charCodeAt(i) > 32) out += s[i];
+    }
+    return out;
+  };
+
+  // 1. Handle `raw:` prefix - bypass all normalisation, keep extension (still block dangerous schemes)
   if (href.startsWith('raw:')) {
-    return { href: href.slice(4), isExternal: false, isRaw: true };
+    const rawTarget = href.slice(4);
+    if (/^(?:javascript|vbscript|data|file):/i.test(stripCtl(rawTarget))) {
+      return { href: '#', isExternal: false, isRaw: true };
+    }
+    return { href: rawTarget, isExternal: false, isRaw: true };
   }
 
   // 2. Handle `external:` prefix - normalise but flag as external
@@ -115,11 +127,16 @@ export function resolveHref(href: string): NormalizedHref {
     isExternal = true;
   }
 
+  // Block dangerous URI schemes (CWE-79) even with leading whitespace/control characters
+  if (/^(?:javascript|vbscript|data|file):/i.test(stripCtl(href))) {
+    return { href: '#', isExternal: false, isRaw: false };
+  }
+
   // 3. Auto-detect external protocols (only for detection, not for new-tab behavior)
   // This info can be used separately if needed, but we don't set isExternal here
   // to give users control over their own docs links
 
-  // 4. Pass through: all protocols (mailto:, tel:, ftp:, etc.), hash-only, query-only, asset paths
+  // 4. Pass through: all safe protocols (mailto:, tel:, ftp:, http:, https:), hash-only, query-only, asset paths
   if (
     href.match(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i) ||  // http:, https:, mailto:, tel:, ftp:, //
     href.startsWith('#') ||

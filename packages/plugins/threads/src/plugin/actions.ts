@@ -10,7 +10,7 @@ import { withBodyHtml } from './body-html.js';
 import { countOrphanedBy, fsOrphanScanDeps, markOrphans } from './orphans.js';
 import { getSync, gitOn } from './git-sync.js';
 import { getOptions } from './config.js';
-import { discard, docsRootOf, finishEarlierPublish, listManifests, newestFirst, parseReviewFields, publish, summarize } from './reviews.js';
+import { assertAllowedThreadDocFile, discard, docsRootOf, finishEarlierPublish, listManifests, newestFirst, parseReviewFields, publish, summarize } from './reviews.js';
 import { readAuthors, updateAuthors } from './authors.js';
 import { claimedAuthorKey, findCaller, headerProfile, linkFromPayload, nextLink, payloadProfile, profileFromPayload, resolveCaller } from './identity.js';
 import { assertCan } from './permissions.js';
@@ -170,7 +170,7 @@ function opsOnCommentTree(tx: Tx, commentId: string): DraftOp[] {
 async function transact(ctx: ActionContext, caller: Caller, payload: Payload, fn: (tx: Tx) => void): Promise<Thread[]> {
   const store = getStore(ctx);
   await finishEarlierPublish(ctx, store, caller.key);
-  const file = payload.file;
+  const file = assertAllowedThreadDocFile(ctx, payload.file);
   const published = parser.parseThreadsFromContent(await ctx.readFile(file));
   const journal = await store.transact(caller.key, (j, at) =>
     fn({ j, at, file, published, view: overlay(published, j.ops, file, caller) }),
@@ -222,7 +222,8 @@ const handlers: Record<string, (payload: Payload, ctx: ActionContext) => Promise
   /** Published threads plus the caller's own drafts. */
   'threads:get-threads': async (payload, ctx): Promise<Thread[]> => {
     requireFields('threads:get-threads', payload, ['file']);
-    const content = await ctx.readFile(payload.file);
+    const safeFile = assertAllowedThreadDocFile(ctx, payload.file);
+    const content = await ctx.readFile(safeFile);
     const published = markOrphans(content, parser.parseThreadsFromContent(content));
     const caller = await findCaller(ctx, payload);
     if (!caller) return published;
@@ -230,7 +231,7 @@ const handlers: Record<string, (payload: Payload, ctx: ActionContext) => Promise
     const store = getStore(ctx);
     await finishEarlierPublish(ctx, store, caller.key);
     const journal = await store.load(caller.key);
-    return withBodyHtml(ctx.config, overlay(published, journal.ops, payload.file, caller));
+    return withBodyHtml(ctx.config, overlay(published, journal.ops, safeFile, caller));
   },
 
   /**

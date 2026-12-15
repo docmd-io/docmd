@@ -169,7 +169,7 @@ export function addPluginToPluginsBlock(
     //   { }            -> { 'search': {} }
     //   { foo }        -> { foo, 'search': {} }
     //   { foo, }       -> { foo, 'search': {} }
-    const trimmed = inner.replace(/\s+$/, ''); // strip trailing whitespace
+    const trimmed = inner.trimEnd(); // strip trailing whitespace
     if (trimmed.trim() === '') {
       const newInner = `\n${newEntry}\n${indent}`;
       return {
@@ -195,7 +195,7 @@ export function addPluginToPluginsBlock(
   //   - CJS + defineConfig:  module.exports = defineConfig({ ... });
   //   - ESM:                 export default { ... }
   //   - ESM + defineConfig:  export default defineConfig({ ... });
-  //   - TS + defineConfig:   export default defineConfig<UserConfig>({ ... });
+  //   - TS + defineConfig:   export default defineConfig({ ... });
   const added = addPluginsBlockToTopLevel(content, configKey, valueText);
   return { newContent: added, changed: added !== content };
 }
@@ -248,7 +248,7 @@ function addPluginsBlockToTopLevel(
   // Find the LAST non-whitespace, non-`}` character before `endIdx`
   // to detect if a trailing comma is already present.
   const inner = content.slice(openIdx + 1, endIdx);
-  const trimmedInner = inner.replace(/\s+$/, '');
+  const trimmedInner = inner.trimEnd();
   const endsWithComma = trimmedInner.trimEnd().endsWith(',');
 
   // Match the indentation of the first sibling key in the object.

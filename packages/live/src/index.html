@@ -13,20 +13,42 @@
     <meta charset="UTF-8">
     <meta name="generator" content="docmd">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>docmd Live Editor — In-Browser Documentation Playground</title>
-    <meta name="description" content="Instant in-browser editor and live preview playground for docmd documentation.">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            try {
+                var storedTheme = localStorage.getItem('docmd-live-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                var resolved = (storedTheme === 'dark' || storedTheme === 'light') ? storedTheme : (prefersDark ? 'dark' : 'light');
+                var meta = document.querySelector('meta[name="color-scheme"]');
+                if (meta && (storedTheme === 'dark' || storedTheme === 'light')) {
+                    meta.setAttribute('content', storedTheme);
+                }
+                document.documentElement.setAttribute('data-theme', resolved);
+                var storedPalette = localStorage.getItem('docmd-live-palette');
+                if (storedPalette && storedPalette !== 'default') {
+                    document.documentElement.setAttribute('data-palette', storedPalette);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <title>docmd Live Editor - In-Browser Documentation Playground</title>
+    <meta name="description" content="Instant in-browser editor and live preview playground for docmd Default Template v2 and Markdown containers.">
     <link rel="canonical" href="https://live.docmd.io/">
 
     <!-- Open Graph / Twitter -->
-    <meta property="og:title" content="docmd Live Editor — In-Browser Documentation Playground">
-    <meta property="og:description" content="Instant in-browser editor and live preview playground for docmd documentation.">
+    <meta property="og:title" content="docmd Live Editor - In-Browser Documentation Playground">
+    <meta property="og:description" content="Instant in-browser editor and live preview playground for docmd Default Template v2 and Markdown containers.">
     <meta property="og:url" content="https://live.docmd.io/">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="docmd">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="docmd Live Editor — In-Browser Documentation Playground">
-    <meta name="twitter:description" content="Instant in-browser editor and live preview playground for docmd documentation.">
+    <meta name="twitter:title" content="docmd Live Editor - In-Browser Documentation Playground">
+    <meta name="twitter:description" content="Instant in-browser editor and live preview playground for docmd Default Template v2 and Markdown containers.">
 
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="docmd-live.css">
     <script src="docmd-live.js"></script>
 
@@ -41,70 +63,119 @@
 
 <body class="mode-split">
 
-    <!-- Top Bar -->
-    <div class="top-bar">
-        <div class="logo">
-            <a href="https://docmd.io" class="docmd-logo" title="Back to docmd.io" aria-label="Back to docmd.io"><svg width="24" height="24" id="icon-feather" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path><line x1="16" y1="8" x2="2" y2="22"></line><line x1="17.5" y1="15" x2="9" y2="15"></line></svg></a> docmd <span>Live</span>
+    <!-- Translucent Default Template v2 Header -->
+    <header class="top-bar">
+        <div class="brand-group">
+            <a href="https://docmd.io" class="docmd-logo" title="Back to docmd.io" aria-label="docmd home">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path>
+                    <line x1="16" y1="8" x2="2" y2="22"></line>
+                    <line x1="17.5" y1="15" x2="9" y2="15"></line>
+                </svg>
+                <span>docmd</span>
+            </a>
+            <span class="brand-divider" aria-hidden="true">/</span>
+            <a href="https://live.docmd.io" class="live-badge" title="docmd Live Editor">Live Editor</a>
         </div>
 
         <!-- Unified 3-Way Switcher -->
-        <div class="view-switcher desktop-only">
-            <button class="view-btn active" onclick="setMode('split')" data-mode="split">Split</button>
-            <button class="view-btn" onclick="setMode('editor')" data-mode="editor">Editor</button>
-            <button class="view-btn" onclick="setMode('preview')" data-mode="preview">Preview</button>
+        <div class="view-switcher desktop-only" role="tablist" aria-label="Editor layout mode">
+            <button class="view-btn active" type="button" onclick="setMode('split')" data-mode="split" role="tab" aria-selected="true">Split</button>
+            <button class="view-btn" type="button" onclick="setMode('editor')" data-mode="editor" role="tab" aria-selected="false">Editor</button>
+            <button class="view-btn" type="button" onclick="setMode('preview')" data-mode="preview" role="tab" aria-selected="false">Preview</button>
         </div>
-    </div>
 
-    <!-- Workspace -->
+        <!-- Right Utility Controls -->
+        <div class="top-actions">
+            <div class="palette-picker" role="group" aria-label="Color palette">
+                <button class="palette-dot active" type="button" data-palette="default" style="--swatch-color: #0369a1" title="Default (Sky)" aria-label="Default Sky palette"></button>
+                <button class="palette-dot" type="button" data-palette="indigo" style="--swatch-color: #4f46e5" title="Indigo" aria-label="Indigo palette"></button>
+                <button class="palette-dot" type="button" data-palette="emerald" style="--swatch-color: #047857" title="Emerald" aria-label="Emerald palette"></button>
+                <button class="palette-dot" type="button" data-palette="amber" style="--swatch-color: #b45309" title="Amber" aria-label="Amber palette"></button>
+                <button class="palette-dot" type="button" data-palette="rose" style="--swatch-color: #be123c" title="Rose" aria-label="Rose palette"></button>
+                <button class="palette-dot" type="button" data-palette="violet" style="--swatch-color: #7c3aed" title="Violet" aria-label="Violet palette"></button>
+                <button class="palette-dot" type="button" data-palette="slate" style="--swatch-color: #475569" title="Slate" aria-label="Slate palette"></button>
+            </div>
+
+            <button class="icon-btn theme-toggle-btn" id="previewThemeToggle" type="button" aria-label="Toggle color theme" title="Toggle light/dark theme">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            </button>
+
+            <a class="icon-btn" href="https://docs.docmd.io" target="_blank" rel="noopener noreferrer" title="Open documentation" aria-label="Open documentation">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+            </a>
+        </div>
+    </header>
+
+    <!-- Split Workspace -->
     <div class="workspace" id="workspace">
-        <!-- Editor -->
-        <div class="pane editor-pane" id="editorPane">
+        <!-- Editor Pane -->
+        <section class="pane editor-pane" id="editorPane" aria-label="Markdown editor">
             <div class="pane-header">
-                <span>Markdown</span>
-                <div class="presets-bar">
-                    <button class="active" data-preset="basics" onclick="loadPreset('basics', this)">Basics</button>
-                    <button data-preset="containers" onclick="loadPreset('containers', this)">Callouts & Cards</button>
-                    <button data-preset="tabs" onclick="loadPreset('tabs', this)">Tabs</button>
-                    <button data-preset="steps" onclick="loadPreset('steps', this)">Steps</button>
-                    <button data-preset="mermaid" onclick="loadPreset('mermaid', this)">Diagrams</button>
-                    <button data-preset="math" onclick="loadPreset('math', this)">Math</button>
-                    <button data-preset="playground" onclick="loadPreset('playground', this)">Playground</button>
+                <span class="pane-label">Markdown</span>
+                <div class="presets-bar" role="tablist" aria-label="Example presets">
+                    <button class="active" type="button" data-preset="basics" onclick="loadPreset('basics', this)">Basics</button>
+                    <button type="button" data-preset="containers" onclick="loadPreset('containers', this)">Containers</button>
+                    <button type="button" data-preset="tabs" onclick="loadPreset('tabs', this)">Code Groups</button>
+                    <button type="button" data-preset="diff" onclick="loadPreset('diff', this)">Diff &amp; Tree</button>
+                    <button type="button" data-preset="api" onclick="loadPreset('api', this)">Params</button>
+                    <button type="button" data-preset="colors" onclick="loadPreset('colors', this)">Colors &amp; Tiles</button>
+                    <button type="button" data-preset="steps" onclick="loadPreset('steps', this)">Steps</button>
+                    <button type="button" data-preset="mermaid" onclick="loadPreset('mermaid', this)">Diagrams</button>
+                    <button type="button" data-preset="math" onclick="loadPreset('math', this)">Math</button>
+                    <button type="button" data-preset="playground" onclick="loadPreset('playground', this)">Playground</button>
                 </div>
             </div>
             <div class="editor-container">
                 <pre class="editor-highlight" id="highlightBg" aria-hidden="true"><code id="highlightCode"></code></pre>
-                <textarea id="input" spellcheck="false"></textarea>
-                <button id="copyBtn" class="copy-markdown-btn" type="button" title="Copy Markdown">Copy</button>
+                <textarea id="input" spellcheck="false" aria-label="Markdown source"></textarea>
+                <div class="editor-floating-actions">
+                    <button id="resetBtn" class="editor-pill-btn" type="button" title="Reset current preset">Reset</button>
+                    <button id="copyBtn" class="editor-pill-btn" type="button" title="Copy Markdown">Copy</button>
+                </div>
             </div>
-        </div>
+        </section>
 
-        <!-- Resizer Handle -->
-        <div class="resizer" id="resizer"></div>
+        <!-- Minimal Resizer Handle -->
+        <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="Resize panes"></div>
 
-        <!-- Preview -->
-        <div class="pane preview-pane" id="previewPane">
+        <!-- Preview Pane -->
+        <section class="pane preview-pane" id="previewPane" aria-label="Rendered preview">
             <div class="pane-header">
-                <span>Preview</span>
-                <button class="preview-theme-toggle" id="previewThemeToggle" type="button" aria-label="Toggle preview theme" title="Toggle light/dark">
-                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
-                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                </button>
+                <span class="pane-label">Preview</span>
+                <div class="preview-controls desktop-only">
+                    <div class="viewport-switcher" role="group" aria-label="Preview width">
+                        <button class="viewport-btn active" type="button" data-viewport="fluid" title="Full width" aria-label="Full width preview">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                        </button>
+                        <button class="viewport-btn" type="button" data-viewport="tablet" title="Tablet width (768px)" aria-label="Tablet width preview">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                        </button>
+                        <button class="viewport-btn" type="button" data-viewport="mobile" title="Mobile width (390px)" aria-label="Mobile width preview">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                        </button>
+                    </div>
+                </div>
             </div>
-            <iframe id="preview"></iframe>
-        </div>
+            <div class="preview-stage" id="previewStage" data-viewport="fluid">
+                <iframe id="preview" title="Live rendered documentation preview" sandbox="allow-scripts allow-popups"></iframe>
+            </div>
+        </section>
     </div>
 
-    <!-- Mobile Bottom Tabs (Keep for small screens) -->
-    <div class="mobile-tabs">
-        <button class="mobile-tab-btn active" onclick="setMode('editor')" id="mob-edit">Editor</button>
-        <button class="mobile-tab-btn" onclick="setMode('preview')" id="mob-prev">Preview</button>
-    </div>
+    <!-- Mobile Bottom Tabs -->
+    <nav class="mobile-tabs" aria-label="Mobile pane switcher">
+        <button class="mobile-tab-btn active" type="button" onclick="setMode('editor')" id="mob-edit">Editor</button>
+        <button class="mobile-tab-btn" type="button" onclick="setMode('preview')" id="mob-prev">Preview</button>
+    </nav>
 
     <script>
         const SNIPPETS = {};
 
         const input = document.getElementById('input');
         const preview = document.getElementById('preview');
+        const previewStage = document.getElementById('previewStage');
         const highlightBg = document.getElementById('highlightBg');
         const highlightCode = document.getElementById('highlightCode');
 
@@ -124,14 +195,19 @@
         });
 
         const PRESET_METADATA = {
-            basics: { title: 'Basics', desc: 'The zero-config documentation engine' },
-            containers: { title: 'Callouts & Cards', desc: 'Interactive callouts, cards, and buttons' },
-            tabs: { title: 'Tabs', desc: 'Tabbed interfaces for code and languages' },
-            steps: { title: 'Steps', desc: 'Sequential walkthroughs and numbered steps' },
-            mermaid: { title: 'Diagrams', desc: 'Flowcharts and diagrams with Mermaid.js' },
+            basics: { title: 'Basics', desc: 'Documentation for humans and AI agents' },
+            containers: { title: 'Containers & Accordions', desc: 'Callouts, cards, inline tags, tooltips, and exclusive accordions' },
+            tabs: { title: 'Synced Code Groups & Tabs', desc: 'Language-agnostic synced code groups and tabbed interfaces' },
+            diff: { title: 'Diff Viewer & File Tree', desc: 'Interactive unified/split code diffs and SVG file trees' },
+            api: { title: 'API & Config Parameters', desc: 'Typed parameter, field, and response-field documentation blocks' },
+            colors: { title: 'Color Swatches & Preview Tiles', desc: 'WCAG color blocks with click-to-copy hex and responsive tiles' },
+            steps: { title: 'Steps', desc: 'Sequential walkthroughs and numbered installation steps' },
+            mermaid: { title: 'Diagrams', desc: 'Flowcharts and architecture diagrams with Mermaid.js' },
             math: { title: 'KaTeX Math', desc: 'Scientific math typesetting with KaTeX' },
             playground: { title: 'Interactive Playground', desc: 'Interactive live code runner and component sandbox' }
         };
+
+        let activePresetKey = 'basics';
 
         function getPresetFromUrl() {
             const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
@@ -145,35 +221,31 @@
 
         function updatePageMetadata(key) {
             const meta = PRESET_METADATA[key] || { title: key.charAt(0).toUpperCase() + key.slice(1), desc: 'docmd Live Editor' };
-            const pageTitle = `docmd Live Editor — ${meta.title}`;
+            const pageTitle = `docmd Live Editor - ${meta.title}`;
             document.title = pageTitle;
             const canonicalPath = key === 'basics' ? '' : `${key}/`;
             const canonicalUrl = `https://live.docmd.io/${canonicalPath}`;
 
             const canonical = document.querySelector('link[rel="canonical"]');
             if (canonical) canonical.setAttribute('href', canonicalUrl);
-
             const descEl = document.querySelector('meta[name="description"]');
             if (descEl && meta.desc) descEl.setAttribute('content', meta.desc);
-
             const ogTitle = document.querySelector('meta[property="og:title"]');
             if (ogTitle) ogTitle.setAttribute('content', pageTitle);
-
             const ogDesc = document.querySelector('meta[property="og:description"]');
             if (ogDesc && meta.desc) ogDesc.setAttribute('content', meta.desc);
-
             const ogUrl = document.querySelector('meta[property="og:url"]');
             if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
-
             const twTitle = document.querySelector('meta[name="twitter:title"]');
             if (twTitle) twTitle.setAttribute('content', pageTitle);
-
             const twDesc = document.querySelector('meta[name="twitter:description"]');
             if (twDesc && meta.desc) twDesc.setAttribute('content', meta.desc);
         }
 
         function loadPreset(key, btn, updateUrl = true) {
             if (SNIPPETS[key]) {
+                activePresetKey = key;
+                lastPreviewScrollY = 0;
                 input.value = SNIPPETS[key];
                 updateEditorHighlight();
                 document.querySelectorAll('.presets-bar button').forEach(b => {
@@ -195,8 +267,24 @@
             loadPreset(key, null, false);
         });
 
+        let currentRenderId = 0;
+        let lastPreviewScrollY = 0;
+
+        // Resolve initial theme & palette (honoring system preference unless overridden)
+        const getSystemTheme = () =>
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+
+        let currentPreviewTheme = document.documentElement.getAttribute('data-theme') || getSystemTheme();
+        let currentPalette = document.documentElement.getAttribute('data-palette') || 'default';
+
+        // Sync active palette dot on load
+        document.querySelectorAll('.palette-dot').forEach(dot => {
+            dot.classList.toggle('active', dot.getAttribute('data-palette') === currentPalette);
+        });
+
         // Initialize with URL preset or Basics
         const initialPreset = getPresetFromUrl() || 'basics';
+        activePresetKey = initialPreset;
         if (!input.value || input.value === SNIPPETS.basics) {
             input.value = SNIPPETS[initialPreset] || SNIPPETS.basics;
         }
@@ -206,40 +294,46 @@
         updatePageMetadata(initialPreset);
         updateEditorHighlight();
 
-        let currentRenderId = 0;
+        window.addEventListener('message', (e) => {
+            if (e.source === preview.contentWindow && e.data && e.data.type === 'docmd-live:scroll') {
+                if (typeof e.data.y === 'number' && Number.isFinite(e.data.y)) {
+                    lastPreviewScrollY = e.data.y;
+                }
+            }
+        });
 
         async function render() {
             const renderId = ++currentRenderId;
             try {
-                const scrollY = preview.contentWindow ? preview.contentWindow.scrollY : 0;
+                const scrollY = lastPreviewScrollY;
 
                 let html = await docmd.compile(input.value, {
                     siteTitle: 'Live Preview',
                     search: false,
-                    theme: { name: 'default', appearance: 'light' },
+                    template: 'default',
+                    theme: {
+                        name: 'default',
+                        palette: currentPalette,
+                        appearance: currentPreviewTheme
+                    },
                     sidebar: { collapsible: false }
                 });
 
-                // Prevent older renders from overwriting newer ones
                 if (renderId !== currentRenderId) return;
 
                 html = html.replace('<head>', '<head><base target="_blank">');
 
-                const scrollScript = `
+                const bridgeScript = `
                     <script>
-                        if (window) window.scrollTo(0, ${scrollY});
+                        window.scrollTo(0, ${Math.max(0, Math.floor(scrollY))});
+                        window.addEventListener('scroll', function () {
+                            parent.postMessage({ type: 'docmd-live:scroll', y: window.scrollY }, '*');
+                        }, { passive: true });
                     <\/script>
                 `;
-                html = html.replace('</body>', `${scrollScript}</body>`);
+                html = html.replace('</body>', `${bridgeScript}</body>`);
 
-                if ('srcdoc' in preview) {
-                    preview.srcdoc = html;
-                } else if (preview.contentWindow && preview.contentWindow.document) {
-                    const doc = preview.contentWindow.document;
-                    doc.open();
-                    doc.write(html);
-                    doc.close();
-                }
+                preview.srcdoc = html;
             } catch (e) { console.error(e); }
         }
 
@@ -247,77 +341,136 @@
         input.addEventListener('input', () => {
             updateEditorHighlight();
             clearTimeout(timer);
-            timer = setTimeout(render, 300);
+            timer = setTimeout(render, 260);
         });
 
-        // Copy Markdown Button Handler
+        // Tab key indentation inside editor
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = input.selectionStart;
+                const end = input.selectionEnd;
+                input.value = input.value.slice(0, start) + '  ' + input.value.slice(end);
+                input.selectionStart = input.selectionEnd = start + 2;
+                updateEditorHighlight();
+                clearTimeout(timer);
+                timer = setTimeout(render, 260);
+            }
+        });
+
+        // Copy & Reset Buttons
         const copyBtn = document.getElementById('copyBtn');
         if (copyBtn) {
             copyBtn.addEventListener('click', async () => {
                 try {
                     await navigator.clipboard.writeText(input.value);
-                    copyBtn.textContent = 'Copied !';
+                    copyBtn.textContent = 'Copied';
                     copyBtn.classList.add('copied');
                     setTimeout(() => {
                         copyBtn.textContent = 'Copy';
                         copyBtn.classList.remove('copied');
-                    }, 2000);
+                    }, 1800);
                 } catch (err) {
                     console.error('Failed to copy markdown:', err);
                 }
             });
         }
 
-        // Auto Scroll Sync (textarea -> iframe preview) - Disabled by default
-        const ENABLE_SCROLL_SYNC = false;
-        let isSyncingInputScroll = false;
-        input.addEventListener('scroll', () => {
-            if (!ENABLE_SCROLL_SYNC || isSyncingInputScroll) return;
-            isSyncingInputScroll = true;
-            const maxInputScroll = input.scrollHeight - input.clientHeight;
-            if (maxInputScroll > 0 && preview.contentWindow && preview.contentWindow.document) {
-                const ratio = input.scrollTop / maxInputScroll;
-                const win = preview.contentWindow;
-                const doc = win.document.documentElement;
-                const maxPreviewScroll = doc.scrollHeight - win.innerHeight;
-                if (maxPreviewScroll > 0) {
-                    win.scrollTo({ top: ratio * maxPreviewScroll, behavior: 'instant' });
+        const resetBtn = document.getElementById('resetBtn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                if (SNIPPETS[activePresetKey]) {
+                    input.value = SNIPPETS[activePresetKey];
+                    updateEditorHighlight();
+                    render();
                 }
-            }
-            requestAnimationFrame(() => { isSyncingInputScroll = false; });
-        });
+            });
+        }
 
-        // Preview pane: light/dark toggle. Mutates the iframe's
-        // document data-theme and persists via 'docmd-live-theme'
-        // so it defaults to light unless the user manually chose dark.
+        // Theme Toggle (Modern Web Guidance 2-state override with <meta name="color-scheme"> + smooth melting transition)
+        function applyTheme(nextTheme, persist) {
+            currentPreviewTheme = nextTheme;
+            document.documentElement.classList.add('docmd-theme-melting');
+            document.documentElement.setAttribute('data-theme', nextTheme);
+            const meta = document.querySelector('meta[name="color-scheme"]');
+            if (persist) {
+                try {
+                    if (nextTheme === getSystemTheme()) {
+                        localStorage.removeItem('docmd-live-theme');
+                        if (meta) meta.setAttribute('content', 'light dark');
+                    } else {
+                        localStorage.setItem('docmd-live-theme', nextTheme);
+                        if (meta) meta.setAttribute('content', nextTheme);
+                    }
+                } catch (e) {}
+            }
+            if (preview.contentWindow) {
+                preview.contentWindow.postMessage({ type: 'docmd-live:theme', theme: nextTheme }, '*');
+            }
+            setTimeout(() => document.documentElement.classList.remove('docmd-theme-melting'), 340);
+        }
+
         const previewThemeToggle = document.getElementById('previewThemeToggle');
         if (previewThemeToggle) {
-          try {
-            if (localStorage.getItem('docmd-live-theme') === 'dark') {
-              document.documentElement.setAttribute('data-theme', 'dark');
-            }
-          } catch (e) {}
-
-          previewThemeToggle.addEventListener('click', () => {
-            const doc = preview.contentWindow && preview.contentWindow.document;
-            if (!doc) return;
-            const html = doc.documentElement;
-            const current = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-            const next = current === 'dark' ? 'light' : 'dark';
-            html.setAttribute('data-theme', next);
-            document.documentElement.setAttribute('data-theme', next);
-            try { localStorage.setItem('docmd-live-theme', next); } catch (e) {}
-          });
+            previewThemeToggle.addEventListener('click', () => {
+                const next = currentPreviewTheme === 'dark' ? 'light' : 'dark';
+                applyTheme(next, true);
+            });
         }
+
+        // Cross-tab theme sync
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'docmd-live-theme') {
+                applyTheme(e.newValue || getSystemTheme(), false);
+            } else if (e.key === 'docmd-live-palette') {
+                applyPalette(e.newValue || 'default', false);
+            }
+        });
+
+        // Palette Switcher (instant sync to host shell + preview iframe)
+        function applyPalette(nextPalette, persist) {
+            currentPalette = nextPalette || 'default';
+            if (currentPalette === 'default') {
+                document.documentElement.removeAttribute('data-palette');
+            } else {
+                document.documentElement.setAttribute('data-palette', currentPalette);
+            }
+            document.querySelectorAll('.palette-dot').forEach(dot => {
+                dot.classList.toggle('active', dot.getAttribute('data-palette') === currentPalette);
+            });
+            if (persist) {
+                try { localStorage.setItem('docmd-live-palette', currentPalette); } catch (e) {}
+            }
+            if (preview.contentWindow) {
+                preview.contentWindow.postMessage({ type: 'docmd-live:palette', palette: currentPalette }, '*');
+            }
+        }
+
+        document.querySelectorAll('.palette-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                applyPalette(dot.getAttribute('data-palette') || 'default', true);
+            });
+        });
+
+        // Responsive Viewport Framing Buttons
+        document.querySelectorAll('.viewport-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const vp = btn.getAttribute('data-viewport') || 'fluid';
+                document.querySelectorAll('.viewport-btn').forEach(b => b.classList.toggle('active', b === btn));
+                previewStage.setAttribute('data-viewport', vp);
+                previewStage.classList.toggle('framed', vp !== 'fluid');
+            });
+        });
 
         render();
 
+        // Resizer Drag Logic
         const resizer = document.getElementById('resizer');
         const editorPane = document.getElementById('editorPane');
         const workspace = document.getElementById('workspace');
         let isResizing = false;
 
-        resizer.addEventListener('mousedown', (e) => {
+        resizer.addEventListener('mousedown', () => {
             isResizing = true;
             resizer.classList.add('resizing');
             preview.style.pointerEvents = 'none';
@@ -328,7 +481,7 @@
             if (!isResizing) return;
             const containerWidth = workspace.offsetWidth;
             const newEditorWidth = (e.clientX / containerWidth) * 100;
-            if (newEditorWidth > 15 && newEditorWidth < 85) {
+            if (newEditorWidth > 18 && newEditorWidth < 82) {
                 editorPane.style.width = newEditorWidth + '%';
             }
         });
@@ -344,7 +497,9 @@
 
         function setMode(mode) {
             document.querySelectorAll('.view-switcher .view-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.mode === mode);
+                const active = btn.dataset.mode === mode;
+                btn.classList.toggle('active', active);
+                btn.setAttribute('aria-selected', String(active));
             });
             const mobMode = mode === 'split' ? 'editor' : mode;
             document.getElementById('mob-edit').classList.toggle('active', mobMode === 'editor');

@@ -20,7 +20,7 @@ import {
   build,
   runTestFile
 } from '../shared.js';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -105,7 +105,7 @@ export const test = runTestFile({
       }) + '\n');
 
 
-      execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
 
       const pageAHtml = fs.readFileSync(path.join(dir, 'site/proj1/nested/subdir/page-a/index.html'), 'utf8');
       const { hrefs } = extractHrefsAndSrcs(pageAHtml);
@@ -134,7 +134,7 @@ export const test = runTestFile({
         url: 'https://mgks.github.io/some-project'
       }) + '\n');
 
-      execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
 
       const indexHtml = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
       const { hrefs, srcs } = extractHrefsAndSrcs(indexHtml);
@@ -169,7 +169,7 @@ export const test = runTestFile({
         out: './site'
       }) + '\n');
 
-      execSync(`node ${DOCMD} build`, { cwd: dir, stdio: 'pipe' });
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
 
       const indexHtml = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
 
@@ -426,6 +426,62 @@ export const test = runTestFile({
       // Verify bundled output matches
       const searchDistPath = path.join(rootDir, 'packages/plugins/search/dist/docmd-search.js');
       assert(fs.existsSync(searchDistPath), 'Search Client: dist/docmd-search.js exists');
+    }
+
+    // 13. Canonical docmd-spa-scope boundary detection (cross-project, cross-template, cross-locale, noStyle)
+    {
+      const proj = setup('spa-scope-boundaries');
+      writeFile(proj, 'main-docs/index.md', '# Main Home\n\n[Subpage](/guide/)\n[Subproject](/sub/)\n');
+      writeFile(proj, 'main-docs/guide.md', '# Main Guide\n\nSame scope page.\n');
+      writeFile(proj, 'main-docs/landing.md', '---\ntitle: Landing\nnoStyle: true\n---\n# Raw Landing\n');
+      writeFile(proj, 'main-docs/docmd.config.json', JSON.stringify({
+        title: 'Main Docs',
+        src: '.',
+        out: '../site',
+      }, null, 2) + '\n');
+
+      writeFile(proj, 'sub-docs/index.md', '# Sub Project\n\nSeparate workspace project.\n');
+      writeFile(proj, 'sub-docs/docmd.config.json', JSON.stringify({
+        title: 'Sub Docs',
+        src: '.',
+        out: '../site/sub',
+        theme: { template: 'summer' },
+      }, null, 2) + '\n');
+
+      writeFile(proj, 'docmd.config.json', JSON.stringify({
+        title: 'Workspace Root',
+        workspace: {
+          projects: [
+            { name: 'Main', src: 'main-docs', out: 'site', prefix: '/' },
+            { name: 'Sub', src: 'sub-docs', out: 'site/sub', prefix: '/sub/' },
+          ]
+        }
+      }, null, 2) + '\n');
+
+      const res = build(proj);
+      assert(res.ok, 'SPA Scope: multi-project workspace build succeeds');
+
+      const extractScope = (relPath) => {
+        const html = fs.readFileSync(path.join(proj, 'site', relPath), 'utf8');
+        const m = html.match(/<meta\s+name="docmd-spa-scope"\s+content="([^"]+)"/i);
+        return m ? m[1] : null;
+      };
+
+      const mainHomeScope = extractScope('index.html');
+      const mainGuideScope = extractScope('guide/index.html');
+      const mainLandingScope = extractScope('landing/index.html');
+      const subHomeScope = extractScope('sub/index.html');
+
+      assert(!!mainHomeScope, 'SPA Scope: emits <meta name="docmd-spa-scope"> on root project');
+      assert(mainHomeScope === mainGuideScope, `SPA Scope: same-project pages share identical scope (${mainHomeScope})`);
+      assert(mainHomeScope !== mainLandingScope, `SPA Scope: noStyle page gets distinct scope (${mainHomeScope} vs ${mainLandingScope})`);
+      assert(mainHomeScope !== subHomeScope, `SPA Scope: cross-project / cross-template page gets distinct scope (${mainHomeScope} vs ${subHomeScope})`);
+      assert(subHomeScope && subHomeScope.startsWith('/sub/|'), `SPA Scope: sub-project scope encodes /sub/ prefix (${subHomeScope})`);
+
+      const docmdMainJs = fs.readFileSync(path.join(rootDir, 'packages/ui/assets/js/docmd-main.js'), 'utf8');
+      const scopeCheckPos = docmdMainJs.indexOf('currentScope !== targetScope');
+      const pushStatePos = docmdMainJs.indexOf('if (pushHistory) history.pushState({}, \'\', finalUrl);');
+      assert(scopeCheckPos > 0 && pushStatePos > scopeCheckPos, 'SPA Scope: boundary mismatch check runs BEFORE history.pushState');
     }
   }
 });

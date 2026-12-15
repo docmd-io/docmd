@@ -166,8 +166,9 @@
       const codeBlocks = container.querySelectorAll('pre, code');
       codeBlocks.forEach((block) => {
         if (block.innerHTML && block.innerHTML.includes('&lt;span data-docmd-var=')) {
+          // audit-ignore: restores build-time escaped docmd-var spans with strict identifier allowlist
           block.innerHTML = block.innerHTML.replace(
-            /&lt;span data-docmd-var=&quot;([^&]+)&quot; class=&quot;docmd-var&quot;&gt;([\s\S]*?)&lt;\/span&gt;/g,
+            /&lt;span data-docmd-var=&quot;([a-zA-Z0-9_.-]+)&quot; class=&quot;docmd-var&quot;&gt;([^<&]*)&lt;\/span&gt;/g,
             '<span data-docmd-var="$1" class="docmd-var">$2</span>'
           );
         }
@@ -285,17 +286,22 @@
 
         if (data && typeof data === 'object') {
           // If a specific target iframe or window is given
+          const selfOrigin = (typeof window !== 'undefined' && window.location && window.location.origin && window.location.origin !== 'null')
+            ? window.location.origin
+            : null;
           if (target && target.contentWindow && typeof target.contentWindow.postMessage === 'function') {
-            target.contentWindow.postMessage({ type: 'docmd:sync', variables: data }, '*');
+            if (selfOrigin) {
+              target.contentWindow.postMessage({ type: 'docmd:sync', variables: data }, selfOrigin);
+            }
           } else {
             // Apply to local store
             this.var.set(data);
-            // Broadcast to any child docmd iframes
-            if (typeof document !== 'undefined') {
+            // Broadcast to same-origin child docmd iframes only (never wildcard '*')
+            if (typeof document !== 'undefined' && selfOrigin) {
               document.querySelectorAll('iframe').forEach((frame) => {
                 try {
                   if (frame.contentWindow && typeof frame.contentWindow.postMessage === 'function') {
-                    frame.contentWindow.postMessage({ type: 'docmd:sync', variables: data }, '*');
+                    frame.contentWindow.postMessage({ type: 'docmd:sync', variables: data }, selfOrigin);
                   }
                 } catch (_err) {
                   /* ignore cross-origin iframe security restrictions */
@@ -320,9 +326,12 @@
     }
 
     _initWindowListeners() {
-      // 1. Cross-window / iframe postMessage listener
+      // 1. Same-origin cross-window / iframe postMessage listener (CWE-345 / CWE-346)
       window.addEventListener('message', (e) => {
         try {
+          if (window.location && window.location.origin && window.location.origin !== 'null') {
+            if (e.origin !== window.location.origin) return;
+          }
           if (e.data && e.data.type === 'docmd:sync' && e.data.variables) {
             this.var.set(e.data.variables);
           }

@@ -51,11 +51,16 @@ function parseTagArgs(rawInput: string): { text: string; icon: string; color: st
   return { text, icon, color, link };
 }
 
+const SAFE_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{2,30}|(?:rgb|rgba|hsl|hsla|oklch|oklab|color-mix|var)\([a-zA-Z0-9#%,.\s\/-]+\))$/;
+
 function renderTagHtml(text: string, icon: string, color: string, link: string, state: any): string {
   let styleAttr = '';
   if (color) {
-    const resolvedColor = resolveTagColor(color);
-    styleAttr = ` style="--tag-color: ${resolvedColor}; background-color: color-mix(in srgb, ${resolvedColor} 15%, transparent); color: ${resolvedColor}; border-color: color-mix(in srgb, ${resolvedColor} 30%, transparent);"`;
+    const resolvedColor = resolveTagColor(color).trim();
+    if (SAFE_CSS_COLOR_RE.test(resolvedColor)) {
+      const safeColor = state.md.utils.escapeHtml(resolvedColor);
+      styleAttr = ` style="--tag-color: ${safeColor}; background-color: color-mix(in srgb, ${safeColor} 15%, transparent); color: ${safeColor}; border-color: color-mix(in srgb, ${safeColor} 30%, transparent);"`;
+    }
   }
 
   let iconHtml = '';
@@ -67,8 +72,9 @@ function renderTagHtml(text: string, icon: string, color: string, link: string, 
 
   if (link) {
     const { href, isExternal } = processHref(link, state);
+    const safeHref = state.md.utils.escapeHtml(href);
     const targetAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-    tagHtml = `<a href="${href}" class="docmd-tag-link"${targetAttr}>${tagHtml}</a>`;
+    tagHtml = `<a href="${safeHref}" class="docmd-tag-link"${targetAttr}>${tagHtml}</a>`;
   }
 
   return tagHtml;

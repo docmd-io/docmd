@@ -12,6 +12,8 @@
  * --------------------------------------------------------------------
  */
 
+import type { DocmdConfig } from './config.js';
+
 // ---------------------------------------------------------------------------
 // Plugin Descriptor & Capabilities (§1, §3 of advanced-plugin-plan)
 // ---------------------------------------------------------------------------
@@ -76,6 +78,20 @@ export interface PluginDescriptor {
    * and when zero pages match, the build pipeline skips copying its file assets as well.
    */
   triggers?: AssetCondition;
+  /**
+   * Built-in color palette keys supported by a template plugin (e.g. `['default', 'sky', 'ruby', 'retro']`).
+   * Used by docmd for validation, discovery, and auto-loading `paletteCss`.
+   */
+  palettes?: string[];
+  /**
+   * Built-in typography preset keys supported by a template plugin (e.g. `['default', 'editorial', 'mono']`).
+   */
+  fonts?: string[];
+  /**
+   * Optional path to a single lightweight palette/font stylesheet for a template plugin.
+   * Loaded automatically at `maxTemplateCssPriority + 1` ONLY when a non-default palette or font is active.
+   */
+  paletteCss?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -364,36 +380,11 @@ export interface PageContext {
 // ---------------------------------------------------------------------------
 
 /**
- * D-M2: minimal canonical types for the build contexts. Previously both
- * `config` and `pages` were `any`, which forced plugin authors to either
- * reach for type assertions or write untyped code. Plugin authors who
- * need richer shapes can still cast to a wider type — these are the
- * structural minimums that every plugin can rely on.
- *
- * The full config shape lives in `@docmd/core`'s `normalizeConfig`
- * output; exposing it here would create a circular import. Plugin
- * authors who need the full shape can extend with intersection types.
+ * Canonical resolved config shape passed to plugin hooks.
+ * Always guarantees a resolved `title` string while permitting dynamic plugin keys.
  */
-export interface DocConfigShape {
+export interface DocConfigShape extends DocmdConfig {
   title: string;
-  url?: string;
-  base?: string;
-  src?: string;
-  out?: string;
-  theme?: Record<string, any>;
-  layout?: Record<string, any>;
-  i18n?: Record<string, any>;
-  versions?: Record<string, any>;
-  workspace?: Record<string, any>;
-  static?: string | string[] | boolean;
-  plugins?: Record<string, any>;
-  markdown?: {
-    breaks?: boolean;
-    linkify?: boolean;
-    typographer?: boolean;
-    linkifyDefaultScheme?: 'https' | 'http';
-    [key: string]: any;
-  };
   [key: string]: any;
 }
 
@@ -445,7 +436,7 @@ export interface PostBuildContext {
    */
   readonly resolvedAssets: readonly ResolvedAsset[];
   tui: any; // @docmd/tui instance for progress bars and spinners
-  log: (msg: string) => void;
+  log: (msg: string, status?: 'DONE' | 'SKIP' | 'FAIL' | 'WAIT') => void;
   options: any;
   /** Sandboxed, capability-aware build engine scoped to this project and plugin. */
   engine?: Engine;
@@ -489,6 +480,14 @@ export interface PluginHooks {
   templates: TemplateHook[];
   /** Asset bundles registered by template plugins. */
   templateAssets: TemplateAssetHook[];
+  /** Palette/font metadata registered by template plugins via PluginDescriptor. */
+  templateMeta: Array<{
+    name: string;
+    palettes: string[];
+    fonts: string[];
+    paletteCss?: string;
+    maxCssPriority: number;
+  }>;
   /** Diagnostic tests registered by plugins for docmd doctor. */
   onDoctorCheck: Array<{ pluginName: string; fn: (ctx: DoctorContext) => DoctorCheckResult[] | Promise<DoctorCheckResult[]> }>;
 }

@@ -12,12 +12,9 @@ import {
   DOCMD,
   setup,
   writeFile,
-  exitCodeOf,
   runTestFile
 } from '../shared.js';
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
 
 let passed = 0;
 let failed = 0;
@@ -106,6 +103,37 @@ export const test = runTestFile({
       assert(text.toUpperCase().includes('PRE-FLIGHT DIAGNOSTICS'), 'DOCTOR-4: section header present in terminal output');
       assert(text.toUpperCase().includes('ENVIRONMENT'), 'DOCTOR-4: environment group present');
       assert(text.toUpperCase().includes('PROJECT & CONTENT'), 'DOCTOR-4: project & content group present');
+    }
+
+    // 5. v0.11.0 Content inspector: broken links, anchors, missing images, secrets, and 1-line build summary
+    {
+      const dir = setup('doctor-v011-inspector');
+      writeFile(dir, 'docs/index.md', [
+        '# Home',
+        '',
+        'See [broken](./missing-page.md) and [bad anchor](#does-not-exist).',
+        '![Missing](./assets/ghost.png)',
+        'Leaked key: AKIAIOSFODNN7REALKEY',
+        ''
+      ].join('\n'));
+      writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'Inspector Test', src: 'docs', out: 'site' }));
+
+      let rawJson = '';
+      try {
+        rawJson = execFileSync(process.execPath, [DOCMD, 'doctor', '--json'], { cwd: dir, encoding: 'utf8' });
+      } catch (e) {
+        rawJson = e.stdout ? e.stdout.toString() : '';
+      }
+      const report = JSON.parse(rawJson);
+      const names = report.project.diagnostics.map(d => d.name);
+      assert(names.includes('Broken Link'), 'DOCTOR-5: detects broken relative Markdown link');
+      assert(names.includes('Broken Anchor'), 'DOCTOR-5: detects missing heading anchor');
+      assert(names.includes('Missing Asset'), 'DOCTOR-5: detects missing local image asset');
+      assert(names.includes('Potential Secret'), 'DOCTOR-5: detects potential AWS credential leak');
+
+      // Build prints single-line Doctor summary
+      const buildOut = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, encoding: 'utf8' });
+      assert(/Doctor:\s+\d+\s+concerns?\s+found/i.test(buildOut), 'DOCTOR-5: build emits single-line Doctor concern summary');
     }
   }
 });

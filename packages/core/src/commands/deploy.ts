@@ -28,6 +28,7 @@ interface DeployFlags {
   githubPages?: boolean;
   vercel?: boolean;
   netlify?: boolean;
+  cloudflare?: boolean;
   force?: boolean;
   config?: string;
 }
@@ -55,11 +56,16 @@ async function resolveDeployContext(configPath: string) {
     }
   }
 
-  return { title, outDir, siteUrl, hostname, isSpa, configFile, version };
+  const base = config.base || '/';
+  const redirects = (config.redirects && typeof config.redirects === 'object' && !Array.isArray(config.redirects))
+    ? config.redirects
+    : undefined;
+
+  return { title, outDir, siteUrl, hostname, isSpa, configFile, version, base, redirects };
 }
 
 export async function initDeploy(opts: DeployFlags) {
-  const hasTarget = opts.docker || opts.nginx || opts.caddy || opts.githubPages || opts.vercel || opts.netlify;
+  const hasTarget = opts.docker || opts.nginx || opts.caddy || opts.githubPages || opts.vercel || opts.netlify || opts.cloudflare;
 
   if (!hasTarget) {
     TUI.section('Deployment Configuration');
@@ -71,9 +77,10 @@ export async function initDeploy(opts: DeployFlags) {
     console.log(`    ${TUI.cyan('--caddy')}           Generate production Caddyfile`);
     console.log('');
     console.log(`  Cloud / CI`);
+    console.log(`    ${TUI.cyan('--cloudflare')}      Generate wrangler.jsonc, _headers & _redirects`);
     console.log(`    ${TUI.cyan('--github-pages')}    Generate GitHub Actions deploy workflow`);
-    console.log(`    ${TUI.cyan('--vercel')}          Generate vercel.json`);
-    console.log(`    ${TUI.cyan('--netlify')}         Generate netlify.toml`);
+    console.log(`    ${TUI.cyan('--vercel')}          Generate vercel.json (with config redirects)`);
+    console.log(`    ${TUI.cyan('--netlify')}         Generate netlify.toml (with config redirects)`);
     console.log('');
     TUI.footer();
     process.exit(0);

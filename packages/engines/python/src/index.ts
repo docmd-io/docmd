@@ -205,7 +205,7 @@ class PythonWorkerPool {
             this.scheduleIdleTimeout();
           }
         }
-      } catch (e: any) {
+      } catch {
         // Line wasn't valid JSON, ignore
       }
     });
@@ -216,7 +216,7 @@ class PythonWorkerPool {
   }
 
   private rejectAll(errorMsg: string): void {
-    for (const [id, req] of this.pending.entries()) {
+    for (const [, req] of this.pending.entries()) {
       if (req.timer) clearTimeout(req.timer);
       req.resolve({ success: false, error: errorMsg, duration: Date.now() - req.start });
     }
@@ -274,7 +274,7 @@ class PythonWorkerPool {
           }
         });
       });
-    } catch (err: any) {
+    } catch {
       // Fallback to one-shot execution if persistent worker failed
       return this.runOneShot<T>(task);
     }

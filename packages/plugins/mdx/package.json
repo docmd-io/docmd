@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-mdx",
-  "version": "0.10.3",
+  "version": "0.11.0-beta.0",
   "description": "Interactive MDX and JSX component support for docmd documentation sites, powered by lite-mdx.",
   "type": "module",
   "main": "dist/index.js",
@@ -28,7 +28,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "lite-mdx": "^0.1.3"
+    "lite-mdx": "^0.1.4"
   },
   "peerDependencies": {
     "@docmd/api": "workspace:*",

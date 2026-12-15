@@ -66,11 +66,19 @@ export async function onPostBuild({ config, pages, outputDir, log }: any) {
     const priority = fm.priority || (isRoot ? rootPriority : defaultPriority);
     const changefreq = fm.changefreq || defaultChangefreq;
 
+    const escXml = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
     sitemapXml += '  <url>\n';
-    sitemapXml += `    <loc>${url}</loc>\n`;
-    if (fm.lastmod) sitemapXml += `    <lastmod>${fm.lastmod}</lastmod>\n`;
-    sitemapXml += `    <changefreq>${changefreq}</changefreq>\n`;
-    sitemapXml += `    <priority>${priority}</priority>\n`;
+    sitemapXml += `    <loc>${escXml(url)}</loc>\n`;
+    if (fm.lastmod) sitemapXml += `    <lastmod>${escXml(fm.lastmod)}</lastmod>\n`;
+    sitemapXml += `    <changefreq>${escXml(changefreq)}</changefreq>\n`;
+    sitemapXml += `    <priority>${escXml(priority)}</priority>\n`;
     sitemapXml += '  </url>\n';
   }
 

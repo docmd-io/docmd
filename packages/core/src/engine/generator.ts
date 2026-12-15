@@ -28,6 +28,7 @@ function slugifyOutputPath(p: string): string {
   return p.split('/').map(slugifyPathSegment).join('/');
 }
 import { generateAssetTag, findFilesRecursive } from './assets.js';
+import { resolveTemplate } from './template-resolver.js';
 import { generateHreflangTags } from './i18n.js';
 import { buildAutoNav } from '../utils/auto-router.js';
 import nativeFs from 'fs';
@@ -37,7 +38,8 @@ import * as parser from '@docmd/parser';
 import { TUI } from '@docmd/tui';
 import { findPageNeighbors, findBreadcrumbs, normalizeNavPaths, createUrlContext, buildContextualUrl, buildAbsoluteContextualUrl, computePageUrls, sanitizeUrl, normaliseBaseTag, VariableRegistry, interpolateConfigVariables, slugifyPathSegment } from '@docmd/parser';
 import * as ui from '@docmd/ui';
-import type { ResolvedAsset } from '@docmd/api';
+import { sha256String, type ResolvedAsset } from '@docmd/api';
+import { computeMarkdownParseKey, type MarkdownParseCache } from './build-cache.js';
 
 
 
@@ -56,29 +58,42 @@ const WRITE_BATCH_SIZE = 128;
 
 /* ── Git Root Detection (for edit links) ─────────────────────── */
 
-/** Cached git root path (null = not yet detected, '' = not a git repo). */
-let _cachedGitRoot: string | null = null;
+/** Cached git repo metadata per working directory (cleared per top-level build). */
+const _gitInfoCache = new Map<string, { root: string; commit: string; branch: string }>();
 
-/**
- * Detect the git repository root for the current working directory.
- * Returns the absolute path to the git root, or null if not in a git repo.
- * Result is cached per build (cache resets when cwd changes).
- */
-function getGitRoot(): string | null {
-  if (_cachedGitRoot !== null) {
-    return _cachedGitRoot || null;
-  }
+export function clearGitInfoCache(): void {
+  _gitInfoCache.clear();
+}
+
+function getGitInfo(cwd: string): { root: string; commit: string; branch: string } {
+  const key = path.resolve(cwd);
+  const cached = _gitInfoCache.get(key);
+  if (cached) return cached;
+
+  let root = '';
+  let commit = '';
+  let branch = '';
   try {
-    _cachedGitRoot = execSync('git rev-parse --show-toplevel', {
-      cwd: process.cwd(),
-      stdio: 'pipe',
+    root = execSync('git rev-parse --show-toplevel', {
+      cwd: key,
+      stdio: ['pipe', 'pipe', 'ignore'],
       encoding: 'utf8'
     }).trim();
-    return _cachedGitRoot;
+    if (root) {
+      commit = execSync('git rev-parse --short HEAD', { cwd: root, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
+      branch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: root, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
+    }
   } catch {
-    _cachedGitRoot = '';
-    return null;
+    // Not a git repository
   }
+
+  const info = { root, commit, branch };
+  _gitInfoCache.set(key, info);
+  return info;
+}
+
+function getGitRoot(): string | null {
+  return getGitInfo(process.cwd()).root || null;
 }
 
 /* ── Types ────────────────────────────────────────────────────── */
@@ -103,19 +118,7 @@ interface RenderPagesOptions {
 }
 
 export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, hooks, buildHash, options, outputPrefix = '', coreVersion, onProgress, targetFiles, resolvedAssets }: RenderPagesOptions) {
-  // Reset git root cache (cwd may have changed between workspace builds)
-  _cachedGitRoot = null;
-
-  let gitCommit = '';
-  let gitBranch = '';
-  try {
-    const gitRoot = getGitRoot() || process.cwd();
-    gitCommit = execSync('git rev-parse --short HEAD', { cwd: gitRoot, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
-    gitBranch = execSync('git rev-parse --abbrev-ref HEAD', { cwd: gitRoot, stdio: ['pipe', 'pipe', 'ignore'], encoding: 'utf8' }).trim();
-  } catch {
-    gitCommit = '';
-    gitBranch = '';
-  }
+  const { commit: gitCommit, branch: gitBranch } = getGitInfo(process.cwd());
 
   // Initialize VariableRegistry for this build phase
   const variableRegistry = new VariableRegistry({
@@ -213,18 +216,43 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
   };
   const conditionalStaticAssets: ResolvedAsset[] = [];
 
-  // Theme CSS (priority 5 — overrides base, overridden by template & customCss)
-  // Skipped when:
-  //   - name is 'default' (no overlay) or 'none' (explicitly disabled)
-  //   - name was promoted to a template name (see config-schema §4.0)
-  //   - the template opted out of CSS overlay via _noCssOverlay
-  const themeName = config.theme.name;
-  const themeIsTemplate = config.theme._noCssOverlay === true;
-  if (themeName && themeName !== 'default' && themeName !== 'none' && !themeIsTemplate) {
+  // Palette & Typography CSS for the built-in Default template (priority 12).
+  // External templates declare their own lightweight `paletteCss` on their
+  // PluginDescriptor; hooks.ts loads it automatically so @docmd/ui's
+  // docmd-palettes.css is only linked when no external template provides one.
+  const rawPalette = config.theme?.palette;
+  const paletteName = typeof rawPalette === 'string' ? rawPalette.trim().toLowerCase() : (rawPalette && typeof rawPalette === 'object' ? 'custom' : 'default');
+  const fontPreset = typeof config.theme?.font === 'string' ? config.theme.font.trim().toLowerCase() : 'default';
+  const externalTemplateOwnsPalettes = Array.isArray(hooks.templateMeta) && hooks.templateMeta.some((m: any) => Boolean(m.paletteCss));
+  const needsPaletteSheet = !externalTemplateOwnsPalettes && (
+    (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom') ||
+    (fontPreset && fontPreset !== 'default')
+  );
+  if (needsPaletteSheet) {
     assetTags.head.push({
-      priority: 5,
-      gen: (rel: string) => generateAssetTag(`${rel}assets/css/docmd-theme-${themeName}.css?v=${buildHash}`, 'css', {}, 'head'),
+      priority: 12,
+      gen: (rel: string) => generateAssetTag(`${rel}assets/css/docmd-palettes.css?v=${buildHash}`, 'css', {}, 'head'),
     });
+  }
+  // Custom palette object support: theme: { palette: { accent: '#7c3aed', accentDark: '#a78bfa' } }
+  let customPaletteStyleTag = '';
+  if (rawPalette && typeof rawPalette === 'object') {
+    const safeColor = (v: unknown) => (typeof v === 'string' && /^(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([a-zA-Z0-9#%,.\s\/-]+\))$/.test(v.trim())) ? v.trim() : '';
+    const lightVars: string[] = [];
+    const darkVars: string[] = [];
+    const accent = safeColor((rawPalette as any).accent);
+    const accentDark = safeColor((rawPalette as any).accentDark || (rawPalette as any).accent);
+    const bg = safeColor((rawPalette as any).bg || (rawPalette as any).background);
+    const bgDark = safeColor((rawPalette as any).bgDark || (rawPalette as any).backgroundDark);
+    if (accent) lightVars.push(`--accent-color:${accent}`, `--link-color:${accent}`, `--sidebar-link-active-text:${accent}`, `--summer-accent:${accent}`);
+    if (bg) lightVars.push(`--bg-color:${bg}`);
+    if (accentDark) darkVars.push(`--accent-color:${accentDark}`, `--link-color:${accentDark}`, `--sidebar-link-active-text:${accentDark}`, `--summer-accent:${accentDark}`);
+    if (bgDark) darkVars.push(`--bg-color:${bgDark}`);
+    const rules = [
+      lightVars.length ? `:root{${lightVars.join(';')}}` : '',
+      darkVars.length ? `:root[data-theme="dark"]{${darkVars.join(';')}}` : '',
+    ].filter(Boolean).join('');
+    if (rules) customPaletteStyleTag = `<style id="docmd-custom-palette">${rules}</style>`;
   }
   // Lightbox (priority 20 — always last, no theme/template should override it)
   assetTags.body.push({
@@ -464,35 +492,79 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
 
       const pageUrlsForMarkdown = computePageUrls(htmlOutputPath, config.url || '', config.base || '/');
 
-      const processed = await parser.processContentAsync(
-        rawContent,
-        mdProcessor,
-        config,
-        {
-          isIndex: effectivelyIndex,
-          filePath: targetFilePath,
-          // Offline-mode + relative-path context for the markdown post-processor.
+      const parseCache: MarkdownParseCache | null = (options as any)?._parseCache || null;
+      const canUseParseCache =
+        Boolean(parseCache) &&
+        ext !== '.ejs' &&
+        !rawContent.includes('{{') &&
+        (!hooks.onBeforeParse || hooks.onBeforeParse.length === 0) &&
+        (!hooks.onAfterParse || hooks.onAfterParse.length === 0);
+
+      let parseCacheKey = '';
+      let processed: any = null;
+      if (canUseParseCache && parseCache) {
+        const pluginSig = (hooks.markdownSetup || []).map((fn: any) => fn._pluginName || 'p').join(',');
+        parseCacheKey = computeMarkdownParseKey({
+          coreVersion: coreVersion || CORE_VERSION,
+          rawContent,
+          codeHighlight: config.theme?.codeHighlight !== false,
           isOfflineMode: options.offline === true,
           relativePathToRoot: relativePathToRootForMarkdown,
-          // M-5: tell the post-processor which locale is the default so it
-          // can strip the default-locale prefix from absolute hrefs
-          // (e.g. `/en/foo` from a `fr/` page → `/foo`, since the default
-          // locale lives at root, not under its own prefix).
-          defaultLocale: config._defaultLocale || null,
-          allLocales: (config._allLocales || []).map((l: any) => l.id),
-          outputPrefix: outputPrefix,
-          // `src` (the docs folder) lets plugins find files that sit beside the content, such as the threads authors map.
-          config: { base: config.base || '/', strict: Boolean(config.strict), src: typeof config.src === 'string' ? config.src : undefined },
+          outputPrefix,
+          defaultLocale: String(config._defaultLocale || ''),
+          base: String(config.base || '/'),
           strict: Boolean(config.strict),
-          pathname: pageUrlsForMarkdown.pathname,
-          variableRegistry,
-          slug: withoutExt,
-          pageSlug: withoutExt,
-          pagePath: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, '')),
-          path: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, ''))
-        },
-        hooks
-      );
+          isIndex: effectivelyIndex,
+          pluginSig,
+        });
+        const cachedParse = parseCache.get(parseCacheKey);
+        if (cachedParse) {
+          processed = {
+            frontmatter: { ...cachedParse.frontmatter },
+            htmlContent: cachedParse.htmlContent,
+            headings: cachedParse.headings,
+          };
+        }
+      }
+
+      if (!processed) {
+        processed = await parser.processContentAsync(
+          rawContent,
+          mdProcessor,
+          config,
+          {
+            isIndex: effectivelyIndex,
+            filePath: targetFilePath,
+            // Offline-mode + relative-path context for the markdown post-processor.
+            isOfflineMode: options.offline === true,
+            relativePathToRoot: relativePathToRootForMarkdown,
+            // M-5: tell the post-processor which locale is the default so it
+            // can strip the default-locale prefix from absolute hrefs
+            // (e.g. `/en/foo` from a `fr/` page → `/foo`, since the default
+            // locale lives at root, not under its own prefix).
+            defaultLocale: config._defaultLocale || null,
+            allLocales: (config._allLocales || []).map((l: any) => l.id),
+            outputPrefix: outputPrefix,
+            // `src` (the docs folder) lets plugins find files that sit beside the content, such as the threads authors map.
+            config: { base: config.base || '/', strict: Boolean(config.strict), src: typeof config.src === 'string' ? config.src : undefined },
+            strict: Boolean(config.strict),
+            pathname: pageUrlsForMarkdown.pathname,
+            variableRegistry,
+            slug: withoutExt,
+            pageSlug: withoutExt,
+            pagePath: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, '')),
+            path: pageUrlsForMarkdown.pathname || ('/' + htmlOutputPath.replace(/\/index\.html$/, '').replace(/^index\.html$/, ''))
+          },
+          hooks
+        );
+        if (processed && canUseParseCache && parseCache && parseCacheKey) {
+          parseCache.set(parseCacheKey, {
+            frontmatter: { ...(processed.frontmatter || {}) },
+            htmlContent: processed.htmlContent,
+            headings: processed.headings || [],
+          });
+        }
+      }
       if (!processed) continue;
 
       pages.push({ ...processed, sourcePath: targetFilePath, outputPath: htmlOutputPath, rawMarkdown: rawContent });
@@ -540,7 +612,179 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
     // Section stays open — build.ts closes it after appending search.
   }
 
+function normalizePageLayout(frontmatter: any): 'doc' | 'reference' | 'article' | 'landing' | 'blank' {
+  if (frontmatter?.noStyle === true) return 'blank';
+  const raw = String(frontmatter?.layout || '').trim().toLowerCase();
+  if (raw === 'blank' || raw === 'raw' || raw === 'none' || raw === 'no-style') return 'blank';
+  if (raw === 'reference' || raw === 'api') return 'reference';
+  if (raw === 'article' || raw === 'blog' || raw === 'post') return 'article';
+  if (raw === 'landing' || raw === 'page' || raw === 'full') return 'landing';
+  return 'doc';
+}
+
+function computeReadingTime(rawMarkdown: string): number {
+  const stripped = String(rawMarkdown || '')
+    .replace(/^---[\s\S]*?---\s*/m, '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/:::[a-zA-Z0-9_-]*[^\n]*/g, ' ')
+    .replace(/[#*_`~>\[\]()!|]/g, ' ');
+  const words = stripped.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(1, Math.ceil(words / 220));
+}
+
+function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
+  const body = String(rawMarkdown || '')
+    .replace(/^---[\s\S]*?---\s*/m, '')
+    .replace(/```[\s\S]*?```/g, '')
+    .replace(/:::[\s\S]*?:::/g, '');
+  const paragraphs = body.split(/\n\s*\n/);
+  for (const para of paragraphs) {
+    let clean = para
+      .replace(/^#+\s+.*/gm, '')
+      .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+      .replace(/[*_`~>]/g, '');
+    let prev = '';
+    do {
+      prev = clean;
+      clean = clean.replace(/<[^>]+>/g, '');
+    } while (clean !== prev);
+    clean = clean.replace(/\s+/g, ' ').trim();
+    if (clean.length >= 24) {
+      if (clean.length <= maxLen) return clean;
+      return clean.slice(0, maxLen).replace(/\s+\S*$/, '') + '...';
+    }
+  }
+  return '';
+}
+
   // --- 3. Render HTML (parallel template rendering + batched writes) ---
+  // Collect article/blog metadata across all parsed pages for ::: blogs container hydration.
+  const siteArticles: any[] = [];
+  for (const p of pages) {
+    const fm = p.frontmatter || {};
+    if (fm.draft === true || fm.listed === false) continue;
+    let pNavPath = '/' + p.outputPath.replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/^index\.html$/, '');
+    if (pNavPath === '/.') pNavPath = '/';
+    if (outputPrefix) {
+      const prefixStr = '/' + outputPrefix.replace(/\/$/, '');
+      if (pNavPath.startsWith(prefixStr + '/') || pNavPath === prefixStr) {
+        pNavPath = pNavPath.substring(prefixStr.length) || '/';
+      }
+    }
+    const pLayout = normalizePageLayout(fm);
+    const isBlogChild = /^\/(blog|articles)\/.+/i.test(pNavPath);
+    if (pLayout !== 'article' && !isBlogChild) continue;
+    if (pNavPath === '/blog' || pNavPath === '/articles') continue;
+
+    const rawDate = fm.date instanceof Date
+      ? fm.date.toISOString().slice(0, 10)
+      : (fm.date ? String(fm.date).trim() : '');
+    const dateTs = rawDate ? (Date.parse(rawDate) || 0) : 0;
+    const rawTags = Array.isArray(fm.tags)
+      ? fm.tags.map((x: any) => String(x).trim()).filter(Boolean)
+      : (typeof fm.tags === 'string' ? fm.tags.split(',').map((x: string) => x.trim()).filter(Boolean) : []);
+    const authorName = typeof fm.author === 'string'
+      ? fm.author
+      : (fm.author && typeof fm.author === 'object' ? String(fm.author.name || '') : '');
+    const authorRole = fm.author && typeof fm.author === 'object' ? String(fm.author.role || '') : (fm.authorRole ? String(fm.authorRole) : '');
+    const authorAvatar = fm.author && typeof fm.author === 'object' ? String(fm.author.avatar || '') : (fm.authorAvatar ? String(fm.authorAvatar) : '');
+    const readingTime = Number(fm.readingTime) || computeReadingTime(p.rawMarkdown || '');
+
+    siteArticles.push({
+      title: String(fm.title || 'Untitled'),
+      path: pNavPath,
+      description: fm.description ? String(fm.description) : '',
+      excerpt: fm.excerpt ? String(fm.excerpt) : (fm.description ? String(fm.description) : extractArticleExcerpt(p.rawMarkdown || '')),
+      date: rawDate,
+      dateTs,
+      author: authorName,
+      authorRole,
+      authorAvatar,
+      tags: rawTags,
+      cover: fm.cover ? String(fm.cover) : (fm.image ? String(fm.image) : ''),
+      readingTime,
+      featured: fm.featured === true,
+      layout: pLayout,
+    });
+  }
+
+  // Sort articles chronologically (newest first, tie-break by title) so article prev/next
+  // navigation, the left-side blog rail, and the RSS feed always match ::: blogs order.
+  siteArticles.sort((a, b) => {
+    if (a.dateTs !== b.dateTs) return b.dateTs - a.dateTs;
+    return (a.title || '').localeCompare(b.title || '');
+  });
+
+  // Auto-generate RSS 2.0 + Atom self-link feed whenever articles exist (unless blog.rss === false)
+  const blogConfig = config.blog || {};
+  const blogBaseSeg = String(blogConfig.path || '/blog').split('/').filter(Boolean).join('/') || 'blog';
+  const rssEnabled = blogConfig.enabled !== false && blogConfig.rss !== false && siteArticles.length > 0;
+  const blogRssRelPath = rssEnabled
+    ? path.posix.join(outputPrefix || '', blogBaseSeg, 'feed.xml').replace(/^\/+/, '')
+    : '';
+  const blogRssHrefPath = rssEnabled ? `${blogBaseSeg}/feed.xml` : '';
+
+  if (rssEnabled) {
+    const escXml = (s: string) => String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+    let siteOrigin = String(config.url || 'https://example.com');
+    while (siteOrigin.endsWith('/')) siteOrigin = siteOrigin.slice(0, -1);
+    const baseClean = config.base ? String(config.base).split('/').filter(Boolean).join('/') : '';
+    const basePart = baseClean ? '/' + baseClean : '';
+    const prefixClean = outputPrefix ? String(outputPrefix).split('/').filter(Boolean).join('/') : '';
+    const prefixPart = prefixClean ? '/' + prefixClean : '';
+    const rootUrl = `${siteOrigin}${basePart}${prefixPart}`;
+    const feedUrl = `${rootUrl}/${blogBaseSeg}/feed.xml`;
+    const blogLink = `${rootUrl}/${blogBaseSeg}/`;
+    const feedTitle = blogConfig.title || `${config.title || 'docmd'} Blog`;
+    const feedDesc = blogConfig.description || config.plugins?.seo?.defaultDescription || `Latest articles from ${config.title || 'docmd'}`;
+    const lastBuildDate = new Date(siteArticles[0]?.dateTs || Date.now()).toUTCString();
+
+    const itemsXml = siteArticles.slice(0, 50).map((a) => {
+      const cleanPath = String(a.path || '').replace(/^\/+/, '');
+      const itemLink = `${rootUrl}/${cleanPath}${cleanPath.endsWith('/') ? '' : '/'}`;
+      const pubDate = a.dateTs ? new Date(a.dateTs).toUTCString() : lastBuildDate;
+      const cats = (a.tags || []).map((t: string) => `      <category>${escXml(t)}</category>`).join('\n');
+      return [
+        '    <item>',
+        `      <title>${escXml(a.title)}</title>`,
+        `      <link>${escXml(itemLink)}</link>`,
+        `      <guid isPermaLink="true">${escXml(itemLink)}</guid>`,
+        `      <pubDate>${pubDate}</pubDate>`,
+        a.excerpt || a.description ? `      <description>${escXml(a.excerpt || a.description)}</description>` : '',
+        a.author ? `      <author>${escXml(a.author)}</author>` : '',
+        cats,
+        '    </item>'
+      ].filter(Boolean).join('\n');
+    }).join('\n');
+
+    const rssXml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+      '  <channel>',
+      `    <title>${escXml(feedTitle)}</title>`,
+      `    <link>${escXml(blogLink)}</link>`,
+      `    <description>${escXml(feedDesc)}</description>`,
+      `    <language>${escXml(config._activeLocale?.id || 'en')}</language>`,
+      `    <lastBuildDate>${lastBuildDate}</lastBuildDate>`,
+      `    <atom:link href="${escXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
+      itemsXml,
+      '  </channel>',
+      '</rss>',
+      ''
+    ].join('\n');
+
+    const rssFilePath = path.join(outputDir, blogRssRelPath);
+    await nativeFs.promises.mkdir(path.dirname(rssFilePath), { recursive: true });
+    await nativeFs.promises.writeFile(rssFilePath, rssXml, 'utf8');
+  }
+
   const writeQueue: { finalPath: string; html: string }[] = [];
 
   // Process pages in batches to allow concurrent hook execution (e.g. Git log calls)
@@ -606,6 +850,21 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
 
       const buildRelativeUrl = (href: string) => buildContextualUrl(href, urlContext);
 
+      // Hydrate ::: blogs / ::: articles placeholders with real site article metadata
+      if (page.htmlContent && page.htmlContent.includes('docmd-blogs-placeholder') && typeof (parser as any).hydrateBlogsPlaceholders === 'function') {
+        const resolveBlogAsset = (src: string) => {
+          if (!src || /^https?:\/\//i.test(src)) return src;
+          if (src.startsWith('/')) return `${assetBaseUrl}${src.replace(/^\/+/, '')}`;
+          return src;
+        };
+        page.htmlContent = (parser as any).hydrateBlogsPlaceholders(
+          page.htmlContent,
+          siteArticles,
+          buildRelativeUrl,
+          resolveBlogAsset
+        );
+      }
+
       // bind buildAbsoluteUrl to the current page context so version /
       // language / project switchers emit file://-safe relative URLs in
       // offline builds. In non-offline builds the bound helper is a no-op
@@ -642,7 +901,10 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
         html: page.htmlContent,
         urlContext,
         config,
-        breadcrumbs
+        breadcrumbs,
+        localeId: config._activeLocale?.id,
+        versionId: config._activeVersion?.id,
+        relativePathToRoot,
       };
 
       if (hooks.onBeforeRender) {
@@ -704,7 +966,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       const assetBodyHtml = renderAssetList(assetTags.body);
 
       const headInjections = await Promise.all(hooks.injectHead.map((fn: any) => fn(config, pageContext, relativePathToRoot)));
-      const bodyInjections = await Promise.all(hooks.injectBody.map((fn: any) => fn(config, pageContext)));
+      const bodyInjections = await Promise.all(hooks.injectBody.map((fn: any) => fn(config, pageContext, relativePathToRoot)));
 
       // Phase 1.B (T-S7): the framework does NOT auto-sanitize plugin output.
       // Plugins are npm-installed and audited per the trust model
@@ -714,9 +976,14 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       // Auto-sanitisation breaks legitimate scripts (e.g. Google Analytics'
       // self-closing <script src=...></script> tag) because no regex can
       // reliably distinguish a trusted analytics script from a malicious one.
+      const rssHeadLink = rssEnabled
+        ? `<link rel="alternate" type="application/rss+xml" title="${String(blogConfig.title || `${config.title || 'docmd'} Blog`).replace(/"/g, '&quot;')}" href="${siteRootAbs}${blogRssRelPath}">`
+        : '';
       const fullHeadHtml = [
         headInjections.join('\n'),
         assetHeadHtml,
+        customPaletteStyleTag,
+        rssHeadLink,
         generateHreflangTags(config, page.outputPath)
       ].join('\n');
 
@@ -769,14 +1036,16 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       // Template selection (new in 0.8.7): resolveTemplate() honours
       //   frontmatter.template > config.templates[glob] > config.theme.template > default
       // and falls back to the default layout if the resolved file is missing.
-      // noStyle pages (no chrome) continue to use templates.noStyle as before.
+      // blank / noStyle pages (no chrome) use templates.noStyle.
+      const pageLayout = normalizePageLayout(page.frontmatter);
+      const readingTime = Number(page.frontmatter.readingTime) || computeReadingTime(page.rawMarkdown || '');
       let templateString = templates.layout;
       let resolvedTemplateInfo: any = null;
-      if (page.frontmatter.noStyle) {
+      if (pageLayout === 'blank') {
         templateString = templates.noStyle;
       } else {
         try {
-          const resolved = ui.resolveTemplate({
+          const resolved = resolveTemplate({
             type: 'layout',
             pagePath: page.outputPath,
             frontmatter: page.frontmatter,
@@ -807,10 +1076,47 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
         frontmatter: page.frontmatter
       }) : {};
 
+      // For layout: article pages, wire prevPage / nextPage to chronological blog post order
+      // (newer -> older) instead of docs navigation.json siblings, and cap the left rail list
+      // to config.blog.railLimit (default 12) so large blogs never bloat HTML pages.
+      let resolvedPrevPage = fixNeighbor(prevPage);
+      let resolvedNextPage = fixNeighbor(nextPage);
+      const railLimit = Math.max(1, Number(blogConfig.railLimit) || 12);
+      const curArticleIdx = pageLayout === 'article' ? siteArticles.findIndex((a) => a.path === navPath) : -1;
+      let articleListForTemplate: Array<{ title: string; path: string; url: string; isActive: boolean }> = [];
+      if (pageLayout === 'article') {
+        let slice = siteArticles.slice(0, railLimit);
+        if (curArticleIdx >= railLimit) {
+          slice = [...siteArticles.slice(0, Math.max(1, railLimit - 1)), siteArticles[curArticleIdx]];
+        }
+        articleListForTemplate = slice.map((a) => ({
+          title: a.title,
+          path: a.path,
+          url: buildRelativeUrl(a.path),
+          isActive: a.path === navPath,
+        }));
+        if (curArticleIdx !== -1) {
+          const newer = curArticleIdx > 0 ? siteArticles[curArticleIdx - 1] : null;
+          const older = curArticleIdx < siteArticles.length - 1 ? siteArticles[curArticleIdx + 1] : null;
+          resolvedPrevPage = newer ? { title: newer.title, path: newer.path, url: buildRelativeUrl(newer.path) } : null;
+          resolvedNextPage = older ? { title: older.title, path: older.path, url: buildRelativeUrl(older.path) } : null;
+        } else {
+          resolvedPrevPage = null;
+          resolvedNextPage = null;
+        }
+      }
+
       let fullHtml = await parser.renderTemplateAsync(templateString, {
         content: page.htmlContent,
         rawMarkdown: page.rawMarkdown || '',
         frontmatter: page.frontmatter,
+        pageLayout,
+        readingTime,
+        siteArticles: articleListForTemplate,
+        totalArticlesCount: siteArticles.length,
+        blogRssPath: blogRssHrefPath,
+        blogRssRelPath,
+        canonicalUrl: pageUrls.canonical || pageUrls.pathname,
         headings: page.headings,
         config,
         buildHash,
@@ -831,8 +1137,8 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
         emitBaseTag,
         navRootPrefix,
         navigationHtml,
-        prevPage: fixNeighbor(prevPage),
-        nextPage: fixNeighbor(nextPage),
+        prevPage: resolvedPrevPage,
+        nextPage: resolvedNextPage,
         logo: config.logo,
         theme: config.theme,
 
@@ -912,6 +1218,55 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
       //   siteRootAbs === '/'   (root deploy)         → no <base>
       //   siteRootAbs !== '/'   (subpath deploy)      → <base href="siteRootAbs">
       fullHtml = normaliseBaseTag(fullHtml, !!options.offline, siteRootAbs);
+
+      // ── Centralised SPA shell boundary token (single source of truth) ──
+      // Encodes the project base, active template, version, locale/dir, and
+      // structural shell config into a compact meta tag. docmd-main.js compares
+      // this token BEFORE mutating history/CSS/DOM so same-scope links do
+      // instant SPA swaps while cross-project, cross-version, cross-locale, or
+      // cross-template links hand off cleanly to a native browser navigation
+      // with zero per-link hardcoding.
+      const spaTemplateKey = pageLayout === 'blank'
+        ? 'no-style'
+        : `${resolvedTemplateInfo?.pluginName
+          || resolvedTemplateInfo?.name
+          || (resolvedTemplateInfo?.source === 'frontmatter' && resolvedTemplateInfo?.templatePath
+            ? `custom:${sha256String(resolvedTemplateInfo.templatePath).slice(0, 8)}`
+            : 'default')}:${pageLayout}`;
+      const spaVersionId = config._activeVersion?.id || '';
+      const spaLocaleId = config._activeLocale?.id || '';
+      const spaDir = config._activeLocale?.dir || (config.i18n?.rtl ? 'rtl' : 'ltr');
+      const spaShellHash = sha256String(JSON.stringify({
+        palette: paletteName,
+        font: fontPreset,
+        footerStyle: config.footer?.style || 'minimal',
+        menubar: !!config.menubar?.enabled,
+        sidebar: config.sidebar?.enabled !== false,
+        customCss: config.theme?.customCss || [],
+        customJs: config.customJs || [],
+      })).slice(0, 8);
+      const spaScope = `${siteRootAbs}|${spaTemplateKey}|${spaVersionId}|${spaLocaleId}:${spaDir}|${spaShellHash}`;
+      const escapedSpaScope = spaScope.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      fullHtml = fullHtml.replace(/<meta\s+name=["']docmd-spa-scope["'][^>]*>\s*/gi, '');
+      if (/<head(?:\s[^>]*)?>/i.test(fullHtml)) {
+        fullHtml = fullHtml.replace(/<head(?:\s[^>]*)?>/i, (m) => `${m}\n  <meta name="docmd-spa-scope" content="${escapedSpaScope}">`);
+      }
+
+      // Inject data-palette and data-font onto <html> so every template (default,
+      // classic, summer, and third-party) gets instant palette/font support automatically.
+      const htmlDataAttrs: string[] = [];
+      if (paletteName && paletteName !== 'default' && paletteName !== 'none' && paletteName !== 'custom') {
+        htmlDataAttrs.push(`data-palette="${paletteName.replace(/[^a-z0-9_-]/g, '')}"`);
+      }
+      if (fontPreset && fontPreset !== 'default') {
+        htmlDataAttrs.push(`data-font="${fontPreset.replace(/[^a-z0-9_-]/g, '')}"`);
+      }
+      if (htmlDataAttrs.length > 0) {
+        fullHtml = fullHtml.replace(/<html\b([^>]*)>/i, (match, attrs) => {
+          const filtered = htmlDataAttrs.filter(a => !attrs.includes(a.split('=')[0] + '='));
+          return filtered.length ? `<html${attrs} ${filtered.join(' ')}>` : match;
+        });
+      }
 
       // Queue the write
       writeQueue.push({ finalPath, html: fullHtml });

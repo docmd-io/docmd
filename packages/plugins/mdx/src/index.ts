@@ -47,20 +47,41 @@ function resolveTagColor(val: string): string {
   }
 }
 
+function escAttr(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeHrefAttr(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  const cleaned = Array.from(s).filter(ch => ch.charCodeAt(0) > 32).join('');
+  if (/^(?:javascript|vbscript|data):/i.test(cleaned)) {
+    return '#';
+  }
+  return escAttr(s);
+}
+
+const SAFE_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{2,30}|(?:rgb|rgba|hsl|hsla|oklch|oklab|color-mix|var)\([a-zA-Z0-9#%,.\s\/-]+\))$/;
+
 /**
  * Standard component mappings that translate JSX tags to docmd container HTML.
  */
 function createDefaultComponents(): Record<string, ComponentRenderer> {
   return {
     Callout: (props, children) => {
-      const type = props.type || 'info';
+      const type = String(props.type || 'info').toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'info';
       let iconHtml = '';
       if (props.icon) {
         try {
           iconHtml = renderIcon(props.icon, { class: 'callout-icon-heading' });
         } catch { /* ignore */ }
       }
-      const titleContent = props.title || '';
+      const titleContent = props.title ? escAttr(props.title) : '';
       const titleHeader = (titleContent || iconHtml)
         ? `<div class="callout-title">${iconHtml}${titleContent}</div>`
         : '';
@@ -73,25 +94,28 @@ function createDefaultComponents(): Record<string, ComponentRenderer> {
           iconHtml = renderIcon(props.icon, { class: 'card-icon-heading' });
         } catch { /* ignore */ }
       }
-      const titleContent = props.title || '';
+      const titleContent = props.title ? escAttr(props.title) : '';
       const titleHeader = (titleContent || iconHtml)
         ? `<div class="card-title">${iconHtml}${titleContent}</div>`
         : '';
-      const href = props.href ? ` href="${props.href}"` : '';
-      const tag = props.href ? 'a' : 'div';
+      const cleanHref = props.href ? safeHrefAttr(props.href) : '';
+      const href = cleanHref ? ` href="${cleanHref}"` : '';
+      const tag = cleanHref ? 'a' : 'div';
       return `<${tag} class="docmd-container card"${href}>${titleHeader}<div class="card-content">\n\n${children || ''}\n\n</div></${tag}>`;
     },
     Cards: (props, children) => {
-      const cols = props.cols || 2;
+      const colsNum = Number(props.cols);
+      const cols = Number.isInteger(colsNum) && colsNum >= 1 && colsNum <= 12 ? colsNum : 2;
       return `<div class="docmd-container grids" style="--grid-cols: ${cols};">\n\n${children || ''}\n\n</div>`;
     },
     Grid: (_props, children) => {
       return `<div class="docmd-container grid-item">\n\n${children || ''}\n\n</div>`;
     },
     Badge: (props, children) => {
-      const text = props.children || children || props.text || '';
-      const variant = props.variant || props.type || 'info';
-      const color = resolveTagColor(variant);
+      const text = escAttr(props.children || children || props.text || '');
+      const variant = String(props.variant || props.type || 'info');
+      const rawColor = resolveTagColor(variant).trim();
+      const color = SAFE_CSS_COLOR_RE.test(rawColor) ? escAttr(rawColor) : '#3b82f6';
       let iconHtml = '';
       if (props.icon) {
         try {
@@ -102,9 +126,10 @@ function createDefaultComponents(): Record<string, ComponentRenderer> {
       return `<span class="docmd-tag"${styleAttr}>${iconHtml}${text}</span>`;
     },
     Tag: (props, children) => {
-      const text = props.children || children || props.text || '';
-      const variant = props.variant || props.type || props.color || 'info';
-      const color = resolveTagColor(variant);
+      const text = escAttr(props.children || children || props.text || '');
+      const variant = String(props.variant || props.type || props.color || 'info');
+      const rawColor = resolveTagColor(variant).trim();
+      const color = SAFE_CSS_COLOR_RE.test(rawColor) ? escAttr(rawColor) : '#3b82f6';
       let iconHtml = '';
       if (props.icon) {
         try {
@@ -118,11 +143,11 @@ function createDefaultComponents(): Record<string, ComponentRenderer> {
       return `<div class="docmd-container steps"><ol class="steps-list">\n\n${children || ''}\n\n</ol></div>`;
     },
     Step: (props, children) => {
-      const title = props.title ? `<span class="step-title" style="font-weight:600;display:block;margin-bottom:0.25rem;">${props.title}</span>` : '';
+      const title = props.title ? `<span class="step-title" style="font-weight:600;display:block;margin-bottom:0.25rem;">${escAttr(props.title)}</span>` : '';
       return `<li class="step-item">${title}<div class="step-body">\n\n${children || ''}\n\n</div></li>`;
     },
     Tab: (props, children) => {
-      const label = props.label || props.title || 'Tab';
+      const label = String(props.label || props.title || 'Tab').replace(/["\r\n]/g, '');
       return `::: tab "${label}"\n\n${children || ''}\n\n:::`;
     },
     Tabs: (_props, children) => {
@@ -178,7 +203,7 @@ export function onBeforeParse(
     });
 
     return result.content;
-  } catch (err: any) {
+  } catch {
     // If compilation fails, preserve original content and log warning
     return src;
   }

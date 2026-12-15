@@ -5,11 +5,11 @@
   # ---------------------------------------------------------------
 %>
 
-<% 
-if (locals.workspace && workspace.projects && workspace.projects.length > 0) { 
+<%
+if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
   const currentPrefix = config._activePrefix || '/';
   const switcherConfig = workspace.switcher || { enabled: true, position: 'sidebar-top' };
-  
+
   if (switcherConfig.enabled !== false) {
     const isCompact = typeof compact !== 'undefined' && compact;
     const currentProject = workspace.projects.find(p => {
@@ -19,15 +19,32 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
 
     const getProjectLabel = (p) => {
         if (p.title) return p.title;
-        // Fallback: Use the last part of the source directory as a title if prefix is root
         if (p.prefix === '/' || !p.prefix.replace(/^\//, '')) {
             const srcParts = p.src.split(/[\/\\]/);
             const raw = srcParts[srcParts.length - 1];
             return raw.split(/[\/-]/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
         }
-        // Fallback for subprojects: use the prefix
         return p.prefix.replace(/^\//, '').split(/[\/-]/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     };
+
+    // Group visible projects while preserving first-seen group order.
+    const visibleProjects = workspace.projects.filter(project => {
+      const itemPfx = project.prefix === '/' ? '/' : project.prefix.replace(/\/$/, '');
+      const isCurrentActive = itemPfx === currentPrefix;
+      return !project.hidden || isCurrentActive;
+    });
+
+    const groupedBuckets = [];
+    const groupIndexMap = new Map();
+    for (const project of visibleProjects) {
+      const groupName = (typeof project.group === 'string' && project.group.trim()) ? project.group.trim() : '';
+      if (!groupIndexMap.has(groupName)) {
+        groupIndexMap.set(groupName, groupedBuckets.length);
+        groupedBuckets.push({ label: groupName, items: [] });
+      }
+      groupedBuckets[groupIndexMap.get(groupName)].items.push(project);
+    }
+    const hasGroups = groupedBuckets.some(b => b.label.length > 0);
 %>
 <div class="docmd-project-switcher<%= isCompact ? ' project-compact' : '' %>" data-position="<%= switcherConfig.position %>">
   <button class="project-switcher-toggle" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('selectProject') : 'Select Project' %>">
@@ -37,64 +54,51 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
     <%- renderIcon('chevron-down', { class: 'project-chevron' }) %>
     <% } %>
   </button>
-  <ul class="project-switcher-menu">
-    <% workspace.projects.forEach(project => { 
-      const itemPfx = project.prefix === '/' ? '/' : project.prefix.replace(/\/$/, '');
-      const isCurrentActive = itemPfx === currentPrefix;
-      
-      // Calculate Workspace Base (Domain Root -> Workspace Root)
-      // config.base includes the current project's prefix. We need to strip it to find the workspace root.
-      const normalizedBase = (config.base || '/').replace(/\/?$/, '');
-      // Strip leading '/' from the active prefix so the endsWith/substring
-      // math correctly removes only the project segment, not the separator.
-      const normalizedActivePrefix = currentPrefix.replace(/^\//, '').replace(/\/?$/, '');
-      const workspaceBase = (normalizedActivePrefix && normalizedBase.endsWith(normalizedActivePrefix))
-        ? normalizedBase.substring(0, normalizedBase.length - normalizedActivePrefix.length)
-        : normalizedBase;
+  <ul class="project-switcher-menu<%= hasGroups ? ' has-groups' : '' %>">
+    <% groupedBuckets.forEach((bucket, bucketIdx) => { %>
+      <% if (bucket.label) { %>
+        <li class="project-switcher-group-label<%= bucketIdx > 0 ? ' has-divider' : '' %>" role="presentation"><%= bucket.label %></li>
+      <% } %>
+      <% bucket.items.forEach(project => {
+        const itemPfx = project.prefix === '/' ? '/' : project.prefix.replace(/\/$/, '');
+        const isCurrentActive = itemPfx === currentPrefix;
 
-      const projectPfx = project.prefix.startsWith('/') ? project.prefix : '/' + project.prefix;
+        const normalizedBase = (config.base || '/').replace(/\/?$/, '');
+        const normalizedActivePrefix = currentPrefix.replace(/^\//, '').replace(/\/?$/, '');
+        const workspaceBase = (normalizedActivePrefix && normalizedBase.endsWith(normalizedActivePrefix))
+          ? normalizedBase.substring(0, normalizedBase.length - normalizedActivePrefix.length)
+          : normalizedBase;
 
-      // Route the workspace-switcher link through the SAME bound URL helper
-      // that version/language switchers use (buildAbsoluteUrl). The generator
-      // binds it to the current page's UrlContext, so:
-      //   - non-offline builds: returns the clean absolute path (/search/)
-      //   - offline builds:     returns a file://-safe relative path (./search/index.html)
-      // This is the single source of truth — the template never branches on
-      // isOfflineMode and never computes URLs itself.
-      //
-      // The helper signature is (base, localePrefix, versionPrefix, pagePath).
-      // For workspace switching: base=workspaceBase, locale/version prefixes
-      // are empty (the switcher doesn't change locale or version), and
-      // pagePath is the project's prefix (e.g. 'search/' or '' for root).
-      const projectPagePath = project.prefix === '/' ? '' : projectPfx.replace(/^\//, '').replace(/\/?$/, '/') ;
-      let absoluteHref;
-      if (typeof buildAbsoluteUrl === 'function') {
-        absoluteHref = buildAbsoluteUrl(workspaceBase || '/', '', '', projectPagePath);
-      } else {
-        // Legacy fallback (e.g. when included outside the generator context).
-        absoluteHref = (workspaceBase + projectPfx).replace(/\/{2,}/g, '/') || '/';
-        if (project.prefix !== '/' && !absoluteHref.endsWith('/')) {
-          absoluteHref += '/';
+        const projectPfx = project.prefix.startsWith('/') ? project.prefix : '/' + project.prefix;
+        const projectPagePath = project.prefix === '/' ? '' : projectPfx.replace(/^\//, '').replace(/\/?$/, '/');
+        let absoluteHref;
+        if (typeof buildAbsoluteUrl === 'function') {
+          absoluteHref = buildAbsoluteUrl(workspaceBase || '/', '', '', projectPagePath);
+        } else {
+          absoluteHref = (workspaceBase + projectPfx).replace(/\/{2,}/g, '/') || '/';
+          if (project.prefix !== '/' && !absoluteHref.endsWith('/')) {
+            absoluteHref += '/';
+          }
         }
-      }
-    %>
-    <li>
-      <a href="<%= absoluteHref %>"
-        class="project-switcher-item <%= isCurrentActive ? 'active' : '' %>"
-        data-spa-ignore>
-        <span class="project-title"><%= getProjectLabel(project) %></span>
-        <% if (project.prefix !== '/') { %>
-          <span class="project-prefix"><%= project.prefix %></span>
-        <% } %>
-        <% if (isCurrentActive) { %>
-          <%- renderIcon('check', { class: 'project-check' }) %>
-        <% } %>
-      </a>
-    </li>
+      %>
+      <li>
+        <a href="<%= absoluteHref %>"
+          class="project-switcher-item <%= isCurrentActive ? 'active' : '' %>"
+          data-spa-ignore>
+          <span class="project-title"><%= getProjectLabel(project) %></span>
+          <% if (project.prefix !== '/') { %>
+            <span class="project-prefix"><%= project.prefix %></span>
+          <% } %>
+          <% if (isCurrentActive) { %>
+            <%- renderIcon('check', { class: 'project-check' }) %>
+          <% } %>
+        </a>
+      </li>
+      <% }) %>
     <% }) %>
   </ul>
 </div>
-<% 
+<%
   }
-} 
+}
 %>

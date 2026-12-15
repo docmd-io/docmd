@@ -119,9 +119,23 @@ export class DocmdAIAssistantUI {
       },
       async (pagePath: string) => {
         try {
-          let targetUrl = pagePath;
-          const isHttp = /^https?:\/\//i.test(pagePath);
-          if (isHttp) {
+          const trimmedPath = (pagePath || '').trim();
+          let parsedUrl: URL | null = null;
+          let isExternal = /^https?:\/\//i.test(trimmedPath) || trimmedPath.startsWith('//');
+          if (typeof location !== 'undefined') {
+            try {
+              parsedUrl = new URL(trimmedPath, location.origin);
+              if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+                return { title: pagePath, content: `Error: Unsupported URL protocol for "${pagePath}".` };
+              }
+              isExternal = parsedUrl.origin !== location.origin;
+            } catch {
+              return { title: pagePath, content: `Error: Invalid URL "${pagePath}".` };
+            }
+          }
+
+          let targetUrl = parsedUrl ? parsedUrl.href : trimmedPath;
+          if (isExternal) {
             // Check if external URL fetching is enabled (from docmd.config.json or Cloud Relay override)
             if (!this.fetchExternalUrls) {
               return {
@@ -130,9 +144,39 @@ export class DocmdAIAssistantUI {
               };
             }
 
+            // Block private, loopback, link-local, CGNAT, IPv6 ULA/mapped, and cloud metadata endpoints (CWE-918)
+            const host = parsedUrl ? parsedUrl.hostname.toLowerCase().replace(/^\[|\]$/g, '') : '';
+            const isPrivateHost =
+              !host ||
+              host === 'localhost' ||
+              host.endsWith('.local') ||
+              host.endsWith('.internal') ||
+              host === '::1' ||
+              host === '::' ||
+              host === '0.0.0.0' ||
+              /^::ffff:/i.test(host) ||
+              /^f[cd][0-9a-f]{2}:/i.test(host) ||
+              /^fe[89ab][0-9a-f]:/i.test(host) ||
+              /^127\./.test(host) ||
+              /^10\./.test(host) ||
+              /^0\./.test(host) ||
+              /^169\.254\./.test(host) ||
+              /^192\.168\./.test(host) ||
+              /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+              /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
+              /^\d+$/.test(host) ||
+              /^0x[0-9a-f]+$/i.test(host) ||
+              host === 'metadata.google.internal';
+            if (isPrivateHost) {
+              return {
+                title: pagePath,
+                content: `Error: Blocked private, loopback, or metadata network address "${pagePath}".`
+              };
+            }
+
             // 1. First attempt direct browser fetch (for CORS-enabled endpoints, public APIs, or raw files)
             try {
-              const directRes = await fetch(targetUrl);
+              const directRes = await fetch(targetUrl, { credentials: 'omit', referrerPolicy: 'no-referrer' });
               if (directRes.ok) {
                 const html = await directRes.text();
                 if (typeof DOMParser !== 'undefined') {
@@ -327,6 +371,8 @@ export class DocmdAIAssistantUI {
     if (existingRoot) {
       if (existingRoot.getAttribute('data-lazy-shell') === 'true') {
         existingRoot.remove();
+        // Remove any previously docked lazy bar inside #docmd-toc-ai-slot so duplicates never appear
+        document.querySelectorAll('#docmd-ai-bar-wrap').forEach(el => el.remove());
       } else {
         return;
       }
@@ -337,16 +383,19 @@ export class DocmdAIAssistantUI {
     const cfg = rawCfg;
     const i18n = (window as any).__DOCMD_AI_I18N__ || {};
 
-    const pos = cfg.position || 'bottom-center';
-    const placeholder = cfg.placeholder || i18n['ai.inputPlaceholder'] || 'Ask AI Assistant...';
-    const greeting = cfg.greeting || i18n['ai.greeting'] || 'Hello! Ask me anything about this documentation.';
-    const chatTitle = i18n['ai.chatTitle'] || 'AI Assistant';
-    const clearTitle = i18n['ai.clearChat'] || 'Clear History';
-    const closeTitle = i18n['ai.close'] || 'Close AI Assistant';
+    const allowedPos = ['bottom-center', 'bottom-right', 'bottom-left'];
+    const pos = allowedPos.includes(cfg.position) ? cfg.position : 'bottom-center';
+    const placeholder = this.escapeHtml(cfg.placeholder || i18n['ai.inputPlaceholder'] || 'Ask AI Assistant...');
+    const greeting = this.escapeHtml(cfg.greeting || i18n['ai.greeting'] || 'Hello! Ask me anything about this documentation.');
+    const chatTitle = this.escapeHtml(i18n['ai.chatTitle'] || 'AI Assistant');
+    const clearTitle = this.escapeHtml(i18n['ai.clearChat'] || 'Clear History');
+    const closeTitle = this.escapeHtml(i18n['ai.close'] || 'Close AI Assistant');
+    const poweredBy = this.escapeHtml(i18n['ai.poweredBy'] || 'Powered by docmd assistant');
 
     this.container = document.createElement('div');
     this.container.id = 'docmd-ai-plugin-root';
     this.container.className = `pos-${pos}`;
+    // audit-ignore: all interpolated config/i18n strings are pre-escaped via escapeHtml()
     this.container.innerHTML = `
       <!-- Floating Bottom Prompt Bar -->
       <div class="docmd-ai-bar-wrap" id="docmd-ai-bar-wrap">
@@ -362,13 +411,12 @@ export class DocmdAIAssistantUI {
         </form>
       </div>
 
-      <!-- Floating Sidebar Drawer -->
+      <!-- Floating Sidebar Drawer / Anchored Chat Card -->
       <div class="docmd-ai-drawer" id="docmd-ai-drawer">
         <div class="docmd-ai-drawer-header">
           <div class="docmd-ai-header-left">
             <span class="docmd-ai-status-dot"></span>
             <span class="docmd-ai-title-text">${chatTitle}</span>
-            <!--<span class="docmd-ai-badge-tag">docmd</span>-->
           </div>
           <div class="docmd-ai-header-right">
             <button class="docmd-ai-icon-action" id="docmd-ai-clear-btn" title="${clearTitle}">
@@ -395,11 +443,31 @@ export class DocmdAIAssistantUI {
             </button>
           </form>
           <div class="docmd-ai-footer-branding">
-            <a href="https://docmd.io/assistant/" target="_blank" rel="noopener" class="docmd-ai-footer-link">${i18n['ai.poweredBy'] || 'Powered by docmd assistant'}</a>
+            <a href="https://docmd.io/assistant/" target="_blank" rel="noopener noreferrer" class="docmd-ai-footer-link">${poweredBy}</a>
           </div>
         </div>
       </div>
     `;
+
+    // Synchronously dock the prompt bar into the right TOC rail on Default Template desktop
+    // BEFORE appending to body, so the floating bottom-center bar never flashes or duplicates.
+    const tocSlot = document.getElementById('docmd-toc-ai-slot');
+    const tocSidebar = tocSlot?.closest('.toc-sidebar') as HTMLElement | null;
+    if (
+      tocSlot &&
+      tocSidebar &&
+      document.body.classList.contains('docmd-v2') &&
+      window.innerWidth > 1240
+    ) {
+      const st = getComputedStyle(tocSidebar);
+      if (st.display !== 'none' && st.visibility !== 'hidden') {
+        const barWrap = this.container.querySelector('#docmd-ai-bar-wrap');
+        if (barWrap) {
+          barWrap.classList.add('docmd-ai-bar-docked');
+          tocSlot.appendChild(barWrap);
+        }
+      }
+    }
 
     document.body.appendChild(this.container);
     this.bindEvents();
@@ -408,11 +476,9 @@ export class DocmdAIAssistantUI {
 
 
   private bindEvents(): void {
-    const barWrap = document.getElementById('docmd-ai-bar-wrap');
     const barForm = document.getElementById('docmd-ai-bar-form');
     const barInput = document.getElementById('docmd-ai-bar-input') as HTMLInputElement;
 
-    const drawer = document.getElementById('docmd-ai-drawer');
     const closeBtn = document.getElementById('docmd-ai-close-btn');
     const clearBtn = document.getElementById('docmd-ai-clear-btn');
     const drawerForm = document.getElementById('docmd-ai-drawer-form');
@@ -422,10 +488,13 @@ export class DocmdAIAssistantUI {
       e.preventDefault();
       if (this.isPending) return;
       const query = barInput.value.trim();
-      if (!query) return;
       barInput.value = '';
       this.openDrawer();
-      this.submitQuery(query);
+      if (query) {
+        this.submitQuery(query);
+      } else {
+        drawerInput?.focus();
+      }
     });
 
     closeBtn?.addEventListener('click', () => this.closeDrawer());
@@ -1103,7 +1172,7 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
         <ul class="docmd-ai-unconfigured-list">
           ${featureItemsHtml}
         </ul>
-        <a href="${this.escapeHtml(configUrl)}" target="_blank" rel="noopener" class="docmd-ai-unconfigured-btn">
+        <a href="${this.escapeHtml(/^https?:\/\//i.test(configUrl) ? configUrl : 'https://docmd.io/cloud')}" target="_blank" rel="noopener noreferrer" class="docmd-ai-unconfigured-btn">
           Connect on docmd Cloud →
         </a>
       </div>
@@ -1295,6 +1364,7 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     this.engine.clearHistory();
     const msgs = document.getElementById('docmd-ai-messages');
     if (msgs) {
+      // audit-ignore: renderSuggestionsHtml() escapes all suggestion strings via escapeHtml()
       msgs.innerHTML = `
         <div class="docmd-ai-chat-bubble assistant">
           Conversation cleared. How else can I help you?
@@ -1304,7 +1374,7 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     }
   }
 
-  private appendMsg(sender: 'user' | 'assistant', text: string, save = true): HTMLElement {
+  private appendMsg(sender: 'user' | 'assistant', text: string, _save = true): HTMLElement {
     const msgs = document.getElementById('docmd-ai-messages');
     const div = document.createElement('div');
     div.className = `docmd-ai-chat-bubble ${sender}`;
@@ -1330,7 +1400,9 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     return (raw || '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   private formatMarkdown(raw: string): string {
@@ -1369,6 +1441,11 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     const resolveCanonicalUrl = (href: string): string => {
       if (!href) return '#';
       let targetUrl = href.trim();
+      // Block javascript:, vbscript:, data: schemes (CWE-79)
+      const cleanedScheme = Array.from(targetUrl).filter(ch => ch.charCodeAt(0) > 32).join('');
+      if (/^(?:javascript|vbscript|data):/i.test(cleanedScheme)) {
+        return '#';
+      }
       const subpathBase = (cfg.siteBase || '').replace(/^\/|\/$/g, '');
       const isLocal = typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
 
@@ -1380,17 +1457,30 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
       if (targetUrl.startsWith('#')) return `${siteBaseUrl}${targetUrl}`;
       try {
         const cleanHref = targetUrl.startsWith('/') ? targetUrl.slice(1) : targetUrl;
-        return new URL(cleanHref, siteBaseUrl).href;
+        const resolved = new URL(cleanHref, siteBaseUrl);
+        if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:' && resolved.protocol !== 'mailto:' && resolved.protocol !== 'tel:') {
+          return '#';
+        }
+        return resolved.href;
       } catch {
-        return targetUrl;
+        return '#';
       }
     };
 
-    // Extract code blocks from RAW cleaned markdown BEFORE escapeHtml to prevent double-escaping
+    // Extract code blocks from RAW cleaned markdown BEFORE escapeHtml to prevent double-escaping.
+    // Use a per-call CSPRNG nonce so model output cannot spoof placeholders into attribute contexts (CWE-79 / CWE-338).
     const codeBlocks: string[] = [];
+    const randBuf = new Uint32Array(2);
+    if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+      globalThis.crypto.getRandomValues(randBuf);
+    } else {
+      randBuf[0] = Date.now() >>> 0;
+      randBuf[1] = (performance?.now?.() * 1000) >>> 0;
+    }
+    const cbNonce = `DOCMDCB${randBuf[0].toString(36)}${randBuf[1].toString(36)}`;
     const copySvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>`;
     const renderCodeBlock = (lang: string, code: string) => {
-      const cleanLang = (lang || '').trim().toLowerCase();
+      const cleanLang = this.escapeHtml((lang || '').trim().toLowerCase());
       const langSpan = cleanLang
         ? `<span class="docmd-ai-code-lang">${cleanLang}</span>`
         : `<span class="docmd-ai-code-lang">code</span>`;
@@ -1406,22 +1496,22 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
 
     // Extract code blocks from raw cleaned text (supporting 4-backtick fences to retain nested blocks)
     cleaned = cleaned.replace(/(?:^|\n)([ \t]*)(`{4,}|~{4,})([ \t]*\S*.*)\r?\n([\s\S]*?)\r?\n\1\2[ \t]*(?=\r?\n|$)/g, (_match, _indent, _fence, lang, code) => {
-      const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+      const placeholder = `@@${cbNonce}_${codeBlocks.length}@@`;
       codeBlocks.push(renderCodeBlock(lang.trim(), code));
       return `\n${placeholder}\n`;
     });
     cleaned = cleaned.replace(/(?:^|\n)([ \t]*)(`{3}|~{3})([ \t]*\S*.*)\r?\n([\s\S]*?)\r?\n\1\2[ \t]*(?=\r?\n|$)/g, (_match, _indent, _fence, lang, code) => {
-      const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+      const placeholder = `@@${cbNonce}_${codeBlocks.length}@@`;
       codeBlocks.push(renderCodeBlock(lang.trim(), code));
       return `\n${placeholder}\n`;
     });
     cleaned = cleaned.replace(/(`{3,})(\w+)?[ \t]*\r?\n([\s\S]*?)\1/g, (_match, _fence, lang, code) => {
-      const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+      const placeholder = `@@${cbNonce}_${codeBlocks.length}@@`;
       codeBlocks.push(renderCodeBlock(lang || '', code));
       return placeholder;
     });
     cleaned = cleaned.replace(/(`{3,})(\w+)([ \t]+[^\n][\s\S]*?)\1/g, (_match, _fence, lang, code) => {
-      const placeholder = `__CODE_BLOCK_${codeBlocks.length}__`;
+      const placeholder = `@@${cbNonce}_${codeBlocks.length}@@`;
       codeBlocks.push(renderCodeBlock(lang || '', code));
       return placeholder;
     });
@@ -1523,8 +1613,8 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
     text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
     text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, link) => {
-      const finalUrl = resolveCanonicalUrl(link.trim());
-      return `<a href="${finalUrl}" target="_blank" rel="noopener">${label}</a>`;
+      const finalUrl = this.escapeHtml(resolveCanonicalUrl(link.trim()));
+      return `<a href="${finalUrl}" target="_blank" rel="noopener noreferrer">${label}</a>`;
     });
 
     // Split into blocks by double linebreaks for clean paragraph flow
@@ -1532,23 +1622,24 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     const html = blocks.map(block => {
       const trimmed = block.trim();
       if (!trimmed) return '';
-      if (/^<(?:h3|h4|h5|ul|ol|pre|blockquote|div|table|hr)|__CODE_BLOCK_/i.test(trimmed)) {
+      if (/^<(?:h3|h4|h5|ul|ol|pre|blockquote|div|table|hr)|^@@DOCMDCB/i.test(trimmed)) {
         return trimmed.replace(/\n/g, ' ');
       }
       return `<p>${trimmed.replace(/\n/g, '<br/>')}</p>`;
     }).join('');
 
-    // Restore code blocks
+    // Restore code blocks using callback replacement so `$` sequences in code are never interpreted
     let finalHtml = html;
     codeBlocks.forEach((cb, i) => {
-      finalHtml = finalHtml.replace(`__CODE_BLOCK_${i}__`, cb);
+      finalHtml = finalHtml.replace(`@@${cbNonce}_${i}@@`, () => cb);
     });
 
     // Sanitize local dev server subpath URLs (e.g. convert /beta-test/rust to /rust on localhost)
     const isLocal = typeof location !== 'undefined' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1');
     const subpathBase = (cfg.siteBase || '').replace(/^\/|\/$/g, '');
     if (isLocal && subpathBase && !location.pathname.startsWith('/' + subpathBase)) {
-      finalHtml = finalHtml.replace(new RegExp(`(https?://[^/\\s]+)?/${subpathBase}(/|\\b)`, 'g'), (_m, origin) => {
+      const escapedBase = subpathBase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      finalHtml = finalHtml.replace(new RegExp(`(https?://[^/\\s]+)?/${escapedBase}(/|\\b)`, 'g'), (_m, origin) => {
         return (origin || '') + '/';
       });
     }

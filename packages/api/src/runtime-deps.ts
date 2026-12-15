@@ -49,12 +49,13 @@ import process from 'node:process';
 import { spawn, spawnSync } from 'node:child_process';
 import { isMainThread } from 'node:worker_threads';
 import { TUI } from '@docmd/tui';
+import { findMonorepoRoot, resolveMonorepoPackageEntry } from '@docmd/utils';
 
 const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-// Monorepo root - two levels up from packages/api/dist/
-const __monorepoRoot = path.resolve(__dirname, '..', '..', '..');
+// Monorepo root via centralised workspace-resolver
+const __monorepoRoot = findMonorepoRoot(__dirname) || path.resolve(__dirname, '..', '..', '..');
 
 // ---------------------------------------------------------------------------
 // Strict package-name regex (CWE-78 defence)
@@ -548,9 +549,10 @@ export function installPackages(packages: string[], cwd: string = process.cwd())
       return resolve(true);
     }
     // Strict defense: ensure each package name only contains characters safe for CLI arguments
-    const SAFE_PKG_RE = /^[a-z0-9@/.\-^_*]+$/i;
+    // and never starts with '-' (prevents option/flag injection like --registry=...)
+    const SAFE_PKG_RE = /^(?:@[a-z0-9._-]+\/)?[a-z0-9][a-z0-9._-]*(?:@[a-z0-9.^~*<>=_-]+)?$/i;
     for (const pkg of packages) {
-      if (!SAFE_PKG_RE.test(pkg)) {
+      if (typeof pkg !== 'string' || pkg.startsWith('-') || !SAFE_PKG_RE.test(pkg)) {
         TUI.warn(`Refusing to install unsafe package: ${pkg}`);
         return resolve(false);
       }
@@ -771,21 +773,9 @@ export async function preflightEnsureRuntimeDeps(
     process.cwd() === __monorepoRoot;
 
   const isResolvable = (pkgName: string): boolean => {
-    // 1. Check monorepo source during monorepo dev
-    if (isMonorepoContext) {
-      if (pkgName.startsWith('@docmd/plugin-')) {
-        const id = pkgName.replace('@docmd/plugin-', '');
-        const local = path.resolve(__monorepoRoot, 'packages/plugins', id, 'dist/index.js');
-        if (nativeFs.existsSync(local)) return true;
-      } else if (pkgName.startsWith('@docmd/template-')) {
-        const id = pkgName.replace('@docmd/template-', '');
-        const local = path.resolve(__monorepoRoot, 'packages/templates', id, 'dist/index.js');
-        if (nativeFs.existsSync(local)) return true;
-      } else if (pkgName.startsWith('@docmd/engine-')) {
-        const id = pkgName.replace('@docmd/engine-', '');
-        const local = path.resolve(__monorepoRoot, 'packages/engines', id, 'dist/index.js');
-        if (nativeFs.existsSync(local)) return true;
-      }
+    // 1. Check monorepo source during monorepo dev via centralised workspace-resolver
+    if (isMonorepoContext && resolveMonorepoPackageEntry(pkgName, __dirname)) {
+      return true;
     }
     // 2. Check filesystem walk-up (including @docmd/api's own node_modules
     // tree when running from a global, Docker, or npx installation so

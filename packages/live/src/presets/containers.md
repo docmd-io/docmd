@@ -1,18 +1,34 @@
-## Standard Containers
+## Containers & Callouts
 
-::: callout info "Callout semantic types" icon:info # Container comments starting with # are supported!
-Callouts isolate information that requires attention. Choose from `info`, `tip`, `warning`, `danger`, or `success`.
+::: callout info "Semantic Callouts" icon:info # Inline comments starting with # are supported
+Callouts highlight key notes, warnings, tips, and breaking changes. Choose from `info`, `tip`, `warning`, `danger`, or `success`.
 ::: /callout
 
-::: card "Feature Highlight" icon:sparkles
-Cards give content a distinct frame with optional title and icon. They support buttons, tags, tooltips, and nested Markdown.
+::: grids 2
+::: card "Feature Card" icon:sparkles
+Cards frame rich content with optional icons, inline tags, and bottom-aligned actions.
 
-##### Self-closing containers on dedicated lines don't require closing tags:
-```
-::: button "GitHub Repository" url:"external:https://github.com/docmd-io/docmd" icon:github
-```
-::: button "GitHub Repository" url:"external:https://github.com/docmd-io/docmd" icon:github
-::: tag "Latest Release" style:success icon:check
+::: tag "v0.11.0" style:success icon:check
+::: button "GitHub" url:"external:https://github.com/docmd-io/docmd" icon:github
 ::: /card
 
-> Inline tags ::: tag "Standalone Tag" style:primary icon:star ::: /tag and tooltips ::: tip "Zero-configuration build engine" term:"Hover Tooltip" url:"external:https://docmd.io" ::: /tip use inline closing tags.
+::: card "Inline Widgets" icon:wand-2
+Combine inline tags ::: tag "Zero-Config" style:primary icon:star ::: /tag and interactive tooltips ::: tip "Border-free Default UI v2" term:"Hover Tooltip" url:"external:https://docmd.io" ::: /tip directly inside prose.
+
+::: button "Explore Docs" url:"external:https://docs.docmd.io" icon:book-open
+::: /card
+::: /grids
+
+::: accordion-group exclusive
+::: accordion "How does exclusive accordion mode work?" open
+Opening any item inside `::: accordion-group exclusive` automatically collapses its siblings for clean, compact FAQs.
+::: /accordion
+
+::: accordion "Are collapsible and accordion interchangeable?"
+Yes. `::: accordion` is a first-class alias for `::: collapsible`, so either name works identically across all templates.
+::: /accordion
+
+::: accordion "Can containers be nested?"
+Yes. Place code blocks, lists, tags, buttons, and callouts inside cards, accordions, steps, or tabs.
+::: /accordion
+::: /accordion-group

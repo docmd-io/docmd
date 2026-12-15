@@ -89,7 +89,6 @@ export async function onPostBuild({ config, pages, outputDir, log }: any) {
   // Count per-page "missing type" so the TUI shows ONE summary
   // line instead of N per-page `SKIP` lines. The lint-report.txt still
   // lists every page so detail isn't lost.
-  let missingTypeCount = 0;
 
   if (!config.url) {
     const msg = `OKF: config.url is missing — generated \`source:\` fields will be relative paths only`;
@@ -155,7 +154,6 @@ export async function onPostBuild({ config, pages, outputDir, log }: any) {
 
     if (fallback && warnOnMissingType) {
       warnings.push(`[WARN] missing-type ${pathname}  (using fallback '${defaultType}')`);
-      missingTypeCount++;
     }
 
     const locale = pageLocale(p);

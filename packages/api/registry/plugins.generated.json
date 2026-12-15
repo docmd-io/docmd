@@ -1,7 +1,7 @@
 {
   "$meta": {
     "generator": "scripts/build-plugin-registry.mjs",
-    "packageCount": 20
+    "packageCount": 21
   },
   "ai": {
     "package": "@docmd/plugin-ai",
@@ -229,6 +229,19 @@
       "server"
     ],
     "requiresLiveServer": true
+  },
+  "classic": {
+    "package": "@docmd/template-classic",
+    "description": "Classic docmd documentation template (preserved pre-0.10.4 default layout).",
+    "configKey": "classic",
+    "defaultConfig": "{}",
+    "kind": "template",
+    "displayName": "Classic",
+    "tagline": "The classic pre-0.10.4 docmd documentation layout with fixed left sidebar and clean typography.",
+    "capabilities": [
+      "template"
+    ],
+    "preview": "assets/css/classic.css"
   },
   "summer": {
     "package": "@docmd/template-summer",

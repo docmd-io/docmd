@@ -27,6 +27,8 @@ declare global {
 declare const MiniSearch: any;
 
 (function () {
+    if ((window as any).__docmdSearchLoaded) return;
+    (window as any).__docmdSearchLoaded = true;
     let miniSearch: any = null;
     let isSemanticMode = false;  // Track if semantic search is active
     let isIndexLoaded = false;
@@ -34,7 +36,7 @@ declare const MiniSearch: any;
     let selectedIndex = -1;
     const activeVersionFilters = new Set<string>();
     let globalAllVersions: string[] = [];
-    const globalVersionColors: Record<string, {bg: string, fg: string}> = {};
+    const globalVersionColors: Record<string, {bg: string, fg: string, border?: string, tone?: string}> = {};
 
     function initSearch() {
         const searchModal = document.getElementById('docmd-search-modal') as HTMLElement;
@@ -302,15 +304,34 @@ declare const MiniSearch: any;
 
                 const indexData = await response.json();
                 
-                // Extract all versions globally from the raw MiniSearch index data
+                // Extract all versions globally from the raw MiniSearch index data (newest first)
                 const docs = indexData.storedFields || {};
                 globalAllVersions = [...new Set(Object.values(docs).map((d: any) => d.version).filter(Boolean))] as string[];
-                globalAllVersions.sort();
+                globalAllVersions.sort((a, b) => b.localeCompare(a, undefined, { numeric: true, sensitivity: 'base' }));
 
-                const huePresets = [210, 150, 30, 330, 270, 60, 180, 0];
+                // Monochrome accent shade gradient: latest version = richest solid shade,
+                // older versions step monotonically down to the lightest soft tint of the active template/palette accent.
+                const totalVersions = Math.max(1, globalAllVersions.length);
                 globalAllVersions.forEach((v, i) => {
-                    const hue = huePresets[i % huePresets.length];
-                    globalVersionColors[v] = { bg: `hsl(${hue}, 55%, 92%)`, fg: `hsl(${hue}, 60%, 35%)` };
+                    if (i === 0) {
+                        globalVersionColors[v] = {
+                            bg: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            fg: 'var(--search-solid-fg, #ffffff)',
+                            border: 'var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb))))',
+                            tone: 'solid'
+                        };
+                    } else {
+                        const t = totalVersions <= 2 ? 0.55 : (totalVersions - 1 - i) / (totalVersions - 2);
+                        const bgPct = Math.round(6 + t * 36);      // 42% -> 6%
+                        const borderPct = Math.round(8 + t * 28);  // 36% -> 8%
+                        const fgPct = Math.round(52 + t * 48);     // 100% -> 52%
+                        globalVersionColors[v] = {
+                            bg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${bgPct}%, transparent)`,
+                            fg: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${fgPct}%, var(--text-muted, var(--summer-fg-muted, #64748b)))`,
+                            border: `color-mix(in srgb, var(--search-accent, var(--accent-color, var(--summer-accent, var(--link-color, #2563eb)))) ${borderPct}%, transparent)`,
+                            tone: 'soft'
+                        };
+                    }
                 });
 
                 const CJK_AND_SPACELESS_REGEX = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff66-\uff9f\uac00-\ud7af\u1100-\u11ff\u3130-\u318f\u0e00-\u0e7f\u0e80-\u0eff\u1780-\u17ff\u1000-\u109f\u0f00-\u0fff]/g;
@@ -344,19 +365,20 @@ declare const MiniSearch: any;
             if (!filterContainer) {
                 filterContainer = document.createElement('div');
                 filterContainer.id = 'docmd-global-search-filters';
-                filterContainer.style.cssText = 'padding: 12px 20px 8px 20px; border-bottom: 1px solid var(--docmd-border); display: flex; flex-wrap: wrap; gap: 8px;';
+                filterContainer.className = 'docmd-search-filters';
                 searchResults.parentNode?.insertBefore(filterContainer, searchResults);
             }
 
-            const sanitized = globalAllVersions.map(v => {
+            const sanitized = globalAllVersions.map((v, idx) => {
                 const vc = globalVersionColors[v];
                 const isActive = activeVersionFilters.has(v);
-                const icon = isActive 
-                    ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>` 
-                    : `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>`;
-                return `<span class="search-filter-tag ${isActive ? 'active' : ''}" data-version="${escapeHtml(v)}" style="background:${vc.bg};color:${vc.fg};cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:12px;font-size:11px;border: 1px solid ${isActive ? vc.fg : 'transparent'}; opacity: ${activeVersionFilters.size > 0 && !isActive ? '0.6' : '1'}; transition: all 0.2s;">
-                    ${icon} ${escapeHtml(v)}
-                </span>`;
+                const isDimmed = activeVersionFilters.size > 0 && !isActive;
+                const icon = isActive
+                    ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`
+                    : '';
+                return `<button type="button" class="search-filter-tag${isActive ? ' active' : ''}${isDimmed ? ' dimmed' : ''}" data-version="${escapeHtml(v)}" data-version-rank="${idx}" data-version-tone="${vc.tone || (idx === 0 ? 'solid' : 'soft')}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};--v-border:${vc.border || 'transparent'};background:${vc.bg};color:${vc.fg};border-color:${vc.border || 'transparent'};">
+                    ${icon}<span>${escapeHtml(v)}</span>
+                </button>`;
             }).join('');
             filterContainer.innerHTML = sanitized;
 
@@ -421,8 +443,9 @@ declare const MiniSearch: any;
                 // Sanitize: collapse any accidental double slashes (except after protocol)
                 const linkHref = `${ROOT_PATH}${cleanId}`.replace(/([^:])\/\/+/g, '$1/');
                 const vc = result.version ? globalVersionColors[result.version] : null;
-                const versionBadge = result.version
-                    ? `<div class="search-result-meta"><span class="search-result-version" style="background:${vc!.bg};color:${vc!.fg}">${escapeHtml(result.version)}</span></div>`
+                const vRank = result.version ? Math.max(0, globalAllVersions.indexOf(result.version)) : 0;
+                const versionBadge = result.version && vc
+                    ? `<div class="search-result-meta"><span class="search-result-version" data-version-rank="${vRank}" data-version-tone="${vc.tone || (vRank === 0 ? 'solid' : 'soft')}" style="--v-bg:${vc.bg};--v-fg:${vc.fg};--v-border:${vc.border || 'transparent'};background:${vc.bg};color:${vc.fg};border-color:${vc.border || 'transparent'}">${escapeHtml(result.version)}</span></div>`
                     : '';
                 return `
                     <a href="${linkHref}" class="search-result-item" data-index="${index}">

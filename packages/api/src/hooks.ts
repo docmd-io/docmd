@@ -26,8 +26,8 @@ import nativeFs from 'node:fs';
 import process from 'node:process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { safePath, asUserPath } from '@docmd/utils';
-import type { PluginDescriptor, PluginHooks, PluginModule, Capability, ServerHandle, TemplateHook, TemplateAssetHook, DoctorCheckResult, DoctorContext } from './types.js';
+import { safePath, asUserPath, findMonorepoRoot, resolveMonorepoPackageEntry } from '@docmd/utils';
+import type { PluginDescriptor, PluginHooks, PluginModule, Capability, ServerHandle, TemplateHook, TemplateAssetHook, DoctorCheckResult } from './types.js';
 import {
   loadRuntimeRegistry,
   installRuntimeDep,
@@ -38,8 +38,8 @@ import {
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// Monorepo root - two levels up from packages/api/dist/
-const __monorepoRoot = path.resolve(__dirname, '..', '..', '..');
+// Monorepo root via centralised workspace-resolver
+const __monorepoRoot = findMonorepoRoot(__dirname) || path.resolve(__dirname, '..', '..', '..');
 
 // ---------------------------------------------------------------------------
 // Capability → Hook mapping (§3)
@@ -87,6 +87,7 @@ export const hooks: PluginHooks = {
   onPageReady: [],
   templates: [],
   templateAssets: [],
+  templateMeta: [],
   onDoctorCheck: [],
 };
 
@@ -365,6 +366,8 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
   // the generic plugin/template loader.)
   const isMonorepoContext =
     process.env.DOCMD_TEST === 'true' ||
+    process.env.DOCMD_DEV === 'true' ||
+    process.env.DOCMD_LOCAL === 'true' ||
     process.cwd().startsWith(__monorepoRoot + path.sep) ||
     process.cwd() === __monorepoRoot;
 
@@ -418,6 +421,7 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
   hooks.onPageReady = [];
   hooks.templates = [];
   hooks.templateAssets = [];
+  hooks.templateMeta = [];
   hooks.onDoctorCheck = [];
   pluginErrors.length = 0;
   pluginLoadErrors.length = 0;
@@ -458,18 +462,14 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
     });
   }
 
-  // B'. Auto-include the active template (new in 0.8.7)
-  // If `config.theme.template` is set, make sure the corresponding
-  // `@docmd/template-*` package is in the plugin map. The user does not
-  // need to also list it in `config.plugins`. Explicit user entries win.
-  if (config.theme && config.theme.template) {
-    const tplName = String(config.theme.template).trim();
-    if (tplName) {
-      const resolvedTemplate = resolveTemplateName(tplName);
-      // Only add if not already present (user might have set explicit options).
-      if (!pluginMap.has(resolvedTemplate)) {
-        pluginMap.set(resolvedTemplate, {});
-      }
+  // B'. Auto-include the active template
+  // Supports top-level `config.template` (preferred) and legacy `config.theme.template`.
+  // Built-in 'default' lives in @docmd/ui and needs no external template plugin.
+  const rawActiveTemplate = (config.template || config.theme?.template || '').toString().trim();
+  if (rawActiveTemplate && rawActiveTemplate !== 'default') {
+    const resolvedTemplate = resolveTemplateName(rawActiveTemplate);
+    if (!pluginMap.has(resolvedTemplate)) {
+      pluginMap.set(resolvedTemplate, {});
     }
   }
 
@@ -512,18 +512,9 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
         // binary (e.g. via `node ../docmd/.../docmd.js`) don't accidentally load
         // from the monorepo source and bypass auto-install.
         const isCoreOrMonorepo = isMonorepoContext || (name.startsWith('@docmd/plugin-') && isCorePlugin(name.replace('@docmd/plugin-', '')));
-        if (isCoreOrMonorepo && name.startsWith('@docmd/plugin-')) {
-          const id = name.replace('@docmd/plugin-', '');
-          const localPath = path.resolve(__monorepoRoot, 'packages/plugins', id, 'dist/index.js');
-          if (nativeFs.existsSync(localPath)) {
-            rawModule = await import(pathToFileURL(localPath).href);
-            loadedFromMonorepo = true;
-          }
-        } else if (isMonorepoContext && name.startsWith('@docmd/template-')) {
-          // Templates live under packages/templates/<name>/ in the monorepo.
-          const id = name.replace('@docmd/template-', '');
-          const localPath = path.resolve(__monorepoRoot, 'packages/templates', id, 'dist/index.js');
-          if (nativeFs.existsSync(localPath)) {
+        if ((isCoreOrMonorepo && name.startsWith('@docmd/plugin-')) || (isMonorepoContext && name.startsWith('@docmd/template-'))) {
+          const localPath = resolveMonorepoPackageEntry(name, __dirname);
+          if (localPath) {
             rawModule = await import(pathToFileURL(localPath).href);
             loadedFromMonorepo = true;
           }
@@ -612,20 +603,12 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
           rawModule = reloaded;
         } else {
           // Fallback: if auto-install failed (e.g. pre-release version not yet published on npm),
-          // check if the package is available in the local monorepo
-          const shortName = name.replace(/^@docmd\/(plugin|template)-/, '');
-          const localPluginDir = path.join(__monorepoRoot, 'packages/plugins', shortName);
-          const localTemplateDir = path.join(__monorepoRoot, 'packages/templates', shortName);
-          const fallbackDir = nativeFs.existsSync(localPluginDir) ? localPluginDir : (nativeFs.existsSync(localTemplateDir) ? localTemplateDir : null);
-          if (fallbackDir) {
-            const entryPath = path.join(fallbackDir, 'dist/index.js');
-            if (nativeFs.existsSync(entryPath)) {
-              try {
-                rawModule = await import(pathToFileURL(entryPath).href);
-              } catch {
-                continue;
-              }
-            } else {
+          // check if the package is available in the local monorepo via centralised resolver
+          const entryPath = resolveMonorepoPackageEntry(name, __dirname);
+          if (entryPath) {
+            try {
+              rawModule = await import(pathToFileURL(entryPath).href);
+            } catch {
               continue;
             }
           } else {
@@ -653,6 +636,43 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
       // track load failures so the build can fail
       // loudly instead of silently completing with a missing plugin.
       pluginLoadErrors.push({ plugin: name, message: e.message });
+    }
+  }
+
+  // 3.5. Descriptor-driven template palette/font resolution
+  // Any template (official or custom) can declare `palettes`, `fonts`, and a
+  // single lightweight `paletteCss` on its PluginDescriptor. We load `paletteCss`
+  // automatically ONLY when the site configures a non-default palette or font.
+  const rawPalette = config.theme?.palette;
+  const activePalette = typeof rawPalette === 'string' ? rawPalette.trim().toLowerCase() : (rawPalette && typeof rawPalette === 'object' ? 'custom' : 'default');
+  const activeFont = typeof config.theme?.font === 'string' ? config.theme.font.trim().toLowerCase() : 'default';
+  const hasNonDefaultPalette = Boolean(activePalette && activePalette !== 'default' && activePalette !== 'none' && activePalette !== 'custom');
+  const hasNonDefaultFont = Boolean(activeFont && activeFont !== 'default');
+
+  for (const meta of hooks.templateMeta) {
+    if (hasNonDefaultPalette && meta.palettes.length > 0 && !meta.palettes.includes(activePalette)) {
+      warnOnce(
+        `palette:${meta.name}:${activePalette}`,
+        `Template "${meta.name}" does not declare palette "${activePalette}" (supported: ${meta.palettes.join(', ')}).`
+      );
+    }
+    if (hasNonDefaultFont && meta.fonts.length > 0 && !meta.fonts.includes(activeFont)) {
+      warnOnce(
+        `font:${meta.name}:${activeFont}`,
+        `Template "${meta.name}" does not declare font preset "${activeFont}" (supported: ${meta.fonts.join(', ')}).`
+      );
+    }
+    if (meta.paletteCss && (hasNonDefaultPalette || hasNonDefaultFont)) {
+      const alreadyAdded = hooks.templateAssets.some((a) => a.path === meta.paletteCss);
+      if (!alreadyAdded) {
+        hooks.templateAssets.push({
+          type: 'css',
+          path: meta.paletteCss,
+          priority: meta.maxCssPriority + 1,
+          position: 'head',
+          _pluginName: meta.name,
+        } as TemplateAssetHook);
+      }
     }
   }
 
@@ -907,6 +927,7 @@ function registerPlugin(
   // templateAssets (new in 0.8.7)
   // CSS/JS bundles shipped by a template. Loaded at priority 10 by default
   // so user customCss (priority 15) still wins.
+  let maxTemplateCssPriority = 10;
   if (Array.isArray((plugin as any).templateAssets)) {
     if (hasCapabilityForHook(descriptor, 'templateAssets')) {
       for (const asset of (plugin as any).templateAssets as TemplateAssetHook[]) {
@@ -914,11 +935,15 @@ function registerPlugin(
           TUI.warn(`Plugin "${shortName}" provides a malformed templateAssets[] entry (needs { type, path }) - skipped`);
           continue;
         }
+        const prio = asset.priority !== undefined ? asset.priority : 10;
+        if (asset.type === 'css' && prio > maxTemplateCssPriority) {
+          maxTemplateCssPriority = prio;
+        }
         // Normalise: never mutate the caller's object.
         hooks.templateAssets.push({
           type: asset.type,
           path: asset.path,
-          priority: asset.priority !== undefined ? asset.priority : 10,
+          priority: prio,
           position: asset.position,
           _pluginName: descriptor?.name || shortName,
         } as TemplateAssetHook);
@@ -926,6 +951,17 @@ function registerPlugin(
     } else {
       TUI.warn(`Plugin "${shortName}" exports templateAssets but didn't declare "template" capability - skipped`);
     }
+  }
+
+  // Record descriptor-driven template palette/font metadata (v0.10.4+)
+  if (descriptor && descriptor.capabilities.includes('template')) {
+    hooks.templateMeta.push({
+      name: descriptor.name || shortName,
+      palettes: Array.isArray(descriptor.palettes) ? descriptor.palettes.map((p) => String(p).trim().toLowerCase()) : [],
+      fonts: Array.isArray(descriptor.fonts) ? descriptor.fonts.map((f) => String(f).trim().toLowerCase()) : [],
+      paletteCss: typeof descriptor.paletteCss === 'string' ? descriptor.paletteCss : undefined,
+      maxCssPriority: maxTemplateCssPriority,
+    });
   }
 
   // translations
@@ -1022,7 +1058,8 @@ function registerPlugin(
       const fn = plugin.onBeforeParse;
       hooks.onBeforeParse.push(async (src: string, frontmatter: any, filePath?: string) => {
         try {
-          return await fn(src, frontmatter, filePath) ?? src;
+          const res = await fn(src, frontmatter, filePath);
+          return typeof res === 'string' ? res : src;
         } catch (err: any) {
           const loc = filePath ? ` in ${filePath}` : '';
           TUI.error(`Plugin "${name}" threw in onBeforeParse${loc}`, err.message);
@@ -1041,7 +1078,8 @@ function registerPlugin(
       const fn = plugin.onAfterParse;
       hooks.onAfterParse.push(async (html: string, frontmatter: any, filePath?: string) => {
         try {
-          return await fn(html, frontmatter, filePath) ?? html;
+          const res = await fn(html, frontmatter, filePath);
+          return typeof res === 'string' ? res : html;
         } catch (err: any) {
           const loc = filePath ? ` in ${filePath}` : '';
           TUI.error(`Plugin "${name}" threw in onAfterParse${loc}`, err.message);
@@ -1058,14 +1096,16 @@ function registerPlugin(
   if (typeof (plugin as any).onBeforeBuild === 'function') {
     if (hasCapabilityForHook(descriptor, 'onBeforeBuild')) {
       const fn = (plugin as any).onBeforeBuild;
-      hooks.onBeforeBuild.push(async (ctx: any) => {
+      const wrappedBeforeBuild = async (ctx: any) => {
         try {
           await fn(ctx);
         } catch (err: any) {
           TUI.error(`Plugin "${name}" threw in onBeforeBuild`, err.message);
           pluginErrors.push({ plugin: name, hook: 'onBeforeBuild', message: err.message });
         }
-      });
+      };
+      (wrappedBeforeBuild as any)._pluginName = name;
+      hooks.onBeforeBuild.push(wrappedBeforeBuild);
     } else {
       TUI.warn(`Plugin "${shortName}" exports onBeforeBuild but didn't declare "build" capability - skipped`);
     }

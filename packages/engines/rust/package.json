@@ -1,6 +1,6 @@
 {
   "name": "@docmd/engine-rust",
-  "version": "0.10.3",
+  "version": "0.11.0-beta.0",
   "description": "High-performance Rust native engine for ultra-fast docmd compilation.",
   "type": "module",
   "main": "dist/index.js",
@@ -12,19 +12,19 @@
     }
   },
   "scripts": {
-    "build": "tsc",
-    "postinstall": "node scripts/postinstall.cjs"
+    "build": "tsc"
   },
   "files": [
-    "dist",
-    "scripts",
-    "bin"
+    "dist"
   ],
+  "optionalDependencies": {
+    "@docmd/engine-rust-binaries": "workspace:*"
+  },
   "engines": {
     "node": ">=20.0.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11"
+    "@types/node": "^26.6.12"
   },
   "keywords": [
     "docmd",

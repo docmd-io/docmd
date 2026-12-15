@@ -1,0 +1,188 @@
+/**
+ * --------------------------------------------------------------------
+ * docmd : the zero-config documentation engine.
+ *
+ * @package     @docmd/template-classic
+ * @website     https://docmd.io
+ * @repository  https://github.com/docmd-io/docmd
+ * @license     MIT
+ * @copyright   Copyright (c) 2025-present docmd.io
+ *
+ * [docmd-source] - Please do not remove this header.
+ * --------------------------------------------------------------------
+ */
+
+/* ==========================================================================
+   Classic Template Palettes & Typography Presets
+   Single lightweight CSS custom-property stylesheet loaded automatically
+   via PluginDescriptor.paletteCss when a non-default palette or font is active.
+   ========================================================================== */
+
+/* ── Palette: Sky ────────────────────────────────────────────────────────── */
+:root[data-palette="sky"] {
+  --accent-color: #0097ff;
+  --link-color: #0097ff;
+  --link-color-hover: #0066b2;
+  --bg-color: #ffffff;
+  --text-color: #1a1f36;
+  --text-heading: #1a1f36;
+  --text-muted: #4a5568;
+  --sidebar-bg: #f4f8fc;
+  --sidebar-text: #4a5568;
+  --sidebar-link-active-bg: rgba(0, 151, 255, 0.12);
+  --sidebar-link-active-text: #0066b2;
+  --border-color: #dbeafe;
+  --header-bg: rgba(244, 248, 252, 0.9);
+  --header-border: #dbeafe;
+  --code-bg: rgba(0, 151, 255, 0.08);
+  --code-text: #00497b;
+}
+:root[data-palette="sky"][data-theme="dark"] {
+  --accent-color: #3b82f6;
+  --link-color: #60a5fa;
+  --link-color-hover: #93c5fd;
+  --bg-color: #0f172a;
+  --text-color: #f1f5f9;
+  --text-heading: #f8fafc;
+  --text-muted: #cbd5e1;
+  --sidebar-bg: #0b1120;
+  --sidebar-text: #cbd5e1;
+  --sidebar-link-active-bg: #1e293b;
+  --sidebar-link-active-text: #60a5fa;
+  --border-color: #334155;
+  --header-bg: rgba(15, 23, 42, 0.9);
+  --header-border: #334155;
+  --code-bg: #1e293b;
+  --code-text: #e2e8f0;
+}
+
+/* ── Palette: Ruby ───────────────────────────────────────────────────────── */
+:root[data-palette="ruby"] {
+  --accent-color: #b30000;
+  --link-color: #b30000;
+  --link-color-hover: #8e0000;
+  --bg-color: #ffffff;
+  --text-color: #2d2d2d;
+  --text-heading: #1f1414;
+  --text-muted: #5a5a5a;
+  --sidebar-bg: #faf6f6;
+  --sidebar-text: #5a4a4a;
+  --sidebar-link-active-bg: #f8e7e7;
+  --sidebar-link-active-text: #b30000;
+  --border-color: #e8dede;
+  --header-bg: rgba(255, 255, 255, 0.92);
+  --header-border: #e8dede;
+  --code-bg: #fdf2f2;
+  --code-text: #8e0000;
+  --font-family-heading: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+}
+:root[data-palette="ruby"][data-theme="dark"] {
+  --accent-color: #ff5252;
+  --link-color: #ff6b6b;
+  --link-color-hover: #ff9494;
+  --bg-color: #1a0a0a;
+  --text-color: #f0e8e8;
+  --text-heading: #fff5f5;
+  --text-muted: #c0a8a8;
+  --sidebar-bg: #140808;
+  --sidebar-text: #c0a8a8;
+  --sidebar-link-active-bg: #2a1515;
+  --sidebar-link-active-text: #ff6b6b;
+  --border-color: #3a2020;
+  --header-bg: rgba(26, 10, 10, 0.92);
+  --header-border: #3a2020;
+  --code-bg: #2d1414;
+  --code-text: #ffd4d4;
+}
+:root[data-palette="ruby"] h1,
+:root[data-palette="ruby"] h2,
+:root[data-palette="ruby"] h3 {
+  font-family: var(--font-family-heading);
+}
+:root[data-palette="ruby"] .main-content h1::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-color), #7b1fa2);
+  margin-top: 0.45rem;
+  border-radius: 2px;
+}
+
+/* ── Palette: Retro ──────────────────────────────────────────────────────── */
+:root[data-palette="retro"] {
+  --accent-color: #916400;
+  --link-color: #916400;
+  --link-color-hover: #6e4b00;
+  --bg-color: #fdf6e3;
+  --text-color: #181611;
+  --text-heading: #000000;
+  --text-muted: #575040;
+  --sidebar-bg: #f8f0d8;
+  --sidebar-text: #3b3528;
+  --sidebar-link-active-bg: rgba(217, 151, 0, 0.16);
+  --sidebar-link-active-text: #7d5400;
+  --border-color: #decb99;
+  --border-color-codeblock: #dfc278;
+  --header-bg: rgba(248, 240, 216, 0.94);
+  --header-border: #decb99;
+  --code-bg: #f4ead0;
+  --code-text: #7d5400;
+  --radius-sm: 3px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --font-family-heading: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-palette="retro"][data-theme="dark"] {
+  --accent-color: #33ff33;
+  --link-color: #33ff33;
+  --link-color-hover: #80ff80;
+  --bg-color: #111311;
+  --text-color: #dfe6df;
+  --text-heading: #33ff33;
+  --text-muted: #8a998a;
+  --sidebar-bg: #0a0c0a;
+  --sidebar-text: #9eb09e;
+  --sidebar-link-active-bg: rgba(51, 255, 51, 0.14);
+  --sidebar-link-active-text: #33ff33;
+  --border-color: #1f2e1f;
+  --border-color-codeblock: #253825;
+  --header-bg: rgba(10, 12, 10, 0.94);
+  --header-border: #1f2e1f;
+  --code-bg: #0a0c0a;
+  --code-text: #33ff33;
+}
+:root[data-palette="retro"] h1,
+:root[data-palette="retro"] h2,
+:root[data-palette="retro"] h3,
+:root[data-palette="retro"] .callout-title {
+  font-family: var(--font-family-heading);
+}
+:root[data-palette="retro"] .callout-info .callout-title::before { content: ":: INFO :: "; }
+:root[data-palette="retro"] .callout-warning .callout-title::before { content: ":: WARN :: "; }
+:root[data-palette="retro"] .callout-tip .callout-title::before { content: ":: HINT :: "; }
+:root[data-palette="retro"] .callout-danger .callout-title::before { content: ":: FAIL :: "; }
+:root[data-palette="retro"] .callout-success .callout-title::before { content: ":: PASS :: "; }
+
+/* ── Typography Presets (`theme.font`) ───────────────────────────────────── */
+:root[data-font="editorial"] {
+  --font-family-heading: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+}
+:root[data-font="editorial"] h1,
+:root[data-font="editorial"] h2,
+:root[data-font="editorial"] h3 {
+  font-family: var(--font-family-heading);
+}
+
+:root[data-font="mono"] {
+  --font-family-heading: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+:root[data-font="mono"] h1,
+:root[data-font="mono"] h2,
+:root[data-font="mono"] h3 {
+  font-family: var(--font-family-heading);
+}
+
+:root[data-font="geometric"] {
+  --font-family-sans: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}

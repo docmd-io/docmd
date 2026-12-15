@@ -25,10 +25,53 @@ import path from 'path';
 import os from 'os';
 import crypto from 'crypto';
 
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '../..');
+
 export const CACHE_ROOT = process.env.DOCMD_TEST_CACHE
     ? path.resolve(process.env.DOCMD_TEST_CACHE)
     : path.join(os.tmpdir(), 'docmd-test-cache');
 const CACHE_OFF = process.env.DOCMD_TEST_CACHE_OFF === '1';
+
+let _engineFpCache = null;
+
+/**
+ * Compute a lightweight fingerprint of docmd's own built code & templates so
+ * changing core, parser, plugins, or UI templates automatically invalidates
+ * stale entries in $TMPDIR/docmd-test-cache.
+ */
+function engineFingerprint() {
+    if (_engineFpCache !== null) return _engineFpCache;
+    const h = crypto.createHash('sha256');
+    const dirs = [
+        'packages/ui/templates',
+        'packages/ui/assets',
+        'packages/core/dist',
+        'packages/parser/dist',
+        'packages/api/dist',
+        'packages/templates/classic/dist',
+        'packages/templates/summer/dist',
+    ];
+    const walk = (d) => {
+        if (!fs.existsSync(d)) return;
+        const entries = fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));
+        for (const entry of entries) {
+            const full = path.join(d, entry.name);
+            if (entry.isDirectory()) {
+                walk(full);
+            } else if (entry.isFile()) {
+                const st = fs.statSync(full);
+                h.update(`${path.relative(REPO_ROOT, full)}:${st.size}:${Math.trunc(st.mtimeMs)}\n`);
+            }
+        }
+    };
+    for (const rel of dirs) walk(path.join(REPO_ROOT, rel));
+    _engineFpCache = h.digest('hex');
+    return _engineFpCache;
+}
 
 /**
  * Compute a deterministic snapshot of the test source. Includes every
@@ -71,6 +114,7 @@ function hash(snap) {
     // Sort keys for determinism before hashing — directory walk order
     // is OS-dependent, so bytewise equality needs an explicit sort.
     const sorted = {
+        engine: engineFingerprint(),
         files: Object.fromEntries(
             Object.entries(snap.files).sort(([a], [b]) => a.localeCompare(b))
         ),

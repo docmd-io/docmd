@@ -28,18 +28,42 @@ function unquote(value: string): string {
   return val;
 }
 
+function escapeHtml(raw: string): string {
+  return String(raw || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isSafeHttpUrl(raw: string): URL | null {
+  try {
+    const cleaned = Array.from(raw.trim()).filter((ch) => ch.charCodeAt(0) > 32).join('');
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function renderEmbedHtml(urlStr: string): string {
   const cleanUrl = unquote(urlStr);
+  const parsed = isSafeHttpUrl(cleanUrl);
+  if (!parsed) {
+    return `<div class="docmd-embed-fallback"><span class="docmd-embed-invalid">Invalid embed URL</span></div>`;
+  }
+  const safeHref = escapeHtml(parsed.href);
+  const hostname = escapeHtml(parsed.hostname.replace(/^www\./i, ''));
   try {
-    const embedResult = embed(cleanUrl, { className: 'docmd-embed' });
+    const embedResult = embed(parsed.href, { className: 'docmd-embed' });
     if (embedResult && embedResult.html) {
       return embedResult.html;
     }
-    const url = new URL(cleanUrl);
-    const hostname = url.hostname.replace('www.', '');
-    return `<div class="docmd-embed-fallback"><a href="${cleanUrl}" class="docmd-button docmd-button-external" target="_blank" rel="noopener noreferrer">Open ${hostname} link</a></div>`;
+    return `<div class="docmd-embed-fallback"><a href="${safeHref}" class="docmd-button docmd-button-external" target="_blank" rel="noopener noreferrer">Open ${hostname} link</a></div>`;
   } catch {
-    return `<div class="docmd-embed-fallback"><a href="${cleanUrl}" class="docmd-button docmd-button-external" target="_blank" rel="noopener noreferrer">Open link</a></div>`;
+    return `<div class="docmd-embed-fallback"><a href="${safeHref}" class="docmd-button docmd-button-external" target="_blank" rel="noopener noreferrer">Open ${hostname || 'link'}</a></div>`;
   }
 }
 

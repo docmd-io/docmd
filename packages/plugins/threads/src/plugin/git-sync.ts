@@ -96,10 +96,35 @@ export function createGitSync(opts: NonNullable<ThreadsOptions['git']>, deps: Gi
     await git(['reset', '--hard', `origin/${branch}`]);
   };
 
+  /** Only stage Markdown pages strictly inside `root` (`docsRoot`) or `.threads/*.json` metadata files. */
+  const isStageablePath = (relFile: string): boolean => {
+    let abs: string;
+    try {
+      abs = safePath(cwd, relFile);
+    } catch {
+      return false;
+    }
+    const relToRoot = path.relative(root, abs);
+    if (!relToRoot || relToRoot.startsWith('..') || path.isAbsolute(relToRoot)) return false;
+    try {
+      safePath(root, relToRoot);
+    } catch {
+      return false;
+    }
+    const segs = relToRoot.split(path.sep).filter(Boolean);
+    const ext = path.extname(abs).toLowerCase();
+    if (segs[0] === '.threads') {
+      return ext === '.json';
+    }
+    if (segs.some((s) => s.startsWith('.'))) return false;
+    return ext === '.md' || ext === '.markdown' || ext === '.mdx';
+  };
+
   /** The ones of the change's pages that exist (a page deleted upstream is skipped), then the manifest. */
   const stage = async (meta: PublishMeta) => {
-    const present = meta.files.filter((f) => fs.existsSync(safePath(cwd, f)));
-    const paths = [...present, ...(meta.manifest ? [meta.manifest] : [])];
+    const present = meta.files.filter((f) => isStageablePath(f) && fs.existsSync(safePath(cwd, f)));
+    const manifestPath = meta.manifest && isStageablePath(meta.manifest) ? [meta.manifest] : [];
+    const paths = [...present, ...manifestPath];
     if (paths.length) await git(['add', '-A', '--', ...paths]);
   };
 
@@ -306,8 +331,10 @@ interface CheckoutState {
  * --show-prefix`, with its trailing slash); `docs` is the docs root relative to the project root.
  */
 export function classifyStatus(output: string, where: { prefix?: string; docs?: string } = {}): CheckoutState {
-  const prefix = (where.prefix ?? '').replace(/\/+$/, '');
-  const docs = where.docs === '.' ? '' : (where.docs ?? '').replace(/^\.\//, '').replace(/\/+$/, '');
+  let prefix = where.prefix ?? '';
+  while (prefix.endsWith('/')) prefix = prefix.slice(0, -1);
+  let docs = where.docs === '.' ? '' : (where.docs ?? '').replace(/^\.\//, '');
+  while (docs.endsWith('/')) docs = docs.slice(0, -1);
   const rel = (p: string) => (prefix ? path.posix.relative(prefix, p) : p);
   const under = (p: string, dir: string) => !dir || p.startsWith(`${dir}/`);
   const isContent = (p: string): boolean => {

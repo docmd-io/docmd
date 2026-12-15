@@ -125,9 +125,20 @@ export const nextLink = (sent: string | false | null | undefined, current: strin
  * `link` is the resolved setting (see nextLink); undefined leaves the entry without one.
  */
 export function headerProfile(payload: Record<string, unknown>, caller: Caller, link?: string | false): { name: string; avatarUrl: string; link?: string | false } {
+  let avatarUrl = caller.avatarUrl;
+  if (typeof payload.avatarUrl === 'string') {
+    const trimmed = payload.avatarUrl.trim();
+    if (trimmed === '') {
+      avatarUrl = '';
+    } else if (trimmed.length <= LINK_MAX && isHttpUrl(trimmed)) {
+      avatarUrl = trimmed;
+    } else {
+      throw new ThreadsError('invalid', `threads:upsert-author: avatarUrl must be empty or an http(s) URL of at most ${LINK_MAX} characters`);
+    }
+  }
   return {
     name: payload.name as string,
-    avatarUrl: typeof payload.avatarUrl === 'string' ? payload.avatarUrl.trim() : caller.avatarUrl,
+    avatarUrl,
     ...(link === undefined ? {} : { link }),
   };
 }

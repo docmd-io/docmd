@@ -22,7 +22,7 @@ import crypto from 'crypto';
 const execFileAsync = promisify(execFile);
 import { fileURLToPath } from 'url';
 
-import type { PluginDescriptor, PageContext, Engine } from '@docmd/api';
+import type { PluginDescriptor, Engine } from '@docmd/api';
 
 // ---------------------------------------------------------------------------
 // Engine Integration

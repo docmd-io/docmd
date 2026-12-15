@@ -78,7 +78,11 @@
 export const SELF_CLOSING_CONTAINER_NAMES: ReadonlySet<string> = new Set([
   'button',
   'tag',
-  'embed'
+  'embed',
+  'blogs',
+  'blog',
+  'articles',
+  'article'
 ]);
 
 /**
@@ -169,10 +173,22 @@ export function classifyLine(line: string): ClassifiedLine {
   }
   let rest = trimmed.slice(colonCount).trim();
 
-  // Strip inline comments (# ...) if preceded by space or tab
-  const commentIdx = rest.search(/(^|\s+)#.*/);
-  if (commentIdx !== -1) {
-    rest = rest.slice(0, commentIdx).trim();
+  // Strip inline comments (# ...) if preceded by start/whitespace, but NEVER strip CSS #hex colors (e.g. ::: color #0369a1 "..." /:::)
+  // Linear scan avoids any regex backtracking on repeated whitespace (CWE-1333)
+  let searchPos = 0;
+  while (searchPos < rest.length) {
+    const hashIdx = rest.indexOf('#', searchPos);
+    if (hashIdx === -1) break;
+    const precededByBoundary = hashIdx === 0 || /\s/.test(rest[hashIdx - 1]);
+    if (precededByBoundary) {
+      const afterHash = rest.slice(hashIdx + 1);
+      const isHexColor = /^[0-9a-fA-F]{3,8}(?:$|[\s"'])/.test(afterHash);
+      if (!isHexColor) {
+        rest = rest.slice(0, hashIdx).trim();
+        break;
+      }
+    }
+    searchPos = hashIdx + 1;
   }
 
   // Strip extra colons left at start of rest (e.g. from 4+ colon closes like ::::/tag)

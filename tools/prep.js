@@ -57,7 +57,7 @@
  * --------------------------------------------------------------------
  */
 
-const { execSync } = require('child_process');
+const { execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 
 process.env.DOCMD_TEST = 'true';
@@ -114,22 +114,21 @@ function addStat(label, value, severity = 'ok') {
     stats.push({ label, value, severity });
 }
 
-// ── TUI design tokens (no emojis, only [WAIT] / [DONE] / [ FAIL ]) ──
+// ── TUI design tokens (minimal accent + semantic green/yellow/red/dim) ──
 const C = {
     reset:  '\x1b[0m',
     bold:   '\x1b[1m',
     dim:    '\x1b[2m',
-    blue:   '\x1b[34m',
-    cyan:   '\x1b[36m',
+    accent: '\x1b[38;5;39m',
+    blue:   '\x1b[38;5;39m',
+    cyan:   '\x1b[38;5;39m',
     green:  '\x1b[32m',
     yellow: '\x1b[33m',
     red:    '\x1b[31m'
 };
 
 // ── TUI primitives ────────────────────────────────────────────────────
-// section() and footer() pair up to produce exactly one blank line
-// between groups: footer ends with \n, section starts without \n.
-function section(label, color = C.cyan) {
+function section(label, color = C.accent) {
     console.log(`\n${color}${C.bold}${label.toUpperCase()}${C.reset}\n`);
 }
 
@@ -139,7 +138,7 @@ function footer() {
 
 function startStep(label) {
     const text = `${C.dim}${label}${C.reset}`;
-    const tag = `${C.blue}[ WAIT ]${C.reset}`;
+    const tag = `${C.accent}[ WAIT ]${C.reset}`;
     process.stdout.write(`${tag} ${text}\n`);
     return { label, startMs: Date.now(), text };
 }
@@ -154,7 +153,9 @@ function finishStep(s, status, summary) {
             ? `${C.yellow}[ WARN ]${C.reset}`
             : `${C.red}[ FAIL ]${C.reset}`;
     const sumTxt = summary ? `  ${C.dim}${summary}${C.reset}` : '';
-    process.stdout.write('\x1b[1A\x1b[2K');
+    if (process.stdout.isTTY) {
+        process.stdout.write('\x1b[1A\x1b[2K');
+    }
     process.stdout.write(
         `${tag} ${s.text.padEnd(52)} ${C.dim}${t}${C.reset}${sumTxt}\n`
     );
@@ -162,16 +163,15 @@ function finishStep(s, status, summary) {
 
 
 
-function run(cmd, opts = {}) {
-    // opts.silent   — when true (default), suppress output unless cmd failed.
-    // opts.capture  — return stdout/stderr as strings; never stream to the TUI.
-    //                 Used by collapsed-mode test steps so we can parse a
-    //                 summary line instead of dumping hundreds of test logs.
+function run(bin, cmdArgs = [], opts = {}) {
+    // opts.silent   - when true (default), suppress output unless cmd failed.
+    // opts.capture  - return stdout/stderr as strings; never stream to the TUI.
     // The function never calls process.exit; callers inspect `result.ok`.
     const silent  = opts.silent  !== false;
     const capture = opts.capture === true;
     try {
-        const out = execSync(cmd, {
+        const out = execFileSync(bin, cmdArgs, {
+            cwd: opts.cwd || process.cwd(),
             stdio: capture
                 ? ['ignore', 'pipe', 'pipe']
                 : (silent ? 'ignore' : 'inherit'),
@@ -198,15 +198,47 @@ function deepWipe() {
     const bins = ['docmd', 'docmd-live'];
     for (const bin of bins) {
         try {
-            const paths = execSync(`which -a ${bin}`, { stdio: 'pipe' })
+            const paths = execFileSync('which', ['-a', bin], { stdio: 'pipe' })
                 .toString().split('\n').filter(Boolean);
             for (const p of paths) {
                 try { if (fs.existsSync(p)) fs.unlinkSync(p); }
                 catch {
-                    try { execSync(`rm -f "${p}"`, { stdio: 'ignore' }); } catch { /* ignore */ }
+                    try { fs.rmSync(p, { force: true }); } catch { /* ignore */ }
                 }
             }
         } catch { /* ignore which failure */ }
+    }
+}
+
+function cleanMonorepoArtifacts(isHard) {
+    const removeIfExists = (target) => {
+        try { fs.rmSync(target, { recursive: true, force: true }); } catch { /* ignore */ }
+    };
+    const walkCleanPackages = (baseDir) => {
+        if (!fs.existsSync(baseDir)) return;
+        for (const entry of fs.readdirSync(baseDir, { withFileTypes: true })) {
+            if (!entry.isDirectory()) continue;
+            const full = path.join(baseDir, entry.name);
+            if (fs.existsSync(path.join(full, 'package.json'))) {
+                removeIfExists(path.join(full, 'dist'));
+                removeIfExists(path.join(full, 'public'));
+                removeIfExists(path.join(full, 'site'));
+                if (isHard) removeIfExists(path.join(full, 'node_modules'));
+            } else {
+                walkCleanPackages(full);
+            }
+        }
+    };
+    walkCleanPackages(path.join(monorepoRoot, 'packages'));
+    removeIfExists(path.join(monorepoRoot, '_playground', 'local-tars'));
+    if (isHard) {
+        removeIfExists(path.join(monorepoRoot, 'node_modules'));
+        removeIfExists(path.join(monorepoRoot, '_playground', 'node_modules'));
+    }
+    for (const f of fs.readdirSync(monorepoRoot)) {
+        if (f.endsWith('.tsbuildinfo') || f.startsWith('temp-')) {
+            removeIfExists(path.join(monorepoRoot, f));
+        }
     }
 }
 
@@ -214,7 +246,7 @@ function runLint() {
     const s = startStep('Running eslint over monorepo');
     // eslint exits non-zero on errors — JSON is still on stdout. run()
     // never exits the process, so we can collect the lint output cleanly.
-    const result = run('pnpm -s exec eslint . --format json', { capture: true });
+    const result = run('pnpm', ['-s', 'exec', 'eslint', '.', '--format', 'json'], { capture: true });
 
     let errors = 0, warnings = 0;
     const details = [];
@@ -254,15 +286,34 @@ function runLint() {
 }
 
 function runSecurityAudit() {
+    // 1. Static CodeQL-aligned AST Security, Privacy, Supply-Chain & Workflow Audit (offline-capable)
+    {
+        const sStatic = startStep('Static security & privacy audit (CodeQL AST)');
+        const staticRes = run(process.execPath, ['tools/security-audit.mjs', '--skip-header'], { capture: true });
+        if (staticRes.ok) {
+            finishStep(sStatic);
+            addStat('Security · static', '0 findings (lite-audit)', 'ok');
+        } else {
+            finishStep(sStatic, 'fail', 'findings detected');
+            addStat('Security · static', 'findings detected', 'fail');
+            const lines = (staticRes.stdout || staticRes.stderr || '').split('\n').filter(l => l.trim());
+            addIssue('error', 'Security Audit (Static)', 'Static security/privacy findings detected', [
+                'run `pnpm security` for full details',
+                ...lines.slice(0, 20)
+            ]);
+        }
+    }
+
+    // 2. Dependency CVE Audit via pnpm
     const s = startStep('Auditing dependencies for high/critical CVEs');
-    const result = run('pnpm audit --audit-level=high', { capture: true });
+    const result = run('pnpm', ['audit', '--audit-level=high'], { capture: true });
 
     if (result.ok) {
         finishStep(s);
-        addStat('Security Audit', '0 high/critical vulnerabilities', 'ok');
+        addStat('Security · deps', '0 high/critical vulnerabilities', 'ok');
     } else {
         finishStep(s, 'fail', 'vulnerabilities detected');
-        addStat('Security Audit', 'high/critical CVEs found', 'fail');
+        addStat('Security · deps', 'high/critical CVEs found', 'fail');
         const lines = (result.stdout || result.stderr || '').split('\n').filter(l => l.trim());
         addIssue('error', 'Security Audit', 'High or critical dependency vulnerabilities detected', [
             'run `pnpm audit` for full vulnerability advisory details',
@@ -271,15 +322,11 @@ function runSecurityAudit() {
     }
 }
 
-function runTestStep(label, cmd, statLabel = label) {
+function runTestStep(label, bin, cmdArgs, statLabel = label) {
     const s = startStep(label);
 
-    // --expand / --verbose / --full: stream the raw output as before.
-    // The finish line rewrites with [DONE] / [FAIL] depending on the
-    // exit code. This is the only mode where the operator sees the
-    // runner's own per-section TUI.
     if (verbose || expand) {
-        const result = run(cmd, { silent: false });
+        const result = run(bin, cmdArgs, { silent: false });
         if (result.ok) finishStep(s);
         else {
             finishStep(s, 'fail');
@@ -289,45 +336,63 @@ function runTestStep(label, cmd, statLabel = label) {
         return;
     }
 
-    const { spawn } = require('child_process');
-    const child = spawn(cmd, { shell: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(bin, cmdArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const isTTY = Boolean(process.stdout.isTTY);
     let stdoutBuf = '';
     let stderrBuf = '';
     let lineBuf = '';
-    let numProgressLines = 0;
-    // Print progress markers line-by-line as the runner emits them.
-    // We listen on stdout for `┌─ <name>` headers and surface those as
-    // small markers under the step's WAIT line, without scrolling or
-    // hiding the eventual verdict. The whole line buffer is preserved
-    // for the failure-tail replay below.
+    let failedLines = 0;
+    let barDrawn = false;
+
+    const renderProgressBar = (done, total, pctNum, currentLabel) => {
+        if (!isTTY) return;
+        const barWidth = 20;
+        const filled = Math.max(0, Math.min(barWidth, Math.round((pctNum / 100) * barWidth)));
+        const bar = `${C.accent}${'█'.repeat(filled)}${C.dim}${'░'.repeat(barWidth - filled)}${C.reset}`;
+        const pctStr = String(pctNum).padStart(3) + '%';
+        const counter = total > 0 ? `${done}/${total}` : '';
+        const prefix = `  ${bar} ${pctStr}${counter ? `  ${counter}` : ''} · `;
+        const cols = process.stdout.columns || 80;
+        const maxLabel = Math.max(12, cols - 42);
+        const trimmed = currentLabel.length > maxLabel
+            ? currentLabel.slice(0, maxLabel - 1) + '…'
+            : currentLabel;
+        process.stdout.write(`\r\x1b[2K${prefix}${C.dim}${trimmed}${C.reset}`);
+        barDrawn = true;
+    };
+
     const onChunk = (chunk, isErr) => {
-        const buf = (isErr ? stderrBuf : stdoutBuf);
-        const target = isErr ? 'stderr' : 'stdout';
-        // Append to both the chunk stream and the line buffer.
         const text = chunk.toString();
         if (isErr) stderrBuf += text; else stdoutBuf += text;
         lineBuf += text;
-        // Drain complete lines and surface only the section headers.
         let nl;
         while ((nl = lineBuf.indexOf('\n')) !== -1) {
             const line = lineBuf.slice(0, nl);
             lineBuf = lineBuf.slice(nl + 1);
-            // Strip ANSI color codes before matching — the runner wraps every
-            // section header in CYAN(...) so the literal output begins with
-            // an escape sequence, not whitespace or the box-drawing char.
             // eslint-disable-next-line no-control-regex
             const stripped = line.replace(/\x1b\[[0-9;]*m/g, '');
-            const m = stripped.match(/^\s*┌─\s+(.+?)\s*$/) ||
-                      stripped.match(/^\s*\[\s*\d+\/\d+\]\s*\(\s*(\d+%)\)\s*\[\s*PASS\s*\]\s+(.+?)\s*•/);
+            const m = stripped.match(/^\s*\[\s*(\d+)\/(\d+)\]\s*\(\s*(\d+)%\)\s*\[\s*(PASS|FAIL)\s*\]\s+(.+?)\s*•/);
             if (m) {
-                const label = m[2] ? `${m[2].trim()} (${m[1]})` : m[1].trim();
-                // Print as a small progress marker under the WAIT line.
-                // Use a subtle "next" arrow so the operator knows it's
-                // progress, not a new step.
-                process.stdout.write(
-                    `${C.dim}│   ${C.cyan}→${C.reset} ${C.dim}${label}${C.reset}\n`
-                );
-                numProgressLines++;
+                const done = Number(m[1]);
+                const total = Number(m[2]);
+                const pctNum = Number(m[3]);
+                const isFail = m[4] === 'FAIL';
+                const itemLabel = m[5].trim();
+                if (isFail) {
+                    if (barDrawn) {
+                        process.stdout.write('\r\x1b[2K');
+                        barDrawn = false;
+                    }
+                    process.stdout.write(`  ${C.red}✕${C.reset} ${C.red}${itemLabel}${C.reset}\n`);
+                    failedLines++;
+                } else {
+                    renderProgressBar(done, total, pctNum, itemLabel);
+                }
+            } else {
+                const legacy = stripped.match(/^\s*┌─\s+(.+?)\s*$/);
+                if (legacy) {
+                    renderProgressBar(0, 0, 0, legacy[1].trim());
+                }
             }
         }
     };
@@ -351,24 +416,30 @@ function runTestStep(label, cmd, statLabel = label) {
             } else {
                 summary = `failed (exit ${exitCode})`;
                 addStat(statLabel, summary, 'fail');
-                addIssue('error', label, 'test command failed', [
-                    `runner exited with status ${exitCode}`,
+                // eslint-disable-next-line no-control-regex
+                const stripAnsi = (str) => str.replace(/\x1b\[[0-9;]*m/g, '');
+                const outLines = stripAnsi(stdoutBuf).split('\n').filter(Boolean);
+                const errLines = stripAnsi(stderrBuf).split('\n').filter(Boolean);
+                const failIdx = outLines.findIndex((l) => /^Failures:/.test(l.trim()));
+                const failMarkers = outLines.filter((l) => /\[\s*FAIL\s*\]|❌/.test(l));
+                const extracted = failIdx !== -1
+                    ? [...failMarkers, ...outLines.slice(failIdx)]
+                    : (failMarkers.length > 0 ? failMarkers : outLines.slice(-20));
+                addIssue('error', label, `runner exited with status ${exitCode}`, [
                     're-run with --expand to see the full failure output inline',
-                    '--- last 30 lines of captured stdout ---',
-                    ...stdoutBuf.split('\n').slice(-30),
-                    '--- last 30 lines of captured stderr ---',
-                    ...stderrBuf.split('\n').slice(-30),
+                    ...extracted,
+                    ...(errLines.length > 0 ? ['--- stderr ---', ...errLines.slice(-15)] : []),
                 ]);
             }
 
             const sumTxt = summary ? `  ${C.dim}${summary}${C.reset}` : '';
-            const linesUp = numProgressLines + 1;
-            process.stdout.write(`\x1b[${linesUp}A\r`);
-            process.stdout.write('\x1b[2K');
-            process.stdout.write(`${tag} ${s.text.padEnd(52)} ${C.dim}${t}${C.reset}${sumTxt}\n`);
-            if (numProgressLines > 0) {
-                process.stdout.write(`\x1b[${numProgressLines}B`);
+            if (barDrawn) {
+                process.stdout.write('\r\x1b[2K');
             }
+            if (isTTY && failedLines === 0) {
+                process.stdout.write('\x1b[1A\x1b[2K');
+            }
+            process.stdout.write(`${tag} ${s.text.padEnd(52)} ${C.dim}${t}${C.reset}${sumTxt}\n`);
             resolve();
         });
     });
@@ -405,7 +476,7 @@ function printSummary() {
     const errors   = issues.filter(i => i.severity === 'error').length;
     const warnings = issues.filter(i => i.severity === 'warning').length;
     const color    = errors > 0 ? C.red : C.yellow;
-    const head     = `Issues — ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}`;
+    const head     = `Issues: ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}`;
     section(head, color);
 
     const bySection = new Map();
@@ -420,7 +491,7 @@ function printSummary() {
         console.log(`${tag} ${C.bold}${name}${C.reset}`);
         for (const item of items) {
             console.log(`  ${item.message}`);
-            const detailCap = 8;
+            const detailCap = 16;
             for (const detail of item.details.slice(0, detailCap)) {
                 console.log(`    ${C.dim}${detail}${C.reset}`);
             }
@@ -450,19 +521,19 @@ function runDockerCheck() {
     const s = startStep('Checking Docker availability');
     let hasDocker = '';
     try {
-        hasDocker = execSync('which docker 2>/dev/null', {
+        hasDocker = execFileSync('which', ['docker'], {
             encoding: 'utf8',
-            stdio: ['pipe', 'pipe', 'pipe']
+            stdio: ['pipe', 'pipe', 'ignore']
         }).trim();
     } catch { /* not installed */ }
 
     if (!hasDocker && !process.env.DOCKER_HOST) {
         finishStep(s, 'warn');
-        addStat('Docker', 'not installed — skipped', 'warn');
+        addStat('Docker', 'not installed · skipped', 'warn');
         return;
     }
     try {
-        const version = execSync('docker --version', { encoding: 'utf8', stdio: ['pipe', 'pipe'] }).trim();
+        const version = execFileSync('docker', ['--version'], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
         finishStep(s, 'done');
         addStat('Docker', version.replace('Docker version ', 'Docker '), 'ok');
     } catch {
@@ -477,19 +548,27 @@ function runDockerCheck() {
 // (rather than calling `node tools/status.js start:reset`) because
 // that helper opens a section frame which we don't want prep.js
 // to inherit. prep.js owns its own section boundaries.
-const LOGO = '\n'
-    + '    _                 _ \n'
-    + '  _| |___ ___ _____ _| |\n'
-    + ' | . | . |  _|     | . |\n'
-    + ' |___|___|___|_|_|_|___|\n';
-console.log(`${C.blue}${LOGO}${C.reset}`);
-console.log(`${C.dim} Monorepo Maintenance Pipeline ${C.reset}\n`);
+const rootPkg = JSON.parse(fs.readFileSync(path.join(monorepoRoot, 'package.json'), 'utf8'));
+const LOGO_LINES = [
+    '    _                 _ ',
+    '  _| |___ ___ _____ _| |',
+    ' | . | . |  _|     | . |',
+    ' |___|___|___|_|_|_|___|'
+];
+const sep = `  ${C.dim}│${C.reset}  `;
+console.log(
+    '\n' +
+    `${C.accent}${LOGO_LINES[0]}${C.reset}\n` +
+    `${C.accent}${LOGO_LINES[1]}${C.reset}${sep}${C.bold}v${rootPkg.version}${C.reset}\n` +
+    `${C.accent}${LOGO_LINES[2]}${C.reset}${sep}${C.dim}prep${C.reset}\n` +
+    `${C.accent}${LOGO_LINES[3]}${C.reset}${sep}${C.dim}maintenance pipeline${C.reset}\n`
+);
 
 // Section 1: Setup
 section('Setup', C.blue);
 {
     const s = startStep('Stopping active servers');
-    const r = run('pnpm -s stop');
+    const r = run('pnpm', ['-s', 'stop']);
     if (r.ok) finishStep(s);
     else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Setup', `pnpm stop failed (exit ${r.status})`, []); }
 }
@@ -497,8 +576,8 @@ section('Setup', C.blue);
     const s = startStep('Wiping global docmd binaries');
     const pkgs = ['@docmd/core', '@docmd/monorepo', 'docmd', 'docmd-live'];
     for (const pkg of pkgs) {
-        try { execSync('npm uninstall -g ' + pkg + ' -s', { stdio: 'ignore' }); } catch { /* ignore */ }
-        try { execSync('pnpm uninstall -g ' + pkg + ' -s', { stdio: 'ignore' }); } catch { /* ignore */ }
+        try { execFileSync('npm', ['uninstall', '-g', pkg, '-s'], { stdio: 'ignore' }); } catch { /* ignore */ }
+        try { execFileSync('pnpm', ['uninstall', '-g', pkg, '-s'], { stdio: 'ignore' }); } catch { /* ignore */ }
     }
     deepWipe();
     finishStep(s);
@@ -506,16 +585,12 @@ section('Setup', C.blue);
 {
     const isHard = args.includes('--hard') || args.includes('--clean-all');
     const s = startStep(isHard ? 'Cleaning monorepo (hard reset)' : 'Cleaning monorepo build artifacts');
-    const cleanCmd = isHard
-        ? 'pnpm -s clean'
-        : 'rm -rf packages/*/dist packages/plugins/*/dist packages/engines/*/dist packages/*/public packages/plugins/*/public packages/*/site packages/plugins/*/site packages/engines/rust/native/bin/*.node *.tsbuildinfo temp-* _playground/local-tars >/dev/null 2>&1 || true';
-    const r = run(cleanCmd);
-    if (r.ok) finishStep(s);
-    else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Setup', `clean failed (exit ${r.status})`, []); }
+    cleanMonorepoArtifacts(isHard);
+    finishStep(s);
 }
 {
     const s = startStep('Verifying monorepo dependencies');
-    const r = run('pnpm install --frozen-lockfile --prefer-offline');
+    const r = run('pnpm', ['install', '--frozen-lockfile', '--prefer-offline']);
     if (r.ok) finishStep(s);
     else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Setup', `pnpm install failed (exit ${r.status})`, []); }
 }
@@ -544,7 +619,7 @@ footer(C.blue);
 section('Build', C.cyan);
 {
     const s = startStep('Building all packages (pnpm -r run build)');
-    const r = run('pnpm -r run build');
+    const r = run('pnpm', ['-r', 'run', 'build']);
     if (r.ok) finishStep(s);
     else { finishStep(s, 'fail', `exit ${r.status}`); addIssue('error', 'Build', `pnpm -r run build failed (exit ${r.status})`, []); }
 }
@@ -567,11 +642,11 @@ footer(C.cyan);
         addStat('Tests · runner.js', 'skipped (--skip-tests)', 'ok');
     } else {
         const only = args.find((a) => a.startsWith('--only='));
-        const runnerArgs = only ? ' ' + only : '';
+        const runnerArgs = ['tests/runner.js', ...(only ? [only] : [])];
         // The categorised runner covers all monorepo unit, contract,
         // security, plugin, and feature integration suites in a single pass.
         await runTestStep('Categorised test suite (tests/runner.js)',
-            'node tests/runner.js' + runnerArgs, 'Tests · runner.js');
+            process.execPath, runnerArgs, 'Tests · runner.js');
     }
     footer(C.blue);
     // Continue the rest of the pipeline now that the async test step
@@ -594,7 +669,7 @@ if (skipTests) {
     addStat('Consumer Sim', 'skipped (--skip-tests)', 'ok');
 } else {
     const s = startStep('Regenerating tarballs (sim.mjs --regen-tars)');
-    const r = run('node tools/sim.mjs --source _playground --regen-tars --skip-monorepo-build');
+    const r = run(process.execPath, ['tools/sim.mjs', '--source', '_playground', '--regen-tars', '--skip-monorepo-build']);
     if (r.ok) {
         finishStep(s, 'done', 'tars written to _playground/local-tars/');
         addStat('Consumer Sim', 'tarballs regenerated', 'ok');
@@ -619,7 +694,7 @@ if (args.includes('--link')) {
     section('Link', C.blue);
     const s = startStep('Linking @docmd/core globally');
     try {
-        execSync('npm link --silent', {
+        execFileSync('npm', ['link', '--silent'], {
             cwd: require('path').join(process.cwd(), 'packages/core'),
             stdio: 'ignore'
         });

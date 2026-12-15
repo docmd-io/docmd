@@ -29,7 +29,7 @@ import { VariableRegistry, interpolateVariables, type VariableContext } from './
 // future refactor of the parser pipeline cannot accidentally re-introduce them.
 const DANGEROUS_URL_SCHEMES = new Set([
   'javascript:',
-  'data:text/html',
+  'data:',
   'vbscript:',
   'file:'
 ]);
@@ -42,11 +42,66 @@ const DANGEROUS_URL_SCHEMES = new Set([
 const PLAIN_TEXT_LANGUAGES = new Set(['plaintext', 'text', 'txt', 'none', 'raw', 'nohighlight', 'no-highlight']);
 
 function isDangerousHref(href: string): boolean {
-  const lower = href.trim().toLowerCase();
+  let cleaned = '';
+  for (let i = 0; i < href.length; i++) {
+    if (href.charCodeAt(i) > 32) cleaned += href[i];
+  }
+  const lower = cleaned.toLowerCase();
   for (const prefix of DANGEROUS_URL_SCHEMES) {
     if (lower.startsWith(prefix)) return true;
   }
   return false;
+}
+
+/**
+ * Mask `::: threads` blocks before variable interpolation so user-authored
+ * discussion comments cannot interpolate `{{ env.* }}`, `{{ frontmatter.* }}`,
+ * or `{{ user.* }}` expressions into rendered HTML.
+ */
+function interpolateExcludingThreads(
+  markdown: string,
+  registry: VariableRegistry,
+  varContext: VariableContext
+): string {
+  if (!markdown || !markdown.includes('{{')) return markdown;
+  if (!/^[ \t]*:::\s*threads\b/m.test(markdown)) {
+    return interpolateVariables(markdown, registry, varContext);
+  }
+  const lines = markdown.split('\n');
+  const maskedBlocks: string[] = [];
+  const outLines: string[] = [];
+  const randBuf = new Uint32Array(2);
+  globalThis.crypto.getRandomValues(randBuf);
+  const nonce = `DOCMD_THREADS_MASK_${randBuf[0].toString(16).padStart(8, '0')}${randBuf[1].toString(16).padStart(8, '0')}`;
+  let i = 0;
+  while (i < lines.length) {
+    const trimmed = lines[i].trim();
+    if (/^:::\s*threads(?:\s|$)/.test(trimmed)) {
+      const start = i;
+      let depth = 1;
+      i++;
+      while (i < lines.length && depth > 0) {
+        const cur = lines[i].trim();
+        if (cur === ':::') {
+          depth--;
+        } else if (/^:::\s*\S/.test(cur)) {
+          depth++;
+        }
+        i++;
+      }
+      const placeholder = `<!--${nonce}_${maskedBlocks.length}-->`;
+      maskedBlocks.push(lines.slice(start, i).join('\n'));
+      outLines.push(placeholder);
+    } else {
+      outLines.push(lines[i]);
+      i++;
+    }
+  }
+  let interpolated = interpolateVariables(outLines.join('\n'), registry, varContext);
+  for (let idx = 0; idx < maskedBlocks.length; idx++) {
+    interpolated = interpolated.replace(`<!--${nonce}_${idx}-->`, () => maskedBlocks[idx]);
+  }
+  return interpolated;
 }
 
 /**
@@ -159,13 +214,13 @@ const headingIdPlugin = (md, options: any = {}) => {
         let id = token.attrGet('id');
         if (!id && inlineToken && inlineToken.content && !inContainer) {
           if (headingStyle === 'github') {
-            const slug = stripHtmlTags(inlineToken.content)
+            let slug = stripHtmlTags(inlineToken.content)
               .toLowerCase()
               .trim()
               .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\p{Pd}\s]/gu, '')
               .replace(/\s/g, '-')
-              .replace(/^-+/, '')
-              .replace(/-+$/, '');
+              .replace(/^-+/, '');
+            while (slug.endsWith('-')) slug = slug.slice(0, -1);
 
             if (slug) {
               id = slug;
@@ -180,14 +235,14 @@ const headingIdPlugin = (md, options: any = {}) => {
               token.attrSet('id', id);
             }
           } else {
-            const slug = inlineToken.content
+            let slug = inlineToken.content
               .toLowerCase()
               .trim()
               .replace(/\s+/g, '-')
               .replace(/[^\p{L}\p{N}-]+/gu, '')
               .replace(/--+/g, '-')
-              .replace(/^-+/, '')
-              .replace(/-+$/, '');
+              .replace(/^-+/, '');
+            while (slug.endsWith('-')) slug = slug.slice(0, -1);
 
             if (slug) {
               // Find parent ID from previous levels
@@ -233,8 +288,9 @@ const headingIdPlugin = (md, options: any = {}) => {
 
           if (inlineToken && inlineToken.children) {
             const anchorToken = new state.Token('html_inline', '', 0);
-            const anchorLabel = uiStrings.permalinkToSection || 'Permalink to this section';
-            anchorToken.content = `<a href="#${id}" class="heading-anchor" aria-label="${anchorLabel}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-link2-icon lucide-link-2"><path d="M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 1 1 0 10h-2m-7-5h8"/></svg></a>`;
+            const anchorLabel = md.utils.escapeHtml(uiStrings.permalinkToSection || 'Permalink to this section');
+            const safeId = md.utils.escapeHtml(String(id));
+            anchorToken.content = `<a href="#${safeId}" class="heading-anchor" aria-label="${anchorLabel}"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-link2-icon lucide-link-2"><path d="M9 17H7A5 5 0 0 1 7 7h2m6 0h2a5 5 0 1 1 0 10h-2m-7-5h8"/></svg></a>`;
 
             // Insert the anchor at the beginning of the heading text
             inlineToken.children.unshift(anchorToken);
@@ -259,17 +315,20 @@ function createMarkdownProcessor(config: any = {}, pluginsCallback: any) {
     breaks: config.markdown?.breaks ?? true,
   };
 
+  const _escapeHtml = new MarkdownIt().utils.escapeHtml;
+
   // Syntax Highlighting (title extraction is handled separately in the fence renderer)
   const highlightWithPlaceholders = (str: string, fn: (clean: string) => string) => {
-    const varPattern = /<span data-docmd-var="([^"]+)" class="docmd-var">([\s\S]*?)<\/span>/g;
+    const varPattern = /<span data-docmd-var="([a-zA-Z0-9_.\-]+)" class="docmd-var">([^<>]*)<\/span>/g;
     const placeholders: Array<{ token: string; html: string }> = [];
     let cleanStr = str;
 
     if (typeof str === 'string' && str.includes('data-docmd-var=')) {
       let counter = 0;
-      cleanStr = str.replace(varPattern, (match) => {
+      cleanStr = str.replace(varPattern, (_match, varKey: string, varVal: string) => {
         const token = `__DOCMD_VAR_TOK_${counter++}__`;
-        placeholders.push({ token, html: match });
+        // Re-construct cleanly with validated key and escaped text (prevents raw HTML injection)
+        placeholders.push({ token, html: `<span data-docmd-var="${varKey}" class="docmd-var">${varVal}</span>` });
         return token;
       });
     }
@@ -286,28 +345,27 @@ function createMarkdownProcessor(config: any = {}, pluginsCallback: any) {
   };
 
   const highlightFn = (str: any, lang: any) => {
+    const safeLangAttr = lang ? ` class="language-${_escapeHtml(String(lang))}"` : '';
     if (lang === 'mermaid') {
-      return `<pre class="mermaid">${new MarkdownIt().utils.escapeHtml(str)}</pre>`;
+      return `<pre class="mermaid">${_escapeHtml(str)}</pre>`;
     }
     if (PLAIN_TEXT_LANGUAGES.has(String(lang).toLowerCase())) {
-      const langAttr = lang ? ` class="language-${lang}"` : '';
-      const escaped = highlightWithPlaceholders(str, (clean) => new MarkdownIt().utils.escapeHtml(clean));
-      return `<pre><code${langAttr}>${escaped}</code></pre>`;
+      const escaped = highlightWithPlaceholders(str, (clean) => _escapeHtml(clean));
+      return `<pre><code${safeLangAttr}>${escaped}</code></pre>`;
     }
     const highlighted = highlightWithPlaceholders(str, (clean) => {
       return highlight(clean, { language: lang, mimicHljs: true }).value;
     });
     // Tag the code with language-xxx so consumers (e.g. the summer
     // template's codeblock title bar) can pick up the language.
-    const langAttr = lang ? ` class="language-${lang}"` : '';
-    return `<pre class="hljs"><code${langAttr}>${highlighted}</code></pre>`;
+    return `<pre class="hljs"><code${safeLangAttr}>${highlighted}</code></pre>`;
   };
 
   mdOptions.highlight = config.theme?.codeHighlight !== false ? highlightFn : (str: any, lang: any) => {
-    if (lang === 'mermaid') return `<pre class="mermaid">${new MarkdownIt().utils.escapeHtml(str)}</pre>`;
-    const langAttr = lang ? ` class="language-${lang}"` : '';
-    const escaped = highlightWithPlaceholders(str, (clean) => new MarkdownIt().utils.escapeHtml(clean));
-    return `<pre><code${langAttr}>${escaped}</code></pre>`;
+    if (lang === 'mermaid') return `<pre class="mermaid">${_escapeHtml(str)}</pre>`;
+    const safeLangAttr = lang ? ` class="language-${_escapeHtml(String(lang))}"` : '';
+    const escaped = highlightWithPlaceholders(str, (clean) => _escapeHtml(clean));
+    return `<pre><code${safeLangAttr}>${escaped}</code></pre>`;
   };
 
   const md = new MarkdownIt(mdOptions);
@@ -319,7 +377,7 @@ function createMarkdownProcessor(config: any = {}, pluginsCallback: any) {
     let rendered = defaultCodeInline(tokens, idx, options, env, self);
     if (rendered.includes('&lt;span data-docmd-var=')) {
       rendered = rendered.replace(
-        /&lt;span data-docmd-var=&quot;([^&]+)&quot; class=&quot;docmd-var&quot;&gt;([\s\S]*?)&lt;\/span&gt;/g,
+        /&lt;span data-docmd-var=&quot;([a-zA-Z0-9_.\-]+)&quot; class=&quot;docmd-var&quot;&gt;([^<>]*?)&lt;\/span&gt;/g,
         '<span data-docmd-var="$1" class="docmd-var">$2</span>'
       );
     }
@@ -348,7 +406,7 @@ function createMarkdownProcessor(config: any = {}, pluginsCallback: any) {
 
   const HTML_SEQUENCES: [RegExp, RegExp][] = [
   [/^<(script|pre|style|textarea)(?=(\s|>|$))/i, /<\/(script|pre|style|textarea)>/i],
-  [/^<!--/, /-->/],
+  [/^<!--/, /--!?>/],
   [/^<\?/, /\?>/],
   [/^<![A-Z]/, />/],
   [/^<!\[CDATA\[/, /\]\]>/]
@@ -457,7 +515,12 @@ function customHtmlBlock(state: any, startLine: number, endLine: number, silent:
   }
 
   // Core Plugins
-  md.use(attrs, { leftDelimiter: '{', rightDelimiter: '}' });
+  // Restrict markdown-it-attrs to safe structural/accessibility attributes (blocks on* event handlers — CWE-79)
+  md.use(attrs, {
+    leftDelimiter: '{',
+    rightDelimiter: '}',
+    allowedAttributes: ['id', 'class', 'target', 'rel', 'title', 'alt', 'width', 'height', 'loading', 'decoding', /^data-/, /^aria-/],
+  });
   md.use(footnote);
   md.use(taskLists);
   md.use(abbr);
@@ -491,7 +554,7 @@ function customHtmlBlock(state: any, startLine: number, endLine: number, silent:
     const rendered = defaultFence(tokens, idx, options, env, self);
 
     if (titleMatch) {
-      const title = titleMatch[1];
+      const title = md.utils.escapeHtml(titleMatch[1]);
       return `<div class="docmd-code-block-wrapper"><div class="docmd-code-block-header"><span class="docmd-code-block-title">${title}</span></div>${rendered}</div>`;
     }
 
@@ -578,20 +641,26 @@ function stripHtml(html: any) {
   return stripHtmlTags(html);
 }
 
+const HTML_ENTITY_MAP: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&#x27;': "'",
+  '&rsquo;': "'",
+  '&lsquo;': "'",
+  '&rdquo;': '"',
+  '&ldquo;': '"',
+  '&nbsp;': ' ',
+};
+
 function decodeHtmlEntities(str: string): string {
   if (!str) return '';
-  return str
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'")
-    .replace(/&rsquo;/g, "'")
-    .replace(/&lsquo;/g, "'")
-    .replace(/&rdquo;/g, '"')
-    .replace(/&ldquo;/g, '"')
-    .replace(/&nbsp;/g, ' ');
+  return str.replace(
+    /&(?:amp|lt|gt|quot|#39|#x27|rsquo|lsquo|rdquo|ldquo|nbsp);/g,
+    (entity) => HTML_ENTITY_MAP[entity] ?? entity
+  );
 }
 
 function extractHeadings(html: any) {
@@ -600,7 +669,7 @@ function extractHeadings(html: any) {
   const regex = /<h([1-6])[^>]*?id="([^"]+)"[^>]*?>([\s\S]*?)<\/h\1>/g;
   let match: any;
   while ((match = regex.exec(html)) !== null) {
-    const rawText = match[3].replace(/<\/?[^>]+(>|$)/g, '').trim();
+    const rawText = stripHtmlTags(match[3]).trim();
     headings.push({
       level: parseInt(match[1], 10),
       id: match[2],
@@ -648,7 +717,7 @@ function processContent(rawString: any, mdInstance: any, config: any, env: any =
     frontmatter.description = interpolateVariables(frontmatter.description, registry, varContext, { wrapDynamic: false });
   }
 
-  markdownContent = interpolateVariables(markdownContent, registry, varContext);
+  markdownContent = interpolateExcludingThreads(markdownContent, registry, varContext);
 
   // Phase 2 (F1–F5): rewrite unbalanced `:::` containers so the existing
   // depth-tracking block rule in features/common-containers.ts always sees
@@ -713,7 +782,7 @@ async function processContentAsync(rawString: string, mdInstance: any, config: a
     frontmatter.description = interpolateVariables(frontmatter.description, registryAsync, varContextAsync, { wrapDynamic: false });
   }
 
-  markdownContent = interpolateVariables(markdownContent, registryAsync, varContextAsync);
+  markdownContent = interpolateExcludingThreads(markdownContent, registryAsync, varContextAsync);
 
   // Phase 2 (F1–F5): rewrite unbalanced `:::` containers BEFORE user plugins
   // so they always see balanced input, and BEFORE markdown-it so the

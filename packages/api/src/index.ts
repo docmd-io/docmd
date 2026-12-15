@@ -12,6 +12,64 @@
  * --------------------------------------------------------------------
  */
 
+// Site configuration: `defineConfig` helper and the config types
+export { defineConfig } from './config.js';
+export type {
+  DocmdConfig,
+  UserConfig,
+  LegacyConfig,
+  CustomPaletteConfig,
+  BlogConfig,
+  Toggle,
+  Icon,
+  HtmlPolicy,
+  Appearance,
+  Logo,
+  LogoConfig,
+  Theme,
+  ThemeConfig,
+  Layout,
+  LayoutConfig,
+  CopyWidgets,
+  Header,
+  Sidebar,
+  Footer,
+  FooterConfig,
+  OptionsMenu,
+  Menubar,
+  MenubarItem,
+  BannerPosition,
+  BannerValue,
+  Banners,
+  Banner,
+  BannerConfig,
+  EditLink,
+  EditLinkConfig,
+  NavItem,
+  Markdown,
+  MarkdownConfig,
+  Security,
+  SecurityConfig,
+  Cookie,
+  Versions,
+  VersionsConfig,
+  Version,
+  I18n,
+  I18nConfig,
+  Locale,
+  PluginOptions,
+  Plugins,
+  Workspace,
+  WorkspaceConfig,
+  WorkspaceProjectGroup,
+  Project,
+  WorkspaceProject,
+  CloudFeature,
+  Cloud,
+  Serve,
+  ServeConfig,
+} from './config.js';
+
 // Plugin loader & hook registry
 export { loadPlugins, hooks, resolvePluginName, resolveTemplateName, getPluginErrors, getPluginLoadErrors, CORE_PLUGINS, isCorePlugin, runPluginDoctorChecks } from './hooks.js';
 
@@ -96,6 +154,7 @@ export {
   getAvailableEngines,
   runTask,
   createScopedEngine,
+  isDeniedSecretPath,
   discoverFiles,
   readFilesBatch,
   getGitLog,
@@ -110,9 +169,10 @@ export {
 
 // Types
 export type {
-  // Plugin system
+  // Plugin & config system
   PluginDescriptor,
   PluginModule,
+  DocConfigShape,
   PluginHooks,
   Capability,
   PageContext,

@@ -48,8 +48,9 @@ function tooltipInlineRule(state: any, silent: boolean) {
 
   if (url) {
     const { href, isExternal } = processHref(url, state);
+    const safeHref = state.md.utils.escapeHtml(href);
     const targetAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-    token.content = `<a href="${href}" class="docmd-tooltip docmd-tooltip-link"${targetAttr} data-tooltip="${escapedText}">${state.md.renderInline(displayTerm)}</a>`;
+    token.content = `<a href="${safeHref}" class="docmd-tooltip docmd-tooltip-link"${targetAttr} data-tooltip="${escapedText}">${state.md.renderInline(displayTerm)}</a>`;
   } else {
     token.content = `<span class="docmd-tooltip" data-tooltip="${escapedText}">${state.md.renderInline(displayTerm)}</span>`;
   }
@@ -72,8 +73,9 @@ export default {
         const escapedText = md.utils.escapeHtml(tooltipText);
         if (url) {
           const { href, isExternal } = processHref(url, {});
+          const safeHref = md.utils.escapeHtml(href);
           const targetAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-          return `<a href="${href}" class="docmd-tooltip docmd-tooltip-link"${targetAttr} data-tooltip="${escapedText}">`;
+          return `<a href="${safeHref}" class="docmd-tooltip docmd-tooltip-link"${targetAttr} data-tooltip="${escapedText}">`;
         }
         return `<span class="docmd-tooltip" data-tooltip="${escapedText}">`;
       },
@@ -94,8 +96,9 @@ export default {
         const escapedText = md.utils.escapeHtml(tooltipText);
         if (url) {
           const { href, isExternal } = processHref(url, {});
+          const safeHref = md.utils.escapeHtml(href);
           const targetAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
-          return `<a href="${href}" class="docmd-tooltip docmd-tooltip-link"${targetAttr} data-tooltip="${escapedText}">`;
+          return `<a href="${safeHref}" class="docmd-tooltip docmd-tooltip-link"${targetAttr} data-tooltip="${escapedText}">`;
         }
         return `<span class="docmd-tooltip" data-tooltip="${escapedText}">`;
       },

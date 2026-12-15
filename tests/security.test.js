@@ -10,7 +10,7 @@
  * Run: node tests/security.test.js
  */
 
-import { execSync, spawn, spawnSync } from 'child_process';
+import { spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { tryHit, store as cacheStore } from './_lib/build-cache.mjs';
@@ -94,10 +94,11 @@ function assert(testName, condition, detail = '') {
   }
 }
 
-// ─── TEST S1: Default security.html = 'allow' passes raw HTML through ───
-console.log('\n🔒 Test S1: Default html policy is allow (industry standard)');
+// ─── TEST S1 + S5: Default security.html = 'allow' (with or without config) ─
+console.log('\n🔒 Test S1 & S5: Default html policy is allow (industry standard)');
 {
   const dir = setup('s1-default-allow');
+  writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'No Security Block' }));
   writeFile(dir, 'docs/index.md', [
     '---',
     'title: Raw HTML Test',
@@ -109,7 +110,7 @@ console.log('\n🔒 Test S1: Default html policy is allow (industry standard)');
     ''
   ].join('\n'));
   const r = build(dir);
-  assert('build succeeds', r.ok, r.output);
+  assert('build succeeds with no security block', r.ok, r.output);
   const html = readSite(dir, 'index.html');
   assert('output exists', html !== null);
   assert('default policy allows <details>', html && html.includes('<details>'));
@@ -157,8 +158,8 @@ console.log('\n🔒 Test S2: security.html = "allow" passes raw HTML');
   assert('allow policy keeps <script>', html && html.includes('<script>alert'));
 }
 
-// ─── TEST S3: Explicit 'strip' policy removes raw HTML entirely ─────────
-console.log('\n🔒 Test S3: security.html = "strip" removes raw HTML');
+// ─── TEST S3 + S6: Explicit 'strip' removes raw HTML while keeping Markdown ─
+console.log('\n🔒 Test S3 & S6: security.html = "strip" removes raw HTML and keeps Markdown');
 {
   const dir = setup('s3-strip');
   writeFile(dir, 'docmd.config.json', JSON.stringify({
@@ -168,13 +169,13 @@ console.log('\n🔒 Test S3: security.html = "strip" removes raw HTML');
   writeFile(dir, 'docs/index.md', [
     '# Heading',
     '',
-    'before',
+    'before with **bold** and *italic*.',
     '',
     '<script>alert("xss")</script>',
     '',
     '<details><summary>x</summary>y</details>',
     '',
-    'after'
+    '`inline code` and a [link](https://example.com) after'
   ].join('\n'));
   const r = build(dir);
   assert('build succeeds', r.ok, r.output);
@@ -183,6 +184,11 @@ console.log('\n🔒 Test S3: security.html = "strip" removes raw HTML');
   assert('strip policy removes <details>', html && !html.includes('<details>'));
   assert('strip policy removes </details>', html && !html.includes('</details>'));
   assert('strip policy keeps surrounding text', html && html.includes('before') && html.includes('after'));
+  assert('heading renders as <h1>', html && html.includes('<h1'));
+  assert('bold renders as <strong>', html && html.includes('<strong>'));
+  assert('italic renders as <em>', html && html.includes('<em>'));
+  assert('link renders as <a href', html && html.includes('href="https://example.com"'));
+  assert('inline code renders as <code>', html && html.includes('<code>'));
 }
 
 // ─── TEST S4: Invalid policy value falls back to 'allow' (default) ───────
@@ -198,46 +204,6 @@ console.log('\n🔒 Test S4: Invalid policy value defaults to allow');
   assert('build succeeds with bogus policy', r.ok, r.output);
   const html = readSite(dir, 'index.html');
   assert('bogus value falls back to allow', html && html.includes('<details>'));
-}
-
-// ─── TEST S5: No security config still defaults to allow ────────────────
-console.log('\n🔒 Test S5: No security block at all defaults to allow');
-{
-  const dir = setup('s5-no-security');
-  writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'No Security' }));
-  writeFile(dir, 'docs/index.md', '# Hi\n\n<details>visible</details>\n');
-  const r = build(dir);
-  assert('build succeeds with no security block', r.ok, r.output);
-  const html = readSite(dir, 'index.html');
-  assert('no security block defaults to allow', html && html.includes('<details>'));
-}
-
-// ─── TEST S6: Markdown text outside HTML is unaffected by the policy ─────
-console.log('\n🔒 Test S6: Markdown rendering unaffected by HTML policy');
-{
-  const dir = setup('s6-markdown-unaffected');
-  writeFile(dir, 'docmd.config.json', JSON.stringify({
-    title: 'Markdown',
-    security: { html: 'strip' }
-  }));
-  writeFile(dir, 'docs/index.md', [
-    '# Title',
-    '',
-    'Paragraph with **bold** and *italic*.',
-    '',
-    '- list item one',
-    '- list item two',
-    '',
-    '`inline code` and a [link](https://example.com).'
-  ].join('\n'));
-  const r = build(dir);
-  assert('build succeeds', r.ok, r.output);
-  const html = readSite(dir, 'index.html');
-  assert('heading renders as <h1>', html && html.includes('<h1'));
-  assert('bold renders as <strong>', html && html.includes('<strong>'));
-  assert('italic renders as <em>', html && html.includes('<em>'));
-  assert('link renders as <a href', html && html.includes('href="https://example.com"'));
-  assert('inline code renders as <code>', html && html.includes('<code>'));
 }
 
 // ─── TEST S7: OpenAPI plugin rejects spec path that escapes project root (S-2) ──
@@ -336,7 +302,7 @@ console.log('\n🔒 Test S9: Plugin loader rejects local-path escape (Phase 1.A,
   //   - hard fail:   build exits 1, no HTML written, PWNED title
   //                  never appears anywhere
   // Assert the property, not the implementation detail.
-  const r = build(dir, true /* expectFail is OK — security property is what we test */);
+  build(dir, true /* expectFail is OK — security property is what we test */);
   const html = readSite(dir, 'index.html');
   const titleNotOverwritten = !html || !html.includes('PWNED-VIA-PATH-ESCAPE');
   assert('evil plugin did not execute', titleNotOverwritten);
@@ -363,86 +329,7 @@ console.log('\n🔒 Test S9b: Dependency overrides and security pins');
   assert('Search plugin PEER_DEPS includes @huggingface/transformers@^4.2.0', searchPluginSrc.includes("'@huggingface/transformers@^4.2.0'"));
 }
 
-// ─── TEST S10: MCP read_doc rejects path traversal (Phase 1.A, S-3) ───────
-console.log('\n🔒 Test S10: MCP read_doc rejects path traversal (Phase 1.A, S-3)');
-
-// Spawn the MCP server as a subprocess and exchange JSON-RPC messages over stdio.
-function callMcp(cwd, messages) {
-  return new Promise((resolve, reject) => {
-    const proc = spawn('node', [DOCMD, 'mcp'], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
-    const responses = new Map();
-    let stdoutBuf = '';
-    let stderrBuf = '';
-
-    proc.stdout.on('data', (chunk) => {
-      stdoutBuf += chunk.toString();
-      const lines = stdoutBuf.split('\n');
-      stdoutBuf = lines.pop();
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        try {
-          const msg = JSON.parse(line);
-          if (msg.id != null) responses.set(msg.id, msg);
-        } catch { /* non-JSON line, skip */ }
-      }
-      if (responses.size >= messages.length) {
-        proc.kill('SIGTERM');
-        resolve({ responses, stderr: stderrBuf });
-      }
-    });
-    proc.stderr.on('data', (chunk) => { stderrBuf += chunk.toString(); });
-    proc.on('error', reject);
-    proc.on('close', () => {
-      resolve({ responses, stderr: stderrBuf });
-    });
-
-    for (const msg of messages) {
-      proc.stdin.write(JSON.stringify(msg) + '\n');
-    }
-    proc.stdin.end();
-
-    setTimeout(() => {
-      proc.kill('SIGTERM');
-      resolve({ responses, stderr: stderrBuf });
-    }, 15000);
-  });
-}
-
-const cases = [
-  { id: 2, route: '/etc/passwd',                 expectError: /Absolute paths are not allowed/ },
-  { id: 3, route: '/tmp/should-not-exist.txt',   expectError: /Absolute paths are not allowed/ },
-  { id: 4, route: '../../../etc/passwd',         expectError: /escapes project root/ },
-  { id: 5, route: 'docs/index.md',               expectValid: '# MCP test content' }
-];
-
-await (async () => {
-  const dir = setup('s10-mcp-read-doc');
-  writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'MCP test' }));
-  writeFile(dir, 'docs/index.md', '# MCP test content\n');
-
-  const messages = [
-    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } } },
-    ...cases.map(c => ({
-      jsonrpc: '2.0', id: c.id, method: 'tools/call',
-      params: { name: 'read_doc', arguments: { route: c.route } }
-    }))
-  ];
-
-  const { responses } = await callMcp(dir, messages);
-
-  assert('initialize response received', responses.has(1));
-
-  for (const c of cases) {
-    const r = responses.get(c.id);
-    const text = r?.result?.content?.[0]?.text || r?.error?.message || '';
-    if (c.expectError) {
-      assert(`read_doc rejects "${c.route}"`, c.expectError.test(text), `got: ${text.slice(0, 80)}`);
-    }
-    if (c.expectValid) {
-      assert(`read_doc accepts "${c.route}"`, text.includes(c.expectValid), `got: ${text.slice(0, 80)}`);
-    }
-  }
-})();
+// (MCP read_doc path confinement is tested comprehensively in tests/cli-contracts/mcp-read-doc.test.js)
 
 // ─── TEST S11: ws-origin-guard unit checks (Phase 1.D, N-S1) ────────────
 console.log('\n🔒 Test S11: ws-origin-guard unit checks (Phase 1.D, N-S1)');

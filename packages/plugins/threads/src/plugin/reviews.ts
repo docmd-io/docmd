@@ -6,7 +6,7 @@ import { safePath } from '@docmd/utils';
 import * as parser from './parser.js';
 import { hasContainerFence } from './parser.js';
 import { ThreadsError } from './errors.js';
-import { markPattern, splitPage } from './marks.js';
+import { markPattern } from './marks.js';
 import type { Sync } from './lock.js';
 import { authorEmailOf } from './author-email.js';
 import { authorsFileOf, setAuthorEntry } from './authors.js';
@@ -525,6 +525,96 @@ function reverseInThread(
  */
 export const docsRootOf = (ctx: Pick<ActionContext, 'projectRoot' | 'config' | 'docsRootOf'>, file?: string): string =>
   ctx.docsRootOf?.(file) ?? safePath(ctx.projectRoot, ctx.config?.src || '.');
+
+const ALLOWED_THREAD_DOC_EXTS = new Set(['.md', '.markdown', '.mdx']);
+
+/**
+ * Strictly validate that a Threads target file is a Markdown document residing
+ * inside the active docs root (never project config, output dir, `.ejs`, or dotfiles).
+ */
+export function assertAllowedThreadDocFile(
+  ctx: Pick<ActionContext, 'projectRoot' | 'config' | 'docsRootOf'>,
+  relativeFile: unknown,
+): string {
+  if (typeof relativeFile !== 'string' || !relativeFile.trim() || relativeFile.includes('\0')) {
+    throw new ThreadsError('invalid', 'Target file must be a valid Markdown document path');
+  }
+  const projectRoot = path.resolve(ctx.projectRoot);
+  const docsRoot = path.resolve(docsRootOf(ctx, relativeFile));
+
+  // Build candidate base directories: projectRoot plus any configured workspace subproject src dir
+  // (in workspace mode, page paths like `content/guide.md` are relative to their subproject dir).
+  const candidateBases = [projectRoot];
+  const wsProjects = ctx.config?.workspace?.projects;
+  if (Array.isArray(wsProjects)) {
+    for (const entry of wsProjects) {
+      if (entry && typeof entry.src === 'string' && entry.src.trim()) {
+        try {
+          candidateBases.push(safePath(projectRoot, entry.src));
+        } catch {
+          // ignore invalid workspace src entry
+        }
+      }
+      if (entry && Array.isArray(entry.items)) {
+        for (const sub of entry.items) {
+          if (sub && typeof sub.src === 'string' && sub.src.trim()) {
+            try {
+              candidateBases.push(safePath(projectRoot, sub.src));
+            } catch {
+              // ignore invalid workspace src entry
+            }
+          }
+        }
+      }
+    }
+  }
+
+  let absFile: string | null = null;
+  let relToDocs = '';
+  for (const base of candidateBases) {
+    let candidateAbs: string;
+    try {
+      candidateAbs = safePath(base, relativeFile);
+    } catch {
+      continue;
+    }
+    const rel = path.relative(docsRoot, candidateAbs);
+    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) continue;
+    try {
+      safePath(docsRoot, rel);
+      absFile = candidateAbs;
+      relToDocs = rel;
+      break;
+    } catch {
+      continue;
+    }
+  }
+
+  if (!absFile) {
+    throw new ThreadsError('invalid', `Target file must reside inside the docs source directory: ${relativeFile}`);
+  }
+
+  const segments = relToDocs.split(path.sep).filter(Boolean);
+  if (segments.some((seg) => seg.startsWith('.'))) {
+    throw new ThreadsError('invalid', `Hidden files and directories are not allowed for threads: ${relativeFile}`);
+  }
+
+  const ext = path.extname(absFile).toLowerCase();
+  if (!ALLOWED_THREAD_DOC_EXTS.has(ext)) {
+    throw new ThreadsError('invalid', `Only Markdown files (.md, .markdown, .mdx) are allowed for threads: ${relativeFile}`);
+  }
+
+  const outDir = ctx.config?.out;
+  if (typeof outDir === 'string' && outDir.trim()) {
+    const outAbs = path.resolve(projectRoot, outDir);
+    if (outAbs !== docsRoot && (absFile === outAbs || absFile.startsWith(outAbs + path.sep))) {
+      throw new ThreadsError('invalid', `Target file cannot reside in build output directory: ${relativeFile}`);
+    }
+  }
+
+  return relativeFile;
+}
+
 const reviewsDir = (ctx: ActionContext) => safePath(docsRootOf(ctx), path.join('.threads', 'reviews'));
 
 const isNotFound = (e: unknown): boolean => (e as NodeJS.ErrnoException)?.code === 'ENOENT';
@@ -620,6 +710,7 @@ async function writeAllOrNothing(
   let extra: Awaited<ReturnType<NonNullable<typeof beforeFinal>>> | undefined;
   try {
     for (const r of results) {
+      assertAllowedThreadDocFile(ctx, r.file);
       if (r.next === r.original) continue;
       written.push(r);
       await ctx.writeFile(r.file, r.next);

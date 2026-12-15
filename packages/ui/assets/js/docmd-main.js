@@ -43,31 +43,152 @@
     return null;
   }
 
+  let _pendingNavToggleEl = null;
+  let _pendingNavToggleExpanded = null;
+
+  function normalizePathnameForCompare(rawHref) {
+    try {
+      const u = new URL(rawHref, window.location.href);
+      if (u.origin !== window.location.origin) return null;
+      let p = u.pathname.replace(/\/index\.html$/i, '');
+      while (p.endsWith('/')) p = p.slice(0, -1);
+      return p || '/';
+    } catch {
+      return null;
+    }
+  }
+
   // 1. EVENT DELEGATION
   document.addEventListener('click', (e) => {
-    // Collapsible Navigation
-    // - Chevron (.collapse-icon-wrapper) click: always toggle, preventDefault.
-    // - Dummy <span class="nav-group"> section divider: toggle, preventDefault.
-    // - Real <a class="nav-group"> label click: navigate via SPA. The new
-    //   page's sidebar auto-expands the active group, so parents that are
-    //   pages themselves (e.g. "Syntax" with children) open as pages,
-    //   not as collapsed sections.
-    const navTrigger = e.target.closest('span.nav-group, a.nav-group, .collapse-icon-wrapper');
+    // Universal Collapsible Navigation (works across Default, Classic, Summer, and custom templates)
+    // - Chevron (.collapse-icon-wrapper): toggle accordion only, never navigate.
+    // - Dummy <span class="nav-group">: toggle accordion.
+    // - Linked <a class="nav-group">: toggle accordion AND open the page (skip redundant reload if already on that page).
+    const chevronTrigger = e.target.closest('.collapse-icon-wrapper');
+    const navTrigger = chevronTrigger || e.target.closest('span.nav-group, a.nav-group');
     if (navTrigger) {
       const item = navTrigger.closest('li.collapsible');
-      const isChevron = navTrigger.classList.contains('collapse-icon-wrapper');
-      const isDummySpan = navTrigger.tagName === 'SPAN';
+      if (item) {
+        const nextExpanded = !item.classList.contains('expanded');
+        const isChevron = Boolean(chevronTrigger);
+        const isDummySpan = navTrigger.tagName === 'SPAN';
 
-      const shouldToggle = (isChevron || isDummySpan) && item;
+        if (isChevron || isDummySpan) {
+          e.preventDefault();
+          if (isChevron) e.stopPropagation();
+          item.classList.toggle('expanded', nextExpanded);
+          item.setAttribute('aria-expanded', String(nextExpanded));
+          return;
+        }
 
-      if (shouldToggle) {
-        e.preventDefault();
-        const isExpanded = item.classList.contains('expanded');
-        item.classList.toggle('expanded', !isExpanded);
-        item.setAttribute('aria-expanded', !isExpanded);
-        if (isChevron) return;
+        // Real <a class="nav-group"> (with modifier keys, let browser open new tab undisturbed)
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+          const anchor = navTrigger.closest('a');
+          const hrefAttr = anchor ? anchor.getAttribute('href') : null;
+          const targetAttr = (anchor ? (anchor.getAttribute('target') || '') : '').replace(/^["']|["']$/g, '');
+          if (anchor && hrefAttr && targetAttr !== '_blank') {
+            item.classList.toggle('expanded', nextExpanded);
+            item.setAttribute('aria-expanded', String(nextExpanded));
+
+            const targetNorm = normalizePathnameForCompare(anchor.href);
+            const currentNorm = normalizePathnameForCompare(window.location.href);
+            let hasHashDiff = false;
+            try {
+              const tu = new URL(anchor.href, window.location.href);
+              hasHashDiff = Boolean(tu.hash && tu.hash !== window.location.hash);
+            } catch { /* ignore */ }
+
+            if (targetNorm && currentNorm && targetNorm === currentNorm && !hasHashDiff) {
+              e.preventDefault();
+              return;
+            }
+            _pendingNavToggleEl = item;
+            _pendingNavToggleExpanded = nextExpanded;
+          }
+        }
       }
-      // Real <a class="nav-group">: fall through to the SPA handler.
+    }
+
+    // Auto-close mobile drawer when tapping a real leaf page link inside the sidebar
+    // Also clear any stale parent nav toggle intent so clicking a child NEVER collapses its parent
+    const sidebarLink = e.target.closest('.sidebar-nav a:not(.nav-group)');
+    if (sidebarLink && !e.target.closest('.collapse-icon-wrapper')) {
+      _pendingNavToggleEl = null;
+      _pendingNavToggleExpanded = null;
+      document.querySelector('.sidebar')?.classList.remove('mobile-expanded');
+      document.body.classList.remove('mobile-nav-open');
+    }
+
+    // Morphing Circular Page-Action Pills (Copy, Export, Ask AI) with viewport-safe clamping
+    const actionTrigger = e.target.closest('.docmd-action-trigger');
+    if (actionTrigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      const pill = actionTrigger.closest('.docmd-action-pill');
+      const wasOpen = pill.classList.contains('open');
+      document.querySelectorAll('.docmd-action-pill.open').forEach(p => {
+        p.classList.remove('open');
+        const btn = p.querySelector('.docmd-action-trigger');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        const m = p.querySelector('.docmd-action-menu');
+        if (m) {
+          m.style.position = '';
+          m.style.left = '';
+          m.style.right = '';
+          m.style.top = '';
+          m.style.bottom = '';
+          m.style.maxHeight = '';
+          m.style.zIndex = '';
+        }
+      });
+      if (!wasOpen) {
+        pill.classList.add('open');
+        actionTrigger.setAttribute('aria-expanded', 'true');
+        requestAnimationFrame(() => syncOpenDropdowns());
+      }
+      return;
+    }
+
+    if (!e.target.closest('.docmd-action-pill')) {
+      document.querySelectorAll('.docmd-action-pill.open').forEach(p => {
+        p.classList.remove('open');
+        const btn = p.querySelector('.docmd-action-trigger');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        const m = p.querySelector('.docmd-action-menu');
+        if (m) {
+          m.style.position = '';
+          m.style.left = '';
+          m.style.right = '';
+          m.style.top = '';
+          m.style.bottom = '';
+          m.style.maxHeight = '';
+          m.style.zIndex = '';
+        }
+      });
+    }
+
+    // TOC Bottom Utility Dock: Git Commit History inline view + Back button + Scroll-to-Top
+    const tocGitBtn = e.target.closest('.toc-git-trigger');
+    if (tocGitBtn) {
+      e.preventDefault();
+      const dock = tocGitBtn.closest('.toc-bottom-dock');
+      if (dock) dock.setAttribute('data-dock-view', 'history');
+      return;
+    }
+
+    const tocBackBtn = e.target.closest('.toc-dock-back-btn');
+    if (tocBackBtn) {
+      e.preventDefault();
+      const dock = tocBackBtn.closest('.toc-bottom-dock');
+      if (dock) dock.setAttribute('data-dock-view', 'main');
+      return;
+    }
+
+    const scrollTopBtn = e.target.closest('.docmd-scroll-top-btn');
+    if (scrollTopBtn) {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
 
     // Toggles
@@ -75,65 +196,185 @@
       document.querySelector('.toc-container')?.classList.toggle('mobile-expanded');
     }
     if (e.target.closest('.sidebar-menu-button')) {
-      document.querySelector('.sidebar')?.classList.toggle('mobile-expanded');
+      const sb = document.querySelector('.sidebar');
+      if (sb) {
+        const isOpen = sb.classList.toggle('mobile-expanded');
+        document.body.classList.toggle('mobile-nav-open', isOpen);
+      }
+    }
+    if (e.target.closest('.docmd-sidebar-backdrop')) {
+      document.querySelector('.sidebar')?.classList.remove('mobile-expanded');
+      document.body.classList.remove('mobile-nav-open');
     }
     if (e.target.closest('#sidebar-toggle-button')) {
       document.body.classList.toggle('sidebar-collapsed');
       localStorage.setItem('docmd-sidebar-collapsed', document.body.classList.contains('sidebar-collapsed'));
     }
 
-    // Tabs System
+    // Tabs & Code-Group System (with language-agnostic cross-page sync)
     const tabItem = e.target.closest('.docmd-tabs-nav-item');
     if (tabItem) {
       const tabsContainer = tabItem.closest('.docmd-tabs');
-      const navItems = Array.from(tabsContainer.querySelectorAll('.docmd-tabs-nav-item'));
-      const tabPanes = Array.from(tabsContainer.querySelectorAll('.docmd-tab-pane'));
-      const index = navItems.indexOf(tabItem);
+      if (tabsContainer) {
+        const navItems = Array.from(tabsContainer.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+        const index = navItems.indexOf(tabItem);
+        if (index !== -1) {
+          activateTabContainer(tabsContainer, index);
 
-      navItems.forEach(item => item.classList.remove('active'));
-      tabPanes.forEach(pane => pane.classList.remove('active'));
+          const syncGroup = tabsContainer.getAttribute('data-tab-sync');
+          const tabLabel = tabItem.getAttribute('data-tab-label');
+          if (syncGroup && tabLabel) {
+            saveTabSyncPreference(syncGroup, tabLabel);
+            // Preserve clicked container's viewport position when syncing blocks above it
+            const beforeTop = tabsContainer.getBoundingClientRect().top;
+            document.querySelectorAll('.docmd-tabs[data-tab-sync]').forEach((other) => {
+              if (other === tabsContainer) return;
+              const otherGroup = other.getAttribute('data-tab-sync');
+              if (otherGroup !== syncGroup && syncGroup !== 'auto' && otherGroup !== 'auto') return;
+              const otherItems = Array.from(other.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+              const matchIdx = otherItems.findIndex(item => item.getAttribute('data-tab-label') === tabLabel);
+              if (matchIdx !== -1) {
+                activateTabContainer(other, matchIdx);
+              }
+            });
+            const afterTop = tabsContainer.getBoundingClientRect().top;
+            const delta = afterTop - beforeTop;
+            if (Math.abs(delta) > 1) {
+              window.scrollBy(0, delta);
+            }
+          }
+        }
+      }
+      return;
+    }
 
-      tabItem.classList.add('active');
-      if (tabPanes[index]) tabPanes[index].classList.add('active');
+    // Diff container Unified / Split toggle
+    const diffBtn = e.target.closest('.docmd-diff-mode-btn');
+    if (diffBtn) {
+      const diffBox = diffBtn.closest('.docmd-diff');
+      const mode = diffBtn.getAttribute('data-diff-mode');
+      if (diffBox && (mode === 'unified' || mode === 'split')) {
+        diffBox.setAttribute('data-diff-view', mode);
+        diffBox.querySelectorAll('.docmd-diff-mode-btn').forEach(btn => {
+          btn.classList.toggle('active', btn === diffBtn);
+        });
+      }
+      return;
+    }
+
+    // Color block click-to-copy (::: color / ::: colors)
+    const colorCard = e.target.closest('.docmd-color-card[data-copy-color]');
+    if (colorCard) {
+      const colorVal = colorCard.getAttribute('data-copy-color') || '';
+      const hint = colorCard.querySelector('.docmd-color-copy-hint');
+      const hexEl = colorCard.querySelector('.docmd-color-hex');
+      const isCompact = Boolean(colorCard.closest('.docmd-colors.is-compact'));
+      if (colorVal) {
+        const prevHex = hexEl ? hexEl.textContent : '';
+        const done = () => {
+          colorCard.classList.add('is-copied');
+          if (hint) hint.textContent = 'Copied';
+          if (isCompact && hexEl) hexEl.textContent = 'Copied!';
+          setTimeout(() => {
+            colorCard.classList.remove('is-copied');
+            if (hint) hint.textContent = 'Copy';
+            if (isCompact && hexEl) hexEl.textContent = prevHex;
+          }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(colorVal).then(done).catch(done);
+        } else {
+          done();
+        }
+      }
+      return;
+    }
+
+    function resetDropdownStyles(menu) {
+      if (!menu) return;
+      menu.style.position = '';
+      menu.style.left = '';
+      menu.style.right = '';
+      menu.style.top = '';
+      menu.style.bottom = '';
+      menu.style.width = '';
+      menu.style.minWidth = '';
+      menu.style.maxHeight = '';
+      menu.style.zIndex = '';
     }
 
     function positionDropdown(container) {
       if (!container) return;
       const menu = container.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu');
-      if (!menu) return;
-      // All sidebar, header, options-menu and menubar dropdowns are cleanly positioned by CSS
-      if (container.closest('.sidebar, .sidebar-top-group, .sidebar-bottom-group, .sidebar-project-switcher-wrapper, .sidebar-version-wrapper, .sidebar-language-wrapper, .docmd-options-menu, .header-right, .menubar-options, .menubar-right, .summer-topbar__right, .summer-subnav__right') ||
-          container.classList.contains('project-compact') ||
-          container.classList.contains('language-compact')) {
-        return;
-      }
+      const toggle = container.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle');
+      if (!menu || !toggle) return;
 
-      menu.style.left = '';
-      menu.style.right = '';
-      menu.style.top = '';
-      menu.style.bottom = '';
-
+      resetDropdownStyles(menu);
       if (!container.classList.contains('open')) return;
 
-      requestAnimationFrame(() => {
-        const rect = menu.getBoundingClientRect();
-        const containerRect = container.getBoundingClientRect();
+      const place = () => {
+        if (!container.classList.contains('open')) {
+          resetDropdownStyles(menu);
+          return;
+        }
+        const toggleRect = toggle.getBoundingClientRect();
         const viewportW = window.innerWidth || document.documentElement.clientWidth;
         const viewportH = window.innerHeight || document.documentElement.clientHeight;
         const margin = 12;
+        const gap = 6;
 
-        if (rect.right > viewportW - margin) {
-          menu.style.left = 'auto';
-          menu.style.right = '0';
-        } else if (rect.left < margin) {
-          menu.style.left = '0';
-          menu.style.right = 'auto';
+        // Float above scrollable sidebars (e.g. Summer/Default sidebar) so menus are never clipped
+        menu.style.position = 'fixed';
+        menu.style.zIndex = '2200';
+        menu.style.right = 'auto';
+        menu.style.bottom = 'auto';
+
+        const desiredMinW = Math.max(toggleRect.width, menu.classList.contains('project-switcher-menu') ? 236 : 168);
+        const maxAllowedW = Math.max(160, viewportW - margin * 2);
+        menu.style.minWidth = Math.min(desiredMinW, maxAllowedW) + 'px';
+
+        // Measure natural size after applying fixed positioning
+        const menuRect = menu.getBoundingClientRect();
+        const menuW = Math.min(Math.max(menuRect.width, desiredMinW), maxAllowedW);
+
+        // Horizontal clamping: align with toggle start (or end for right-side controls) and stay inside viewport
+        const alignRight = Boolean(container.closest('.header-right, .docmd-options-menu, .menubar-right, .summer-topbar__right, .summer-subnav__right'));
+        let left = alignRight ? (toggleRect.right - menuW) : toggleRect.left;
+        if (left + menuW > viewportW - margin) {
+          left = viewportW - margin - menuW;
         }
+        if (left < margin) {
+          left = margin;
+        }
+        menu.style.left = Math.round(left) + 'px';
 
-        if (rect.bottom > viewportH - margin && containerRect.top > rect.height + margin) {
+        // Vertical placement & comfortable scrollable viewport cap (matches project switcher)
+        const spaceBelow = viewportH - toggleRect.bottom - gap - margin;
+        const spaceAbove = toggleRect.top - gap - margin;
+        const openAbove = spaceBelow < 210 && spaceAbove > spaceBelow;
+        const availableH = openAbove ? spaceAbove : spaceBelow;
+        const maxH = Math.max(132, Math.min(360, Math.floor(availableH)));
+        menu.style.maxHeight = maxH + 'px';
+
+        if (openAbove) {
           menu.style.top = 'auto';
-          menu.style.bottom = 'calc(100% + 6px)';
+          menu.style.bottom = Math.round(viewportH - toggleRect.top + gap) + 'px';
+        } else {
+          menu.style.bottom = 'auto';
+          menu.style.top = Math.round(toggleRect.bottom + gap) + 'px';
         }
+      };
+
+      requestAnimationFrame(place);
+    }
+
+    function closeAllSwitchers(exceptContainer) {
+      document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open, .docmd-project-switcher.open').forEach(d => {
+        if (exceptContainer && d === exceptContainer) return;
+        d.classList.remove('open');
+        const t = d.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle');
+        if (t) t.setAttribute('aria-expanded', 'false');
+        resetDropdownStyles(d.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu'));
       });
     }
 
@@ -143,15 +384,10 @@
       e.preventDefault();
       e.stopPropagation();
       const dropdown = versionToggle.closest('.docmd-version-dropdown');
+      closeAllSwitchers(dropdown);
       dropdown.classList.toggle('open');
       versionToggle.setAttribute('aria-expanded', dropdown.classList.contains('open'));
       positionDropdown(dropdown);
-      // Close other switchers when opening version dropdown
-      document.querySelectorAll('.docmd-language-switcher.open, .docmd-project-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        const t = d.querySelector('.language-switcher-toggle, .project-switcher-toggle');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
       return;
     }
 
@@ -203,67 +439,37 @@
           let targetHref = normTargetRoot + suffix + window.location.hash;
           targetHref = targetHref.replace(/([^:])\/{2,}/g, '$1/'); // Prevent double slashes
 
-          // Smart Switcher: Check if the exact page exists in the target version
+          // Smart Switcher: Check if the exact page exists in the target version.
+          // Version switches cross a shell boundary (different sidebar/banners/search),
+          // so perform a direct navigation rather than an SPA partial swap.
           fetch(targetHref, { method: 'HEAD' })
             .then(response => {
               const finalHref = response.ok ? targetHref : normTargetRoot;
-              if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-                window.docmdNavigate(finalHref);
-              } else {
-                window.location.href = finalHref;
-              }
+              window.location.href = finalHref;
             })
             .catch(() => {
-              if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-                window.docmdNavigate(normTargetRoot);
-              } else {
-                window.location.href = normTargetRoot;
-              }
+              window.location.href = normTargetRoot;
             });
           return;
         }
       }
       // If we are outside the root (or targetRoot is missing), just use the href defined in the link
-      if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-        window.docmdNavigate(versionLink.href);
-      } else {
-        window.location.href = versionLink.href;
-      }
+      window.location.href = versionLink.href;
     }
 
     // Close Dropdown if clicked outside
-    if (!e.target.closest('.docmd-version-dropdown')) {
-      document.querySelectorAll('.docmd-version-dropdown.open').forEach(d => {
-        d.classList.remove('open');
-        d.querySelector('.version-dropdown-toggle').setAttribute('aria-expanded', 'false');
-      });
-    }
-    if (!e.target.closest('.docmd-language-switcher')) {
-      document.querySelectorAll('.docmd-language-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        d.querySelector('.language-switcher-toggle').setAttribute('aria-expanded', 'false');
-      });
-    }
-    if (!e.target.closest('.docmd-project-switcher')) {
-      document.querySelectorAll('.docmd-project-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        d.querySelector('.project-switcher-toggle').setAttribute('aria-expanded', 'false');
-      });
+    if (!e.target.closest('.docmd-version-dropdown, .docmd-language-switcher, .docmd-project-switcher')) {
+      closeAllSwitchers(null);
     }
     const langToggle = e.target.closest('.language-switcher-toggle');
     if (langToggle) {
       e.preventDefault();
       e.stopPropagation();
       const dropdown = langToggle.closest('.docmd-language-switcher');
+      closeAllSwitchers(dropdown);
       dropdown.classList.toggle('open');
       langToggle.setAttribute('aria-expanded', dropdown.classList.contains('open'));
       positionDropdown(dropdown);
-      // Close version dropdown when opening language switcher
-      document.querySelectorAll('.docmd-version-dropdown.open, .docmd-project-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        const t = d.querySelector('.version-dropdown-toggle, .project-switcher-toggle');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
       return;
     }
 
@@ -272,15 +478,10 @@
       e.preventDefault();
       e.stopPropagation();
       const dropdown = projectToggle.closest('.docmd-project-switcher');
+      closeAllSwitchers(dropdown);
       dropdown.classList.toggle('open');
       projectToggle.setAttribute('aria-expanded', dropdown.classList.contains('open'));
       positionDropdown(dropdown);
-      // Close other dropdowns
-      document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open').forEach(d => {
-        d.classList.remove('open');
-        const t = d.querySelector('.version-dropdown-toggle, .language-switcher-toggle');
-        if (t) t.setAttribute('aria-expanded', 'false');
-      });
       return;
     }
 
@@ -368,11 +569,9 @@
       }
 
       const finalHref = targetHref + window.location.hash;
-      if (typeof window.docmdNavigate === 'function' && document.body.dataset.spaEnabled === 'true' && window.location.protocol !== 'file:') {
-        window.docmdNavigate(finalHref);
-      } else {
-        window.location.href = finalHref;
-      }
+      // Locale switches cross a shell boundary (translated sidebar, RTL dir, plugin UI strings),
+      // so perform a clean direct navigation.
+      window.location.href = finalHref;
       return;
     }
 
@@ -487,7 +686,7 @@
         const rawContent = decodeURIComponent(rawEl.getAttribute('data-content') || '');
         const { body } = parseFrontmatter(rawContent);
         navigator.clipboard.writeText(body).then(() => {
-          const btnText = rawCopyBtn.querySelector('.docmd-btn-text');
+          const btnText = rawCopyBtn.querySelector('.docmd-btn-text, .docmd-btn-label');
           const originalText = btnText ? btnText.textContent : 'Copy Markdown';
           const copiedText = rawCopyBtn.getAttribute('data-copied') || 'Copied!';
           if (btnText) btnText.textContent = copiedText;
@@ -524,7 +723,7 @@
         contextStr += `\n---\n\n${body}`;
 
         navigator.clipboard.writeText(contextStr).then(() => {
-          const btnText = contextCopyBtn.querySelector('.docmd-btn-text');
+          const btnText = contextCopyBtn.querySelector('.docmd-btn-text, .docmd-btn-label');
           const originalText = btnText ? btnText.textContent : 'Copy Context';
           const copiedText = contextCopyBtn.getAttribute('data-copied') || 'Copied!';
           if (btnText) btnText.textContent = copiedText;
@@ -535,6 +734,106 @@
           }, 2000);
         });
       }
+    }
+
+    // Copy Page URL Button
+    const copyUrlBtn = e.target.closest('.docmd-copy-url-btn');
+    if (copyUrlBtn) {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const btnText = copyUrlBtn.querySelector('.docmd-btn-text, .docmd-btn-label');
+        const originalText = btnText ? btnText.textContent : 'Copy Page URL';
+        const copiedText = copyUrlBtn.getAttribute('data-copied') || 'Copied!';
+        if (btnText) btnText.textContent = copiedText;
+        copyUrlBtn.classList.add('copied');
+        setTimeout(() => {
+          if (btnText) btnText.textContent = originalText;
+          copyUrlBtn.classList.remove('copied');
+        }, 1800);
+      });
+      return;
+    }
+
+    // Helper for client-side file downloads (Export Markdown / Plain Text / JSON Context)
+    function triggerClientDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    }
+
+    function getExportSlug() {
+      const segs = window.location.pathname.split('/').filter(Boolean);
+      const raw = segs[segs.length - 1] || document.title || 'document';
+      let slug = raw.replace(/\.html$/i, '').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+/, '').toLowerCase();
+      while (slug.endsWith('-')) slug = slug.slice(0, -1);
+      return slug || 'document';
+    }
+
+    const exportMdBtn = e.target.closest('.docmd-export-md-btn');
+    if (exportMdBtn) {
+      const rawEl = document.getElementById('docmd-raw-markdown');
+      const rawContent = rawEl ? decodeURIComponent(rawEl.getAttribute('data-content') || '') : '';
+      const { body } = parseFrontmatter(rawContent);
+      triggerClientDownload(getExportSlug() + '.md', body || (document.querySelector('.docmd-prose, .main-content')?.innerText || ''), 'text/markdown;charset=utf-8');
+      exportMdBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
+    }
+
+    const exportTxtBtn = e.target.closest('.docmd-export-txt-btn');
+    if (exportTxtBtn) {
+      const prose = document.querySelector('.docmd-prose, .main-content');
+      const title = document.title || '';
+      const textOut = `${title}\n${window.location.href}\n\n${prose ? prose.innerText.trim() : ''}\n`;
+      triggerClientDownload(getExportSlug() + '.txt', textOut, 'text/plain;charset=utf-8');
+      exportTxtBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
+    }
+
+    const exportJsonBtn = e.target.closest('.docmd-export-json-btn');
+    if (exportJsonBtn) {
+      const rawEl = document.getElementById('docmd-raw-markdown');
+      const rawContent = rawEl ? decodeURIComponent(rawEl.getAttribute('data-content') || '') : '';
+      const { meta, body } = parseFrontmatter(rawContent);
+      const descMeta = document.querySelector('meta[name="description"]');
+      const payload = {
+        url: window.location.href,
+        title: document.title || '',
+        description: descMeta ? descMeta.getAttribute('content') || '' : '',
+        metadata: meta,
+        markdown: body
+      };
+      triggerClientDownload(getExportSlug() + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+      exportJsonBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
+    }
+
+    // Open current docs page directly in AI agent chat providers
+    const aiShareBtn = e.target.closest('.docmd-ai-share-btn');
+    if (aiShareBtn) {
+      const provider = aiShareBtn.getAttribute('data-ai-provider');
+      const pageUrl = window.location.href;
+      const pageTitle = document.title || 'this documentation page';
+      const prompt = `Read ${pageUrl} (${pageTitle}) and help me understand and answer questions about it.`;
+      const encoded = encodeURIComponent(prompt);
+      const providerUrls = {
+        chatgpt: `https://chatgpt.com/?q=${encoded}`,
+        claude: `https://claude.ai/new?q=${encoded}`,
+        perplexity: `https://www.perplexity.ai/search?q=${encoded}`,
+        gemini: `https://gemini.google.com/app?q=${encoded}`,
+        grok: `https://x.com/i/grok?text=${encoded}`,
+        mistral: `https://chat.mistral.ai/chat?q=${encoded}`
+      };
+      const target = providerUrls[provider];
+      if (target) {
+        window.open(target, '_blank', 'noopener,noreferrer');
+      }
+      aiShareBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      return;
     }
 
     // Heading Anchor / Permalink copy-to-clipboard
@@ -604,7 +903,154 @@
       dots.forEach((d, i) => d.classList.toggle('active', i === targetIndex));
     }
 
+    // ::: blogs interactive tag filter & pagination (delegated, SPA-safe)
+    const blogTagBtn = e.target.closest('.docmd-blogs-tag-btn');
+    if (blogTagBtn) {
+      const root = blogTagBtn.closest('.docmd-blogs');
+      if (root) {
+        const tag = blogTagBtn.getAttribute('data-blog-tag') || 'all';
+        root.setAttribute('data-active-tag', tag);
+        root.setAttribute('data-current-page', '1');
+        root.querySelectorAll('.docmd-blogs-tag-btn').forEach(btn => {
+          btn.classList.toggle('is-active', btn === blogTagBtn);
+        });
+        applyBlogsFilterAndPage(root);
+      }
+      return;
+    }
+
+    const blogPageBtn = e.target.closest('.docmd-blogs-page-btn');
+    if (blogPageBtn && !blogPageBtn.disabled) {
+      const root = blogPageBtn.closest('.docmd-blogs');
+      if (root) {
+        const cur = parseInt(root.getAttribute('data-current-page') || '1', 10) || 1;
+        const dir = blogPageBtn.getAttribute('data-blog-nav');
+        const target = dir === 'prev' ? cur - 1 : dir === 'next' ? cur + 1 : parseInt(blogPageBtn.getAttribute('data-blog-page') || '1', 10);
+        root.setAttribute('data-current-page', String(Math.max(1, target)));
+        applyBlogsFilterAndPage(root);
+        root.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+
+    // Merged topbar dropdown click toggle for touch/keyboard
+    const topbarDropBtn = e.target.closest('.docmd-topbar-dropdown > .menubar-dropdown-toggle');
+    if (topbarDropBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const wrap = topbarDropBtn.closest('.docmd-topbar-dropdown');
+      const wasOpen = wrap.classList.contains('is-open');
+      document.querySelectorAll('.docmd-topbar-dropdown.is-open').forEach(el => {
+        el.classList.remove('is-open');
+        const b = el.querySelector('.menubar-dropdown-toggle');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+      if (!wasOpen) {
+        wrap.classList.add('is-open');
+        topbarDropBtn.setAttribute('aria-expanded', 'true');
+      }
+      return;
+    }
+
+    // Ask docmd Assistant (inside Ask AI dropdown — works everywhere when AI plugin is enabled)
+    const askDocmdBtn = e.target.closest('[data-ai-open-assistant]');
+    if (askDocmdBtn) {
+      e.preventDefault();
+      askDocmdBtn.closest('.docmd-action-pill')?.classList.remove('open');
+      if (typeof window.docmdOpenAssistant === 'function') {
+        window.docmdOpenAssistant();
+      } else {
+        window.dispatchEvent(new CustomEvent('docmd:open-ai'));
+      }
+      return;
+    }
+
+    // Article Share rail actions (copy link + social networks)
+    const shareCopyBtn = e.target.closest('[data-share-copy]');
+    if (shareCopyBtn) {
+      const url = window.location.href;
+      const flash = () => {
+        const prev = shareCopyBtn.innerHTML;
+        shareCopyBtn.classList.add('is-copied');
+        shareCopyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        setTimeout(() => {
+          shareCopyBtn.classList.remove('is-copied');
+          shareCopyBtn.innerHTML = prev;
+        }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(flash).catch(flash);
+      } else {
+        flash();
+      }
+      return;
+    }
+
+    const shareNetBtn = e.target.closest('[data-share-network]');
+    if (shareNetBtn) {
+      const net = shareNetBtn.getAttribute('data-share-network');
+      const url = encodeURIComponent(window.location.href);
+      const title = encodeURIComponent(document.querySelector('.docmd-article-title, h1')?.textContent?.trim() || document.title);
+      const targets = {
+        x: `https://x.com/intent/tweet?text=${title}&url=${url}`,
+        linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${url}`,
+        reddit: `https://www.reddit.com/submit?url=${url}&title=${title}`,
+        hn: `https://news.ycombinator.com/submitlink?u=${url}&t=${title}`,
+        email: `mailto:?subject=${title}&body=${title}%0A%0A${url}`
+      };
+      const dest = targets[net];
+      if (dest) {
+        if (net === 'email') window.location.href = dest;
+        else window.open(dest, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
+    if (!e.target.closest('.docmd-topbar-dropdown')) {
+      document.querySelectorAll('.docmd-topbar-dropdown.is-open').forEach(el => {
+        el.classList.remove('is-open');
+        const b = el.querySelector('.menubar-dropdown-toggle');
+        if (b) b.setAttribute('aria-expanded', 'false');
+      });
+    }
+
   });
+
+  function applyBlogsFilterAndPage(root) {
+    const items = Array.from(root.querySelectorAll('[data-blog-item]'));
+    const activeTag = (root.getAttribute('data-active-tag') || 'all').toLowerCase();
+    const limit = parseInt(root.getAttribute('data-blog-limit') || '6', 10);
+    const matched = items.filter(el => {
+      if (activeTag === 'all') return true;
+      const tags = (el.getAttribute('data-blog-tags') || '').split(',').map(s => s.trim()).filter(Boolean);
+      return tags.includes(activeTag);
+    });
+    const totalPages = limit > 0 ? Math.max(1, Math.ceil(matched.length / limit)) : 1;
+    let curPage = parseInt(root.getAttribute('data-current-page') || '1', 10) || 1;
+    if (curPage > totalPages) curPage = totalPages;
+    if (curPage < 1) curPage = 1;
+    root.setAttribute('data-current-page', String(curPage));
+
+    const start = limit > 0 ? (curPage - 1) * limit : 0;
+    const end = limit > 0 ? start + limit : matched.length;
+    const visibleSet = new Set(matched.slice(start, end));
+    items.forEach(el => { el.hidden = !visibleSet.has(el); });
+
+    const nav = root.querySelector('.docmd-blogs-pagination');
+    if (nav) {
+      nav.hidden = totalPages <= 1;
+      const prevBtn = nav.querySelector('[data-blog-nav="prev"]');
+      const nextBtn = nav.querySelector('[data-blog-nav="next"]');
+      if (prevBtn) prevBtn.disabled = curPage <= 1;
+      if (nextBtn) nextBtn.disabled = curPage >= totalPages;
+      const pagesWrap = nav.querySelector('.docmd-blogs-pages');
+      if (pagesWrap) {
+        // audit-ignore: integer page indices only
+        pagesWrap.innerHTML = Array.from({ length: totalPages }, (_, i) =>
+          `<button type="button" class="docmd-blogs-page-btn${i + 1 === curPage ? ' is-active' : ''}" data-blog-page="${i + 1}">${i + 1}</button>`
+        ).join('');
+      }
+    }
+  }
 
   function createCopySvg() {
     const copySvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -700,6 +1146,7 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'docmd-modal';
     dialog.setAttribute('aria-modal', 'true');
+    // audit-ignore: static modal shell markup (no dynamic interpolation)
     dialog.innerHTML = [
       '<div class="docmd-modal-header">',
       '  <div class="docmd-modal-title">',
@@ -749,7 +1196,8 @@
       const titleTextEl = dialog.querySelector('.docmd-modal-title-text');
       const bodyEl = dialog.querySelector('.docmd-modal-body');
 
-      const iconSvg = typeof icon === 'string' && MODAL_ICONS[icon] ? MODAL_ICONS[icon] : (icon || '');
+      const iconSvg = typeof icon === 'string' && MODAL_ICONS[icon] ? MODAL_ICONS[icon] : '';
+      // audit-ignore: strictly allowlisted from static MODAL_ICONS map
       iconEl.innerHTML = iconSvg;
       iconEl.style.display = iconSvg ? 'inline-flex' : 'none';
 
@@ -757,6 +1205,7 @@
 
       bodyEl.innerHTML = '';
       if (typeof content === 'string') {
+        // audit-ignore: internal DocmdModal caller supplies trusted rendered HTML or DOM node
         bodyEl.innerHTML = content;
       } else if (content && content.nodeType) {
         bodyEl.appendChild(content);
@@ -957,14 +1406,65 @@
       pageCache.set(key, value);
     }
 
+    const SPA_LINK_SELECTOR = '.sidebar-nav a, .summer-sidebar a, .page-navigation a, .summer-pagenav a, .page-footer a, .summer-footer a, .footer-complete a, .main-content a, .summer-content a';
+
+    /**
+     * Compute the canonical SPA shell scope for a live or parsed Document.
+     * Prefers the build-emitted `<meta name="docmd-spa-scope">` token, falling
+     * back to structural inspection for older builds so cross-project,
+     * cross-template, cross-version, and cross-locale boundaries are ALWAYS
+     * detected with zero per-link hardcoding.
+     */
+    function getSpaScope(docRef) {
+      if (!docRef) return '';
+      const meta = docRef.querySelector('meta[name="docmd-spa-scope"]');
+      if (meta) {
+        const val = meta.getAttribute('content');
+        if (val) return val;
+      }
+      // Structural fallback when meta tag is absent (older builds / custom HTML)
+      let base = '';
+      let tpl = '';
+      const inlineScripts = docRef.head ? docRef.head.querySelectorAll('script:not([src])') : [];
+      for (const s of inlineScripts) {
+        const txt = s.textContent || '';
+        if (!base) {
+          const m = txt.match(/DOCMD_(?:SITE_ROOT|BASE)\s*=\s*["']([^"']*)["']/);
+          if (m) base = m[1];
+        }
+        if (!tpl) {
+          const m = txt.match(/DOCMD_TEMPLATE\s*=\s*["']([^"']*)["']/);
+          if (m) tpl = m[1];
+        }
+      }
+      const shell = tpl || (docRef.querySelector('.summer-content') ? 'summer' : (docRef.querySelector('.content-layout') ? 'default' : 'unknown'));
+      const lang = (docRef.documentElement && docRef.documentElement.getAttribute('lang')) || '';
+      const dir = (docRef.documentElement && docRef.documentElement.getAttribute('dir')) || 'ltr';
+      return `${base}|${shell}|${lang}:${dir}`;
+    }
+
+    function getCurrentSiteRoot() {
+      const raw = window.DOCMD_SITE_ROOT || window.DOCMD_BASE || '/';
+      if (!raw || raw === '.' || raw === './') return '/';
+      let norm = raw.startsWith('/') ? raw : '/' + raw;
+      if (!norm.endsWith('/')) norm += '/';
+      return norm;
+    }
+
     function isSpaNavigable(url) {
       if (!url) return false;
       if (url.origin !== location.origin) return false;
       if (url.protocol !== 'http:' && url.protocol !== 'https:') return false;
 
+      // Zero-fetch fast path: when leaving a non-root sub-project (e.g. /lite-hl/ -> /),
+      // bypass SPA immediately without wasting a fetch.
+      const siteRoot = getCurrentSiteRoot();
+      if (siteRoot !== '/' && !url.pathname.startsWith(siteRoot) && (url.pathname + '/') !== siteRoot) {
+        return false;
+      }
+
       // Bypass static non-HTML assets (e.g. .txt, .pdf, .json, .zip, .png, etc.)
-      const pathname = url.pathname.replace(/\/+$/, '');
-      const lastSegment = pathname.split('/').pop() || '';
+      const lastSegment = url.pathname.split('/').filter(Boolean).pop() || '';
       const dotIndex = lastSegment.lastIndexOf('.');
       if (dotIndex > 0) {
         const ext = lastSegment.slice(dotIndex + 1).toLowerCase();
@@ -977,7 +1477,7 @@
 
     // Intent-based Hover Prefetching
     document.addEventListener('mouseover', (e) => {
-      const link = e.target.closest('.sidebar-nav a, .page-navigation a, .page-footer a, .main-content a');
+      const link = e.target.closest(SPA_LINK_SELECTOR);
       if (!link) return;
       const rawTarget = (link.getAttribute('target') || link.target || '').replace(/^["']|["']$/g, '');
       const rel = link.getAttribute('rel') || '';
@@ -1004,11 +1504,13 @@
     document.addEventListener('mouseout', () => clearTimeout(prefetchTimer));
 
     document.addEventListener('click', async (e) => {
+      // Preserve native browser behavior for modified/non-primary clicks (Cmd/Ctrl/Shift/middle-click)
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if (e.target.closest('.collapse-icon-wrapper')) return;
 
       if (e.target.closest('[data-spa-ignore], .language-switcher-item, .version-dropdown-item')) return;
 
-      const link = e.target.closest('.sidebar-nav a, .page-navigation a, .page-footer a, .main-content a');
+      const link = e.target.closest(SPA_LINK_SELECTOR);
       if (!link) return;
       const rawTarget = (link.getAttribute('target') || link.target || '').replace(/^["']|["']$/g, '');
       const rel = link.getAttribute('rel') || '';
@@ -1085,16 +1587,37 @@
         const parser = new DOMParser();
         const doc = parser.parseFromString(html, 'text/html');
 
-        // If target page is not SPA-compatible or lacks docmd content structure, do a full redirect
+        // If target page is not SPA-compatible, lacks docmd content, or crosses a
+        // project/template/version/locale/shell boundary, hand off cleanly BEFORE
+        // pushState or any CSS/DOM mutation so assets and scripts never desync.
         const hasDocmdContent = !!doc.querySelector('.main-content, .summer-content, .content-layout');
-        if (!hasDocmdContent || doc.body?.dataset.spaEnabled === 'false') {
-          window.location.assign(url);
+        const currentScope = getSpaScope(document);
+        const targetScope = getSpaScope(doc);
+        if (!hasDocmdContent || doc.body?.dataset.spaEnabled === 'false' || currentScope !== targetScope) {
+          if (layout) layout.style.minHeight = '';
+          if (pushHistory) {
+            window.location.assign(finalUrl);
+          } else {
+            window.location.reload();
+          }
           return;
         }
 
         if (pushHistory) history.pushState({}, '', finalUrl);
         currentPath = new URL(finalUrl).pathname;
         document.title = doc.title;
+
+        // Sync page-level <meta name="description"> and <link rel="canonical">
+        const newDesc = doc.head.querySelector('meta[name="description"]');
+        const oldDesc = document.head.querySelector('meta[name="description"]');
+        if (newDesc && oldDesc) {
+          oldDesc.setAttribute('content', newDesc.getAttribute('content') || '');
+        }
+        const newCanonical = doc.head.querySelector('link[rel="canonical"]');
+        const oldCanonical = document.head.querySelector('link[rel="canonical"]');
+        if (newCanonical && oldCanonical) {
+          oldCanonical.setAttribute('href', newCanonical.getAttribute('href') || '');
+        }
 
         // Sync head inline scripts to update DOCMD_ROOT, DOCMD_BASE, etc. without eval/new Function (CSP compliant)
         const inlineScripts = doc.head.querySelectorAll('script:not([src])');
@@ -1220,11 +1743,19 @@
           }
         });
 
-        const removeObsolete = () => obsoleteAssets.forEach(oldAsset => oldAsset.remove());
+        const removeObsolete = () => {
+          obsoleteAssets.forEach(oldAsset => oldAsset.remove());
+          // Re-apply hljs light/dark state after new stylesheets are attached
+          const curLight = document.getElementById('hljs-light');
+          const curDark = document.getElementById('hljs-dark');
+          if (curLight && curDark) {
+            curLight.disabled = theme === 'dark';
+            curDark.disabled = theme === 'light';
+          }
+        };
+        // Wait for any newly added stylesheets BEFORE running the visual transition
         if (pendingStylesheets.length > 0) {
-          Promise.all(pendingStylesheets).then(removeObsolete);
-        } else {
-          removeObsolete();
+          await Promise.all(pendingStylesheets);
         }
 
         Array.from(doc.querySelectorAll('body > script[src]')).forEach(newScript => {
@@ -1245,173 +1776,247 @@
           document.body.appendChild(fresh);
         });
 
-        // Sync Root Attributes (Theme, Classes)
-        document.documentElement.className = doc.documentElement.className;
-        document.body.className = doc.body.className;
-        Array.from(doc.documentElement.attributes).forEach(attr => {
-          if (attr.name !== 'class') document.documentElement.setAttribute(attr.name, attr.value);
-        });
-        Array.from(doc.body.attributes).forEach(attr => {
-          if (attr.name !== 'class') document.body.setAttribute(attr.name, attr.value);
-        });
+        const commitDomSwap = () => {
+          removeObsolete();
 
-        // Sync Sidebar State
-        const oldLis = Array.from(document.querySelectorAll('.sidebar-nav li'));
-        const newLis = Array.from(doc.querySelectorAll('.sidebar-nav li'));
+          // Sync Root Attributes (Theme, Classes) while preserving runtime UI state
+          // classes (sidebar-collapsed, focus-mode) and removing stale attributes (e.g. dir="rtl")
+          const preservedBodyClasses = ['sidebar-collapsed', 'focus-mode'].filter(c => document.body.classList.contains(c));
+          document.documentElement.className = doc.documentElement.className;
+          document.body.className = doc.body.className;
+          preservedBodyClasses.forEach(c => document.body.classList.add(c));
 
-        oldLis.forEach((oldLi, i) => {
-          const newLi = newLis[i];
-          if (newLi) {
-            oldLi.classList.toggle('active', newLi.classList.contains('active'));
-            oldLi.classList.toggle('active-parent', newLi.classList.contains('active-parent'));
-
-            if (newLi.classList.contains('expanded')) {
-              oldLi.classList.add('expanded');
-              oldLi.setAttribute('aria-expanded', 'true');
-            }
-
-            const oldA = oldLi.querySelector('a');
-            const newA = newLi.querySelector('a');
-            if (oldA && newA) {
-              // Resolve new href to absolute URL to prevent relative path nesting issues
-              // But preserve external URLs (http/https, mailto:, tel:, etc.) as-is
-              const newHref = newA.getAttribute('href');
-              if (newHref !== null && newHref !== undefined && newHref !== '#') {
-                try {
-                  // Check if this is an external URL or special protocol - preserve as-is
-                  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(newHref)) {
-                    oldA.setAttribute('href', newHref);
-                  } else {
-                    // Internal link: resolve relative to the fetched page's URL
-                    const absoluteUrl = new URL(newHref, data.finalUrl || window.location.href);
-                    oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.hash);
-                  }
-                } catch {
-                  oldA.setAttribute('href', newHref);
-                }
-              } else {
-                oldA.setAttribute('href', newHref !== null ? newHref : '#');
-              }
-              oldA.classList.toggle('active', newA.classList.contains('active'));
-            }
-          }
-        });
-
-        // Sync Sidebar Header (Logo and Site Title link)
-        const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
-        const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
-        oldHeaderLinks.forEach((oldA, i) => {
-          const newA = newHeaderLinks[i];
-          if (newA) {
-            const rawHref = newA.getAttribute('href');
-            if (rawHref !== null && rawHref !== undefined && rawHref !== '#') {
-              try {
-                if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(rawHref)) {
-                  oldA.setAttribute('href', rawHref);
-                } else {
-                  const absoluteUrl = new URL(rawHref, data.finalUrl || window.location.href);
-                  oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.search + absoluteUrl.hash);
-                }
-              } catch {
-                oldA.setAttribute('href', rawHref);
-              }
-            } else {
-              oldA.setAttribute('href', rawHref !== null ? rawHref : '#');
-            }
-          }
-        });
-
-        const selectorsToSwap = [
-          '.content-layout',
-          '.docmd-breadcrumbs',
-          '.docmd-menubar',
-          '.docmd-banner',
-          '.docmd-cookie-banner',
-          '.page-header .header-title',
-          '.page-footer',
-          '.footer-complete',
-          '.page-footer-actions',
-          '.docmd-language-switcher',
-          '.docmd-version-dropdown',
-          '.docmd-project-switcher',
-          // Summer template selectors (no-op in classic — they only
-          // exist when the active template is `summer`).
-          '.summer-content',
-          '.summer-toc',
-          '.summer-pageheader',
-          '.summer-pagenav',
-          '.summer-pagefooter',
-          '#docmd-raw-markdown',
-          '.summer-sidebar nav'
-        ];
-
-        const swappedNodes = new Set();
-        selectorsToSwap.forEach(selector => {
-          const oldEls = document.querySelectorAll(selector);
-          const newEls = doc.querySelectorAll(selector);
-          oldEls.forEach((oldEl, idx) => {
-            const newEl = newEls[idx];
-            if (oldEl && newEl) {
-              let parent = oldEl.parentElement;
-              let parentSwapped = false;
-              while (parent) {
-                if (swappedNodes.has(parent)) {
-                  parentSwapped = true;
-                  break;
-                }
-                parent = parent.parentElement;
-              }
-              if (parentSwapped) return;
-
-              swappedNodes.add(oldEl);
-              oldEl.replaceChildren(...Array.from(newEl.childNodes));
+          const newHtmlAttrNames = new Set(Array.from(doc.documentElement.attributes).map(a => a.name));
+          Array.from(document.documentElement.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme' && !newHtmlAttrNames.has(attr.name)) {
+              document.documentElement.removeAttribute(attr.name);
             }
           });
-        });
+          Array.from(doc.documentElement.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme') {
+              document.documentElement.setAttribute(attr.name, attr.value);
+            }
+          });
 
-        // Scroll after the browser has painted the new content.
-        // requestAnimationFrame ensures the swapped innerHTML is in the layout.
-        requestAnimationFrame(() => {
+          const newBodyAttrNames = new Set(Array.from(doc.body.attributes).map(a => a.name));
+          Array.from(document.body.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme' && !newBodyAttrNames.has(attr.name)) {
+              document.body.removeAttribute(attr.name);
+            }
+          });
+          Array.from(doc.body.attributes).forEach(attr => {
+            if (attr.name !== 'class' && attr.name !== 'data-theme') {
+              document.body.setAttribute(attr.name, attr.value);
+            }
+          });
+          document.documentElement.setAttribute('data-theme', theme);
+          document.body.setAttribute('data-theme', theme);
+
+          // Sync Sidebar State
+          const oldLis = Array.from(document.querySelectorAll('.sidebar-nav li'));
+          const newLis = Array.from(doc.querySelectorAll('.sidebar-nav li'));
+
+          // Sync Article Left Rail active post state on SPA navigation (prev/next or rail click)
+          const oldArticleRail = document.querySelector('.docmd-article-rail');
+          const newArticleRail = doc.querySelector('.docmd-article-rail');
+          if (oldArticleRail && newArticleRail) {
+            oldArticleRail.innerHTML = newArticleRail.innerHTML;
+          }
+
+          oldLis.forEach((oldLi, i) => {
+            const newLi = newLis[i];
+            if (newLi) {
+              oldLi.classList.toggle('active', newLi.classList.contains('active'));
+              oldLi.classList.toggle('active-parent', newLi.classList.contains('active-parent'));
+
+              if (oldLi === _pendingNavToggleEl && _pendingNavToggleExpanded !== null) {
+                oldLi.classList.toggle('expanded', _pendingNavToggleExpanded);
+                oldLi.setAttribute('aria-expanded', String(_pendingNavToggleExpanded));
+              } else if (newLi.classList.contains('active-parent') || newLi.classList.contains('expanded')) {
+                oldLi.classList.add('expanded');
+                oldLi.setAttribute('aria-expanded', 'true');
+              }
+
+              const oldA = oldLi.querySelector('a');
+              const newA = newLi.querySelector('a');
+              if (oldA && newA) {
+                const newHref = newA.getAttribute('href');
+                if (newHref !== null && newHref !== undefined && newHref !== '#') {
+                  try {
+                    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(newHref)) {
+                      oldA.setAttribute('href', newHref);
+                    } else {
+                      const absoluteUrl = new URL(newHref, data.finalUrl || window.location.href);
+                      oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.hash);
+                    }
+                  } catch {
+                    oldA.setAttribute('href', newHref);
+                  }
+                } else {
+                  oldA.setAttribute('href', newHref !== null ? newHref : '#');
+                }
+                oldA.classList.toggle('active', newA.classList.contains('active'));
+              }
+            }
+          });
+          // Always clear one-shot parent toggle intent after applying it so future child clicks never re-collapse the parent
+          _pendingNavToggleEl = null;
+          _pendingNavToggleExpanded = null;
+
+          // Sync Sidebar Header (Logo and Site Title link)
+          const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
+          const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
+          oldHeaderLinks.forEach((oldA, i) => {
+            const newA = newHeaderLinks[i];
+            if (newA) {
+              const rawHref = newA.getAttribute('href');
+              if (rawHref !== null && rawHref !== undefined && rawHref !== '#') {
+                try {
+                  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(rawHref)) {
+                    oldA.setAttribute('href', rawHref);
+                  } else {
+                    const absoluteUrl = new URL(rawHref, data.finalUrl || window.location.href);
+                    oldA.setAttribute('href', absoluteUrl.pathname + absoluteUrl.search + absoluteUrl.hash);
+                  }
+                } catch {
+                  oldA.setAttribute('href', rawHref);
+                }
+              } else {
+                oldA.setAttribute('href', rawHref !== null ? rawHref : '#');
+              }
+            }
+          });
+
+          // Preserve docked AI Assistant prompt bar before swapping .content-layout so SPA navigation never destroys it
+          const activeAiBar = document.getElementById('docmd-ai-bar-wrap');
+          const activeAiRoot = document.getElementById('docmd-ai-plugin-root');
+          if (activeAiBar && activeAiRoot && activeAiBar.parentElement !== activeAiRoot) {
+            activeAiBar.classList.remove('docmd-ai-bar-docked');
+            activeAiRoot.appendChild(activeAiBar);
+          }
+
+          const selectorsToSwap = [
+            '.content-layout',
+            '.docmd-breadcrumbs',
+            '.docmd-menubar',
+            '.docmd-banner',
+            '.docmd-cookie-banner',
+            '.page-header .header-title',
+            '.page-footer',
+            '.footer-complete',
+            '.page-footer-actions',
+            '.docmd-language-switcher',
+            '.docmd-version-dropdown',
+            '.docmd-project-switcher',
+            '.summer-content__title',
+            '.summer-content',
+            '.summer-toc',
+            '.summer-pageheader',
+            '.summer-pagenav',
+            '.summer-pagefooter',
+            '.summer-footer',
+            '.summer-subnav',
+            '.summer-banner',
+            '#docmd-raw-markdown',
+            '.summer-sidebar nav'
+          ];
+
+          const swappedNodes = new Set();
+          selectorsToSwap.forEach(selector => {
+            const oldEls = document.querySelectorAll(selector);
+            const newEls = doc.querySelectorAll(selector);
+            oldEls.forEach((oldEl, idx) => {
+              const newEl = newEls[idx];
+              if (oldEl && newEl) {
+                let parent = oldEl.parentElement;
+                let parentSwapped = false;
+                while (parent) {
+                  if (swappedNodes.has(parent)) {
+                    parentSwapped = true;
+                    break;
+                  }
+                  parent = parent.parentElement;
+                }
+                if (parentSwapped) return;
+
+                swappedNodes.add(oldEl);
+                oldEl.replaceChildren(...Array.from(newEl.childNodes));
+              }
+            });
+          });
+
+          const curLayout = document.querySelector('.content-layout');
+          if (curLayout) curLayout.style.minHeight = '';
+
+          // Position scroll atomically inside the transition update so there is zero 1-frame snap or banner jump
           if (requestedHash) {
             try {
               const target = findTargetElement(requestedHash);
-              if (target) target.scrollIntoView({ behavior: 'smooth' });
+              if (target) target.scrollIntoView({ behavior: 'instant' });
             } catch { /* invalid selector - ignore */ }
           } else {
-            window.scrollTo(0, 0);
+            // If user already scrolled past a non-fixed top banner, preserve that clean top offset
+            // instead of jerking the sticky topbar downward to re-expose the top announcement bar
+            const topBannerSlot = document.querySelector('.docmd-top-banner-slot');
+            const bannerH = topBannerSlot ? topBannerSlot.offsetHeight : 0;
+            const targetY = (bannerH > 0 && window.scrollY >= bannerH) ? bannerH : 0;
+            window.scrollTo({ top: targetY, left: 0, behavior: 'instant' });
           }
-        });
 
-        injectCopyButtons();
-        initializeTableExpand();
-        initializeImageLightbox();
-        initializeScrollSpy();
-        updateTocClass();
-        initializeHeroSliders();
-        const varScript = Array.from(doc.querySelectorAll('script')).find(s => s.textContent && s.textContent.includes('window.__DOCMD_VARIABLES__'));
-        if (varScript) {
-          try {
-            const jsonMatch = varScript.textContent.match(/window\.__DOCMD_VARIABLES__\s*=\s*(\{[\s\S]*?\});/);
-            if (jsonMatch) {
-              const newVars = JSON.parse(jsonMatch[1]);
-              if (window.docmd && window.docmd.var && typeof window.docmd.var.set === 'function') {
-                window.docmd.var.set(newVars);
+          syncBannerOffset();
+          syncAiBarDock();
+          syncScrollTopButton();
+          hydrateSyncedTabs();
+          injectCopyButtons();
+          initializeTableExpand();
+          initializeImageLightbox();
+          initializeScrollSpy();
+          updateTocClass();
+          initializeHeroSliders();
+
+          const varScript = Array.from(doc.querySelectorAll('script')).find(s => s.textContent && s.textContent.includes('window.__DOCMD_VARIABLES__'));
+          if (varScript) {
+            try {
+              const jsonMatch = varScript.textContent.match(/window\.__DOCMD_VARIABLES__\s*=\s*(\{[\s\S]*?\});/);
+              if (jsonMatch) {
+                const newVars = JSON.parse(jsonMatch[1]);
+                if (window.docmd && window.docmd.var && typeof window.docmd.var.set === 'function') {
+                  window.docmd.var.set(newVars);
+                }
               }
-            }
-          } catch { /* ignore parse error */ }
+            } catch { /* ignore parse error */ }
+          }
+          if (window.docmd && window.docmd.var && typeof window.docmd.var.hydrate === 'function') {
+            window.docmd.var.hydrate();
+          }
+        };
+
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
+          document.documentElement.classList.add('docmd-spa-transitioning');
+          const transition = document.startViewTransition(() => {
+            commitDomSwap();
+          });
+          transition.finished.finally(() => {
+            document.documentElement.classList.remove('docmd-spa-transitioning');
+          });
+          await transition.updateCallbackDone;
+        } else {
+          commitDomSwap();
+          const newMainContent = document.querySelector('.main-content, .summer-content');
+          if (newMainContent) {
+            newMainContent.classList.remove('docmd-spa-entering');
+            void newMainContent.offsetWidth;
+            newMainContent.classList.add('docmd-spa-entering');
+          }
         }
-        if (window.docmd && window.docmd.var && typeof window.docmd.var.hydrate === 'function') {
-          window.docmd.var.hydrate();
+
+        const mountedContent = document.querySelector('.main-content, .summer-content');
+        if (mountedContent) {
+          executeScripts(mountedContent);
         }
-        const newMainContent = document.querySelector('.main-content');
-        if (newMainContent) executeScripts(newMainContent);
 
         document.dispatchEvent(new CustomEvent('docmd:page-mounted', { detail: { url: finalUrl } }));
-
-        setTimeout(() => {
-          const newLayout = document.querySelector('.content-layout');
-          if (newLayout) newLayout.style.minHeight = '';
-        }, 100);
 
       } catch {
         window.location.assign(url);
@@ -1489,6 +2094,360 @@
     });
   }
 
+  // Track visible height of non-fixed top announcement banner so the sticky sidebar
+  // fits the exact viewport height at scrollY=0 AND expands flush to the bottom when scrolled.
+  function syncBannerOffset() {
+    const slot = document.querySelector('.docmd-top-banner-slot');
+    if (!slot || !slot.offsetHeight) {
+      document.documentElement.style.setProperty('--docmd-banner-visible', '0px');
+      return;
+    }
+    const rect = slot.getBoundingClientRect();
+    const visible = Math.max(0, Math.min(rect.height, rect.bottom));
+    document.documentElement.style.setProperty('--docmd-banner-visible', Math.round(visible) + 'px');
+  }
+
+  // Keep open floating dropdowns & action menus viewport-anchored on open, resize, or scroll
+  function syncOpenDropdowns() {
+    const openMenus = document.querySelectorAll('.docmd-version-dropdown.open, .docmd-language-switcher.open, .docmd-project-switcher.open, .docmd-action-pill.open');
+    if (!openMenus.length) return;
+    openMenus.forEach((container) => {
+      const toggle = container.querySelector('.version-dropdown-toggle, .language-switcher-toggle, .project-switcher-toggle, .docmd-action-trigger');
+      const menu = container.querySelector('.version-dropdown-menu, .language-switcher-menu, .project-switcher-menu, .docmd-action-menu');
+      if (!toggle || !menu) return;
+      const isActionPill = container.classList.contains('docmd-action-pill');
+      const toggleRect = toggle.getBoundingClientRect();
+      const viewportW = window.innerWidth || document.documentElement.clientWidth;
+      const viewportH = window.innerHeight || document.documentElement.clientHeight;
+      if (toggleRect.bottom < 0 || toggleRect.top > viewportH) {
+        container.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+        menu.style.position = '';
+        menu.style.left = '';
+        menu.style.right = '';
+        menu.style.top = '';
+        menu.style.bottom = '';
+        menu.style.minWidth = '';
+        menu.style.maxHeight = '';
+        menu.style.zIndex = '';
+        return;
+      }
+      const margin = 12;
+      const gap = 7;
+      menu.style.position = 'fixed';
+      menu.style.zIndex = '2200';
+      menu.style.right = 'auto';
+
+      const desiredMinW = isActionPill
+        ? 248
+        : Math.max(toggleRect.width, menu.classList.contains('project-switcher-menu') ? 236 : 168);
+      const maxAllowedW = Math.max(160, viewportW - margin * 2);
+      const menuW = Math.min(Math.max(menu.getBoundingClientRect().width, desiredMinW), maxAllowedW);
+      const alignRight = isActionPill || Boolean(container.closest('.header-right, .docmd-options-menu, .menubar-right, .summer-topbar__right, .summer-subnav__right'));
+      let left = alignRight ? (toggleRect.right - menuW) : toggleRect.left;
+      if (left + menuW > viewportW - margin) left = viewportW - margin - menuW;
+      if (left < margin) left = margin;
+      menu.style.left = Math.round(left) + 'px';
+
+      const spaceBelow = viewportH - toggleRect.bottom - gap - margin;
+      const spaceAbove = toggleRect.top - gap - margin;
+      const openAbove = spaceBelow < 210 && spaceAbove > spaceBelow;
+      const availableH = openAbove ? spaceAbove : spaceBelow;
+      menu.style.maxHeight = Math.max(132, Math.min(420, Math.floor(availableH))) + 'px';
+      if (openAbove) {
+        menu.style.top = 'auto';
+        menu.style.bottom = Math.round(viewportH - toggleRect.top + gap) + 'px';
+      } else {
+        menu.style.bottom = 'auto';
+        menu.style.top = Math.round(toggleRect.bottom + gap) + 'px';
+      }
+    });
+  }
+
+  // Dock AI Assistant prompt bar into the fixed bottom TOC utility dock on desktop (>1240px),
+  // and cleanly restore it to the floating bottom container on narrow screens or TOC-less pages.
+  function syncAiBarDock() {
+    const aiRoot = document.getElementById('docmd-ai-plugin-root');
+    const allBars = Array.from(document.querySelectorAll('#docmd-ai-bar-wrap'));
+    if (!aiRoot || !allBars.length) return;
+
+    // Deduplicate if lazy shell + core bundle ever raced
+    while (allBars.length > 1) {
+      const stale = allBars.shift();
+      stale?.remove();
+    }
+    const barWrap = allBars[0];
+
+    const slot = document.getElementById('docmd-toc-ai-slot');
+    const tocSidebar = slot ? slot.closest('.toc-sidebar') : null;
+    const canCheck = Boolean(slot && tocSidebar && document.body.classList.contains('docmd-v2') && window.innerWidth > 1240);
+    let isTocVisible = false;
+    if (canCheck) {
+      const st = getComputedStyle(tocSidebar);
+      isTocVisible = st.display !== 'none' && st.visibility !== 'hidden';
+    }
+
+    if (isTocVisible) {
+      if (barWrap.parentElement !== slot) {
+        slot.appendChild(barWrap);
+      }
+      barWrap.classList.add('docmd-ai-bar-docked');
+    } else {
+      barWrap.classList.remove('docmd-ai-bar-docked');
+      if (barWrap.parentElement !== aiRoot) {
+        aiRoot.appendChild(barWrap);
+      }
+    }
+  }
+
+  function syncScrollTopButton() {
+    const scrolled = window.scrollY > 220;
+    document.querySelectorAll('.docmd-scroll-top-btn').forEach(btn => {
+      btn.classList.toggle('is-visible', scrolled);
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Synced Tabs & Code-Groups (language-agnostic cross-page persistence)
+  // ---------------------------------------------------------------------------
+  const TAB_SYNC_KEY = 'docmd-tab-sync';
+
+  function activateTabContainer(container, index) {
+    const navItems = Array.from(container.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+    const tabPanes = Array.from(container.querySelectorAll(':scope > .docmd-tabs-content > .docmd-tab-pane'));
+    if (index < 0 || index >= navItems.length) return;
+    navItems.forEach((item, i) => {
+      const active = i === index;
+      item.classList.toggle('active', active);
+      if (item.hasAttribute('aria-selected')) item.setAttribute('aria-selected', String(active));
+    });
+    tabPanes.forEach((pane, i) => {
+      pane.classList.toggle('active', i === index);
+    });
+  }
+
+  function readTabSyncState() {
+    try {
+      const raw = localStorage.getItem(TAB_SYNC_KEY);
+      if (!raw) return { groups: {}, labels: {} };
+      const parsed = JSON.parse(raw);
+      return {
+        groups: parsed && typeof parsed.groups === 'object' ? parsed.groups : {},
+        labels: parsed && typeof parsed.labels === 'object' ? parsed.labels : {}
+      };
+    } catch {
+      return { groups: {}, labels: {} };
+    }
+  }
+
+  function saveTabSyncPreference(group, label) {
+    try {
+      const state = readTabSyncState();
+      if (group && group !== 'auto') {
+        state.groups[group] = label;
+      }
+      state.labels[label] = Date.now();
+      localStorage.setItem(TAB_SYNC_KEY, JSON.stringify(state));
+    } catch { /* ignore storage errors */ }
+  }
+
+  function hydrateSyncedTabs() {
+    const containers = document.querySelectorAll('.docmd-tabs[data-tab-sync]');
+    if (!containers.length) return;
+    const state = readTabSyncState();
+
+    containers.forEach((container) => {
+      const group = container.getAttribute('data-tab-sync') || 'auto';
+      const navItems = Array.from(container.querySelectorAll(':scope > .docmd-tabs-nav > .docmd-tabs-nav-item'));
+      if (!navItems.length) return;
+
+      // 1. Exact named group preference
+      if (group !== 'auto' && state.groups[group]) {
+        const idx = navItems.findIndex(item => item.getAttribute('data-tab-label') === state.groups[group]);
+        if (idx !== -1) {
+          activateTabContainer(container, idx);
+          return;
+        }
+      }
+
+      // 2. Most recently selected matching tab label (works across any language/ecosystem!)
+      let bestIdx = -1;
+      let bestTs = 0;
+      navItems.forEach((item, i) => {
+        const lbl = item.getAttribute('data-tab-label');
+        const ts = lbl && state.labels[lbl] ? state.labels[lbl] : 0;
+        if (ts > bestTs) {
+          bestTs = ts;
+          bestIdx = i;
+        }
+      });
+      if (bestIdx !== -1) {
+        activateTabContainer(container, bestIdx);
+      }
+    });
+  }
+
+  // Exclusive Accordion Group listener
+  document.addEventListener('toggle', (e) => {
+    const details = e.target;
+    if (!details || details.tagName !== 'DETAILS' || !details.open) return;
+    const group = details.closest('.docmd-accordion-group[data-accordion-exclusive="true"]');
+    if (!group) return;
+    group.querySelectorAll(':scope > details.collapsible[open]').forEach((sibling) => {
+      if (sibling !== details) sibling.open = false;
+    });
+  }, true);
+
+  // ---------------------------------------------------------------------------
+  // Keyboard Shortcuts & Cheat Sheet Modal (`?`)
+  // ---------------------------------------------------------------------------
+  function initializeKeyboardShortcuts() {
+    let dialogEl = null;
+    let gPrefixTimer = null;
+    let awaitingGSecond = false;
+
+    const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
+    const modKey = isMac ? '⌘' : 'Ctrl';
+
+    function ensureShortcutsDialog() {
+      if (dialogEl && document.body.contains(dialogEl)) return dialogEl;
+      dialogEl = document.createElement('dialog');
+      dialogEl.className = 'docmd-shortcuts-dialog';
+      dialogEl.setAttribute('aria-label', 'Keyboard shortcuts');
+
+      const hasSearch = Boolean(document.querySelector('.docmd-search-trigger, .summer-search-btn, #docmd-search-trigger'));
+      const hasAi = Boolean(document.getElementById('docmd-ai-plugin-root') || document.getElementById('docmd-ai-bar-wrap'));
+      const hasFocus = Boolean(document.querySelector('.focus-mode-toggle, [data-focus-toggle]'));
+
+      const rows = (items) => items.map(([keys, desc]) => {
+        const kbdHtml = keys.map(k => `<kbd>${k}</kbd>`).join('<span class="docmd-kbd-sep">then</span>');
+        return `<div class="docmd-shortcut-row"><span class="docmd-shortcut-desc">${desc}</span><span class="docmd-shortcut-keys">${kbdHtml}</span></div>`;
+      }).join('');
+
+      const navShortcuts = [
+        [['←'], 'Previous page'],
+        [['→'], 'Next page'],
+        [['G', 'T'], 'Scroll to top'],
+      ];
+      if (hasSearch) navShortcuts.unshift([[`${modKey} K`], 'Open search']);
+      if (hasAi) navShortcuts.splice(hasSearch ? 1 : 0, 0, [[`${modKey} I`], 'Ask AI assistant']);
+
+      const uiShortcuts = [
+        [['['], 'Toggle sidebar'],
+        [['T'], 'Toggle light / dark theme'],
+        [['?'], 'Show keyboard shortcuts'],
+        [['Esc'], 'Close dialog or menu'],
+      ];
+      if (hasFocus) uiShortcuts.splice(2, 0, [['Alt F'], 'Toggle focus mode']);
+
+      // audit-ignore: static keyboard shortcut cheat sheet (no user input)
+      dialogEl.innerHTML =
+        `<div class="docmd-shortcuts-card">` +
+          `<div class="docmd-shortcuts-header">` +
+            `<div class="docmd-shortcuts-title">Keyboard Shortcuts</div>` +
+            `<button type="button" class="docmd-shortcuts-close" aria-label="Close shortcuts">&times;</button>` +
+          `</div>` +
+          `<div class="docmd-shortcuts-grid">` +
+            `<div class="docmd-shortcuts-group"><div class="docmd-shortcuts-group-title">Navigation</div>${rows(navShortcuts)}</div>` +
+            `<div class="docmd-shortcuts-group"><div class="docmd-shortcuts-group-title">Interface</div>${rows(uiShortcuts)}</div>` +
+          `</div>` +
+        `</div>`;
+
+      dialogEl.addEventListener('click', (ev) => {
+        if (ev.target === dialogEl || ev.target.closest('.docmd-shortcuts-close')) {
+          dialogEl.close();
+        }
+      });
+
+      document.body.appendChild(dialogEl);
+      return dialogEl;
+    }
+
+    function toggleShortcutsDialog() {
+      const dlg = ensureShortcutsDialog();
+      if (dlg.open) dlg.close();
+      else dlg.showModal();
+    }
+
+    window.docmdOpenShortcuts = toggleShortcutsDialog;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.defaultPrevented) return;
+      const target = e.target;
+      const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
+      const isEditable = tag === 'input' || tag === 'textarea' || tag === 'select' || (target && target.isContentEditable);
+      if (isEditable) return;
+
+      // Skip shortcuts when search modal or another modal is actually visible/open
+      const searchModal = document.querySelector('.docmd-search-modal');
+      const searchVisible = Boolean(searchModal && getComputedStyle(searchModal).display !== 'none');
+      const modalOpen = searchVisible || Boolean(document.querySelector('.docmd-lightbox.open, dialog[open]:not(.docmd-shortcuts-dialog)'));
+      if (modalOpen) return;
+
+      if (e.key === '?' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        toggleShortcutsDialog();
+        return;
+      }
+
+      if (dialogEl && dialogEl.open) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // G then T -> scroll to top
+      if (awaitingGSecond) {
+        awaitingGSecond = false;
+        if (gPrefixTimer) { clearTimeout(gPrefixTimer); gPrefixTimer = null; }
+        if (e.key === 't' || e.key === 'T') {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+      }
+
+      if (e.key === 'g' || e.key === 'G') {
+        awaitingGSecond = true;
+        if (gPrefixTimer) clearTimeout(gPrefixTimer);
+        gPrefixTimer = setTimeout(() => { awaitingGSecond = false; gPrefixTimer = null; }, 800);
+        return;
+      }
+
+      if (e.key === '[') {
+        e.preventDefault();
+        document.body.classList.toggle('sidebar-collapsed');
+        try {
+          localStorage.setItem('docmd-sidebar-collapsed', document.body.classList.contains('sidebar-collapsed'));
+        } catch { /* ignore */ }
+        return;
+      }
+
+      if (e.key === 't' || e.key === 'T') {
+        const themeBtn = document.querySelector('.theme-toggle-button');
+        if (themeBtn) {
+          e.preventDefault();
+          themeBtn.click();
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowLeft') {
+        const prevLink = document.querySelector('.page-navigation a.prev-page, .summer-pagenav__prev');
+        if (prevLink && prevLink.href) {
+          e.preventDefault();
+          prevLink.click();
+        }
+        return;
+      }
+
+      if (e.key === 'ArrowRight') {
+        const nextLink = document.querySelector('.page-navigation a.next-page, .summer-pagenav__next');
+        if (nextLink && nextLink.href) {
+          e.preventDefault();
+          nextLink.click();
+        }
+      }
+    });
+  }
+
   // 4. BOOTSTRAP
   function bootstrap() {
     if (document.body.dataset.bootstrapped === 'true') return;
@@ -1498,24 +2457,92 @@
       document.body.classList.add('sidebar-collapsed');
     }
 
+    let _themeFadeTimer = null;
     document.querySelectorAll('.theme-toggle-button').forEach(btn => {
       btn.addEventListener('click', () => {
-        const currentTheme = document.documentElement.getAttribute('data-theme');
-        const nextTheme = currentTheme === 'light' ? 'dark' : 'light';
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
 
-        document.documentElement.setAttribute('data-theme', nextTheme);
-        document.body.setAttribute('data-theme', nextTheme);
-        localStorage.setItem('docmd-theme', nextTheme);
+        const applyTheme = () => {
+          document.documentElement.setAttribute('data-theme', nextTheme);
+          document.body.setAttribute('data-theme', nextTheme);
+          localStorage.setItem('docmd-theme', nextTheme);
 
-        const lightLink = document.getElementById('hljs-light');
-        const darkLink = document.getElementById('hljs-dark');
-        if (lightLink && darkLink) {
-          lightLink.disabled = nextTheme === 'dark';
-          darkLink.disabled = nextTheme === 'light';
+          const lightLink = document.getElementById('hljs-light');
+          const darkLink = document.getElementById('hljs-dark');
+          if (lightLink && darkLink) {
+            lightLink.disabled = nextTheme === 'dark';
+            darkLink.disabled = nextTheme === 'light';
+          }
+        };
+
+        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReducedMotion) {
+          applyTheme();
+          return;
+        }
+
+        // Smooth, slow melting crossfade across the entire viewport (including gradients and syntax blocks)
+        if (typeof document.startViewTransition === 'function') {
+          document.documentElement.classList.add('docmd-theme-transitioning');
+          const vt = document.startViewTransition(() => {
+            applyTheme();
+          });
+          vt.finished.finally(() => {
+            document.documentElement.classList.remove('docmd-theme-transitioning');
+          });
+        } else {
+          if (_themeFadeTimer) clearTimeout(_themeFadeTimer);
+          document.documentElement.classList.add('docmd-theme-fading');
+          applyTheme();
+          _themeFadeTimer = setTimeout(() => {
+            document.documentElement.classList.remove('docmd-theme-fading');
+            _themeFadeTimer = null;
+          }, 460);
         }
       });
     });
 
+    syncBannerOffset();
+    syncScrollTopButton();
+    syncAiBarDock();
+
+    // Watch body + #docmd-ai-plugin-root so lazy AI loader and full core bundle re-dock cleanly
+    if (typeof window.MutationObserver === 'function' && document.body.classList.contains('docmd-v2')) {
+      const aiDockObserver = new window.MutationObserver(() => {
+        syncAiBarDock();
+      });
+      aiDockObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    let _bannerRaf = 0;
+    const onScrollOrResize = () => {
+      if (_bannerRaf) return;
+      _bannerRaf = requestAnimationFrame(() => {
+        _bannerRaf = 0;
+        syncBannerOffset();
+        syncScrollTopButton();
+        syncOpenDropdowns();
+        syncAiBarDock();
+      });
+    };
+    window.addEventListener('scroll', onScrollOrResize, { passive: true });
+    window.addEventListener('resize', onScrollOrResize, { passive: true });
+    document.querySelectorAll('.sidebar, .summer-sidebar').forEach(sb => {
+      sb.addEventListener('scroll', syncOpenDropdowns, { passive: true });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.docmd-action-pill.open').forEach(p => {
+          p.classList.remove('open');
+          const b = p.querySelector('.docmd-action-trigger');
+          if (b) b.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    hydrateSyncedTabs();
     injectCopyButtons();
     initializeTableExpand();
     initializeImageLightbox();
@@ -1526,6 +2553,7 @@
     initBanner();
     initCookieConsent();
     initializeFocusMode();
+    initializeKeyboardShortcuts();
 
     setTimeout(() => {
       // PWA Unregistration Safety Net:
@@ -1581,6 +2609,7 @@ function initBanner() {
         banner.remove();
         if (pos === 'top') {
           document.body.classList.remove('has-banner');
+          document.documentElement.style.setProperty('--docmd-banner-visible', '0px');
         }
         return;
       }
@@ -1603,6 +2632,7 @@ function initBanner() {
         banner.remove();
         if (pos === 'top') {
           document.body.classList.remove('has-banner');
+          document.documentElement.style.setProperty('--docmd-banner-visible', '0px');
         }
         try {
           sessionStorage.setItem(storageKey, '1');

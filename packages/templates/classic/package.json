@@ -1,0 +1,76 @@
+{
+  "name": "@docmd/template-classic",
+  "version": "0.11.0-beta.0",
+  "description": "Classic docmd documentation template (preserved pre-0.10.4 default layout).",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc && node scripts/copy-assets.mjs",
+    "clean": "rm -rf dist"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "assets"
+  ],
+  "devDependencies": {
+    "@docmd/api": "workspace:*",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  },
+  "docmd": {
+    "key": "classic",
+    "kind": "template",
+    "displayName": "Classic",
+    "tagline": "The classic pre-0.10.4 docmd documentation layout with fixed left sidebar and clean typography.",
+    "capabilities": [
+      "template"
+    ],
+    "palettes": [
+      "default",
+      "sky",
+      "ruby",
+      "retro"
+    ],
+    "fonts": [
+      "default",
+      "editorial",
+      "mono",
+      "geometric"
+    ],
+    "preview": "assets/css/classic.css"
+  },
+  "keywords": [
+    "docmd",
+    "template",
+    "classic",
+    "layout",
+    "documentation"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "author": {
+    "name": "Ghazi",
+    "url": "https://mgks.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/docmd-io/docmd.git",
+    "directory": "packages/templates/classic"
+  },
+  "bugs": {
+    "url": "https://github.com/docmd-io/docmd/issues"
+  },
+  "homepage": "https://docmd.io",
+  "funding": "https://github.com/sponsors/docmd-io",
+  "license": "MIT"
+}

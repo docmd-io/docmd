@@ -24,14 +24,14 @@ code.hljs {
 
 .hljs-comment,
 .hljs-quote {
-    color: #a0a1a7;
+    color: #5c6778;
     font-style: italic
 }
 
 .hljs-doctag,
 .hljs-formula,
 .hljs-keyword {
-    color: #a626a4
+    color: #86198f
 }
 
 .hljs-deletion,
@@ -41,11 +41,11 @@ code.hljs {
 .hljs-subst,
 .hljs-operator,
 .hljs-punctuation {
-    color: #a626a4
+    color: #86198f
 }
 
 .hljs-literal {
-    color: #0184bb
+    color: #0369a1
 }
 
 .hljs-addition,
@@ -53,7 +53,7 @@ code.hljs {
 .hljs-meta .hljs-string,
 .hljs-regexp,
 .hljs-string {
-    color: #50a14f
+    color: #15803d
 }
 
 .hljs-attr,
@@ -64,7 +64,7 @@ code.hljs {
 .hljs-template-variable,
 .hljs-type,
 .hljs-variable {
-    color: #986801
+    color: #854d0e
 }
 
 .hljs-bullet,
@@ -73,13 +73,13 @@ code.hljs {
 .hljs-selector-id,
 .hljs-symbol,
 .hljs-title {
-    color: #4078f2
+    color: #1d4ed8
 }
 
 .hljs-built_in,
 .hljs-class .hljs-title,
 .hljs-title.class_ {
-    color: #c18401
+    color: #9a5b00
 }
 
 .hljs-emphasis {

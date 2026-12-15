@@ -15,7 +15,8 @@
  */
 
 import { parseArgs } from 'node:util';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
+import path from 'node:path';
 
 const pkgUrl = new URL('../../package.json', import.meta.url);
 const { version } = JSON.parse(readFileSync(pkgUrl, 'utf-8'));
@@ -41,6 +42,7 @@ const options = {
   version: { type: 'boolean', short: 'v' },
   help: { type: 'boolean', short: 'h' },
   force: { type: 'boolean' },
+  'no-cache': { type: 'boolean' },
   yes: { type: 'boolean', short: 'y' },
   'no-open': { type: 'boolean' },
   json: { type: 'boolean' }
@@ -68,6 +70,94 @@ if (values.cwd) {
 
 const command = positionals[0];
 
+/**
+ * Lightweight (<1ms) contextual site summary for the TUI header lockup.
+ * Omits obvious defaults (js engine, default template, single site/locale/version)
+ * so every word in the banner carries real signal.
+ */
+function readBannerContext(cmd: string | undefined, explicitConfig?: string): { context: string; summary?: string } {
+  const cwd = process.cwd();
+  const activeCmd = cmd || 'cli';
+  if (activeCmd === 'live') {
+    return { context: 'live', summary: 'browser editor' };
+  }
+
+  const candidates = explicitConfig
+    ? [explicitConfig]
+    : ['docmd.config.json', 'docmd.config.jsonc', 'docmd.config.ts', 'docmd.config.js', 'docmd.config.mjs', 'docmd.config.cjs'];
+
+  const found = candidates.map((c) => path.resolve(cwd, c)).find((p) => existsSync(p));
+
+  if (found && /\.jsonc?$/i.test(found)) {
+    try {
+      const raw = readFileSync(found, 'utf8');
+      const cleaned = raw.replace(/"(?:\\.|[^"\\])*"|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (m) => (m.startsWith('"') ? m : ''));
+      const cfg = JSON.parse(cleaned);
+      const engineName = String(cfg.engine || 'js').toLowerCase();
+      const context = engineName !== 'js' ? `${engineName} · ${activeCmd}` : activeCmd;
+
+      const wsProjects = cfg.workspace?.projects ?? cfg.projects;
+      if (wsProjects) {
+        let count = 0;
+        if (Array.isArray(wsProjects)) {
+          count = wsProjects.reduce((acc: number, entry: any) => {
+            if (entry && Array.isArray(entry.items)) return acc + entry.items.length;
+            if (entry && Array.isArray(entry.projects)) return acc + entry.projects.length;
+            return acc + 1;
+          }, 0);
+        } else if (typeof wsProjects === 'object') {
+          count = Object.values(wsProjects).reduce<number>((acc, groupVal: any) => {
+            return acc + (Array.isArray(groupVal) ? groupVal.length : 1);
+          }, 0);
+        }
+        if (count > 0) {
+          return { context, summary: `workspace · ${count} projects` };
+        }
+      }
+
+      const tpl = String(cfg.template || cfg.theme?.template || 'default');
+      const palette = cfg.theme?.palette && cfg.theme.palette !== 'default' ? String(cfg.theme.palette) : '';
+      const parts: string[] = [];
+      if (tpl !== 'default') {
+        parts.push(palette ? `${tpl} (${palette})` : tpl);
+      } else if (palette) {
+        parts.push(palette);
+      }
+      const versionsCount = cfg.versions?.all?.length || cfg.versions?.list?.length || 0;
+      const localesCount = cfg.i18n?.locales?.length || 0;
+      if (versionsCount > 1) parts.push(`${versionsCount} versions`);
+      if (localesCount > 1) parts.push(`${localesCount} locales`);
+
+      if (parts.length > 0) {
+        return { context, summary: parts.join(' · ') };
+      }
+      const siteTitle = typeof cfg.title === 'string' && cfg.title.trim() ? cfg.title.trim() : undefined;
+      return { context, summary: siteTitle };
+    } catch {
+      // Fallback below
+    }
+  }
+
+  if (found) {
+    return {
+      context: activeCmd,
+      summary: path.basename(found)
+    };
+  }
+
+  if (existsSync(path.join(cwd, 'docs')) && (activeCmd === 'dev' || activeCmd === 'build' || activeCmd === 'serve')) {
+    return {
+      context: activeCmd,
+      summary: 'zero-config'
+    };
+  }
+
+  return {
+    context: activeCmd,
+    summary: `node ${process.version}`
+  };
+}
+
 if (values.version || (!command && args.includes('-v'))) {
   console.log(version);
   process.exit(0);
@@ -75,7 +165,7 @@ if (values.version || (!command && args.includes('-v'))) {
 
 if (!command || values.help) {
   const { TUI } = await import('@docmd/tui');
-  TUI.banner(undefined, version);
+  TUI.banner(undefined, version, readBannerContext('help', values.config));
   TUI.info(`Usage: docmd <command> [options]\n`);
   
   TUI.section('Commands');
@@ -108,6 +198,7 @@ if (!command || values.help) {
     ['-v, --version', 'Output the version number'],
     ['-h, --help', 'Display help for command'],
     ['--force', 'Overwrite existing files (use with init)'],
+    ['--no-cache', 'Bypass .docmd/ incremental build cache and perform a clean rebuild'],
     ['--no-open', 'Do not auto-open browser on dev server start'],
     ['-y, --yes', 'Answer "yes" to all prompts (use with init in CI)']
   ];
@@ -117,6 +208,7 @@ if (!command || values.help) {
   TUI.item('--docker', 'Generate Dockerfile & .dockerignore', TUI.cyan);
   TUI.item('--nginx', 'Generate production nginx.conf', TUI.cyan);
   TUI.item('--caddy', 'Generate production Caddyfile', TUI.cyan);
+  TUI.item('--cloudflare', 'Generate wrangler.jsonc, _headers & _redirects', TUI.cyan);
   TUI.item('--github-pages', 'Generate GitHub Actions deploy workflow', TUI.cyan);
   TUI.item('--vercel', 'Generate vercel.json', TUI.cyan);
   TUI.item('--netlify', 'Generate netlify.toml', TUI.cyan);
@@ -154,6 +246,7 @@ const opts = {
   noOpen: values['no-open'],
   verbose: values.verbose,
   force: values.force,
+  noCache: values['no-cache'],
   json: values.json
 };
 
@@ -173,7 +266,7 @@ if (opts.verbose) {
 // messages, so the banner is skipped there.
 if (command !== 'stop' && command !== 'mcp' && !values.json) {
   const { TUI } = await import('@docmd/tui');
-  TUI.banner(undefined, version);
+  TUI.banner(undefined, version, readBannerContext(command, values.config));
 }
 
 if (command === 'init') {
@@ -181,7 +274,7 @@ if (command === 'init') {
   initProject({ force: values.force, yes: values.yes });
 } else if (command === 'build') {
   const { buildSite } = await import('../commands/build.js');
-  buildSite(opts.config, { isDev: false, offline: opts.offline, verbose: opts.verbose, strict: opts.strict })
+  buildSite(opts.config, { isDev: false, offline: opts.offline, verbose: opts.verbose, strict: opts.strict, noCache: opts.noCache || opts.force })
     .then(() => {
       process.exit(0);
     })
@@ -304,6 +397,7 @@ if (command === 'init') {
     'github-pages': { type: 'boolean' },
     vercel: { type: 'boolean' },
     netlify: { type: 'boolean' },
+    cloudflare: { type: 'boolean' },
     force: { type: 'boolean' },
     help: { type: 'boolean', short: 'h' }
   } as const;
@@ -311,7 +405,7 @@ if (command === 'init') {
   let deployParsed;
   try {
     deployParsed = parseArgs({ args: deployArgs, options: deployOptions, allowPositionals: false });
-  } catch (e: any) {
+  } catch {
     console.log(`\nArgument needed. Please specify a deployment target.`);
     process.exit(0);
   }
@@ -325,6 +419,7 @@ if (command === 'init') {
     console.log(`  --nginx           Generate production nginx.conf`);
     console.log(`  --caddy           Generate production Caddyfile`);
     console.log(`\nCloud / CI:`);
+    console.log(`  --cloudflare      Generate wrangler.jsonc, _headers & _redirects`);
     console.log(`  --github-pages    Generate GitHub Actions deploy workflow`);
     console.log(`  --vercel          Generate vercel.json`);
     console.log(`  --netlify         Generate netlify.toml`);
@@ -342,6 +437,7 @@ if (command === 'init') {
     githubPages: dv['github-pages'],
     vercel: dv.vercel,
     netlify: dv.netlify,
+    cloudflare: dv.cloudflare,
     force: dv.force,
     config: opts.config
   }).catch((e) => {
