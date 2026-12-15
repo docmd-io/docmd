@@ -55,8 +55,15 @@ interface ColorEntry {
 }
 
 function parseColorLine(line: string): ColorEntry | null {
-  const trimmed = line.trim().replace(/^[-*]\s+/, '');
+  let trimmed = line.trim().replace(/^[-*]\s+/, '');
   if (!trimmed) return null;
+
+  // Allow nested inline `::: color #hex "Label" /:::` declarations inside `::: colors ... :::`
+  const nestedInline = trimmed.match(/^:::\s*(?:color|swatch)\s+(.*)$/i);
+  if (nestedInline) {
+    trimmed = nestedInline[1].replace(/(?:\s|^)(?:\/:::|:::|\/(?:color|swatch))\s*$/i, '').trim();
+    if (!trimmed) return null;
+  }
 
   const colorMatch = trimmed.match(/^(#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([^)]+\))(?:\s+(.*))?$/);
   if (!colorMatch) return null;

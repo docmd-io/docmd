@@ -228,21 +228,21 @@ body {
 .live-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: 999px;
     background: var(--accent-soft);
     color: var(--accent-color);
-    font-size: 0.72rem;
+    font-size: 0.74rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.live-badge-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: var(--accent-color);
+.live-badge:hover {
+    background: color-mix(in srgb, var(--accent-color) 16%, transparent);
+    color: var(--accent-hover);
 }
 
 /* Center 3-Way Segmented Switcher */
@@ -290,8 +290,8 @@ body {
 .palette-picker {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 7px;
+    gap: 8px;
+    padding: 5px 9px;
     border-radius: 999px;
     background: var(--pill-bg);
 }

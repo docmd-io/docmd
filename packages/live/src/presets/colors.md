@@ -3,18 +3,20 @@
 Click any color block or compact pill to copy its hex value.
 
 ::: colors
-::: color #0369a1 "Sky Accent" "Default light accent" /:::
-::: color #4f46e5 "Indigo" "Balanced developer palette" /:::
-::: color #047857 "Emerald" "Success and forest accent" /:::
-::: color #be123c "Rose" "High-contrast highlight" /:::
+#0369a1 "Sky Accent" "Default light accent"
+#4f46e5 "Indigo" "Balanced developer palette"
+#047857 "Emerald" "Success and forest accent"
+#be123c "Rose" "High-contrast highlight"
 ::: /colors
 
 ::: colors compact
-::: color #0f172a "Heading" /:::
-::: color #2b3445 "Body Text" /:::
-::: color #f6f8fb "Surface" /:::
-::: color #38bdf8 "Dark Accent" /:::
+#0f172a "Heading"
+#2b3445 "Body Text"
+#f6f8fb "Surface"
+#38bdf8 "Dark Accent"
 ::: /colors
+
+::: color #7c3aed "Violet" "Single-line inline color block" /:::
 
 ### Preview Tiles in Grids
 

@@ -97,6 +97,10 @@ export const test = runTestFile({
         '#10b981 "Emerald"',
         ':::',
         '',
+        '::: colors',
+        '::: color #4f46e5 "Indigo" "Nested inline syntax" /:::',
+        '::: /colors',
+        '',
         '::: filetree "App"',
         '- docs/',
         '  - **index.md**',
@@ -128,6 +132,8 @@ export const test = runTestFile({
         'V011-1: code-group renders with sync group');
       assert(homeHtml.includes('docmd-colors is-compact') && homeHtml.includes('data-copy-color="#0ea5e9"'),
         'V011-2: colors compact container renders with copy attribute');
+      assert(homeHtml.includes('data-copy-color="#4f46e5"') && !homeHtml.includes('::: colors') && !homeHtml.includes('<p>:::</p>'),
+        'V011-2b: nested ::: color ... /::: inside ::: colors renders without leaking container fences');
       assert(homeHtml.includes('docmd-filetree') && homeHtml.includes('is-highlighted'),
         'V011-3: filetree renders with highlighted node');
       assert(homeHtml.includes('docmd-tile') && homeHtml.includes('docmd-tile-badge'),
