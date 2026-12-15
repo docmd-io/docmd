@@ -39,7 +39,9 @@ export { createActionDispatcher, safePath, createSourceTools } from '@docmd/api'
 // Config & Plugin API types (re-exported from @docmd/api)
 export type {
   UserConfig,
+  DocmdConfig,
   DocConfigShape,
+  BlogConfig,
   NavItem,
   LogoConfig,
   CustomPaletteConfig,

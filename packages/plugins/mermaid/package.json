@@ -34,7 +34,7 @@
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "mermaid": "^12.4.1",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "keywords": [
     "docmd",

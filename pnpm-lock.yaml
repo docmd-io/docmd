@@ -277,8 +277,8 @@ importers:
         specifier: workspace:*
         version: link:../../utils
       docmd-assistant:
-        specifier: ^0.1.23
-        version: 0.1.23
+        specifier: ^0.1.24
+        version: 0.1.24
     devDependencies:
       '@docmd/api':
         specifier: workspace:*
@@ -1527,8 +1527,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  docmd-assistant@0.1.23:
-    resolution: {integrity: sha512-czHSAMNNXwlV0cgso5yBQ6BpIgD2+a2Ooah1B+IlIdIZnCALrNmKcQqLCKm/ThofCiOheO0pnfLV66ayqWFg0g==}
+  docmd-assistant@0.1.24:
+    resolution: {integrity: sha512-2AZoy94zE2wBdijKWVtLSIHW95tR4cs3eqg9PWhNibPIeu5oO4dPEkxIsn7R6fSE/io+w9wzgiinGkHpT71Qmg==}
     engines: {node: '>=20.0.0'}
 
   docmd-search@0.1.9:
@@ -2976,7 +2976,7 @@ snapshots:
   detect-libc@2.1.2:
     optional: true
 
-  docmd-assistant@0.1.23:
+  docmd-assistant@0.1.24:
     dependencies:
       aiplug: 0.2.5
 

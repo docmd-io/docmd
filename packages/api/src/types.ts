@@ -727,6 +727,12 @@ export interface UserConfig {
 }
 
 /**
+ * Alias for `UserConfig` so both `UserConfig` and `DocmdConfig` are supported
+ * across TypeScript configs and plugins.
+ */
+export type DocmdConfig = UserConfig;
+
+/**
  * Canonical resolved config shape passed to plugin hooks.
  * Always guarantees a resolved `title` string.
  */

@@ -27,7 +27,7 @@
   "devDependencies": {
     "@docmd/api": "workspace:*",
     "@types/node": "^26.6.12",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "keywords": [
     "docmd",
