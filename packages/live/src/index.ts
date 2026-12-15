@@ -74,14 +74,20 @@ async function start() {
     const safePathStr = rawPath.replace(/^[\\/]+/, '') || 'index.html';
 
     let filePath = path.resolve(publicDir, safePathStr);
+    if (filePath === publicDir) {
+      filePath = path.join(publicDir, 'index.html');
+    }
     let allowedRoot = publicDir;
-    if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {
+    if (!filePath.startsWith(publicDir + path.sep)) {
       res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
       res.end('Forbidden');
       return;
     }
     try {
       filePath = canonicalSafePath(publicDir, safePathStr);
+      if (filePath === publicDir) {
+        filePath = path.join(publicDir, 'index.html');
+      }
     } catch (e: any) {
       console.error('[LIVE 403 ERROR]', e.message, { publicDir, safePathStr });
       res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
@@ -112,14 +118,14 @@ async function start() {
 
     try {
       const normalizedFile = path.resolve(filePath);
-      if (normalizedFile !== allowedRoot && !normalizedFile.startsWith(allowedRoot + path.sep)) {
+      if (!normalizedFile.startsWith(allowedRoot + path.sep)) {
         res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
         res.end('Forbidden');
         return;
       }
 
       let realPath = await fs.realpath(normalizedFile);
-      if (realPath !== allowedRoot && !realPath.startsWith(allowedRoot + path.sep)) {
+      if (!realPath.startsWith(allowedRoot + path.sep)) {
         res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
         res.end('Forbidden');
         return;
