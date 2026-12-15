@@ -56,7 +56,7 @@ async function findAvailablePort(startPort: number): Promise<number> {
 
 async function start() {
   // Resolution logic: index.js is in dist/, public/ is its sibling at root
-  const publicDir = path.resolve(__dirname, '..', 'public');
+  const publicDir = await fs.realpath(path.resolve(__dirname, '..', 'public'));
   const initialPort = parseInt(process.env.PORT || '3000', 10);
   const port = await findAvailablePort(initialPort);
 
@@ -74,6 +74,7 @@ async function start() {
     const safePathStr = rawPath.replace(/^[\\/]+/, '') || 'index.html';
 
     let filePath: string;
+    let allowedRoot = publicDir;
     try {
       filePath = canonicalSafePath(publicDir, safePathStr);
     } catch (e: any) {
@@ -83,19 +84,16 @@ async function start() {
       return;
     }
 
-    const resolvedPublicDir = path.resolve(publicDir);
-    const resolvedUserAssetsDir = path.resolve(process.cwd(), 'assets');
-    let allowedRoot = resolvedPublicDir;
-
     // Dynamic routing for project-local user assets — strictly confined to <cwd>/assets (CWE-22)
     if (safePathStr.startsWith('assets/')) {
       try {
+        const userAssetsRoot = await fs.realpath(path.resolve(process.cwd(), 'assets'));
         const assetRel = safePathStr.slice('assets/'.length);
-        const userAssetPath = canonicalSafePath(resolvedUserAssetsDir, assetRel);
-        if (userAssetPath.startsWith(resolvedUserAssetsDir + path.sep)) {
-          await fs.stat(userAssetPath);
-          filePath = userAssetPath;
-          allowedRoot = resolvedUserAssetsDir;
+        const candidate = canonicalSafePath(userAssetsRoot, assetRel);
+        const realCandidate = await fs.realpath(candidate);
+        if (realCandidate.startsWith(userAssetsRoot + path.sep)) {
+          filePath = realCandidate;
+          allowedRoot = userAssetsRoot;
         }
       } catch {
         // fallback to bundled assets if not found locally or escaped assets/
@@ -103,29 +101,29 @@ async function start() {
     }
 
     try {
-      let resolvedFile = path.resolve(filePath);
-      if (resolvedFile !== allowedRoot && !resolvedFile.startsWith(allowedRoot + path.sep)) {
+      let realPath = await fs.realpath(filePath);
+      if (realPath !== allowedRoot && !realPath.startsWith(allowedRoot + path.sep)) {
         res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
         res.end('Forbidden');
         return;
       }
 
-      const stats = await fs.stat(resolvedFile);
+      const stats = await fs.stat(realPath);
 
       // If it's a directory, serve its index.html
       if (stats.isDirectory()) {
-        resolvedFile = path.resolve(canonicalSafePath(resolvedFile, 'index.html'));
-        if (!resolvedFile.startsWith(allowedRoot + path.sep)) {
+        const indexReal = await fs.realpath(path.join(realPath, 'index.html'));
+        if (!indexReal.startsWith(allowedRoot + path.sep)) {
           res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
           res.end('Forbidden');
           return;
         }
-        await fs.stat(resolvedFile);
+        realPath = indexReal;
       }
 
-      const ext = path.extname(resolvedFile).toLowerCase();
+      const ext = path.extname(realPath).toLowerCase();
       const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-      const content = await fs.readFile(resolvedFile);
+      const content = await fs.readFile(realPath);
 
       res.writeHead(200, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff' });
       res.end(content);
