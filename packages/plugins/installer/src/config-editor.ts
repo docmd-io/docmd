@@ -195,7 +195,7 @@ export function addPluginToPluginsBlock(
   //   - CJS + defineConfig:  module.exports = defineConfig({ ... });
   //   - ESM:                 export default { ... }
   //   - ESM + defineConfig:  export default defineConfig({ ... });
-  //   - TS + defineConfig:   export default defineConfig<UserConfig>({ ... });
+  //   - TS + defineConfig:   export default defineConfig({ ... });
   const added = addPluginsBlockToTopLevel(content, configKey, valueText);
   return { newContent: added, changed: added !== content };
 }

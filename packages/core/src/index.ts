@@ -12,11 +12,8 @@
  * --------------------------------------------------------------------
  */
 
-import type { UserConfig } from '@docmd/api';
-
-export function defineConfig<T extends UserConfig = UserConfig>(config: T): T {
-  return config;
-}
+// Typed config helper. Implementation and types live in @docmd/api.
+export { defineConfig } from '@docmd/api';
 
 export { buildSite as build } from './commands/build.js';
 export { startDevServer as dev } from './commands/dev.js';
