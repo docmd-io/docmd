@@ -55,6 +55,8 @@ jobs:
   build:
     name: Build Docker Image
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     env:
       PUBLISH: ${{ github.event_name == 'release' || inputs.push_image }}
     steps:
@@ -167,3 +169,33 @@ jobs:
           echo "# Build static site" >> $GITHUB_STEP_SUMMARY
           echo "docker run -v \$(pwd)/docs:/docs -v \$(pwd)/site:/site ${{ env.REGISTRY }}/${{ github.repository }}:${{ steps.meta.outputs.version }} build" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
+
+  test:
+    name: Test published Docker image
+    needs: build
+    if: github.event_name == 'release' || inputs.push_image
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull the published tag and build into a host directory
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ github.repository }}:${{ needs.build.outputs.version }}
+        run: |
+          docker pull "$IMAGE"
+          workspace=$(mktemp -d)
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$workspace:/workspace" \
+            --workdir /workspace \
+            --entrypoint sh "$IMAGE" \
+            -ec 'cp -r /template/. . && docmd build'
+          test -s "$workspace/site/index.html"
+          wc -c "$workspace/site/index.html"
