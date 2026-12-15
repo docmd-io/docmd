@@ -92,19 +92,121 @@ function escapeHtml(str: any): string {
   })[m] as string);
 }
 
+function stripSvgElementBlocks(svg: string, tagName: string): string {
+  const openToken = `<${tagName}`;
+  const closeToken = `</${tagName}`;
+  let out = svg;
+  while (true) {
+    const lower = out.toLowerCase();
+    const start = lower.indexOf(openToken);
+    if (start === -1) break;
+    const afterOpen = start + openToken.length;
+    const nextChar = lower[afterOpen];
+    if (nextChar && /[a-z0-9_-]/.test(nextChar)) {
+      out = out.slice(0, afterOpen) + stripSvgElementBlocks(out.slice(afterOpen), tagName);
+      break;
+    }
+    const closeIdx = lower.indexOf(closeToken, afterOpen);
+    if (closeIdx === -1) {
+      out = out.slice(0, start);
+      break;
+    }
+    const closeEnd = lower.indexOf('>', closeIdx + closeToken.length);
+    if (closeEnd === -1) {
+      out = out.slice(0, start);
+      break;
+    }
+    out = out.slice(0, start) + out.slice(closeEnd + 1);
+  }
+  return out;
+}
+
+function sanitizeSvgTagAttributes(tagBody: string): string {
+  // Parse tag name and attributes with a simple linear scanner (no regex HTML sanitization)
+  const len = tagBody.length;
+  let i = 0;
+  while (i < len && !/\s/.test(tagBody[i])) i++;
+  const tagName = tagBody.slice(0, i);
+  const kept: string[] = [tagName];
+  const selfClosing = tagBody.trimEnd().endsWith('/');
+  const end = selfClosing ? tagBody.lastIndexOf('/') : len;
+
+  while (i < end) {
+    while (i < end && /\s/.test(tagBody[i])) i++;
+    if (i >= end) break;
+    const nameStart = i;
+    while (i < end && !/[\s=]/.test(tagBody[i])) i++;
+    const attrName = tagBody.slice(nameStart, i);
+    while (i < end && /\s/.test(tagBody[i])) i++;
+
+    let attrRaw = attrName;
+    let attrVal = '';
+    if (i < end && tagBody[i] === '=') {
+      i++; // skip '='
+      while (i < end && /\s/.test(tagBody[i])) i++;
+      if (i < end && (tagBody[i] === '"' || tagBody[i] === "'")) {
+        const quote = tagBody[i++];
+        const valStart = i;
+        while (i < end && tagBody[i] !== quote) i++;
+        attrVal = tagBody.slice(valStart, i);
+        if (i < end && tagBody[i] === quote) i++;
+        attrRaw = `${attrName}=${quote}${attrVal}${quote}`;
+      } else {
+        const valStart = i;
+        while (i < end && !/\s/.test(tagBody[i])) i++;
+        attrVal = tagBody.slice(valStart, i);
+        attrRaw = `${attrName}="${escapeHtml(attrVal)}"`;
+      }
+    }
+
+    const lowerName = attrName.toLowerCase();
+    // Drop all inline event handlers (on*)
+    if (lowerName.startsWith('on')) continue;
+    // Drop javascript:/vbscript:/data: in href / xlink:href
+    if (lowerName === 'href' || lowerName === 'xlink:href') {
+      let normalizedVal = '';
+      for (let k = 0; k < attrVal.length; k++) {
+        if (attrVal.charCodeAt(k) > 32) normalizedVal += attrVal[k].toLowerCase();
+      }
+      if (
+        normalizedVal.startsWith('javascript:') ||
+        normalizedVal.startsWith('vbscript:') ||
+        normalizedVal.startsWith('data:')
+      ) {
+        continue;
+      }
+    }
+    kept.push(attrRaw);
+  }
+
+  return selfClosing ? `${kept.join(' ')} /` : kept.join(' ');
+}
+
 function sanitizeSvg(rawSvg: string): string {
-  // Iteratively strip executable elements, event handler attributes, and javascript: URIs from remote SVGs (CWE-79 / CWE-116)
-  let out = rawSvg;
-  let prev = '';
-  do {
-    prev = out;
-    out = out
-      .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
-      .replace(/<foreignObject\b[^>]*>[\s\S]*?<\/foreignObject\b[^>]*>/gi, '')
-      .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-      .replace(/(?:xlink:)?href\s*=\s*(?:"\s*(?:javascript|vbscript|data):[^"]*"|'\s*(?:javascript|vbscript|data):[^']*')/gi, '');
-  } while (out !== prev);
-  return out.replace(/<(?:script|foreignObject)\b[\s\S]*$/gi, '');
+  // Linear-time token-based removal of executable elements, on* handlers, and dangerous URIs (CWE-79 / CWE-116)
+  let out = stripSvgElementBlocks(rawSvg, 'script');
+  out = stripSvgElementBlocks(out, 'foreignobject');
+
+  let result = '';
+  let i = 0;
+  while (i < out.length) {
+    const open = out.indexOf('<', i);
+    if (open === -1) {
+      result += out.slice(i);
+      break;
+    }
+    result += out.slice(i, open);
+    const close = out.indexOf('>', open + 1);
+    if (close === -1) break;
+    const inner = out.slice(open + 1, close);
+    if (inner.startsWith('/') || inner.startsWith('!') || inner.startsWith('?')) {
+      result += `<${inner}>`;
+    } else {
+      result += `<${sanitizeSvgTagAttributes(inner)}>`;
+    }
+    i = close + 1;
+  }
+  return result;
 }
 
 /**

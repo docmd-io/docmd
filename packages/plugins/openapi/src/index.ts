@@ -868,14 +868,32 @@ function parseSpecContent(raw: string, label = '<inline>'): OASpec {
 }
 
 const OPENAPI_ALLOWED_EXTS = new Set(['.json', '.yaml', '.yml']);
-const OPENAPI_SECRET_RE = /(?:^|[/\\])(?:\.env(?:\..+)?|\.npmrc|\.yarnrc|\.git(?:[/\\]|$)|id_rsa|id_ed25519|authorized_keys|credentials(?:\.json)?|secrets?\.(?:json|ya?ml))$/i;
+const OPENAPI_DENIED_BASENAMES = new Set([
+  '.npmrc',
+  '.yarnrc',
+  '.git',
+  'docmd.config.json',
+  'package.json',
+  'id_rsa',
+  'id_ed25519',
+  'authorized_keys',
+  'credentials',
+  'credentials.json',
+  'secret.json',
+  'secrets.json',
+  'secret.yaml',
+  'secrets.yaml',
+  'secret.yml',
+  'secrets.yml',
+]);
 
 function isDeniedSpecFile(absPath: string): boolean {
+  const segments = absPath.toLowerCase().split(/[/\\]/);
+  if (segments.includes('.git')) return true;
   const base = path.basename(absPath).toLowerCase();
-  if (base.startsWith('.env') || base === '.npmrc' || base === '.git' || base === 'docmd.config.json' || base === 'package.json') {
+  if (base.startsWith('.env') || OPENAPI_DENIED_BASENAMES.has(base)) {
     return true;
   }
-  if (OPENAPI_SECRET_RE.test(absPath)) return true;
   const ext = path.extname(base);
   if (!OPENAPI_ALLOWED_EXTS.has(ext)) return true;
   return false;

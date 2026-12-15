@@ -83,31 +83,49 @@ async function start() {
       return;
     }
 
+    const resolvedPublicDir = path.resolve(publicDir);
+    const resolvedUserAssetsDir = path.resolve(process.cwd(), 'assets');
+    let allowedRoot = resolvedPublicDir;
+
     // Dynamic routing for project-local user assets — strictly confined to <cwd>/assets (CWE-22)
     if (safePathStr.startsWith('assets/')) {
       try {
-        const userAssetsDir = path.join(process.cwd(), 'assets');
         const assetRel = safePathStr.slice('assets/'.length);
-        const userAssetPath = canonicalSafePath(userAssetsDir, assetRel);
-        await fs.stat(userAssetPath);
-        filePath = userAssetPath;
+        const userAssetPath = canonicalSafePath(resolvedUserAssetsDir, assetRel);
+        if (userAssetPath.startsWith(resolvedUserAssetsDir + path.sep)) {
+          await fs.stat(userAssetPath);
+          filePath = userAssetPath;
+          allowedRoot = resolvedUserAssetsDir;
+        }
       } catch {
         // fallback to bundled assets if not found locally or escaped assets/
       }
     }
 
     try {
-      const stats = await fs.stat(filePath);
+      let resolvedFile = path.resolve(filePath);
+      if (resolvedFile !== allowedRoot && !resolvedFile.startsWith(allowedRoot + path.sep)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+        res.end('Forbidden');
+        return;
+      }
+
+      const stats = await fs.stat(resolvedFile);
 
       // If it's a directory, serve its index.html
       if (stats.isDirectory()) {
-        filePath = canonicalSafePath(filePath, 'index.html');
-        await fs.stat(filePath);
+        resolvedFile = path.resolve(canonicalSafePath(resolvedFile, 'index.html'));
+        if (!resolvedFile.startsWith(allowedRoot + path.sep)) {
+          res.writeHead(403, { 'Content-Type': 'text/plain', 'X-Content-Type-Options': 'nosniff' });
+          res.end('Forbidden');
+          return;
+        }
+        await fs.stat(resolvedFile);
       }
 
-      const ext = path.extname(filePath).toLowerCase();
+      const ext = path.extname(resolvedFile).toLowerCase();
       const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-      const content = await fs.readFile(filePath);
+      const content = await fs.readFile(resolvedFile);
 
       res.writeHead(200, { 'Content-Type': contentType, 'X-Content-Type-Options': 'nosniff' });
       res.end(content);

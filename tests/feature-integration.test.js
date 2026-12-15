@@ -450,7 +450,8 @@ title: Dynamic Page
   assert('redirect has meta refresh target', redirectHtml?.includes('new-page') || redirectHtml?.includes('redirect'));
 
   assert('sitemap.xml exists', siteExists(dir, 'sitemap.xml'));
-  assert('sitemap has canonical URLs', readSite(dir, 'sitemap.xml')?.includes('example.com'));
+  const sitemapLocs = [...(readSite(dir, 'sitemap.xml') || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
+  assert('sitemap has canonical URLs', sitemapLocs.some((u) => u.hostname === 'example.com'));
 
   assert('search-index.json exists under _docmd-search/', siteExists(dir, '_docmd-search/search-index.json'));
   const searchRaw = readSite(dir, '_docmd-search/search-index.json');
@@ -525,8 +526,9 @@ console.log('\n🔗 Test 26: URL Consistency (No Double Slashes)');
   const sitemap = readSite(dir, 'sitemap.xml');
   const hasDoubleSlash = (html) => /([^:])\/\//.test(html);
   assert('sitemap has no double slashes', !hasDoubleSlash(sitemap));
-  assert('sitemap has correct root URL', sitemap?.includes('https://example.com/'));
-  assert('sitemap has correct guide URL', sitemap?.includes('https://example.com/guide/'));
+  const sitemapUrls = [...(sitemap || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
+  assert('sitemap has correct root URL', sitemapUrls.some((u) => u.origin === 'https://example.com' && u.pathname === '/'));
+  assert('sitemap has correct guide URL', sitemapUrls.some((u) => u.origin === 'https://example.com' && u.pathname === '/guide/'));
 }
 
 // ─── TEST 28 + 29: i18n URL Prefixes, Sitemap & Hreflang Consistency ───
@@ -558,8 +560,9 @@ console.log('\n🌍 Test 28 & 29: i18n URL Prefixes & Hreflang Consistency');
   assert('FR index has no double-slash hrefs', !hasDoubleSlash(frIdx));
 
   const sitemap = readSite(dir, 'sitemap.xml');
-  assert('sitemap has EN URLs', sitemap?.includes('example.com/'));
-  assert('sitemap has FR URLs', sitemap?.includes('example.com/fr/'));
+  const i18nSitemapUrls = [...(sitemap || '').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]));
+  assert('sitemap has EN URLs', i18nSitemapUrls.some((u) => u.hostname === 'example.com' && u.pathname === '/'));
+  assert('sitemap has FR URLs', i18nSitemapUrls.some((u) => u.hostname === 'example.com' && u.pathname === '/fr/'));
 
   assert('EN root has hreflang for EN', enIdx?.includes('hreflang="en" href="/"'));
   assert('EN root has hreflang for FR', enIdx?.includes('hreflang="fr" href="/fr/"'));
