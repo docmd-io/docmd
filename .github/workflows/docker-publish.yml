@@ -119,6 +119,9 @@ jobs:
       # -------------------------------------------------------------------------
       # Build and push Docker image
       # Multi-platform: linux/amd64, linux/arm64
+      #
+      # No GHA layer cache: release builds change the source every time, so the
+      # cache never hit, yet exporting ~1 GB of builder layers cost ~5.5 min.
       # -------------------------------------------------------------------------
       - name: Build and push Docker image
         uses: docker/build-push-action@v7
@@ -129,8 +132,6 @@ jobs:
           push: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.push_image) }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
           provenance: true
           sbom: true
 

@@ -20,7 +20,9 @@ dist
 *.tsbuildinfo
 packages/live/public
 
-# Native Rust target cache (pre-built .node binaries in bin/ are kept)
+# Install the target-specific Rust binary in Docker, never from the host.
+packages/engines/rust/bin
+packages/engines/rust-binaries/bin
 packages/engines/rust-binaries/native/target
 
 # Generated sites & local state

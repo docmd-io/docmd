@@ -182,6 +182,8 @@ spec:
 
 ## Building Locally
 
+Building the image requires Docker BuildKit. It mounts the package archives temporarily and keeps npm’s download cache outside the image. If you have disabled BuildKit, set `DOCKER_BUILDKIT=1` before running `docker build`.
+
 ```bash
 # Clone the repository
 git clone https://github.com/docmd-io/docmd.git

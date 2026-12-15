@@ -18,6 +18,9 @@ const https = require('https');
 const fs    = require('fs');
 const path  = require('path');
 
+// Docker packs the JS wrapper once and installs the binary per target.
+if (process.env.DOCMD_SKIP_RUST_DOWNLOAD === '1') process.exit(0);
+
 const PLATFORM_MAP = {
   'darwin-arm64': 'docmd-engine-darwin-arm64.node',
   'darwin-x64':   'docmd-engine-darwin-x64.node',
