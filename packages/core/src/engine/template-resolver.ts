@@ -102,7 +102,7 @@ function matchesNone(input: string, globs: string[] | undefined): boolean {
  *  - a string (the plugin's package name, e.g. "@docmd/template-summer" or "summer")
  *  - an object `{ name, pages?, exclude? }`
  */
-type TemplateRef = string | { name: string; pages?: string[]; exclude?: string[] };
+export type TemplateRef = string | { name: string; pages?: string[]; exclude?: string[] };
 
 function normaliseTemplateRef(ref: any): { name: string; pages?: string[]; exclude?: string[] } | null {
   if (!ref) return null;

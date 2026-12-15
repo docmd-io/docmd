@@ -18,9 +18,7 @@ import process from 'process';
 import { execFileSync } from 'child_process';
 import type { PluginDescriptor, DoctorCheckResult, DoctorContext } from '@docmd/api';
 import { registerIconResolver } from '@docmd/parser';
-import { createLogger } from '@docmd/tui';
 
-const log = createLogger('iconify');
 
 export const plugin: PluginDescriptor = {
   name: 'iconify',

@@ -203,7 +203,7 @@ export function onBeforeParse(
     });
 
     return result.content;
-  } catch (err: any) {
+  } catch {
     // If compilation fails, preserve original content and log warning
     return src;
   }

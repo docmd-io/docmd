@@ -23,7 +23,6 @@ import { buildSite } from './build.js';
 import { createQuietWindow } from './dev-quiet-window.js';
 import { classifyConfigChange } from '../engine/build-cache.js';
 import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
-import { createRequire } from 'module';
 import { wasWrittenByRpc } from '@docmd/api';
 import {
   formatPathForDisplay, getNetworkIp, serveStatic, findAvailablePort, openBrowser,
@@ -36,7 +35,6 @@ import { fileURLToPath } from 'node:url';
 // `fileURLToPath` decodes the URL correctly per-platform.
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const require = createRequire(import.meta.url);
 
 // Main Dev Function
 export async function startDevServer(configPathOption: string, opts: any = {}) {
@@ -182,7 +180,6 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
   const signatureTracker = new FileSignatureTracker();
 
   // Resolved output dir for robust exclusion (never retrigger on build output)
-  const resolvedOutputDir = path.resolve(CWD, config.out || 'site');
 
   let configLock = false;
   let configDebounce: any = null;
@@ -470,7 +467,6 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
           rebuild: (files) => runDevBuild(files, true),
         });
 
-        const indexHtmlPath = path.join(paths.outputDir, 'index.html');
         const networkIp = getNetworkIp();
         const localUrl = `http://127.0.0.1:${port}`;
         const networkUrl = networkIp ? `http://${networkIp}:${port}` : null;

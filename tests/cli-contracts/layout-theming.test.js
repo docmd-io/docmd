@@ -11,7 +11,6 @@
  */
 
 import {
-  DOCMD,
   setup,
   writeFile,
   build,

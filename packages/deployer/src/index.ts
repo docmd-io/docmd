@@ -13,7 +13,6 @@
  */
 
 import fs from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TUI } from '@docmd/api';
 
@@ -25,9 +24,6 @@ import { generateGithubPages } from './providers/github-pages.js';
 import { generateVercel } from './providers/vercel.js';
 import { generateNetlify } from './providers/netlify.js';
 import { generateCloudflare } from './providers/cloudflare.js';
-
-const pkgUrl = new URL('../package.json', import.meta.url);
-const { version } = JSON.parse(readFileSync(pkgUrl, 'utf-8'));
 
 export interface DeployOpts {
   docker?: boolean;

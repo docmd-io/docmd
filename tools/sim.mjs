@@ -97,13 +97,11 @@ const BOLD = (s) => `\x1b[1m${s}\x1b[0m`;
 const ACCENT = (s) => `\x1b[38;5;39m${s}\x1b[0m`;
 const BLUE = ACCENT;
 const CYAN = ACCENT;
-const YELLOW = (s) => `\x1b[33m${s}\x1b[0m`;
 
 const TAG_WAIT = `${BLUE('[ WAIT ]')}`;
 const TAG_DONE = `${GREEN('[ DONE ]')}`;
 const TAG_FAIL = `${RED('[ FAIL ]')}`;
 const TAG_INFO = `${CYAN('[ INFO ]')}`;
-const TAG_WARN = `${YELLOW('[ WARN ]')}`;
 
 function fail(msg, code = 1) {
   console.error(`\n${TAG_FAIL} ${msg}\n`);

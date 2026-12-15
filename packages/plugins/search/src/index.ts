@@ -15,14 +15,11 @@
 import path from 'path';
 import fs from 'fs/promises';
 import nativeFs from 'fs';
-import MiniSearch from 'minisearch';
 import MarkdownIt from 'markdown-it';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
 import type { PluginDescriptor } from '@docmd/api';
 import {
-  outputPathToSlug,
-  sanitizeUrl,
   installPackages,
   manualResolvePackageEntry,
   createLogger
@@ -720,7 +717,7 @@ export async function onPostBuild({ config, pages, outputDir, tui, options, runW
         } else {
           if (showTui) tui.warn('  Subprocess completed but semantic manifest is missing — falling back to keyword search.');
         }
-      } catch (err: any) {
+      } catch {
         if (showTui) tui.warn('  Subprocess indexing failed — semantic search unavailable this build.');
       }
     } else {

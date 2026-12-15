@@ -33,7 +33,6 @@ import {
   TEST_ROOT,
   setup,
   writeFile,
-  build,
   runTestFile
 } from '../shared.js';
 import { execFileSync } from 'node:child_process';
@@ -156,11 +155,10 @@ export const test = runTestFile({
         plugins: { './plugins/string-scripts': {} }
       }, null, 2) + '\n');
 
-      let output = '';
       try {
-        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
-      } catch (e) {
-        output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
+        execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+      } catch {
+        // Ignore build error if HTML assertion runs directly
       }
       const html = fs.readFileSync(path.join(proj, 'site/index.html'), 'utf8');
       assert(/<script id="x">42<\/script>/.test(html), 'D-S5: plain-string return from generateScripts appears in <head>');
@@ -194,11 +192,10 @@ export const test = runTestFile({
         plugins: { './plugins/target-aware': {} }
       }, null, 2) + '\n');
 
-      let output = '';
       try {
-        output = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
-      } catch (e) {
-        output = (typeof e.stdout === 'string' ? e.stdout : '') + (typeof e.stderr === 'string' ? e.stderr : '');
+        execFileSync(process.execPath, [DOCMD, 'build'], { cwd: proj, stdio: 'pipe', encoding: 'utf8' });
+      } catch {
+        // Ignore build error if HTML assertion runs directly
       }
       const html = fs.readFileSync(path.join(proj, 'site/index.html'), 'utf8');
       assert(/<meta name="x-head" content="yes">/.test(html), 'D-H3: target=head emit lands in <head>');

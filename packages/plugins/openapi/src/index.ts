@@ -1031,7 +1031,7 @@ function renderSpec(
       return error || `<div class="oa-error">OpenAPI spec not found: <code>${esc(specTarget)}</code></div>`;
     }
     try {
-      // eslint-disable-next-line docmd/no-unsafe-fs-read -- validated by safePath in resolveSpecFile
+      // Validated by safePath in resolveSpecFile
       spec = parseSpecContent(fs.readFileSync(absPath, 'utf8'), absPath);
       specPathForDownload = specTarget;
     } catch (e: any) {

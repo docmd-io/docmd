@@ -27,7 +27,7 @@ import process from 'node:process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { safePath, asUserPath, findMonorepoRoot, resolveMonorepoPackageEntry } from '@docmd/utils';
-import type { PluginDescriptor, PluginHooks, PluginModule, Capability, ServerHandle, TemplateHook, TemplateAssetHook, DoctorCheckResult, DoctorContext } from './types.js';
+import type { PluginDescriptor, PluginHooks, PluginModule, Capability, ServerHandle, TemplateHook, TemplateAssetHook, DoctorCheckResult } from './types.js';
 import {
   loadRuntimeRegistry,
   installRuntimeDep,

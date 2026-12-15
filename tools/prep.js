@@ -153,7 +153,9 @@ function finishStep(s, status, summary) {
             ? `${C.yellow}[ WARN ]${C.reset}`
             : `${C.red}[ FAIL ]${C.reset}`;
     const sumTxt = summary ? `  ${C.dim}${summary}${C.reset}` : '';
-    process.stdout.write('\x1b[1A\x1b[2K');
+    if (process.stdout.isTTY) {
+        process.stdout.write('\x1b[1A\x1b[2K');
+    }
     process.stdout.write(
         `${tag} ${s.text.padEnd(52)} ${C.dim}${t}${C.reset}${sumTxt}\n`
     );
@@ -290,7 +292,7 @@ function runSecurityAudit() {
         const staticRes = run(process.execPath, ['tools/security-audit.mjs', '--skip-header'], { capture: true });
         if (staticRes.ok) {
             finishStep(sStatic);
-            addStat('Security · static', '0 findings (24 CodeQL-grade rules)', 'ok');
+            addStat('Security · static', '0 findings (lite-audit)', 'ok');
         } else {
             finishStep(sStatic, 'fail', 'findings detected');
             addStat('Security · static', 'findings detected', 'fail');
@@ -335,43 +337,62 @@ function runTestStep(label, bin, cmdArgs, statLabel = label) {
     }
 
     const child = spawn(bin, cmdArgs, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const isTTY = Boolean(process.stdout.isTTY);
     let stdoutBuf = '';
     let stderrBuf = '';
     let lineBuf = '';
-    let numProgressLines = 0;
-    // Print progress markers line-by-line as the runner emits them.
-    // We listen on stdout for `┌─ <name>` headers and surface those as
-    // small markers under the step's WAIT line, without scrolling or
-    // hiding the eventual verdict. The whole line buffer is preserved
-    // for the failure-tail replay below.
+    let failedLines = 0;
+    let barDrawn = false;
+
+    const renderProgressBar = (done, total, pctNum, currentLabel) => {
+        if (!isTTY) return;
+        const barWidth = 20;
+        const filled = Math.max(0, Math.min(barWidth, Math.round((pctNum / 100) * barWidth)));
+        const bar = `${C.accent}${'█'.repeat(filled)}${C.dim}${'░'.repeat(barWidth - filled)}${C.reset}`;
+        const pctStr = String(pctNum).padStart(3) + '%';
+        const counter = total > 0 ? `${done}/${total}` : '';
+        const prefix = `  ${bar} ${pctStr}${counter ? `  ${counter}` : ''} · `;
+        const cols = process.stdout.columns || 80;
+        const maxLabel = Math.max(12, cols - 42);
+        const trimmed = currentLabel.length > maxLabel
+            ? currentLabel.slice(0, maxLabel - 1) + '…'
+            : currentLabel;
+        process.stdout.write(`\r\x1b[2K${prefix}${C.dim}${trimmed}${C.reset}`);
+        barDrawn = true;
+    };
+
     const onChunk = (chunk, isErr) => {
-        const buf = (isErr ? stderrBuf : stdoutBuf);
-        const target = isErr ? 'stderr' : 'stdout';
-        // Append to both the chunk stream and the line buffer.
         const text = chunk.toString();
         if (isErr) stderrBuf += text; else stdoutBuf += text;
         lineBuf += text;
-        // Drain complete lines and surface only the section headers.
         let nl;
         while ((nl = lineBuf.indexOf('\n')) !== -1) {
             const line = lineBuf.slice(0, nl);
             lineBuf = lineBuf.slice(nl + 1);
-            // Strip ANSI color codes before matching — the runner wraps every
-            // section header in CYAN(...) so the literal output begins with
-            // an escape sequence, not whitespace or the box-drawing char.
             // eslint-disable-next-line no-control-regex
             const stripped = line.replace(/\x1b\[[0-9;]*m/g, '');
-            const m = stripped.match(/^\s*┌─\s+(.+?)\s*$/) ||
-                      stripped.match(/^\s*\[\s*\d+\/\d+\]\s*\(\s*(\d+%)\)\s*\[\s*(PASS|FAIL)\s*\]\s+(.+?)\s*•/);
+            const m = stripped.match(/^\s*\[\s*(\d+)\/(\d+)\]\s*\(\s*(\d+)%\)\s*\[\s*(PASS|FAIL)\s*\]\s+(.+?)\s*•/);
             if (m) {
-                const isFail = m[2] === 'FAIL';
-                const itemLabel = m[3] ? `${m[3].trim()} (${m[1]})` : m[1].trim();
-                const arrow = isFail ? `${C.red}✕${C.reset}` : `${C.accent}→${C.reset}`;
-                const txtColor = isFail ? C.red : C.dim;
-                process.stdout.write(
-                    `${C.dim}│   ${arrow} ${txtColor}${itemLabel}${C.reset}\n`
-                );
-                numProgressLines++;
+                const done = Number(m[1]);
+                const total = Number(m[2]);
+                const pctNum = Number(m[3]);
+                const isFail = m[4] === 'FAIL';
+                const itemLabel = m[5].trim();
+                if (isFail) {
+                    if (barDrawn) {
+                        process.stdout.write('\r\x1b[2K');
+                        barDrawn = false;
+                    }
+                    process.stdout.write(`  ${C.red}✕${C.reset} ${C.red}${itemLabel}${C.reset}\n`);
+                    failedLines++;
+                } else {
+                    renderProgressBar(done, total, pctNum, itemLabel);
+                }
+            } else {
+                const legacy = stripped.match(/^\s*┌─\s+(.+?)\s*$/);
+                if (legacy) {
+                    renderProgressBar(0, 0, 0, legacy[1].trim());
+                }
             }
         }
     };
@@ -412,13 +433,13 @@ function runTestStep(label, bin, cmdArgs, statLabel = label) {
             }
 
             const sumTxt = summary ? `  ${C.dim}${summary}${C.reset}` : '';
-            const linesUp = numProgressLines + 1;
-            process.stdout.write(`\x1b[${linesUp}A\r`);
-            process.stdout.write('\x1b[2K');
-            process.stdout.write(`${tag} ${s.text.padEnd(52)} ${C.dim}${t}${C.reset}${sumTxt}\n`);
-            if (numProgressLines > 0) {
-                process.stdout.write(`\x1b[${numProgressLines}B`);
+            if (barDrawn) {
+                process.stdout.write('\r\x1b[2K');
             }
+            if (isTTY && failedLines === 0) {
+                process.stdout.write('\x1b[1A\x1b[2K');
+            }
+            process.stdout.write(`${tag} ${s.text.padEnd(52)} ${C.dim}${t}${C.reset}${sumTxt}\n`);
             resolve();
         });
     });

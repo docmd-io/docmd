@@ -302,7 +302,7 @@ console.log('\n🔒 Test S9: Plugin loader rejects local-path escape (Phase 1.A,
   //   - hard fail:   build exits 1, no HTML written, PWNED title
   //                  never appears anywhere
   // Assert the property, not the implementation detail.
-  const r = build(dir, true /* expectFail is OK — security property is what we test */);
+  build(dir, true /* expectFail is OK — security property is what we test */);
   const html = readSite(dir, 'index.html');
   const titleNotOverwritten = !html || !html.includes('PWNED-VIA-PATH-ESCAPE');
   assert('evil plugin did not execute', titleNotOverwritten);

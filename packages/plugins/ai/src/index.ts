@@ -294,7 +294,7 @@ export const actions = {
    * Called by client widget to complete an AI prompt using aiplug.
    */
   async 'ai:chat'(payload: any, ctx: ActionContext) {
-    const { message, history = [] } = payload || {};
+    const { message } = payload || {};
     if (!message || typeof message !== 'string') {
       throw new Error('Message payload is required');
     }
@@ -367,7 +367,7 @@ export const actions = {
     engine.registerTool({
       name: 'search_documentation',
       description: `Search documentation pages across all projects in this workspace using keyword full-text matching ${isSemanticUsable ? 'and semantic vector search' : '(keyword search active; semantic search disabled)'}. Always supply concise, targeted keywords for best results.`,
-      execute: async ({ query, project }: { query: string; project?: string }) => {
+      execute: async ({ query }: { query: string; project?: string }) => {
         return await searchDocumentationRAG(ctx.projectRoot, query, opts.contextLimit || 5);
       }
     });

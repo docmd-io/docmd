@@ -72,7 +72,7 @@ if (!isCI) {
         if (res.stderr) process.stderr.write(res.stderr);
         process.exit(res.status || 1);
     }
-    console.log(`\x1b[32m[ DONE ]\x1b[0m \x1b[2mStatic security & privacy audit (24 CodeQL-grade rules · ${ms}ms)\x1b[0m`);
+    console.log(`\x1b[32m[ DONE ]\x1b[0m \x1b[2mStatic security & privacy audit (lite-audit · ${ms}ms)\x1b[0m`);
 }
 
 // 3. Run the categorised test suite (forwarding arguments like --only=... / --serial)

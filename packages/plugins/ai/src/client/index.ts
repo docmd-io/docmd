@@ -476,11 +476,9 @@ export class DocmdAIAssistantUI {
 
 
   private bindEvents(): void {
-    const barWrap = document.getElementById('docmd-ai-bar-wrap');
     const barForm = document.getElementById('docmd-ai-bar-form');
     const barInput = document.getElementById('docmd-ai-bar-input') as HTMLInputElement;
 
-    const drawer = document.getElementById('docmd-ai-drawer');
     const closeBtn = document.getElementById('docmd-ai-close-btn');
     const clearBtn = document.getElementById('docmd-ai-clear-btn');
     const drawerForm = document.getElementById('docmd-ai-drawer-form');
@@ -1376,7 +1374,7 @@ CRITICAL CONSTRAINTS & BEHAVIORAL RULES:
     }
   }
 
-  private appendMsg(sender: 'user' | 'assistant', text: string, save = true): HTMLElement {
+  private appendMsg(sender: 'user' | 'assistant', text: string, _save = true): HTMLElement {
     const msgs = document.getElementById('docmd-ai-messages');
     const div = document.createElement('div');
     div.className = `docmd-ai-chat-bubble ${sender}`;

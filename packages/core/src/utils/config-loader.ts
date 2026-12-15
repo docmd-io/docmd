@@ -680,7 +680,6 @@ export async function loadConfig(configPath: string, options: any = {}) {
       }
 
       validateConfig(rawConfig);
-      const hasExplicitNav = 'navigation' in rawConfig;
 
       // Merge with global defaults: deep merge nested objects like plugins, layout, theme
       // so workspace-level keys (e.g. plugins.ai) cascade to child projects without

@@ -1,16 +1,14 @@
-// eslint-rules/index.js — docmd internal ESLint rules.
-// Registered in eslint.config.mjs as plugin "docmd".
+// eslint-rules/index.js - docmd-specific ESLint rules.
+// General SAST / path-injection / XSS / ReDoS checks are handled by `lite-audit`.
 
-import noUnsafeFsRead from './no-unsafe-fs-read.js';
 import requireVerifyClient from './require-verify-client.js';
 
 export default {
   meta: {
     name: 'docmd-internal-rules',
-    version: '0.0.1'
+    version: '0.0.2'
   },
   rules: {
-    'no-unsafe-fs-read': noUnsafeFsRead,
     'require-verify-client': requireVerifyClient
   }
 };

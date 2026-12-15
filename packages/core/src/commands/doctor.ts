@@ -419,7 +419,7 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
         else if (item.status === 'error') report.summary.errors++;
       }
     }
-  } catch (err: any) {
+  } catch {
     report.summary.warnings++;
   }
 

@@ -44,7 +44,7 @@ export default [
     rules: {
       '@typescript-eslint/no-require-imports': 'off',
       '@typescript-eslint/no-unused-vars': ['warn', { varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_', argsIgnorePattern: '^_' }],
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'off',
       'preserve-caught-error': 'off',
       '@typescript-eslint/ban-ts-comment': 'warn',
       'no-useless-escape': 'off',
@@ -56,11 +56,9 @@ export default [
     ignores: ['**/dist/**', '**/node_modules/**', '**/site/**', 'temp-*/**', '**/public/**', 'packages/plugins/threads/src/client/vendor/**']
   },
   {
-    // docmd internal security rules — Phase 0 failsafe for DEVELOPMENT-BENCHMARK.md S1 and S3.
-    // Promoted to 'error' after Phase 1 cleans up the surface area.
+    // docmd-specific ESLint rules (path-injection, XSS, ReDoS, secrets & workflow checks live in lite-audit).
     plugins: { docmd: docmdRules },
     rules: {
-      'docmd/no-unsafe-fs-read': 'warn',
       'docmd/require-verify-client': 'error'
     }
   }

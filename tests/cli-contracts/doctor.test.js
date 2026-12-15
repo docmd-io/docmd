@@ -12,12 +12,9 @@ import {
   DOCMD,
   setup,
   writeFile,
-  exitCodeOf,
   runTestFile
 } from '../shared.js';
 import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
 
 let passed = 0;
 let failed = 0;

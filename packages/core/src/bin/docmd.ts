@@ -405,7 +405,7 @@ if (command === 'init') {
   let deployParsed;
   try {
     deployParsed = parseArgs({ args: deployArgs, options: deployOptions, allowPositionals: false });
-  } catch (e: any) {
+  } catch {
     console.log(`\nArgument needed. Please specify a deployment target.`);
     process.exit(0);
   }

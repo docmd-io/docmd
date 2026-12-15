@@ -15,7 +15,6 @@
 import { execFile as nodeExecFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
-import fs from 'node:fs';
 
 export type ExecFile = (
   file: string,

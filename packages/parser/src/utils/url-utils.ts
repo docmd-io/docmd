@@ -413,7 +413,7 @@ export function buildAbsoluteContextualUrl(
  * Normalise the `<base href>` tag in a fully-rendered HTML document.
  * Strips all existing <base> tags (the generator is the single authority).
  */
-export function normaliseBaseTag(html: string, isOffline: boolean, siteRootAbs: string): string {
+export function normaliseBaseTag(html: string, _isOffline?: boolean, _siteRootAbs?: string): string {
   const BASE_TAG_RE = /<base\b[^>]*\/?>\s*/gi;
   return html.replace(BASE_TAG_RE, '');
 }
@@ -437,7 +437,3 @@ function appendIndexHtml(path: string): string {
   return path;
 }
 
-/** Minimal attribute-value escaper for HTML attributes. */
-function escapeHtmlAttr(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}

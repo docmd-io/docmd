@@ -6,22 +6,6 @@
 (function () {
   'use strict';
 
-  function formatValue(val) {
-    if (val === undefined) return 'undefined';
-    if (val === null) return 'null';
-    if (typeof val === 'string') return `"${val}"`;
-    if (typeof val === 'function') return `[Function: ${val.name || 'anonymous'}]`;
-    if (val instanceof Error) return `${val.name}: ${val.message}\n${val.stack || ''}`;
-    if (typeof val === 'object') {
-      try {
-        return JSON.stringify(val, null, 2);
-      } catch {
-        return Object.prototype.toString.call(val);
-      }
-    }
-    return String(val);
-  }
-
   function getTimeString() {
     const d = new Date();
     return d.toTimeString().split(' ')[0] + '.' + String(d.getMilliseconds()).padStart(3, '0');
@@ -256,15 +240,6 @@
       this.clearConsole();
       this.switchTab('console');
 
-      const customConsole = {
-        log: (...args) => this.appendLog('info', args.map(formatValue).join(' ')),
-        info: (...args) => this.appendLog('info', args.map(formatValue).join(' ')),
-        warn: (...args) => this.appendLog('warn', args.map(formatValue).join(' ')),
-        error: (...args) => this.appendLog('error', args.map(formatValue).join(' ')),
-        table: (data) => this.appendLog('info', typeof data === 'object' ? JSON.stringify(data, null, 2) : formatValue(data)),
-        clear: () => this.clearConsole()
-      };
-
       // Strip simple TS type annotations if written in TS mode
       let cleanJs = code;
       if (this.lang === 'ts' || this.lang === 'typescript') {
@@ -414,7 +389,7 @@
 
           worker.postMessage({ code: cleanJs, docmdData: docmdSnapshot });
           return;
-        } catch (workerErr) {
+        } catch {
           const msg = 'Sandboxed Web Worker execution is blocked by this page\'s Content Security Policy.';
           this.renderErrorNotice(msg);
           this.appendLog('error', `SandboxError: ${msg}`);

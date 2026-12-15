@@ -14,7 +14,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { execSync, execFileSync } from 'child_process';
+import { execFileSync } from 'child_process';
 
 import { createRequire } from 'module';
 import {
@@ -195,10 +195,6 @@ function resolveConfigPath(cwd) {
   return path.join(cwd, 'docmd.config.json');
 }
 
-function detectConfigFormatLegacy(configPath) {
-  return configPath.endsWith('.json') ? 'json' : 'js';
-}
-
 /**
  * Resolves plugin metadata from the registry, or builds a fallback object.
  */
@@ -305,7 +301,7 @@ function injectTemplateToConfig(configPath, meta) {
   if (format === 'json') {
     let config;
     try { config = JSON.parse(content); }
-    catch (err) {
+    catch {
       TUI.warn(`Could not parse ${configPath} as JSON. Skipping template injection.`);
       return false;
     }

@@ -16,8 +16,6 @@ import { createMarkdownProcessor, processContent } from '@docmd/parser/dist/mark
 import { markdownSetup as mathMarkdownSetup } from '@docmd/plugin-math';
 import { markdownSetup as mermaidMarkdownSetup } from '@docmd/plugin-mermaid';
 import { markdownSetup as playgroundMarkdownSetup } from '@docmd/plugin-playground';
-// @ts-expect-error virtual module
-import templates from 'virtual:docmd-templates';
 
 declare const __DOCMD_VERSION__: string;
 const LIVE_VERSION = typeof __DOCMD_VERSION__ !== 'undefined' ? __DOCMD_VERSION__ : 'dev';

@@ -6,7 +6,7 @@ import { safePath } from '@docmd/utils';
 import * as parser from './parser.js';
 import { hasContainerFence } from './parser.js';
 import { ThreadsError } from './errors.js';
-import { markPattern, splitPage } from './marks.js';
+import { markPattern } from './marks.js';
 import type { Sync } from './lock.js';
 import { authorEmailOf } from './author-email.js';
 import { authorsFileOf, setAuthorEntry } from './authors.js';

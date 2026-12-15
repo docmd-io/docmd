@@ -19,7 +19,6 @@ import { fsUtils as fs, WorkerPool } from '@docmd/utils';
 import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
 import {
   TUI,
-  hooks,
   loadPlugins,
   getPluginLoadErrors,
   preflightEnsureRuntimeDeps,
@@ -38,7 +37,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 import { resolveUiAsset } from '../server/ui-assets.js';
 import { resolveTemplate } from '../engine/template-resolver.js';
 import { copyResolvedAssets, minifyOutputAssets, prepareAssets, resolveBuildAssets } from '../engine/assets.js';
-import { buildLocales, generateLocaleRedirect, preCountPages } from '../engine/i18n.js';
+import { buildLocales, generateLocaleRedirect } from '../engine/i18n.js';
 import { NOT_FOUND_DEFAULTS } from '../utils/config-schema.js';
 import { inspectDocsContent } from './doctor-inspector.js';
 import { clearGitInfoCache } from '../engine/generator.js';
