@@ -37,6 +37,8 @@
     <%- renderIcon('globe', { class: 'language-icon' }) %>
     <% if (!isCompact) { %>
     <span class="language-label"><%= current ? current.label : (typeof t === 'function' ? t('language') : 'Language') %></span>
+    <% const currentLocTag = current ? (current.tag !== undefined ? current.tag : current.badge) : null; %>
+    <% if (currentLocTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(currentLocTag, 'switcher-tag') %><% } %>
     <%- renderIcon('chevron-down', { class: 'language-chevron' }) %>
     <% } %>
   </button>
@@ -70,6 +72,8 @@
         dir="<%= loc.dir || 'ltr' %>"
         <% if (isDisabled) { %>aria-disabled="true" title="<%= typeof t === 'function' ? t('translationUnavailable') : 'Translation not available for this version' %>"<% } %>>
         <%= loc.label %>
+        <% const locTag = !isDisabled ? (loc.tag !== undefined ? loc.tag : loc.badge) : null; %>
+        <% if (locTag && typeof renderTagBadge === 'function') { %> <%- renderTagBadge(locTag, 'switcher-tag') %><% } %>
         <% if (isCurrentActive) { %>
           <%- renderIcon('check', { class: 'language-check' }) %>
         <% } %>

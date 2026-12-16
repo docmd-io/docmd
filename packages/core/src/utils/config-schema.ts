@@ -706,6 +706,8 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
                 id: v.id,
                 dir: v.dir || `docs-${v.id}`,
                 label: v.label || v.id,
+                tag: v.tag !== undefined ? v.tag : undefined,
+                badge: v.badge !== undefined ? v.badge : undefined,
                 navigation: v.navigation || null,
                 banner: v.banner !== undefined ? v.banner : undefined,
                 banners: v.banners !== undefined ? v.banners : undefined,
@@ -740,6 +742,8 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
                 return {
                     id: loc.id,
                     label: loc.label || loc.id,
+                    tag: loc.tag !== undefined ? loc.tag : undefined,
+                    badge: loc.badge !== undefined ? loc.badge : undefined,
                     dir: loc.dir || defaultDir,
                     translations: loc.translations || {},
                     banner: loc.banner !== undefined ? loc.banner : undefined,

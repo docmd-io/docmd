@@ -1,19 +1,106 @@
 {
-  "title": "docmd Playground",
+  "title": "docmd Staging",
   "src": "docs",
   "url": "https://docmd.io",
-  "engine": "python",
   "theme": {
-    "name": "default"
+    "template": "default",
+    "appearance": "system",
+    "enableModeToggle": true
+  },
+  "versions": {
+    "current": "v0.11",
+    "position": "sidebar-top",
+    "all": [
+      {
+        "id": "v0.11",
+        "dir": "docs",
+        "label": "v0.11",
+        "tag": "beta"
+      },
+      {
+        "id": "v0.10",
+        "dir": "docs-v10",
+        "label": "v0.10",
+        "tag": "stable"
+      }
+    ]
   },
   "layout": {
     "sidebar": {
       "collapsible": true
+    },
+    "menubar": {
+      "enabled": true,
+      "left": [
+        { "text": "Docs", "url": "/" },
+        { "text": "Containers", "url": "/containers/cards-and-colors" },
+        { "text": "API Reference", "url": "/api-reference" },
+        { "text": "Blog", "url": "/blog" }
+      ],
+      "right": [
+        { "text": "GitHub", "url": "https://github.com/docmd-io/docmd", "icon": "github", "external": true }
+      ]
+    },
+    "footer": {
+      "style": "minimal",
+      "copyright": "docmd Staging Preview"
     }
   },
+  "navigation": [
+    {
+      "title": "Overview",
+      "path": "/",
+      "icon": "home"
+    },
+    {
+      "title": "Containers",
+      "icon": "box",
+      "collapsible": true,
+      "collapsed": false,
+      "children": [
+        {
+          "title": "Cards, Tiles & Colors",
+          "path": "/containers/cards-and-colors",
+          "tag": "NEW"
+        },
+        {
+          "title": "Code Groups, Diffs & Trees",
+          "path": "/containers/code-and-files",
+          "tag": "NEW"
+        },
+        {
+          "title": "Mermaid Diagrams",
+          "path": "/mermaid-preview"
+        },
+        {
+          "title": "OpenAPI Spec Preview",
+          "path": "/openapi-preview",
+          "tag": "GET"
+        }
+      ]
+    },
+    {
+      "title": "API Reference Layout",
+      "path": "/api-reference",
+      "icon": "terminal",
+      "tag": "POST"
+    },
+    {
+      "title": "Blog & Releases",
+      "path": "/blog",
+      "icon": "newspaper",
+      "tag": "beta"
+    }
+  ],
   "plugins": {
+    "search": true,
     "mermaid": true,
     "openapi": true,
+    "llms": true,
+    "okf": true,
+    "sitemap": true,
+    "seo": true,
+    "git": true,
     "ai": {
       "assistant": true,
       "projectId": "docmd_aiv77jc8ms8qtpvd"

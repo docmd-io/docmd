@@ -18,6 +18,8 @@
     <span class="version-label">
       <%= current ? current.label : (typeof t === 'function' ? t('version') : 'Version') %>
     </span>
+    <% const currentTag = current ? (current.tag !== undefined ? current.tag : current.badge) : null; %>
+    <% if (currentTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(currentTag, 'switcher-tag') %><% } %>
     <%- renderIcon('chevron-down', { class: 'version-chevron' }) %>
   </button>
   <ul class="version-dropdown-menu">
@@ -47,7 +49,8 @@
          class="version-dropdown-item <%= isCurrentActive ? 'active' : '' %>" 
          data-spa-ignore
          data-version-root="<%= dataRoot %>">
-        <%= v.label %><% if (v.id === versions.current) { %> <span class="version-latest-badge"><%= typeof t === 'function' ? t('latest') : 'Latest' %></span><% } %>
+        <% const itemTag = v.tag !== undefined ? v.tag : v.badge; %>
+        <%= v.label %><% if (itemTag && typeof renderTagBadge === 'function') { %> <%- renderTagBadge(itemTag, 'switcher-tag') %><% } else if (v.id === versions.current) { %> <span class="version-latest-badge"><%= typeof t === 'function' ? t('latest') : 'Latest' %></span><% } %>
         <% if (isCurrentActive) { %>
           <%- renderIcon('check', { class: 'version-check' }) %>
         <% } %>

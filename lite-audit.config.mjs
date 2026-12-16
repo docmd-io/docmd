@@ -3,6 +3,7 @@ import { defineConfig, defineRule } from 'lite-audit';
 const SAFE_DOCMD_EJS_TOKENS = [
   'renderIcon',
   'renderNavBadge',
+  'renderTagBadge',
   'include',
   't(',
   'content',

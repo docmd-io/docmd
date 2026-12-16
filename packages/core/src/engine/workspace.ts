@@ -58,6 +58,10 @@ export interface ProjectEntry {
   src: string;
   /** Optional: Display title for the project switcher. */
   title?: string;
+  /** Optional: Status tag shown in the project switcher (e.g. `"beta"`, `"NEW"`, or `{ text, color }`). */
+  tag?: string | { text: string; color?: string };
+  /** Alias for `tag`. */
+  badge?: string | { text: string; color?: string };
   /** Internal / optional group label propagated from a ProjectGroupEntry. */
   group?: string;
   /** Optional: Build the project normally without listing it in the switcher (unless currently active). */

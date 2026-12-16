@@ -6107,26 +6107,29 @@ body.summer-template.layout-reference .summer-toc {
   color: var(--summer-fg-muted);
 }
 
-/* v0.11 — Navigation Badges, ::: blogs, Article & Landing Layouts */
+/* v0.11 — Unified Item Tags (Navigation, Versions, Projects, Languages), ::: blogs, Article & Landing Layouts */
+.docmd-item-tag,
 .sidebar-nav .nav-badge {
-    display: inline-flex; align-items: center; flex-shrink: 0; margin-inline-start: auto;
+    display: inline-flex; align-items: center; flex-shrink: 0;
     padding: 0.1rem 0.42rem; border-radius: 999px; font-size: 0.65rem; font-weight: 600;
     line-height: 1.3; white-space: nowrap;
     background: color-mix(in srgb, var(--summer-ink-muted, #64748b) 12%, transparent); color: var(--summer-ink-muted, #64748b);
 }
-.sidebar-nav .nav-badge.is-method { font-family: var(--summer-font-mono, monospace); font-size: 0.625rem; font-weight: 700; border-radius: 5px; padding: 0.08rem 0.36rem; text-transform: uppercase; }
-.sidebar-nav .nav-badge.is-accent { background: color-mix(in srgb, var(--summer-accent, #0f766e) 14%, transparent); color: var(--summer-accent, #0f766e); }
-.sidebar-nav .nav-badge.is-green { background: rgba(16, 185, 129, 0.15); color: #059669; }
-.sidebar-nav .nav-badge.is-blue { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
-.sidebar-nav .nav-badge.is-amber { background: rgba(245, 158, 11, 0.16); color: #b45309; }
-.sidebar-nav .nav-badge.is-red { background: rgba(239, 68, 68, 0.15); color: #dc2626; }
-.sidebar-nav .nav-badge.is-purple { background: rgba(139, 92, 246, 0.15); color: #7c3aed; }
-.sidebar-nav .nav-badge.is-custom { background: color-mix(in srgb, var(--badge-color, var(--summer-accent)) 15%, transparent); color: var(--badge-color, var(--summer-accent)); }
-[data-theme="dark"] .sidebar-nav .nav-badge.is-green { color: #34d399; }
-[data-theme="dark"] .sidebar-nav .nav-badge.is-blue { color: #60a5fa; }
-[data-theme="dark"] .sidebar-nav .nav-badge.is-amber { color: #fbbf24; }
-[data-theme="dark"] .sidebar-nav .nav-badge.is-red { color: #f87171; }
-[data-theme="dark"] .sidebar-nav .nav-badge.is-purple { color: #a78bfa; }
+.sidebar-nav .nav-badge { margin-inline-start: auto; }
+.docmd-item-tag.switcher-tag { margin-inline-start: 0.35rem; padding: 0.08rem 0.38rem; font-size: 0.625rem; }
+.docmd-item-tag.is-method, .sidebar-nav .nav-badge.is-method { font-family: var(--summer-font-mono, monospace); font-size: 0.625rem; font-weight: 700; border-radius: 5px; padding: 0.08rem 0.36rem; text-transform: uppercase; }
+.docmd-item-tag.is-accent, .sidebar-nav .nav-badge.is-accent { background: color-mix(in srgb, var(--summer-accent, #0f766e) 14%, transparent); color: var(--summer-accent, #0f766e); }
+.docmd-item-tag.is-green, .sidebar-nav .nav-badge.is-green { background: rgba(16, 185, 129, 0.15); color: #059669; }
+.docmd-item-tag.is-blue, .sidebar-nav .nav-badge.is-blue { background: rgba(59, 130, 246, 0.15); color: #2563eb; }
+.docmd-item-tag.is-amber, .sidebar-nav .nav-badge.is-amber { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+.docmd-item-tag.is-red, .sidebar-nav .nav-badge.is-red { background: rgba(239, 68, 68, 0.15); color: #dc2626; }
+.docmd-item-tag.is-purple, .sidebar-nav .nav-badge.is-purple { background: rgba(139, 92, 246, 0.15); color: #7c3aed; }
+.docmd-item-tag.is-custom, .sidebar-nav .nav-badge.is-custom { background: color-mix(in srgb, var(--badge-color, var(--summer-accent)) 15%, transparent); color: var(--badge-color, var(--summer-accent)); }
+[data-theme="dark"] .docmd-item-tag.is-green, [data-theme="dark"] .sidebar-nav .nav-badge.is-green { color: #34d399; }
+[data-theme="dark"] .docmd-item-tag.is-blue, [data-theme="dark"] .sidebar-nav .nav-badge.is-blue { color: #60a5fa; }
+[data-theme="dark"] .docmd-item-tag.is-amber, [data-theme="dark"] .sidebar-nav .nav-badge.is-amber { color: #fbbf24; }
+[data-theme="dark"] .docmd-item-tag.is-red, [data-theme="dark"] .sidebar-nav .nav-badge.is-red { color: #f87171; }
+[data-theme="dark"] .docmd-item-tag.is-purple, [data-theme="dark"] .sidebar-nav .nav-badge.is-purple { color: #a78bfa; }
 
 body.summer-template.layout-landing .summer-layout {
     display: block !important;

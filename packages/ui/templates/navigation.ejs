@@ -29,53 +29,12 @@
       }
 
       function renderNavBadge(item) {
-        const raw = item.badge !== undefined ? item.badge : item.tag;
+        const raw = item.tag !== undefined ? item.tag : item.badge;
         if (!raw) return '';
-        let text = '';
-        let color = '';
-        if (typeof raw === 'string' || typeof raw === 'number') {
-          text = String(raw).trim();
-        } else if (typeof raw === 'object' && raw.text) {
-          text = String(raw.text).trim();
-          color = raw.color ? String(raw.color).trim().toLowerCase() : '';
+        if (typeof renderTagBadge === 'function') {
+          return renderTagBadge(raw, 'nav-badge');
         }
-        if (!text) return '';
-        const upper = text.toUpperCase();
-        const methodMap = {
-          GET: 'is-method is-green',
-          POST: 'is-method is-blue',
-          PUT: 'is-method is-amber',
-          PATCH: 'is-method is-amber',
-          DELETE: 'is-method is-red',
-          DEL: 'is-method is-red',
-          WS: 'is-method is-purple',
-          SSE: 'is-method is-purple',
-          HEAD: 'is-method is-gray',
-          OPTIONS: 'is-method is-gray'
-        };
-        const presetColors = new Set(['accent', 'green', 'blue', 'amber', 'red', 'purple', 'gray']);
-        let cls = 'nav-badge';
-        let styleAttr = '';
-        if (!color && methodMap[upper]) {
-          cls += ' ' + methodMap[upper];
-        } else if (color && presetColors.has(color)) {
-          cls += ' is-' + color + (methodMap[upper] ? ' is-method' : '');
-        } else if (color && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) {
-          cls += ' is-custom' + (methodMap[upper] ? ' is-method' : '');
-          styleAttr = ' style="--badge-color: ' + color + '"';
-        } else if (upper === 'NEW') {
-          cls += ' is-accent';
-        } else if (upper === 'BETA' || upper === 'ALPHA' || upper === 'PREVIEW') {
-          cls += ' is-purple';
-        } else if (upper === 'DEPRECATED' || upper === 'LEGACY') {
-          cls += ' is-amber';
-        } else {
-          cls += ' is-gray';
-        }
-        const escaped = text.replace(/[&<>"']/g, function(ch) {
-          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
-        });
-        return '<span class="' + cls + '"' + styleAttr + '>' + escaped + '</span>';
+        return '';
       }
 
       function renderNav(items) {

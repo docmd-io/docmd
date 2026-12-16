@@ -16,6 +16,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import tpl from 'lite-template';
 import { renderIcon } from './utils/icon-renderer.js';
+import { renderTagBadge } from './utils/tag-badge.js';
 
 const FM_REGEX = /^(?:---[\r\n]+)([\s\S]*?)(?:[\r\n]+---(?:[\r\n]+|$))/;
 
@@ -117,6 +118,7 @@ async function renderTemplateAsync(templateString: string, data: any, options: a
   const fullData: any = {
     ...data,
     renderIcon,
+    renderTagBadge,
   };
 
   try {

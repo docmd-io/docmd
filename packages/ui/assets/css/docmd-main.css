@@ -9545,15 +9545,15 @@ samp {
 }
 
 /* ==========================================================================
-   v0.11 — Navigation Badges & HTTP Method Tags
+   v0.11 — Unified Item Tags (Navigation, Versions, Projects, Languages)
    ========================================================================== */
 
+.docmd-item-tag,
 .sidebar-nav .nav-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    margin-inline-start: auto;
     padding: 0.1rem 0.42rem;
     border-radius: 999px;
     font-size: 0.65rem;
@@ -9566,6 +9566,17 @@ samp {
     color: var(--text-muted);
 }
 
+.sidebar-nav .nav-badge {
+    margin-inline-start: auto;
+}
+
+.docmd-item-tag.switcher-tag {
+    margin-inline-start: 0.35rem;
+    padding: 0.08rem 0.38rem;
+    font-size: 0.625rem;
+}
+
+.docmd-item-tag.is-method,
 .sidebar-nav .nav-badge.is-method {
     font-family: var(--font-family-mono);
     font-size: 0.625rem;
@@ -9576,61 +9587,73 @@ samp {
     text-transform: uppercase;
 }
 
+.docmd-item-tag.is-accent,
 .sidebar-nav .nav-badge.is-accent {
     background-color: color-mix(in srgb, var(--accent-color) 13%, transparent);
     color: var(--accent-color);
 }
 
+.docmd-item-tag.is-green,
 .sidebar-nav .nav-badge.is-green {
     background-color: rgba(16, 185, 129, 0.14);
     color: #059669;
 }
 
+[data-theme="dark"] .docmd-item-tag.is-green,
 [data-theme="dark"] .sidebar-nav .nav-badge.is-green {
     background-color: rgba(16, 185, 129, 0.18);
     color: #34d399;
 }
 
+.docmd-item-tag.is-blue,
 .sidebar-nav .nav-badge.is-blue {
     background-color: rgba(59, 130, 246, 0.14);
     color: #2563eb;
 }
 
+[data-theme="dark"] .docmd-item-tag.is-blue,
 [data-theme="dark"] .sidebar-nav .nav-badge.is-blue {
     background-color: rgba(59, 130, 246, 0.2);
     color: #60a5fa;
 }
 
+.docmd-item-tag.is-amber,
 .sidebar-nav .nav-badge.is-amber {
     background-color: rgba(245, 158, 11, 0.15);
     color: #b45309;
 }
 
+[data-theme="dark"] .docmd-item-tag.is-amber,
 [data-theme="dark"] .sidebar-nav .nav-badge.is-amber {
     background-color: rgba(245, 158, 11, 0.2);
     color: #fbbf24;
 }
 
+.docmd-item-tag.is-red,
 .sidebar-nav .nav-badge.is-red {
     background-color: rgba(239, 68, 68, 0.14);
     color: #dc2626;
 }
 
+[data-theme="dark"] .docmd-item-tag.is-red,
 [data-theme="dark"] .sidebar-nav .nav-badge.is-red {
     background-color: rgba(239, 68, 68, 0.2);
     color: #f87171;
 }
 
+.docmd-item-tag.is-purple,
 .sidebar-nav .nav-badge.is-purple {
     background-color: rgba(139, 92, 246, 0.14);
     color: #7c3aed;
 }
 
+[data-theme="dark"] .docmd-item-tag.is-purple,
 [data-theme="dark"] .sidebar-nav .nav-badge.is-purple {
     background-color: rgba(139, 92, 246, 0.2);
     color: #a78bfa;
 }
 
+.docmd-item-tag.is-custom,
 .sidebar-nav .nav-badge.is-custom {
     background-color: color-mix(in srgb, var(--badge-color, var(--accent-color)) 15%, transparent);
     color: var(--badge-color, var(--accent-color));

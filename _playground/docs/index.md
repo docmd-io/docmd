@@ -1,44 +1,37 @@
 ---
-title: "docmd 0.9.3 Preview Playground"
-description: "Interactive showcase for docmd 0.9.3 features and bug fixes."
+title: "docmd Staging Showcase"
+description: "Live pre-release QA environment for Default UI v2, containers, layouts, version tags, and plugins."
 ---
 
-# docmd 0.9.3 Preview Playground
+# docmd Staging Showcase
 
-Welcome to the manual integration playground for **docmd 0.9.3**. This environment showcases the latest release features, enhancements, and bug fixes:
-
----
-
-## What's New in 0.9.3
-
-::: card title="OpenAPI Spec Enhancements" icon="file-code"
-Full support for OpenAPI 3.0 examples, nested object sub-tables, schema `$ref`/`allOf` composition, status code bodies, and field-level inline examples.
-
-[Explore OpenAPI Preview →](./openapi-preview.md)
+::: callout info "Pre-Release Staging Environment"
+This site is built directly from `docmd-io/docmd` (`_playground`) via consumer tarball simulation (`tools/sim.mjs`) to verify every UI component, layout, plugin, and switcher before each release.
 :::
 
-::: card title:"Offline / Air-Gapped Mermaid" icon:"git-merge"
-Self-contained Mermaid.js diagram bundling without external CDN runtime dependencies — completely operational in air-gapped environments and `--offline` builds.
+## Explore What's New in v0.11
 
-[Explore Mermaid Preview →](./mermaid-preview.md)
-:::
+::: grid cols=2
+::: tile "Cards, Tiles & Colors" icon=palette url="/containers/cards-and-colors"
+Inspect Default UI v2 cards, preview tiles, color swatches, status tags, and steps.
+::: /tile
 
-::: card title="URL Sanitization & Normalization" icon="link"
-Enhanced `sanitizeUrl` in `@docmd/parser` collapses leading `//` runs while preserving genuine URL schemes, ensuring seamless same-site workspace project switching and file:// resolution.
-:::
+::: tile "Code Groups, Diffs & Trees" icon=code url="/containers/code-and-files"
+Test synced code groups, side-by-side diffs, and SVG-backed file trees.
+::: /tile
 
----
+::: tile "API Reference Layout" icon=terminal url="/api-reference"
+Verify the two-column `reference` layout, `::: param` schemas, and OpenAPI console.
+::: /tile
 
-## Local Commands
+::: tile "Blog & Feed Engine" icon=newspaper url="/blog"
+Preview `::: blogs` listing cards, article layout, RSS feed generation, and social sharing.
+::: /tile
+::: /grid
 
-To start the local playground dev server:
+## Quick Verification Checklist
 
-```sh
-pnpm dev
-```
-
-To produce a production static build into `site/`:
-
-```sh
-pnpm build
-```
+- **Version Switcher Tags**: Check the `v0.11` (`beta`) and `v0.10` (`stable`) tags in the sidebar version selector.
+- **Merged Header Menubar**: Verify top navigation items, icon-only search trigger, and horizontal scroll behavior on narrow viewports.
+- **Zero-Config Search & Shortcuts**: Press `/` or `Cmd+K` for search, and `?` for the keyboard shortcuts cheatsheet.
+- **AI & Knowledge Outputs**: Check footer links for `llms.txt`, `sitemap.xml`, `okf/`, and `rss.xml`.

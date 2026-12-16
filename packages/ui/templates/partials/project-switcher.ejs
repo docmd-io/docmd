@@ -51,6 +51,8 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
     <%- renderIcon('layers', { class: 'project-icon' }) %>
     <% if (!isCompact) { %>
     <span class="project-label"><%= getProjectLabel(currentProject) %></span>
+    <% const currentProjTag = currentProject ? (currentProject.tag !== undefined ? currentProject.tag : currentProject.badge) : null; %>
+    <% if (currentProjTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(currentProjTag, 'switcher-tag') %><% } %>
     <%- renderIcon('chevron-down', { class: 'project-chevron' }) %>
     <% } %>
   </button>
@@ -86,6 +88,8 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
           class="project-switcher-item <%= isCurrentActive ? 'active' : '' %>"
           data-spa-ignore>
           <span class="project-title"><%= getProjectLabel(project) %></span>
+          <% const projTag = project.tag !== undefined ? project.tag : project.badge; %>
+          <% if (projTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(projTag, 'switcher-tag') %><% } %>
           <% if (project.prefix !== '/') { %>
             <span class="project-prefix"><%= project.prefix %></span>
           <% } %>

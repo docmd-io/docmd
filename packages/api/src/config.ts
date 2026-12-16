@@ -543,6 +543,11 @@ export interface EditLink {
 // Navigation and content
 // ---------------------------------------------------------------------------
 
+/** Unified status, release, or HTTP method tag (e.g. `"beta"`, `"NEW"`, `"GET"`, or `{ text, color }`). */
+export type ItemTag = string | { text: string; color?: string };
+/** Alias for `ItemTag`. */
+export type ItemBadge = ItemTag;
+
 export interface NavItem {
   /** Label in the sidebar. */
   title: string;
@@ -553,10 +558,10 @@ export interface NavItem {
   collapsible?: boolean;
   /** Start collapsed when `collapsible` is enabled. */
   collapsed?: boolean;
-  /** Optional status or HTTP method badge (e.g. `"GET"`, `"POST"`, `"Beta"`, or `{ text, color }`). */
-  badge?: string | { text: string; color?: string };
-  /** Alias for `badge`. */
-  tag?: string | { text: string; color?: string };
+  /** Optional status or HTTP method tag (e.g. `"GET"`, `"POST"`, `"beta"`, or `{ text, color }`). */
+  tag?: ItemTag;
+  /** Alias for `tag`. */
+  badge?: ItemTag;
   /** Open in a new tab. */
   external?: boolean;
 }
@@ -630,6 +635,10 @@ export interface Version {
   /** Source folder. Defaults to `docs-<id>`. */
   dir?: string;
   label?: string;
+  /** Optional release status tag shown in the version switcher (e.g. `"beta"`, `"LTS"`, or `{ text, color }`). */
+  tag?: ItemTag;
+  /** Alias for `tag`. */
+  badge?: ItemTag;
   navigation?: NavItem[];
   banner?: BannerValue;
   banners?: Banners;
@@ -658,6 +667,10 @@ export interface Locale {
   /** Folder name and URL prefix, e.g. `"en"`, `"fr-ca"`. */
   id: string;
   label?: string;
+  /** Optional status tag shown in the language switcher (e.g. `"beta"`, `"WIP"`, or `{ text, color }`). */
+  tag?: ItemTag;
+  /** Alias for `tag`. */
+  badge?: ItemTag;
   /** Defaults to `rtl` for ar, he, fa, ur, dv, ps, yi. */
   dir?: 'ltr' | 'rtl';
   /** UI string overrides. */
@@ -726,6 +739,10 @@ export interface Project {
   title?: string;
   /** Optional icon shown next to the project name in the switcher. */
   icon?: Icon;
+  /** Optional status tag shown in the project switcher (e.g. `"beta"`, `"NEW"`, or `{ text, color }`). */
+  tag?: ItemTag;
+  /** Alias for `tag`. */
+  badge?: ItemTag;
   /** Hide project from the switcher dropdown while still building it. */
   hidden?: boolean;
   /** Optional flat group heading when not using `WorkspaceProjectGroup`. */
