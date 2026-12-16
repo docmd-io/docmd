@@ -217,9 +217,33 @@ export function classifyLine(line: string): ClassifiedLine {
 
     // Single-line color/swatch declarations (`::: color #hex "Label"` or `::: color "Label" #hex`)
     // carry their value inline and do not open a nested block container.
+    // Use O(n) linear scanning instead of an unanchored regex to avoid polynomial ReDoS (CWE-1333).
     const lowerName = name.toLowerCase();
-    if ((lowerName === 'color' || lowerName === 'swatch') && args && /(?:^|\s)(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([^)]+\))(?:\s|$)/.test(args)) {
-      return { kind: 'other' };
+    if ((lowerName === 'color' || lowerName === 'swatch') && args) {
+      let hasInlineColor = false;
+      const tokens = args.split(/\s+/);
+      for (const tok of tokens) {
+        if (/^#[0-9a-fA-F]{3,8}$/.test(tok)) {
+          hasInlineColor = true;
+          break;
+        }
+      }
+      if (!hasInlineColor) {
+        const lowerArgs = args.toLowerCase();
+        for (const fn of ['rgb(', 'rgba(', 'hsl(', 'hsla(', 'oklch(', 'oklab(']) {
+          const idx = lowerArgs.indexOf(fn);
+          if (idx !== -1 && (idx === 0 || /\s/.test(lowerArgs[idx - 1]))) {
+            const closeIdx = lowerArgs.indexOf(')', idx + fn.length);
+            if (closeIdx > idx + fn.length) {
+              hasInlineColor = true;
+              break;
+            }
+          }
+        }
+      }
+      if (hasInlineColor) {
+        return { kind: 'other' };
+      }
     }
 
     return { kind: 'open', name };
