@@ -1819,19 +1819,16 @@
           if (myToken !== navSeq) return;
         }
 
+        // Collect any newly required body scripts to mount AFTER commitDomSwap()
+        // so plugin scripts (Mermaid, OpenAPI, Playground) always boot against
+        // the freshly mounted target DOM with zero race condition.
+        const scriptsToMount = [];
         Array.from(doc.querySelectorAll('body > script[src]')).forEach(newScript => {
           const src = newScript.getAttribute('src');
           if (!src) return;
           const newSrc = new URL(src, data.finalUrl).href;
           if (loadedScripts.has(newSrc)) return;
-          loadedScripts.add(newSrc);
-          const fresh = document.createElement('script');
-          for (const attr of Array.from(newScript.attributes)) {
-            if (attr.name === 'src') continue;
-            fresh.setAttribute(attr.name, attr.value);
-          }
-          fresh.src = newSrc;
-          document.body.appendChild(fresh);
+          scriptsToMount.push({ el: newScript, src: newSrc });
         });
 
         const commitDomSwap = () => {
@@ -1932,8 +1929,8 @@
           _pendingNavToggleExpanded = null;
 
           // Sync Header, Brand, and Merged Menubar links so relative hrefs stay valid after SPA depth changes
-          const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.docmd-brand-title, a.summer-logo, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a'));
-          const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.docmd-brand-title, a.summer-logo, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a'));
+          const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo, a.docmd-brand-title, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a'));
+          const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo, a.docmd-brand-title, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a'));
           oldHeaderLinks.forEach((oldA, i) => {
             const newA = newHeaderLinks[i];
             if (newA) {
@@ -2157,6 +2154,19 @@
         const mountedContent = document.querySelector('.main-content, .summer-content');
         if (mountedContent) {
           executeScripts(mountedContent);
+        }
+
+        // Mount newly required page scripts AFTER the target DOM is live
+        for (const item of scriptsToMount) {
+          if (loadedScripts.has(item.src)) continue;
+          loadedScripts.add(item.src);
+          const fresh = document.createElement('script');
+          for (const attr of Array.from(item.el.attributes)) {
+            if (attr.name === 'src') continue;
+            fresh.setAttribute(attr.name, attr.value);
+          }
+          fresh.src = item.src;
+          document.body.appendChild(fresh);
         }
 
       } catch {
