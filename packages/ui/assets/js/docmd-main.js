@@ -1553,11 +1553,7 @@
     });
 
     async function navigateTo(url, pushHistory = true) {
-      const layout = document.querySelector('.content-layout');
-
       try {
-        if (layout) layout.style.minHeight = layout.getBoundingClientRect().height + 'px';
-
         // Separate hash from the fetch URL - servers don't receive fragments,
         // and res.url (finalUrl) will never contain the hash. We preserve it
         // manually so pushState and the scroll both use the correct value.
@@ -1594,7 +1590,6 @@
         const currentScope = getSpaScope(document);
         const targetScope = getSpaScope(doc);
         if (!hasDocmdContent || doc.body?.dataset.spaEnabled === 'false' || currentScope !== targetScope) {
-          if (layout) layout.style.minHeight = '';
           if (pushHistory) {
             window.location.assign(finalUrl);
           } else {
@@ -1673,21 +1668,28 @@
           } catch (_) { /* ignore */ }
         }
 
-        // Re-resolve and apply theme based on new page configuration and user localStorage preference
+        // Re-resolve and apply theme ONLY when it actually changed so we never
+        // trigger redundant full-DOM CSS invalidation or Mermaid theme observers.
         const localValue = localStorage.getItem('docmd-theme');
         const configValue = window.DOCMD_APPEARANCE || 'light';
         let theme = (localValue === 'light' || localValue === 'dark') ? localValue : configValue;
         if (theme === 'system') {
           theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         }
-        document.documentElement.setAttribute('data-theme', theme);
-        document.body.setAttribute('data-theme', theme);
+        if (document.documentElement.getAttribute('data-theme') !== theme) {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+        if (document.body.getAttribute('data-theme') !== theme) {
+          document.body.setAttribute('data-theme', theme);
+        }
 
         const lightLink = document.getElementById('hljs-light');
         const darkLink = document.getElementById('hljs-dark');
         if (lightLink && darkLink) {
-          lightLink.disabled = theme === 'dark';
-          darkLink.disabled = theme === 'light';
+          const wantLightDisabled = theme === 'dark';
+          const wantDarkDisabled = theme === 'light';
+          if (lightLink.disabled !== wantLightDisabled) lightLink.disabled = wantLightDisabled;
+          if (darkLink.disabled !== wantDarkDisabled) darkLink.disabled = wantDarkDisabled;
         }
 
         // Sync Search Modal Attributes to preserve DOM event listeners but sync settings/locale strings
@@ -1779,14 +1781,18 @@
         const commitDomSwap = () => {
           removeObsolete();
 
-          // Sync Root Attributes (Theme, Classes) while preserving runtime UI state
-          // classes (docmd-spa-transitioning, sidebar-collapsed, focus-mode) and removing stale attributes (e.g. dir="rtl")
+          // Sync Root Attributes (Theme, Classes) ONLY when values actually differ,
+          // avoiding full-document CSS style invalidation mid-View-Transition.
           const preservedHtmlClasses = ['docmd-spa-transitioning', 'docmd-theme-transitioning', 'docmd-theme-fading'].filter(c => document.documentElement.classList.contains(c));
           const preservedBodyClasses = ['sidebar-collapsed', 'focus-mode'].filter(c => document.body.classList.contains(c));
-          document.documentElement.className = doc.documentElement.className;
-          preservedHtmlClasses.forEach(c => document.documentElement.classList.add(c));
-          document.body.className = doc.body.className;
-          preservedBodyClasses.forEach(c => document.body.classList.add(c));
+          const nextHtmlClass = [doc.documentElement.className, ...preservedHtmlClasses].filter(Boolean).join(' ').trim();
+          if (document.documentElement.className.trim() !== nextHtmlClass) {
+            document.documentElement.className = nextHtmlClass;
+          }
+          const nextBodyClass = [doc.body.className, ...preservedBodyClasses].filter(Boolean).join(' ').trim();
+          if (document.body.className.trim() !== nextBodyClass) {
+            document.body.className = nextBodyClass;
+          }
 
           const newHtmlAttrNames = new Set(Array.from(doc.documentElement.attributes).map(a => a.name));
           Array.from(document.documentElement.attributes).forEach(attr => {
@@ -1795,7 +1801,7 @@
             }
           });
           Array.from(doc.documentElement.attributes).forEach(attr => {
-            if (attr.name !== 'class' && attr.name !== 'data-theme') {
+            if (attr.name !== 'class' && attr.name !== 'data-theme' && document.documentElement.getAttribute(attr.name) !== attr.value) {
               document.documentElement.setAttribute(attr.name, attr.value);
             }
           });
@@ -1807,12 +1813,16 @@
             }
           });
           Array.from(doc.body.attributes).forEach(attr => {
-            if (attr.name !== 'class' && attr.name !== 'data-theme') {
+            if (attr.name !== 'class' && attr.name !== 'data-theme' && document.body.getAttribute(attr.name) !== attr.value) {
               document.body.setAttribute(attr.name, attr.value);
             }
           });
-          document.documentElement.setAttribute('data-theme', theme);
-          document.body.setAttribute('data-theme', theme);
+          if (document.documentElement.getAttribute('data-theme') !== theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+          }
+          if (document.body.getAttribute('data-theme') !== theme) {
+            document.body.setAttribute('data-theme', theme);
+          }
 
           // Sync Sidebar State
           const oldLis = Array.from(document.querySelectorAll('.sidebar-nav li'));
@@ -1947,9 +1957,6 @@
               }
             });
           });
-
-          const curLayout = document.querySelector('.content-layout');
-          if (curLayout) curLayout.style.minHeight = '';
 
           // Position scroll atomically inside the transition update so there is zero 1-frame snap or banner jump
           if (requestedHash) {
@@ -2510,12 +2517,18 @@
     syncScrollTopButton();
     syncAiBarDock();
 
-    // Watch body + #docmd-ai-plugin-root so lazy AI loader and full core bundle re-dock cleanly
+    // Watch direct children of body so lazy AI loader (#docmd-ai-plugin-root) re-docks cleanly
+    // without triggering synchronous layout reflows on every nested subtree DOM mutation.
     if (typeof window.MutationObserver === 'function' && document.body.classList.contains('docmd-v2')) {
+      let _aiDockRaf = 0;
       const aiDockObserver = new window.MutationObserver(() => {
-        syncAiBarDock();
+        if (_aiDockRaf) return;
+        _aiDockRaf = requestAnimationFrame(() => {
+          _aiDockRaf = 0;
+          syncAiBarDock();
+        });
       });
-      aiDockObserver.observe(document.body, { childList: true, subtree: true });
+      aiDockObserver.observe(document.body, { childList: true });
     }
 
     let _bannerRaf = 0;
@@ -2707,16 +2720,23 @@ function initTopbarMenubarOverflow() {
   const menu = document.querySelector('body.docmd-v2 .docmd-topbar-menu');
   if (!menu) return;
 
+  let _fadeRaf = 0;
   function syncFadeState() {
-    const overflow = menu.scrollWidth - menu.clientWidth > 2;
-    menu.classList.toggle('is-overflowing', overflow);
-    if (!overflow) {
-      menu.classList.remove('has-fade-left', 'has-fade-right');
-      return;
-    }
-    const maxScroll = menu.scrollWidth - menu.clientWidth;
-    menu.classList.toggle('has-fade-left', menu.scrollLeft > 2);
-    menu.classList.toggle('has-fade-right', menu.scrollLeft < maxScroll - 2);
+    if (_fadeRaf) return;
+    _fadeRaf = requestAnimationFrame(() => {
+      _fadeRaf = 0;
+      const overflow = menu.scrollWidth - menu.clientWidth > 2;
+      if (menu.classList.contains('is-overflowing') !== overflow) {
+        menu.classList.toggle('is-overflowing', overflow);
+      }
+      if (!overflow) {
+        menu.classList.remove('has-fade-left', 'has-fade-right');
+        return;
+      }
+      const maxScroll = menu.scrollWidth - menu.clientWidth;
+      menu.classList.toggle('has-fade-left', menu.scrollLeft > 2);
+      menu.classList.toggle('has-fade-right', menu.scrollLeft < maxScroll - 2);
+    });
   }
 
   menu.addEventListener('scroll', syncFadeState, { passive: true });
