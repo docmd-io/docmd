@@ -88,14 +88,14 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
           class="project-switcher-item <%= isCurrentActive ? 'active' : '' %>"
           data-spa-ignore>
           <span class="project-title"><%= getProjectLabel(project) %></span>
-          <% const projTag = project.tag !== undefined ? project.tag : project.badge; %>
-          <% if (projTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(projTag, 'switcher-tag') %><% } %>
-          <% if (project.prefix !== '/') { %>
-            <span class="project-prefix"><%= project.prefix %></span>
-          <% } %>
-          <% if (isCurrentActive) { %>
-            <%- renderIcon('check', { class: 'project-check' }) %>
-          <% } %>
+          <span class="switcher-item-end">
+            <% const projTag = project.tag !== undefined ? project.tag : project.badge; %>
+            <% if (projTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(projTag, 'switcher-tag') %><% } %>
+            <% if (project.prefix !== '/') { %>
+              <span class="project-prefix"><%= project.prefix %></span>
+            <% } %>
+            <span class="switcher-check-slot" aria-hidden="true"><% if (isCurrentActive) { %><%- renderIcon('check', { class: 'project-check' }) %><% } %></span>
+          </span>
         </a>
       </li>
       <% }) %>

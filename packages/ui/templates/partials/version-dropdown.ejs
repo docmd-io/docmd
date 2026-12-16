@@ -49,11 +49,12 @@
          class="version-dropdown-item <%= isCurrentActive ? 'active' : '' %>" 
          data-spa-ignore
          data-version-root="<%= dataRoot %>">
-        <% const itemTag = v.tag !== undefined ? v.tag : v.badge; %>
-        <%= v.label %><% if (itemTag && typeof renderTagBadge === 'function') { %> <%- renderTagBadge(itemTag, 'switcher-tag') %><% } else if (v.id === versions.current) { %> <span class="version-latest-badge"><%= typeof t === 'function' ? t('latest') : 'Latest' %></span><% } %>
-        <% if (isCurrentActive) { %>
-          <%- renderIcon('check', { class: 'version-check' }) %>
-        <% } %>
+        <span class="switcher-item-label"><%= v.label %></span>
+        <span class="switcher-item-end">
+          <% const itemTag = v.tag !== undefined ? v.tag : v.badge; %>
+          <% if (itemTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(itemTag, 'switcher-tag') %><% } else if (v.id === versions.current) { %><span class="version-latest-badge"><%= typeof t === 'function' ? t('latest') : 'Latest' %></span><% } %>
+          <span class="switcher-check-slot" aria-hidden="true"><% if (isCurrentActive) { %><%- renderIcon('check', { class: 'version-check' }) %><% } %></span>
+        </span>
       </a>
     </li>
     <% }) %>

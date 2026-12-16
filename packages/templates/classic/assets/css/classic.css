@@ -5091,7 +5091,12 @@ body.layout-reference .toc-sidebar {
     background: color-mix(in srgb, var(--text-muted, #64748b) 12%, transparent); color: var(--text-muted, #64748b);
 }
 .sidebar-nav .nav-badge { margin-inline-start: auto; }
-.docmd-item-tag.switcher-tag { margin-inline-start: 0.35rem; padding: 0.08rem 0.38rem; font-size: 0.625rem; }
+.docmd-item-tag.switcher-tag { margin-inline-start: 0; padding: 0.1rem 0.44rem; font-size: 0.65rem; line-height: 1.25; }
+.version-dropdown-toggle .version-label, .project-switcher-toggle .project-label, .language-switcher-toggle .language-label { flex: 1 1 auto; min-width: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switcher-item-label, .project-switcher-item .project-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.switcher-item-end { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.45rem; flex-shrink: 0; margin-inline-start: auto; padding-inline-start: 0.5rem; }
+.switcher-check-slot { display: inline-flex; align-items: center; justify-content: center; width: 0.95rem; height: 0.95rem; flex-shrink: 0; }
+.switcher-check-slot svg { width: 0.9rem; height: 0.9rem; }
 .docmd-item-tag.is-method, .sidebar-nav .nav-badge.is-method { font-family: var(--font-family-mono, monospace); font-size: 0.625rem; font-weight: 700; border-radius: 5px; padding: 0.08rem 0.36rem; text-transform: uppercase; }
 .docmd-item-tag.is-accent, .sidebar-nav .nav-badge.is-accent { background: color-mix(in srgb, var(--accent-color, #2563eb) 14%, transparent); color: var(--accent-color, #2563eb); }
 .docmd-item-tag.is-green, .sidebar-nav .nav-badge.is-green { background: rgba(16, 185, 129, 0.15); color: #059669; }

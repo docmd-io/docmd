@@ -71,15 +71,16 @@
         lang="<%= loc.id %>"
         dir="<%= loc.dir || 'ltr' %>"
         <% if (isDisabled) { %>aria-disabled="true" title="<%= typeof t === 'function' ? t('translationUnavailable') : 'Translation not available for this version' %>"<% } %>>
-        <%= loc.label %>
-        <% const locTag = !isDisabled ? (loc.tag !== undefined ? loc.tag : loc.badge) : null; %>
-        <% if (locTag && typeof renderTagBadge === 'function') { %> <%- renderTagBadge(locTag, 'switcher-tag') %><% } %>
-        <% if (isCurrentActive) { %>
-          <%- renderIcon('check', { class: 'language-check' }) %>
-        <% } %>
-        <% if (isDisabled) { %>
-          <span class="language-unavailable-badge"><%= typeof t === 'function' ? t('unavailable') : 'N/A' %></span>
-        <% } %>
+        <span class="switcher-item-label"><%= loc.label %></span>
+        <span class="switcher-item-end">
+          <% const locTag = !isDisabled ? (loc.tag !== undefined ? loc.tag : loc.badge) : null; %>
+          <% if (locTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(locTag, 'switcher-tag') %><% } %>
+          <% if (isDisabled) { %>
+            <span class="language-unavailable-badge"><%= typeof t === 'function' ? t('unavailable') : 'N/A' %></span>
+          <% } else { %>
+            <span class="switcher-check-slot" aria-hidden="true"><% if (isCurrentActive) { %><%- renderIcon('check', { class: 'language-check' }) %><% } %></span>
+          <% } %>
+        </span>
       </a>
     </li>
     <% }) %>

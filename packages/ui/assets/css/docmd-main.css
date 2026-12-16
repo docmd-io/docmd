@@ -5229,7 +5229,8 @@ body.docmd-v2 .sidebar-bottom-group .version-dropdown-toggle,
 body.docmd-v2 .sidebar-bottom-group .language-switcher-toggle {
     width: 100%;
     height: 31px;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 0.42rem;
     padding: 0 0.65rem;
     border-radius: 8px;
     background-color: color-mix(in srgb, var(--text-heading) 4.8%, transparent);
@@ -5256,6 +5257,9 @@ body.docmd-v2 .sidebar-top-group .language-label,
 body.docmd-v2 .sidebar-bottom-group .project-label,
 body.docmd-v2 .sidebar-bottom-group .version-label,
 body.docmd-v2 .sidebar-bottom-group .language-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: start;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -9571,9 +9575,43 @@ samp {
 }
 
 .docmd-item-tag.switcher-tag {
-    margin-inline-start: 0.35rem;
-    padding: 0.08rem 0.38rem;
-    font-size: 0.625rem;
+    margin-inline-start: 0;
+    padding: 0.1rem 0.44rem;
+    font-size: 0.65rem;
+    line-height: 1.25;
+}
+
+.switcher-item-label,
+.project-switcher-item .project-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.switcher-item-end {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+    flex-shrink: 0;
+    margin-inline-start: auto;
+    padding-inline-start: 0.5rem;
+}
+
+.switcher-check-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+}
+
+.switcher-check-slot svg {
+    width: 0.9rem;
+    height: 0.9rem;
 }
 
 .docmd-item-tag.is-method,
