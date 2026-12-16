@@ -2857,11 +2857,10 @@ function initCookieConsent() {
 // ---------------------------------------------------------------------------
 // Topbar menubar horizontal overflow & faded edge masks (v0.11 Default UI)
 // ---------------------------------------------------------------------------
-let _topbarMenuRO = null;
 function initTopbarMenubarOverflow() {
-  if (_topbarMenuRO) {
-    try { _topbarMenuRO.disconnect(); } catch { /* ignore */ }
-    _topbarMenuRO = null;
+  if (initTopbarMenubarOverflow._ro) {
+    try { initTopbarMenubarOverflow._ro.disconnect(); } catch { /* ignore */ }
+    initTopbarMenubarOverflow._ro = null;
   }
   const menu = document.querySelector('body.docmd-v2 .docmd-topbar-menu');
   if (!menu) return;
@@ -2895,9 +2894,9 @@ function initTopbarMenubarOverflow() {
   }, { passive: false });
 
   if (typeof window.ResizeObserver === 'function') {
-    _topbarMenuRO = new window.ResizeObserver(syncFadeState);
-    _topbarMenuRO.observe(menu);
-    if (menu.parentElement) _topbarMenuRO.observe(menu.parentElement);
+    initTopbarMenubarOverflow._ro = new window.ResizeObserver(syncFadeState);
+    initTopbarMenubarOverflow._ro.observe(menu);
+    if (menu.parentElement) initTopbarMenubarOverflow._ro.observe(menu.parentElement);
   } else {
     window.addEventListener('resize', syncFadeState, { passive: true });
   }
