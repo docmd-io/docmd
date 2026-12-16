@@ -1406,7 +1406,7 @@
       pageCache.set(key, value);
     }
 
-    const SPA_LINK_SELECTOR = '.sidebar-nav a, .summer-sidebar a, .page-navigation a, .summer-pagenav a, .page-footer a, .summer-footer a, .footer-complete a, .main-content a, .summer-content a';
+    const SPA_LINK_SELECTOR = '.sidebar-nav a, .summer-sidebar a, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a, a.docmd-brand-title, .page-navigation a, .summer-pagenav a, .page-footer a, .summer-footer a, .footer-complete a, .main-content a, .summer-content a';
 
     /**
      * Compute the canonical SPA shell scope for a live or parsed Document.
@@ -1780,9 +1780,11 @@
           removeObsolete();
 
           // Sync Root Attributes (Theme, Classes) while preserving runtime UI state
-          // classes (sidebar-collapsed, focus-mode) and removing stale attributes (e.g. dir="rtl")
+          // classes (docmd-spa-transitioning, sidebar-collapsed, focus-mode) and removing stale attributes (e.g. dir="rtl")
+          const preservedHtmlClasses = ['docmd-spa-transitioning', 'docmd-theme-transitioning', 'docmd-theme-fading'].filter(c => document.documentElement.classList.contains(c));
           const preservedBodyClasses = ['sidebar-collapsed', 'focus-mode'].filter(c => document.body.classList.contains(c));
           document.documentElement.className = doc.documentElement.className;
+          preservedHtmlClasses.forEach(c => document.documentElement.classList.add(c));
           document.body.className = doc.body.className;
           preservedBodyClasses.forEach(c => document.body.classList.add(c));
 
@@ -1863,9 +1865,9 @@
           _pendingNavToggleEl = null;
           _pendingNavToggleExpanded = null;
 
-          // Sync Sidebar Header (Logo and Site Title link)
-          const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
-          const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.summer-logo'));
+          // Sync Header, Brand, and Merged Menubar links so relative hrefs stay valid after SPA depth changes
+          const oldHeaderLinks = Array.from(document.querySelectorAll('.sidebar-header a, a.logo-link, a.docmd-brand-title, a.summer-logo, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a'));
+          const newHeaderLinks = Array.from(doc.querySelectorAll('.sidebar-header a, a.logo-link, a.docmd-brand-title, a.summer-logo, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a'));
           oldHeaderLinks.forEach((oldA, i) => {
             const newA = newHeaderLinks[i];
             if (newA) {
@@ -1884,6 +1886,7 @@
               } else {
                 oldA.setAttribute('href', rawHref !== null ? rawHref : '#');
               }
+              oldA.classList.toggle('active', newA.classList.contains('active'));
             }
           });
 

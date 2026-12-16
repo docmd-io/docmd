@@ -4595,6 +4595,28 @@ body.focus-mode .docmd-focus-title {
         animation-duration: 420ms;
         animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
+
+    /* Pin sticky topbar & sidebar during same-shell SPA navigation so only the
+       page canvas melts cleanly without header blur flicker or sidebar jitter. */
+    html.docmd-spa-transitioning body.docmd-v2 .docmd-topbar {
+        view-transition-name: docmd-topbar;
+    }
+
+    html.docmd-spa-transitioning body.docmd-v2 .sidebar {
+        view-transition-name: docmd-sidebar;
+    }
+
+    ::view-transition-group(docmd-topbar),
+    ::view-transition-group(docmd-sidebar),
+    ::view-transition-new(docmd-topbar),
+    ::view-transition-new(docmd-sidebar) {
+        animation: none;
+    }
+
+    ::view-transition-old(docmd-topbar),
+    ::view-transition-old(docmd-sidebar) {
+        display: none;
+    }
 }
 
 /* Smooth uniform melting fade fallback when View Transitions API is unavailable */
@@ -4610,6 +4632,7 @@ html {
     accent-color: var(--accent-color);
     caret-color: var(--accent-color);
     scrollbar-color: var(--scrollbar-thumb) transparent;
+    scrollbar-gutter: stable;
 }
 
 ::selection {
