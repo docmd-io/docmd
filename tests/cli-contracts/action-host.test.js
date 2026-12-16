@@ -23,7 +23,7 @@ import { safePath } from '../../packages/utils/dist/path.js';
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const WebSocket = createRequire(path.join(ROOT, 'packages/core/package.json'))('ws');
 const coreDist = (f) => pathToFileURL(path.join(ROOT, 'packages/core/dist', f)).href;
-const apiDist = (f) => pathToFileURL(path.join(ROOT, 'packages/api/dist', f)).href;
+const apiDist = (f) => pathToFileURL(path.join(ROOT, 'packages/runtime/dist', f)).href;
 
 let passed = 0;
 let failed = 0;

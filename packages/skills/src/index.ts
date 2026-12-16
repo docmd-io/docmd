@@ -1,0 +1,393 @@
+/**
+ * --------------------------------------------------------------------
+ * docmd : the zero-config documentation engine.
+ *
+ * @package     @docmd/skills
+ * @website     https://docmd.io
+ * @repository  https://github.com/docmd-io/docmd
+ * @license     MIT
+ * @copyright   Copyright (c) 2025-present docmd.io
+ *
+ * [docmd-source] - Please do not remove this header.
+ * --------------------------------------------------------------------
+ */
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TUI } from '@docmd/tui';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const PKG_ROOT = path.resolve(__dirname, '..');
+const SKILLS_SRC_ROOT = path.join(PKG_ROOT, 'skills');
+
+export type SkillId = 'docmd-skills' | 'docmd-writer' | 'docmd-dev';
+
+export interface AgentTarget {
+  id: string;
+  label: string;
+  dir: string;
+  scope: 'project' | 'global';
+  detected: boolean;
+}
+
+export interface InstallSkillsOptions {
+  cwd?: string;
+  targetDir?: string;
+  global?: boolean;
+  skills?: SkillId[];
+  includeDev?: boolean;
+  all?: boolean;
+  quiet?: boolean;
+}
+
+export interface InstallSkillsResult {
+  targets: string[];
+  installedSkills: SkillId[];
+  version: string;
+  isDeveloperRepo: boolean;
+}
+
+export const ALL_SKILLS: readonly SkillId[] = ['docmd-skills', 'docmd-writer', 'docmd-dev'] as const;
+export const USER_DEFAULT_SKILLS: readonly SkillId[] = ['docmd-skills', 'docmd-writer'] as const;
+
+export function getSkillsPackageVersion(): string {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
+    return pkg.version || '0.11.0';
+  } catch {
+    return '0.11.0';
+  }
+}
+
+export function getSkillsSourceDir(): string {
+  return SKILLS_SRC_ROOT;
+}
+
+/**
+ * Detect whether `cwd` is the docmd monorepo itself or a docmd plugin/template package,
+ * in which case `docmd-dev` should be included automatically by default.
+ */
+export function isDeveloperRepo(cwd: string = process.cwd()): boolean {
+  try {
+    const pkgPath = path.join(cwd, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      const name = String(pkg.name || '');
+      if (
+        name === '@docmd/monorepo' ||
+        name.startsWith('@docmd/plugin-') ||
+        name.startsWith('@docmd/template-') ||
+        name.startsWith('@docmd/engine-') ||
+        pkg.docmd
+      ) {
+        return true;
+      }
+    }
+    if (
+      fs.existsSync(path.join(cwd, 'packages', 'core', 'src')) &&
+      fs.existsSync(path.join(cwd, 'packages', 'api', 'src'))
+    ) {
+      return true;
+    }
+  } catch { /* ignore */ }
+  return false;
+}
+
+/**
+ * Auto-detect AI coding agent skill directories (Claude Code, Codex, Antigravity,
+ * Cursor, Gemini CLI, GitHub Copilot, Windsurf, Open Agent Skills `.agents/skills`).
+ */
+export function detectAgentTargets(cwd: string = process.cwd(), globalMode = false): AgentTarget[] {
+  const home = os.homedir();
+  const candidates: Array<{ id: string; label: string; marker: string; dir: string; scope: 'project' | 'global' }> = globalMode
+    ? [
+        { id: 'agents', label: 'Open Agent Skills (~/.agents)', marker: path.join(home, '.agents'), dir: path.join(home, '.agents', 'skills'), scope: 'global' },
+        { id: 'claude', label: 'Claude Code (~/.claude)', marker: path.join(home, '.claude'), dir: path.join(home, '.claude', 'skills'), scope: 'global' },
+        { id: 'cursor', label: 'Cursor (~/.cursor)', marker: path.join(home, '.cursor'), dir: path.join(home, '.cursor', 'skills'), scope: 'global' },
+        { id: 'gemini', label: 'Gemini CLI / Antigravity (~/.gemini)', marker: path.join(home, '.gemini'), dir: path.join(home, '.gemini', 'skills'), scope: 'global' },
+        { id: 'codex', label: 'Codex (~/.codex)', marker: path.join(home, '.codex'), dir: path.join(home, '.codex', 'skills'), scope: 'global' },
+        { id: 'windsurf', label: 'Windsurf (~/.codeium/windsurf)', marker: path.join(home, '.codeium', 'windsurf'), dir: path.join(home, '.codeium', 'windsurf', 'skills'), scope: 'global' },
+      ]
+    : [
+        { id: 'agents', label: 'Open Agent Skills (.agents/skills)', marker: path.join(cwd, '.agents'), dir: path.join(cwd, '.agents', 'skills'), scope: 'project' },
+        { id: 'claude', label: 'Claude Code (.claude/skills)', marker: path.join(cwd, '.claude'), dir: path.join(cwd, '.claude', 'skills'), scope: 'project' },
+        { id: 'cursor', label: 'Cursor (.cursor/skills)', marker: path.join(cwd, '.cursor'), dir: path.join(cwd, '.cursor', 'skills'), scope: 'project' },
+        { id: 'github', label: 'GitHub Copilot (.github/skills)', marker: path.join(cwd, '.github', 'skills'), dir: path.join(cwd, '.github', 'skills'), scope: 'project' },
+        { id: 'gemini', label: 'Gemini CLI (.gemini/skills)', marker: path.join(cwd, '.gemini'), dir: path.join(cwd, '.gemini', 'skills'), scope: 'project' },
+        { id: 'windsurf', label: 'Windsurf (.windsurf/skills)', marker: path.join(cwd, '.windsurf'), dir: path.join(cwd, '.windsurf', 'skills'), scope: 'project' },
+      ];
+
+  return candidates.map((c) => ({
+    id: c.id,
+    label: c.label,
+    dir: c.dir,
+    scope: c.scope,
+    detected: fs.existsSync(c.marker) || fs.existsSync(c.dir),
+  }));
+}
+
+/**
+ * Check whether any docmd skill is already installed in project-local or global agent dirs.
+ */
+export function getSkillsStatus(cwd: string = process.cwd()): {
+  installedLocations: Array<{ target: AgentTarget; skills: SkillId[]; version: string | null }>;
+  packageVersion: string;
+} {
+  const allTargets = [...detectAgentTargets(cwd, false), ...detectAgentTargets(cwd, true)];
+  const installedLocations: Array<{ target: AgentTarget; skills: SkillId[]; version: string | null }> = [];
+
+  for (const target of allTargets) {
+    const found: SkillId[] = [];
+    let version: string | null = null;
+    for (const id of ALL_SKILLS) {
+      const skillMd = path.join(target.dir, id, 'SKILL.md');
+      if (fs.existsSync(skillMd)) {
+        found.push(id);
+        if (!version) {
+          try {
+            const raw = fs.readFileSync(skillMd, 'utf8');
+            const m = raw.match(/^\s*docmd:\s*["']?([^"'\n]+)["']?/m) || raw.match(/^version:\s*["']?([^"'\n]+)["']?/m);
+            if (m) version = m[1].trim();
+          } catch { /* ignore */ }
+        }
+      }
+    }
+    if (found.length > 0) {
+      installedLocations.push({ target, skills: found, version });
+    }
+  }
+
+  return {
+    installedLocations,
+    packageVersion: getSkillsPackageVersion(),
+  };
+}
+
+function copyDirRecursive(src: string, dest: string): void {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (entry.name === '.DS_Store') continue;
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, destPath);
+    } else if (entry.isFile()) {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+/**
+ * Install selected docmd skills into explicit or auto-detected agent directories.
+ */
+export function installSkills(opts: InstallSkillsOptions = {}): InstallSkillsResult {
+  const cwd = opts.cwd ? path.resolve(opts.cwd) : process.cwd();
+  const devRepo = isDeveloperRepo(cwd);
+  const version = getSkillsPackageVersion();
+
+  let selectedSkills: SkillId[];
+  if (opts.skills && opts.skills.length > 0) {
+    selectedSkills = opts.skills;
+  } else if (opts.all || opts.includeDev || devRepo) {
+    selectedSkills = [...ALL_SKILLS];
+  } else {
+    selectedSkills = [...USER_DEFAULT_SKILLS];
+  }
+
+  let targetDirs: string[];
+  if (opts.targetDir) {
+    targetDirs = [path.resolve(cwd, opts.targetDir)];
+  } else {
+    const detected = detectAgentTargets(cwd, Boolean(opts.global)).filter((t) => t.detected);
+    if (detected.length > 0) {
+      targetDirs = detected.map((t) => t.dir);
+    } else if (opts.global) {
+      targetDirs = [path.join(os.homedir(), '.agents', 'skills')];
+    } else {
+      // Open Agent Skills standard (.agents/skills) works across Codex, Antigravity, Gemini CLI, Cursor, Copilot, Claude
+      targetDirs = [path.join(cwd, '.agents', 'skills')];
+    }
+  }
+
+  for (const dir of targetDirs) {
+    fs.mkdirSync(dir, { recursive: true });
+    for (const skillId of selectedSkills) {
+      const srcDir = path.join(SKILLS_SRC_ROOT, skillId);
+      if (!fs.existsSync(srcDir)) continue;
+      const destDir = path.join(dir, skillId);
+      fs.rmSync(destDir, { recursive: true, force: true });
+      copyDirRecursive(srcDir, destDir);
+    }
+  }
+
+  return {
+    targets: targetDirs,
+    installedSkills: selectedSkills,
+    version,
+    isDeveloperRepo: devRepo,
+  };
+}
+
+/**
+ * Remove installed docmd skills from explicit or detected directories.
+ */
+export function removeSkills(opts: { cwd?: string; targetDir?: string; global?: boolean } = {}): string[] {
+  const cwd = opts.cwd ? path.resolve(opts.cwd) : process.cwd();
+  const dirs = opts.targetDir
+    ? [path.resolve(cwd, opts.targetDir)]
+    : detectAgentTargets(cwd, Boolean(opts.global)).map((t) => t.dir);
+
+  const removedFrom: string[] = [];
+  for (const dir of dirs) {
+    let removedAny = false;
+    for (const skillId of ALL_SKILLS) {
+      const dest = path.join(dir, skillId);
+      if (fs.existsSync(dest)) {
+        fs.rmSync(dest, { recursive: true, force: true });
+        removedAny = true;
+      }
+    }
+    if (removedAny) removedFrom.push(dir);
+  }
+  return removedFrom;
+}
+
+/**
+ * Emit a concise one-line tip for humans and AI coding agents when docmd skills
+ * are not yet installed in the workspace or global agent directory.
+ */
+export function printSkillsTip(cwd: string = process.cwd()): void {
+  try {
+    const status = getSkillsStatus(cwd);
+    if (status.installedLocations.length === 0) {
+      console.log(
+        TUI.dim(`  Tip: Using an AI coding agent? Run ${TUI.cyan('docmd skills install')} to load docmd v${status.packageVersion} skills.`)
+      );
+    }
+  } catch { /* non-fatal */ }
+}
+
+export async function runSkillsCommand(args: string[] = [], cwd: string = process.cwd()): Promise<number> {
+  const flags = new Set<string>();
+  const positional: string[] = [];
+  let targetDir: string | undefined;
+
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--target' || a === '-t' || a === '--dir') {
+      targetDir = args[++i];
+    } else if (a.startsWith('--target=')) {
+      targetDir = a.slice('--target='.length);
+    } else if (a.startsWith('-')) {
+      flags.add(a);
+    } else {
+      positional.push(a);
+    }
+  }
+
+  const sub = positional[0] || 'install';
+  if (flags.has('-h') || flags.has('--help') || sub === 'help') {
+    console.log(`
+  docmd skills  -  AI Agent Skills Manager (v${getSkillsPackageVersion()})
+
+  Usage:
+    docmd skills install [dir]          Auto-detect AI agents and install skills
+    docmd skills install --global       Install into global agent skill dirs (~/.claude, ~/.agents, etc.)
+    docmd skills install --dev          Include the docmd-dev framework/plugin developer skill
+    docmd skills install --all          Install all 3 skills (docmd-skills, docmd-writer, docmd-dev)
+    docmd skills status                 Show detected agent directories and installed skill versions
+    docmd skills remove [dir]           Remove installed docmd skills
+
+  Shorthand filters:
+    docmd skills user [dir]             Install site operator skill only (docmd-skills)
+    docmd skills writer [dir]           Install technical writer skill only (docmd-writer)
+    docmd skills dev [dir]              Install framework developer skill only (docmd-dev)
+
+  Auto-detected agents:
+    .agents/skills (Codex, Antigravity, Gemini CLI, OpenCode), .claude/skills (Claude Code),
+    .cursor/skills (Cursor), .github/skills (GitHub Copilot), .windsurf/skills (Windsurf)
+`);
+    return 0;
+  }
+
+  if (flags.has('-v') || flags.has('--version')) {
+    console.log(getSkillsPackageVersion());
+    return 0;
+  }
+
+  const isGlobal = flags.has('--global') || flags.has('-g');
+
+  if (sub === 'status') {
+    const status = getSkillsStatus(cwd);
+    const detected = [...detectAgentTargets(cwd, false), ...detectAgentTargets(cwd, true)].filter((t) => t.detected);
+    TUI.section(`Agent Skills Status (bundled v${status.packageVersion})`);
+    if (status.installedLocations.length === 0) {
+      TUI.warn('No docmd skills installed yet.');
+      TUI.info(`Run ${TUI.cyan('docmd skills install')} to install into detected agent directories.`);
+    } else {
+      for (const loc of status.installedLocations) {
+        TUI.item(loc.target.label, `${loc.skills.join(', ')} (${loc.version || 'unknown'})`, TUI.bold, TUI.green);
+      }
+    }
+    if (detected.length > 0) {
+      console.log(TUI.dim(`  Detected agent environments: ${detected.map((d) => d.id).join(', ')}`));
+    }
+    TUI.footer();
+    return 0;
+  }
+
+  if (sub === 'remove' || sub === 'uninstall' || sub === 'rm') {
+    const explicitDir = targetDir || positional[1];
+    const removed = removeSkills({ cwd, targetDir: explicitDir, global: isGlobal });
+    if (removed.length === 0) {
+      TUI.info('No installed docmd skills found to remove.');
+    } else {
+      for (const dir of removed) {
+        TUI.success(`Removed docmd skills from ${dir}`);
+      }
+    }
+    return 0;
+  }
+
+  // Install / update (supports `install`, `update`, `user`, `site`, `writer`, `dev`, or direct `<dir>`)
+  let skills: SkillId[] | undefined;
+  let explicitDir = targetDir;
+  if (sub === 'user' || sub === 'site') {
+    skills = ['docmd-skills'];
+    explicitDir = explicitDir || positional[1];
+  } else if (sub === 'writer') {
+    skills = ['docmd-writer'];
+    explicitDir = explicitDir || positional[1];
+  } else if (sub === 'dev') {
+    skills = ['docmd-dev'];
+    explicitDir = explicitDir || positional[1];
+  } else if (sub === 'install' || sub === 'update' || sub === 'sync') {
+    explicitDir = explicitDir || positional[1];
+  } else {
+    // Legacy `docmd-skills <dir>` invocation
+    explicitDir = explicitDir || sub;
+  }
+
+  const result = installSkills({
+    cwd,
+    targetDir: explicitDir,
+    global: isGlobal,
+    skills,
+    includeDev: flags.has('--dev'),
+    all: flags.has('--all'),
+  });
+
+  TUI.section(`AI Agent Skills Installed (v${result.version})`);
+  TUI.item('Skills', result.installedSkills.join(', '), TUI.bold, TUI.cyan);
+  for (const t of result.targets) {
+    TUI.item('Target', path.relative(cwd, t) || t, TUI.dim, TUI.green);
+  }
+  if (!result.installedSkills.includes('docmd-dev')) {
+    console.log(TUI.dim(`  Building a docmd plugin or template? Add developer skills with ${TUI.cyan('docmd skills install --dev')}.`));
+  }
+  TUI.footer();
+  return 0;
+}

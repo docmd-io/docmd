@@ -17,8 +17,8 @@ import { fileURLToPath } from 'url';
 import nativeFs from 'fs';
 import { fsUtils as fs, WorkerPool } from '@docmd/utils';
 import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
+import { TUI, type Engine, type ResolvedAsset } from '@docmd/api';
 import {
-  TUI,
   loadPlugins,
   getPluginLoadErrors,
   preflightEnsureRuntimeDeps,
@@ -27,10 +27,8 @@ import {
   resolveEngine,
   createScopedEngine,
   shutdownEngines,
-  type Engine,
   type PreflightRequirements,
-  type ResolvedAsset,
-} from '@docmd/api';
+} from '@docmd/runtime';
 import { flushNormaliserWarnings, setNormaliserVerbose } from '@docmd/parser';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -602,7 +600,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
       await workerPool.terminateAll();
     }
 
-    const { getPluginErrors } = await import('@docmd/api');
+    const { getPluginErrors } = await import('@docmd/runtime');
     const errors = getPluginErrors();
     if (errors.length > 0) {
       // N-12: surface every plugin error in one place. Previously the

@@ -62,16 +62,6 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
-    optionalDependencies:
-      '@docmd/engine-js':
-        specifier: workspace:*
-        version: link:../engines/js
-      '@docmd/engine-python':
-        specifier: workspace:*
-        version: link:../engines/python
-      '@docmd/engine-rust':
-        specifier: workspace:*
-        version: link:../engines/rust
 
   packages/core:
     dependencies:
@@ -81,9 +71,6 @@ importers:
       '@docmd/deployer':
         specifier: workspace:*
         version: link:../deployer
-      '@docmd/live':
-        specifier: workspace:*
-        version: link:../live
       '@docmd/parser':
         specifier: workspace:*
         version: link:../parser
@@ -126,6 +113,12 @@ importers:
       '@docmd/plugin-sitemap':
         specifier: workspace:*
         version: link:../plugins/sitemap
+      '@docmd/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      '@docmd/skills':
+        specifier: workspace:*
+        version: link:../skills
       '@docmd/tui':
         specifier: workspace:*
         version: link:../tui
@@ -138,6 +131,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      lite-audit:
+        specifier: ^0.1.1
+        version: 0.1.1
       ws:
         specifier: ^8.23.2
         version: 8.23.2
@@ -174,11 +170,33 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
     optionalDependencies:
-      '@docmd/engine-rust-binaries':
+      '@docmd/engine-rust-darwin-arm64':
         specifier: workspace:*
-        version: link:../rust-binaries
+        version: link:../rust-darwin-arm64
+      '@docmd/engine-rust-darwin-x64':
+        specifier: workspace:*
+        version: link:../rust-darwin-x64
+      '@docmd/engine-rust-linux-arm64':
+        specifier: workspace:*
+        version: link:../rust-linux-arm64
+      '@docmd/engine-rust-linux-x64':
+        specifier: workspace:*
+        version: link:../rust-linux-x64
+      '@docmd/engine-rust-win32-x64':
+        specifier: workspace:*
+        version: link:../rust-win32-x64
 
   packages/engines/rust-binaries: {}
+
+  packages/engines/rust-darwin-arm64: {}
+
+  packages/engines/rust-darwin-x64: {}
+
+  packages/engines/rust-linux-arm64: {}
+
+  packages/engines/rust-linux-x64: {}
+
+  packages/engines/rust-win32-x64: {}
 
   packages/legacy/doc.md:
     dependencies:
@@ -247,8 +265,8 @@ importers:
         specifier: ^0.1.5
         version: 0.1.5
       lucide-static:
-        specifier: ^1.92.0
-        version: 1.92.0
+        specifier: ^1.93.0
+        version: 1.93.0
       markdown-it:
         specifier: ^15.1.0
         version: 15.1.0
@@ -308,6 +326,9 @@ importers:
       '@docmd/api':
         specifier: workspace:*
         version: link:../../api
+      '@docmd/runtime':
+        specifier: workspace:*
+        version: link:../../runtime
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -332,6 +353,9 @@ importers:
       '@docmd/api':
         specifier: workspace:*
         version: link:../../api
+      '@docmd/runtime':
+        specifier: workspace:*
+        version: link:../../runtime
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -481,6 +505,9 @@ importers:
       '@docmd/api':
         specifier: workspace:*
         version: link:../../api
+      '@docmd/runtime':
+        specifier: workspace:*
+        version: link:../../runtime
       '@types/markdown-it':
         specifier: ^14.2.0
         version: 14.2.0
@@ -531,6 +558,9 @@ importers:
       '@docmd/api':
         specifier: workspace:*
         version: link:../../api
+      '@docmd/runtime':
+        specifier: workspace:*
+        version: link:../../runtime
       '@playwright/test':
         specifier: ^1.66.0
         version: 1.66.0
@@ -546,6 +576,45 @@ importers:
       tsx:
         specifier: ^4.23.16
         version: 4.23.16
+
+  packages/runtime:
+    dependencies:
+      '@docmd/api':
+        specifier: workspace:*
+        version: link:../api
+      '@docmd/parser':
+        specifier: workspace:*
+        version: link:../parser
+      '@docmd/tui':
+        specifier: workspace:*
+        version: link:../tui
+      '@docmd/utils':
+        specifier: workspace:*
+        version: link:../utils
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+    optionalDependencies:
+      '@docmd/engine-js':
+        specifier: workspace:*
+        version: link:../engines/js
+      '@docmd/engine-python':
+        specifier: workspace:*
+        version: link:../engines/python
+      '@docmd/engine-rust':
+        specifier: workspace:*
+        version: link:../engines/rust
+
+  packages/skills:
+    dependencies:
+      '@docmd/tui':
+        specifier: workspace:*
+        version: link:../tui
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
 
   packages/templates/classic:
     devDependencies:
@@ -610,21 +679,21 @@ packages:
     peerDependencies:
       playwright-core: '>= 1.0.0'
 
-  '@babel/helper-string-parser@8.1.5':
-    resolution: {integrity: sha512-Bum324sUteUXxK0d5sAEyeuXxevfBamn+SmZL6PCD9dn7qq7kjItMBIPl4Eh2lrg/Geuzncz/VSb4gAh5EmDVA==}
+  '@babel/helper-string-parser@8.1.8':
+    resolution: {integrity: sha512-yChLiSYYpijYyl5NaJLhLMhO6gklmgKBG1BwibczlNPZ1U2PHMbv/y32xaHRabHOYVnicMkJdjRuXz0YrEXrjA==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/helper-validator-identifier@8.1.5':
-    resolution: {integrity: sha512-NRlPW1cWEuh3BRjDsro0vFFjKyqRKP4Xkan1CDcYu5igr4mXgnQ3xjWRTBl7gXyEX3UUvZl1MBbPPdqsTvPflg==}
+  '@babel/helper-validator-identifier@8.1.8':
+    resolution: {integrity: sha512-AsMTyD+ItvJOXOuGcAWztopWLgcJ1lm8EJzuaPLRF73jsQoQav09idG8ytLXKVixDZuaaU/x0Udp8+c9ixlj9w==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
-  '@babel/parser@8.1.7':
-    resolution: {integrity: sha512-IeoTsDpexObyay4A7bgKja/7NjfJ1rJiDylxwudtKuNwDB9LTjZfe+KCzqIGVL4hIr6QGAdpPWtiJwZdaivP/Q==}
+  '@babel/parser@8.1.8':
+    resolution: {integrity: sha512-vkFZwndN5f1M+pAPAYVqZo8G00Sc4UA3YnHfPbv5yKAgyPq6PwmDnX/W16/7cW3/p52EF1S6aoh+Ex8oSEGo3w==}
     engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
-  '@babel/types@8.1.6':
-    resolution: {integrity: sha512-lEAb30uuZWs3Ws32qKeh6nWBFz5j9z+Ek8U64bNGkK1VDfd262tjPEFd6c11N9nHFvFGEnAEDTgYcM5VV+AQdA==}
+  '@babel/types@8.1.8':
+    resolution: {integrity: sha512-w3mTVpalNxUkJYefGAdlRZv+58cxy/DbyR1/78a98hZosWRkGxWGy4Kj4kuMxB0N25vOrKo26G1TU4N+43Loqw==}
     engines: {node: ^22.18.0 || >=24.11.0}
 
   '@braintree/sanitize-url@7.1.2':
@@ -1822,8 +1891,8 @@ packages:
   long@5.3.2:
     resolution: {integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==}
 
-  lucide-static@1.92.0:
-    resolution: {integrity: sha512-MEcHLzHewcNABIscsl7c/t9gFpx4SFsCaAE/S0oHBc/oD3+0+Xig6gDMyJNzR+gSoNd5GrPr8IAIrldXKpA49A==}
+  lucide-static@1.93.0:
+    resolution: {integrity: sha512-8DDSwY2UG8jX19WMYLoLbpKphvJiRDcTua4E6S/vk6/HeMh6HupR49I5+UwYzIHvzS54Uoj+m719+O3cwzv09w==}
 
   markdown-it-abbr@2.0.0:
     resolution: {integrity: sha512-of7C8pXSjXjDojW4neNP+jD7inUYH/DO0Ca+K/4FUEccg0oHAEX/nfscw0jfz66PJbYWOAT9U8mjO21X5p6aAw==}
@@ -2111,18 +2180,18 @@ snapshots:
       axe-core: 4.14.1
       playwright-core: 1.66.0
 
-  '@babel/helper-string-parser@8.1.5': {}
+  '@babel/helper-string-parser@8.1.8': {}
 
-  '@babel/helper-validator-identifier@8.1.5': {}
+  '@babel/helper-validator-identifier@8.1.8': {}
 
-  '@babel/parser@8.1.7':
+  '@babel/parser@8.1.8':
     dependencies:
-      '@babel/types': 8.1.6
+      '@babel/types': 8.1.8
 
-  '@babel/types@8.1.6':
+  '@babel/types@8.1.8':
     dependencies:
-      '@babel/helper-string-parser': 8.1.5
-      '@babel/helper-validator-identifier': 8.1.5
+      '@babel/helper-string-parser': 8.1.8
+      '@babel/helper-validator-identifier': 8.1.8
 
   '@braintree/sanitize-url@7.1.2': {}
 
@@ -3249,7 +3318,7 @@ snapshots:
 
   lite-audit@0.1.1:
     dependencies:
-      '@babel/parser': 8.1.7
+      '@babel/parser': 8.1.8
 
   lite-hl@0.2.3: {}
 
@@ -3270,7 +3339,7 @@ snapshots:
   long@5.3.2:
     optional: true
 
-  lucide-static@1.92.0: {}
+  lucide-static@1.93.0: {}
 
   markdown-it-abbr@2.0.0: {}
 

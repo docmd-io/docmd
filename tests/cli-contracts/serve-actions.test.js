@@ -15,7 +15,7 @@ import { setup, writeFile, runTestFile, DOCMD } from '../shared.js';
 import { freePort, canConnect, request, spawnServe, waitForHealthz, exitWithin, copyServePlugin } from '../_lib/serve-harness.js';
 import { normalizeServeConfig, validateServeConfig } from '../../packages/core/dist/server/serve-config.js';
 import { actionsBanner } from '../../packages/core/dist/commands/serve.js';
-import { createActionDispatcher } from '../../packages/api/dist/index.js';
+import { createActionDispatcher } from '../../packages/runtime/dist/index.js';
 import { safePath } from '../../packages/utils/dist/path.js';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';

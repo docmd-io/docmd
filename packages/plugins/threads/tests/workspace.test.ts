@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createActionDispatcher } from '@docmd/api';
+import { createActionDispatcher } from '@docmd/runtime';
 import { safePath } from '@docmd/utils';
 import { playground } from './helpers.ts';
 import { actions } from '../src/plugin/actions.ts';

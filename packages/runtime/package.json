@@ -1,0 +1,64 @@
+{
+  "name": "@docmd/runtime",
+  "version": "0.11.0-beta.1",
+  "description": "Internal runtime orchestration for docmd: plugin loader, isolated hook registries, engine router, project store, RPC dispatcher, and runtime dependency bootstrap.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./registry/plugins.generated.json": "./registry/plugins.generated.json"
+  },
+  "scripts": {
+    "build:registry": "node ../../tools/build-plugin-registry.mjs",
+    "prebuild": "npm run build:registry",
+    "build": "tsc && node scripts/copy-registry.mjs"
+  },
+  "files": [
+    "dist",
+    "registry"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@docmd/api": "workspace:*",
+    "@docmd/parser": "workspace:*",
+    "@docmd/tui": "workspace:*",
+    "@docmd/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  },
+  "optionalDependencies": {
+    "@docmd/engine-js": "workspace:*",
+    "@docmd/engine-python": "workspace:*",
+    "@docmd/engine-rust": "workspace:*"
+  },
+  "keywords": [
+    "docmd",
+    "runtime",
+    "plugin-loader",
+    "engine",
+    "rpc",
+    "ssg"
+  ],
+  "author": {
+    "name": "Ghazi",
+    "url": "https://mgks.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/docmd-io/docmd.git",
+    "directory": "packages/runtime"
+  },
+  "bugs": {
+    "url": "https://github.com/docmd-io/docmd/issues"
+  },
+  "homepage": "https://docmd.io",
+  "funding": "https://github.com/sponsors/docmd-io",
+  "license": "MIT"
+}

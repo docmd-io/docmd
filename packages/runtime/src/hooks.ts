@@ -27,7 +27,7 @@ import process from 'node:process';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { safePath, asUserPath, findMonorepoRoot, resolveMonorepoPackageEntry } from '@docmd/utils';
-import type { PluginDescriptor, PluginHooks, PluginModule, Capability, ServerHandle, TemplateHook, TemplateAssetHook, DoctorCheckResult } from './types.js';
+import type { PluginDescriptor, PluginHooks, PluginModule, Capability, ServerHandle, TemplateHook, TemplateAssetHook, DoctorCheckResult } from '@docmd/api';
 import {
   loadRuntimeRegistry,
   installRuntimeDep,
@@ -51,6 +51,8 @@ const CAPABILITY_HOOKS: Record<Capability, string[]> = {
   body:         ['generateScripts'],
   assets:       ['getAssets'],
   'post-build': ['onPostBuild'],
+  'workspace-post-build': ['onWorkspacePostBuild'],
+  'route-graph': ['onRouteGraph'],
   actions:      ['actions'],
   events:       ['events'],
   translations: ['translations'],
@@ -68,28 +70,38 @@ const KNOWN_CAPABILITIES = new Set(Object.keys(CAPABILITY_HOOKS));
 // Hook registry
 // ---------------------------------------------------------------------------
 
-export const hooks: PluginHooks = {
-  markdownSetup: [],
-  injectHead: [],
-  injectBody: [],
-  onPostBuild: [],
-  assets: [],
-  translations: [],
-  actions: {},
-  events: {},
-  onConfigResolved: [],
-  onDevServerReady: [],
-  onServerReady: [],
-  onBeforeParse: [],
-  onAfterParse: [],
-  onBeforeBuild: [],
-  onBeforeRender: [],
-  onPageReady: [],
-  templates: [],
-  templateAssets: [],
-  templateMeta: [],
-  onDoctorCheck: [],
-};
+/**
+ * Create a fresh, isolated hook registry for per-build execution (avoids global
+ * singleton cross-talk in concurrent or multi-project programmatic builds).
+ */
+export function createHookRegistry(): PluginHooks {
+  return {
+    markdownSetup: [],
+    injectHead: [],
+    injectBody: [],
+    onPostBuild: [],
+    assets: [],
+    translations: [],
+    actions: {},
+    events: {},
+    onConfigResolved: [],
+    onDevServerReady: [],
+    onServerReady: [],
+    onBeforeParse: [],
+    onAfterParse: [],
+    onBeforeBuild: [],
+    onBeforeRender: [],
+    onPageReady: [],
+    templates: [],
+    templateAssets: [],
+    templateMeta: [],
+    onDoctorCheck: [],
+    onRouteGraph: [],
+    onWorkspacePostBuild: [],
+  };
+}
+
+export const hooks: PluginHooks = createHookRegistry();
 
 // ---------------------------------------------------------------------------
 // Validation (§1)
@@ -423,6 +435,8 @@ export async function loadPlugins(config: any, opts?: { resolvePaths?: string[];
   hooks.templateAssets = [];
   hooks.templateMeta = [];
   hooks.onDoctorCheck = [];
+  hooks.onRouteGraph = [];
+  hooks.onWorkspacePostBuild = [];
   pluginErrors.length = 0;
   pluginLoadErrors.length = 0;
 
@@ -878,9 +892,9 @@ function registerPlugin(
           pluginErrors.push({ plugin: name, hook: 'onPostBuild', message: err.message });
         }
       };
-      // Tag with the plugin's own declared name (e.g. 'search', 'sitemap')
-      // so build.ts can split hooks into indexing vs publishing phases.
+      // Tag with the plugin's declared name and phase (index -> generate -> publish -> finalize)
       (wrapper as any)._pluginName = descriptor?.name || shortName;
+      (wrapper as any)._phase = descriptor?.phase || 'publish';
       hooks.onPostBuild.push(wrapper);
     } else {
       TUI.warn(`Plugin "${shortName}" exports onPostBuild but didn't declare "post-build" capability - skipped`);
@@ -1154,6 +1168,38 @@ function registerPlugin(
       });
     } else {
       TUI.warn(`Plugin "${shortName}" exports onDoctorCheck but didn't declare "doctor" capability - skipped`);
+    }
+  }
+
+  // onRouteGraph
+  if (typeof (plugin as any).onRouteGraph === 'function') {
+    if (hasCapabilityForHook(descriptor, 'onRouteGraph') || !descriptor) {
+      const fn = (plugin as any).onRouteGraph;
+      hooks.onRouteGraph = hooks.onRouteGraph || [];
+      hooks.onRouteGraph.push(async (graph: any, ctx: any) => {
+        try {
+          await fn(graph, ctx);
+        } catch (err: any) {
+          TUI.error(`Plugin "${name}" threw in onRouteGraph`, err.message);
+          pluginErrors.push({ plugin: name, hook: 'onRouteGraph', message: err.message });
+        }
+      });
+    }
+  }
+
+  // onWorkspacePostBuild
+  if (typeof (plugin as any).onWorkspacePostBuild === 'function') {
+    if (hasCapabilityForHook(descriptor, 'onWorkspacePostBuild') || !descriptor) {
+      const fn = (plugin as any).onWorkspacePostBuild;
+      hooks.onWorkspacePostBuild = hooks.onWorkspacePostBuild || [];
+      hooks.onWorkspacePostBuild.push(async (ctx: any) => {
+        try {
+          await fn(ctx);
+        } catch (err: any) {
+          TUI.error(`Plugin "${name}" threw in onWorkspacePostBuild`, err.message);
+          pluginErrors.push({ plugin: name, hook: 'onWorkspacePostBuild', message: err.message });
+        }
+      });
     }
   }
 }

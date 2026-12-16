@@ -35,7 +35,7 @@ const KNOWN_KEYS = [
   'cookie', 'tmp', 'titleSeparator', 'titleAppend',
 
   // Workspace & Variables & CI & Static Root Assets & Cloud
-  'workspace', 'variables', 'strict', 'static', 'cloud', 'autoNav', '$schema',
+  'workspace', 'variables', 'strict', 'static', 'cloud', 'autoNav', 'exclude', '$schema',
 
   // Production server (`docmd serve`)
   'serve'
@@ -63,8 +63,8 @@ function validateConfig(config) {
   const warnings = [];
 
   // 1. Required Fields (Accept either title OR siteTitle)
-  // Skip for multi-project root configs - they only have projects[]
-  if (!config.title && !config.siteTitle && !Array.isArray(config.projects)) {
+  // Skip for multi-project root configs - they only have workspace / projects
+  if (!config.title && !config.siteTitle && !config.workspace && !Array.isArray(config.projects)) {
     errors.push('Missing required property: "title" (or "siteTitle")');
   }
 
@@ -142,7 +142,7 @@ function validateConfig(config) {
     throw new Error('Invalid configuration file.');
   }
 
-  return { warnings, errors };
+  return { isValid: errors.length === 0, warnings, errors };
 }
 
 export { validateConfig };

@@ -505,7 +505,7 @@ export const test = runTestFile({
 
     // Dynamic plugin installation and runtime module reload
     {
-      const hooksSrc = fs.readFileSync(path.resolve('packages/api/src/hooks.ts'), 'utf8');
+      const hooksSrc = fs.readFileSync(path.resolve('packages/runtime/src/hooks.ts'), 'utf8');
       assert(
         hooksSrc.includes('const reloaded = await tryLoadAfterInstall') &&
         hooksSrc.includes('rawModule = reloaded;'),

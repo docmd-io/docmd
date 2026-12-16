@@ -1,7 +1,7 @@
 {
   "$meta": {
     "generator": "scripts/build-plugin-registry.mjs",
-    "packageCount": 21
+    "packageCount": 22
   },
   "ai": {
     "package": "@docmd/plugin-ai",
@@ -284,6 +284,16 @@
     "kind": "engine",
     "displayName": "rust",
     "tagline": "High-performance Rust native engine for ultra-fast docmd compilation.",
+    "capabilities": []
+  },
+  "live": {
+    "package": "@docmd/live",
+    "description": "Interactive in-browser live editor and realtime preview runtime for docmd.",
+    "configKey": "live",
+    "defaultConfig": "{}",
+    "kind": "tool",
+    "displayName": "Live Editor",
+    "tagline": "Interactive in-browser live editor and realtime preview runtime for docmd.",
     "capabilities": []
   }
 }

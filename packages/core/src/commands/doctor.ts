@@ -23,9 +23,11 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { TUI } from '@docmd/tui';
-import { loadPlugins, runPluginDoctorChecks, isValidRuntimeDepName, type DoctorCheckResult } from '@docmd/api';
-import { validateConfig } from '@docmd/parser';
+import type { DoctorCheckResult } from '@docmd/api';
+import { loadPlugins, runPluginDoctorChecks, isValidRuntimeDepName } from '@docmd/runtime';
+import { printSkillsTip } from '@docmd/skills';
 import { loadConfig } from '../utils/config-loader.js';
+import { detectWorkspace, flattenWorkspaceProjects } from '../engine/workspace.js';
 import { inspectDocsContent } from './doctor-inspector.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -69,6 +71,15 @@ export interface DoctorReport {
   pluginDiagnostics: Record<string, DoctorCheckResult[]>;
   template?: { requested: string; resolved: string; status: 'ok' | 'missing' };
   engines: Array<{ name: string; status: 'ok' | 'missing' | 'unknown' }>;
+  workspace?: {
+    projectCount: number;
+    projects: Array<{ title: string; prefix: string; src: string; documentCount: number; warnings: number; errors: number }>;
+  };
+  securityAudit?: {
+    engine: 'lite-audit';
+    filesScanned: number;
+    findings: Array<{ ruleId: string; severity: string; file: string; line: number; message: string; fix?: string }>;
+  };
   autoInstallCandidates: string[];
   summary: {
     passed: number;
@@ -220,24 +231,71 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
   let config: any = {};
   let configStatus: 'ok' | 'warn' | 'error' = 'ok';
   const projectDiagnostics: DiagnosticItem[] = [];
+  let workspaceSummary: DoctorReport['workspace'] | undefined;
+  let workspaceDocTotal = 0;
 
-  // 1. Config loading & validation
-  if (configPath && fs.existsSync(configPath)) {
-    try {
-      const loaded = await loadConfig(configPath, { cwd, quiet: true });
-      config = loaded?.config || loaded || {};
-      
-      const validation = validateConfig(config);
-      if (!validation.isValid && validation.errors?.length > 0) {
-        configStatus = 'warn';
-        for (const err of validation.errors) {
+  // 1. Workspace or Single-Site Config loading & validation
+  const detectedWorkspace = configPath ? await detectWorkspace(configPath) : null;
+  if (detectedWorkspace && detectedWorkspace.workspace) {
+    config = detectedWorkspace;
+    const flatProjects = flattenWorkspaceProjects(detectedWorkspace.workspace.projects || []);
+    const wsProjectsReport: NonNullable<DoctorReport['workspace']>['projects'] = [];
+
+    for (const proj of flatProjects) {
+      const projDir = path.resolve(cwd, proj.src);
+      const projConfigPath = findConfigFile(projDir);
+      let projCfg: any = {};
+      let projWarnings = 0;
+      let projErrors = 0;
+
+      try {
+        if (projConfigPath) {
+          const loadedProj = await loadConfig(projConfigPath, { cwd: projDir, quiet: true, _globalDefaults: detectedWorkspace });
+          projCfg = loadedProj?.config || loadedProj || {};
+        }
+      } catch (e: any) {
+        projErrors++;
+        projectDiagnostics.push({
+          name: `Project ${proj.prefix}`,
+          status: 'error',
+          message: `Failed to load config in ${proj.src}: ${e.message}`,
+        });
+      }
+
+      const projSrcDir = path.resolve(projDir, projCfg.src || 'docs');
+      const projDocs = countDocFiles(fs.existsSync(projSrcDir) ? projSrcDir : projDir);
+      workspaceDocTotal += projDocs;
+
+      if (fs.existsSync(projSrcDir)) {
+        const audit = inspectDocsContent(projSrcDir, projDir, projCfg);
+        for (const item of audit.diagnostics) {
+          if (item.status === 'error') projErrors++;
+          else if (item.status === 'warn') projWarnings++;
           projectDiagnostics.push({
-            name: 'Config Schema',
-            status: 'warn',
-            message: err
+            ...item,
+            message: `[${proj.prefix}] ${item.message}`,
           });
         }
       }
+
+      wsProjectsReport.push({
+        title: proj.title || proj.prefix,
+        prefix: proj.prefix,
+        src: proj.src,
+        documentCount: projDocs,
+        warnings: projWarnings,
+        errors: projErrors,
+      });
+    }
+
+    workspaceSummary = {
+      projectCount: flatProjects.length,
+      projects: wsProjectsReport,
+    };
+  } else if (configPath && fs.existsSync(configPath)) {
+    try {
+      const loaded = await loadConfig(configPath, { cwd, quiet: true });
+      config = loaded?.config || loaded || {};
     } catch (e: any) {
       configStatus = 'error';
       projectDiagnostics.push({
@@ -258,39 +316,41 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
   }
 
   // 2. Docs directory and files check
-  const declaredSrc = config.src || 'docs';
+  const declaredSrc = workspaceSummary ? '.' : (config.src || 'docs');
   const absSrcDir = path.resolve(cwd, declaredSrc);
   const srcExists = fs.existsSync(absSrcDir);
-  const docCount = countDocFiles(srcExists ? absSrcDir : cwd);
+  const docCount = workspaceSummary ? workspaceDocTotal : countDocFiles(srcExists ? absSrcDir : cwd);
 
-  if (!srcExists && declaredSrc !== 'docs') {
-    projectDiagnostics.push({
-      name: 'Source Directory',
-      status: 'error',
-      message: `Configured source directory "${declaredSrc}" does not exist.`
-    });
-  } else if (!srcExists && docCount === 0) {
-    projectDiagnostics.push({
-      name: 'Documentation Files',
-      status: 'warn',
-      message: 'No documentation files (.md, .markdown, .mdx) found in docs/ or project root.',
-      hint: 'Add an index.md file to get started.'
-    });
-  } else {
-    projectDiagnostics.push({
-      name: 'Documentation Content',
-      status: 'ok',
-      message: `Found ${docCount} documentation ${docCount === 1 ? 'file' : 'files'} in ${srcExists ? declaredSrc : '.'}`
-    });
-  }
+  if (!workspaceSummary) {
+    if (!srcExists && declaredSrc !== 'docs') {
+      projectDiagnostics.push({
+        name: 'Source Directory',
+        status: 'error',
+        message: `Configured source directory "${declaredSrc}" does not exist.`
+      });
+    } else if (!srcExists && docCount === 0) {
+      projectDiagnostics.push({
+        name: 'Documentation Files',
+        status: 'warn',
+        message: 'No documentation files (.md, .markdown, .mdx) found in docs/ or project root.',
+        hint: 'Add an index.md file to get started.'
+      });
+    } else {
+      projectDiagnostics.push({
+        name: 'Documentation Content',
+        status: 'ok',
+        message: `Found ${docCount} documentation ${docCount === 1 ? 'file' : 'files'} in ${srcExists ? declaredSrc : '.'}`
+      });
+    }
 
-  // 3. Navigation link checks & static content inspection
-  const navIssues = verifyNavigationLinks(config.navigation, absSrcDir, cwd);
-  projectDiagnostics.push(...navIssues);
+    // 3. Navigation link checks & static content inspection
+    const navIssues = verifyNavigationLinks(config.navigation, absSrcDir, cwd);
+    projectDiagnostics.push(...navIssues);
 
-  if (srcExists) {
-    const contentAudit = inspectDocsContent(absSrcDir, cwd, config);
-    projectDiagnostics.push(...contentAudit.diagnostics);
+    if (srcExists) {
+      const contentAudit = inspectDocsContent(absSrcDir, cwd, config);
+      projectDiagnostics.push(...contentAudit.diagnostics);
+    }
   }
 
   // 4. Static assets check
@@ -334,6 +394,7 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
     plugins: [],
     pluginDiagnostics: {},
     engines: [],
+    workspace: workspaceSummary,
     autoInstallCandidates: [],
     summary: { passed: 0, warnings: 0, errors: 0 }
   };
@@ -370,13 +431,13 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
     }
   }
 
-  // 8. Active Template check
-  if (config.theme?.template) {
-    const tplName = String(config.theme.template).trim();
-    const tplPkg = tplName.startsWith('@docmd/') ? tplName : `@docmd/template-${tplName}`;
+  // 8. Active Template check (supports top-level `template` and legacy `theme.template`)
+  const rawTpl = String(config.template || config.theme?.template || '').trim();
+  if (rawTpl && rawTpl !== 'default') {
+    const tplPkg = rawTpl.startsWith('@docmd/') ? rawTpl : `@docmd/template-${rawTpl}`;
     const installed = tryReadPackage(tplPkg);
     report.template = {
-      requested: tplName,
+      requested: rawTpl,
       resolved: tplPkg,
       status: installed ? 'ok' : 'missing',
     };
@@ -421,6 +482,38 @@ export async function runDoctor(opts: DoctorOptions): Promise<number> {
     }
   } catch {
     report.summary.warnings++;
+  }
+
+  // 10b. Security, Secret & Workflow Static Audit powered by lite-audit
+  try {
+    const { auditProject } = await import('lite-audit');
+    const auditRes = await auditProject({
+      cwd,
+      exclude: ['site', 'dist', 'node_modules', '.docmd', 'local-tars', 'public'],
+    });
+    const findings = (auditRes.findings || []).map((f: any) => ({
+      ruleId: f.ruleId,
+      severity: f.severity,
+      file: f.file,
+      line: f.line,
+      message: f.title || f.message || f.detail || f.ruleId,
+      fix: f.fix,
+    }));
+    report.securityAudit = {
+      engine: 'lite-audit',
+      filesScanned: (auditRes as any).filesScanned || (auditRes.summary as any)?.filesScanned || 0,
+      findings,
+    };
+    if (findings.length === 0) {
+      report.summary.passed++;
+    } else {
+      for (const f of findings) {
+        if (f.severity === 'critical' || f.severity === 'high') report.summary.warnings++;
+        else report.summary.warnings++;
+      }
+    }
+  } catch {
+    // lite-audit optional/non-fatal if unavailable
   }
 
   // Count project diagnostics into summary
@@ -493,12 +586,29 @@ function printReport(r: DoctorReport): void {
   // ── Project & Content ─────────────────────────────────────
   TUI.divider('Project & Content');
   console.log(`  ${sym(r.project.configStatus)} Configuration     ${r.project.configPath ? r.project.configPath : TUI.dim('none (zero-config)')}`);
-  console.log(`  ${TUI.green('✔')} Source Directory  ${r.project.srcDir}/ (${r.project.documentCount} docs)`);
+  if (r.workspace) {
+    console.log(`  ${TUI.green('✔')} Workspace         ${r.workspace.projectCount} projects (${r.project.documentCount} docs)`);
+    for (const p of r.workspace.projects) {
+      const st = p.errors > 0 ? 'error' : p.warnings > 0 ? 'warn' : 'ok';
+      const detail = p.errors > 0 || p.warnings > 0
+        ? `${p.documentCount} docs (${p.errors} err, ${p.warnings} warn)`
+        : `${p.documentCount} docs`;
+      console.log(`    ${sym(st)} ${p.prefix.padEnd(24)} ${TUI.dim(detail)}`);
+    }
+  } else {
+    console.log(`  ${TUI.green('✔')} Source Directory  ${r.project.srcDir}/ (${r.project.documentCount} docs)`);
+  }
 
-  for (const d of r.project.diagnostics) {
-    if (d.name === 'Documentation Content' || (d.name === 'Configuration' && !r.project.configPath)) continue;
+  const maxPrintedDiagnostics = 25;
+  const printableDiagnostics = r.project.diagnostics.filter(
+    (d) => !(d.name === 'Documentation Content' || (d.name === 'Configuration' && !r.project.configPath))
+  );
+  for (const d of printableDiagnostics.slice(0, maxPrintedDiagnostics)) {
     console.log(`  ${sym(d.status)} ${d.name.padEnd(16)} ${d.message}`);
     if (d.hint) console.log(`                   ${TUI.dim('› ' + d.hint)}`);
+  }
+  if (printableDiagnostics.length > maxPrintedDiagnostics) {
+    console.log(`  ${TUI.dim(`... and ${printableDiagnostics.length - maxPrintedDiagnostics} more (run with --json for full list)`)}`);
   }
   console.log('');
 
@@ -549,6 +659,23 @@ function printReport(r: DoctorReport): void {
     console.log(`    ${TUI.dim('Run `docmd doctor --fix` to install automatically.')}\n`);
   }
 
+  // ── Security & Privacy (lite-audit) ───────────────────────
+  if (r.securityAudit) {
+    TUI.divider('Security & Privacy (lite-audit)');
+    if (r.securityAudit.findings.length === 0) {
+      console.log(`  ${TUI.green('✔')} Static Audit      0 security, secret, or workflow issues (${r.securityAudit.filesScanned} files scanned)`);
+    } else {
+      for (const f of r.securityAudit.findings.slice(0, 15)) {
+        console.log(`  ${TUI.yellow('▲')} [${f.ruleId}] ${f.file}:${f.line} - ${f.message}`);
+        if (f.fix) console.log(`                   ${TUI.dim('› ' + f.fix)}`);
+      }
+      if (r.securityAudit.findings.length > 15) {
+        console.log(`  ${TUI.dim(`... and ${r.securityAudit.findings.length - 15} more (run with --json for full list)`)}`);
+      }
+    }
+    console.log('');
+  }
+
   // ── Summary ───────────────────────────────────────────────
   const { passed, warnings, errors } = r.summary;
   if (errors > 0) {
@@ -558,6 +685,7 @@ function printReport(r: DoctorReport): void {
   } else {
     TUI.success(`All checks passed cleanly (${passed} checks passed)`);
   }
+  printSkillsTip(process.cwd());
   console.log('');
 }
 

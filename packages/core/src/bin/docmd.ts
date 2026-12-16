@@ -182,7 +182,8 @@ if (!command || values.help) {
     ['validate', 'Validate documentation files and check for broken relative links'],
     ['add', 'Install and configure a docmd plugin'],
     ['remove', 'Remove and unconfigure a docmd plugin'],
-    ['doctor', 'Pre-flight check: report missing plugins, broken configs, mismatched engines (--fix to auto-install)']
+    ['skills', 'Install or manage AI agent skills (Claude Code, Codex, Cursor, Gemini, Copilot)'],
+    ['doctor', 'Pre-flight check: report broken links, configs, missing deps, and security issues (--fix)']
   ];
   cmds.forEach(([c, d]) => TUI.item(c, d, TUI.cyan));
 
@@ -213,6 +214,7 @@ if (!command || values.help) {
   TUI.item('--vercel', 'Generate vercel.json', TUI.cyan);
   TUI.item('--netlify', 'Generate netlify.toml', TUI.cyan);
   TUI.footer();
+  console.log(TUI.dim(`  Tip: Using an AI coding agent? Run ${TUI.cyan('docmd skills install')} to load docmd v${version} skills.\n`));
   
   process.exit(0);
 }
@@ -227,7 +229,7 @@ if (
 
 const VALID_COMMANDS = new Set([
   'init', 'build', 'dev', 'serve', 'live', 'migrate',
-  'deploy', 'stop', 'add', 'remove', 'doctor', 'mcp', 'validate'
+  'deploy', 'stop', 'add', 'remove', 'skills', 'doctor', 'mcp', 'validate'
 ]);
 
 if (!VALID_COMMANDS.has(command)) {
@@ -461,6 +463,12 @@ if (command === 'init') {
   }
   const { removePlugin } = await import('@docmd/plugin-installer');
   removePlugin(positionals[1], opts);
+} else if (command === 'skills') {
+  const skillsIdx = args.indexOf('skills');
+  const skillsArgs = skillsIdx >= 0 ? args.slice(skillsIdx + 1) : [];
+  const { runSkillsCommand } = await import('@docmd/skills');
+  const code = await runSkillsCommand(skillsArgs, process.cwd());
+  process.exit(code);
 } else if (command === 'doctor') {
   const { runDoctor } = await import('../commands/doctor.js');
   const fix = values.fix === true;

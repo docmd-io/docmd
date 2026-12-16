@@ -46,7 +46,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parentPort, workerData } from 'node:worker_threads';
-import { loadPlugins } from '@docmd/api';
+import { loadPlugins } from '@docmd/runtime';
 import { createMarkdownProcessor, processContentAsync } from '@docmd/parser';
 import { safePath } from '@docmd/utils';
 import * as ui from '@docmd/ui';

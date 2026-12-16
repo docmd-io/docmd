@@ -89,9 +89,11 @@ function findBinaryPath(platformId: PlatformId): string | null {
     if (fs.existsSync(resolved)) return resolved;
   } catch { /* not installed */ }
 
-  // 3. Monorepo sibling packages/engines/rust-binaries/bin/<name>
+  // 3. Monorepo sibling packages/engines/rust-binaries/bin/<name> or Docker sibling engine-rust-binaries/bin/<name>
   const siblingPath = path.join(pkgRoot, '..', 'rust-binaries', 'bin', name);
   if (fs.existsSync(siblingPath)) return siblingPath;
+  const dockerSiblingPath = path.join(pkgRoot, '..', 'engine-rust-binaries', 'bin', name);
+  if (fs.existsSync(dockerSiblingPath)) return dockerSiblingPath;
 
   // 4. Legacy local bin/ directory (if manually placed)
   const localPath = path.join(pkgRoot, 'bin', name);

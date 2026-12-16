@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-installer",
-  "version": "0.11.0-beta.0",
+  "version": "0.11.0-beta.1",
   "description": "Package installer and dependency resolver for docmd add and docmd remove commands.",
   "type": "module",
   "main": "dist/index.js",
@@ -16,7 +16,8 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@docmd/api": "workspace:*"
+    "@docmd/api": "workspace:*",
+    "@docmd/runtime": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.12"

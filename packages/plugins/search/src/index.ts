@@ -18,12 +18,11 @@ import nativeFs from 'fs';
 import MarkdownIt from 'markdown-it';
 import { fileURLToPath } from 'url';
 import { createRequire } from 'module';
-import type { PluginDescriptor } from '@docmd/api';
+import { createLogger, type PluginDescriptor } from '@docmd/api';
 import {
   installPackages,
   manualResolvePackageEntry,
-  createLogger
-} from '@docmd/api';
+} from '@docmd/runtime';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

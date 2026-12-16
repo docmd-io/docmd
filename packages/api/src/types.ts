@@ -25,6 +25,8 @@ export type Capability =
   | 'body'
   | 'assets'
   | 'post-build'
+  | 'workspace-post-build'
+  | 'route-graph'
   | 'actions'
   | 'events'
   | 'translations'
@@ -34,6 +36,59 @@ export type Capability =
   | 'server'
   | 'template'
   | 'doctor';
+
+/** Declarative execution phase for post-build hooks (replaces hardcoded plugin name checks). */
+export type PluginPhase = 'index' | 'generate' | 'publish' | 'finalize';
+
+/** Normalized node in the canonical site route & content graph. */
+export interface RouteNode {
+  /** Site-relative output HTML path (e.g. `guide/intro/index.html`). */
+  outputPath: string;
+  /** Canonical pathname (e.g. `/guide/intro/`). */
+  pathname: string;
+  /** Page title resolved from frontmatter or H1. */
+  title: string;
+  /** Optional page description. */
+  description?: string;
+  /** Active locale id, if i18n is enabled. */
+  localeId?: string;
+  /** Active version id, if versioning is enabled. */
+  versionId?: string;
+  /** Workspace project prefix, if built inside a workspace. */
+  projectPrefix?: string;
+  /** Frontmatter metadata object. */
+  frontmatter: Record<string, any>;
+  /** Extracted heading slugs and titles. */
+  headings?: Array<{ id: string; text: string; level: number }>;
+}
+
+/** Canonical graph of built pages passed to `onRouteGraph` hooks. */
+export interface RouteGraph {
+  /** All built page nodes. */
+  nodes: RouteNode[];
+  /** Lookup map keyed by canonical pathname. */
+  byPathname: ReadonlyMap<string, RouteNode>;
+}
+
+/** Context passed to `onWorkspacePostBuild` after all workspace projects complete. */
+export interface WorkspacePostBuildContext {
+  /** Absolute workspace root directory. */
+  workspaceRoot: string;
+  /** Absolute combined output directory. */
+  outputDir: string;
+  /** Resolved workspace root config. */
+  config: any;
+  /** Metadata for every built project in the workspace. */
+  projects: Array<{
+    title: string;
+    prefix: string;
+    src: string;
+    outputDir: string;
+    pageCount: number;
+  }>;
+  /** Structured TUI status logger. */
+  log: (msg: string, status?: string) => void;
+}
 
 /** Diagnostic check status */
 export type DoctorCheckStatus = 'ok' | 'warn' | 'error';
@@ -87,6 +142,12 @@ export interface PluginDescriptor {
    * Built-in typography preset keys supported by a template plugin (e.g. `['default', 'editorial', 'mono']`).
    */
   fonts?: string[];
+  /**
+   * Optional declarative phase controlling when `onPostBuild` runs relative to
+   * other plugins (`index` -> `generate` -> `publish` -> `finalize`).
+   * Defaults to `'publish'`.
+   */
+  phase?: PluginPhase;
   /**
    * Optional path to a single lightweight palette/font stylesheet for a template plugin.
    * Loaded automatically at `maxTemplateCssPriority + 1` ONLY when a non-default palette or font is active.
@@ -490,6 +551,10 @@ export interface PluginHooks {
   }>;
   /** Diagnostic tests registered by plugins for docmd doctor. */
   onDoctorCheck: Array<{ pluginName: string; fn: (ctx: DoctorContext) => DoctorCheckResult[] | Promise<DoctorCheckResult[]> }>;
+  /** Canonical site route & content graph hooks (run once after page compilation). */
+  onRouteGraph?: ((graph: RouteGraph, ctx: PostBuildContext) => void | Promise<void>)[];
+  /** Workspace-level post-build hooks (run once after all projects complete). */
+  onWorkspacePostBuild?: ((ctx: WorkspacePostBuildContext) => void | Promise<void>)[];
 }
 
 // ---------------------------------------------------------------------------
@@ -587,18 +652,6 @@ export interface EngineInitOptions {
  * Engine loader function type.
  */
 export type EngineLoader = () => Promise<Engine | null>;
-
-/**
- * Registry of available engine loaders.
- */
-export const engineRegistry: Map<string, EngineLoader> = new Map();
-
-/**
- * Register an engine loader.
- */
-export function registerEngine(name: string, loader: EngineLoader): void {
-  engineRegistry.set(name, loader);
-}
 
 // ---------------------------------------------------------------------------
 // Task Types (defined by API, not engines)

@@ -49,7 +49,7 @@ export const test = runTestFile({
   name: 'ProjectStore, cloud schema, multi-engine parity, trigger pruning & serve compression',
   emoji: '⚡',
   run: async () => {
-    const api = await import('../../packages/api/dist/index.js');
+    const api = await import('../../packages/runtime/dist/index.js');
     const { normalizeConfig } = await import('../../packages/core/dist/utils/config-schema.js');
     const { buildAutoNav, parseNumericPrefix } = await import('../../packages/core/dist/utils/auto-router.js');
     const { createServeRouter } = await import('../../packages/core/dist/commands/serve.js');

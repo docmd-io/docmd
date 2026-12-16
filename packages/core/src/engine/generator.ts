@@ -38,7 +38,8 @@ import * as parser from '@docmd/parser';
 import { TUI } from '@docmd/tui';
 import { findPageNeighbors, findBreadcrumbs, normalizeNavPaths, createUrlContext, buildContextualUrl, buildAbsoluteContextualUrl, computePageUrls, sanitizeUrl, normaliseBaseTag, VariableRegistry, interpolateConfigVariables, slugifyPathSegment } from '@docmd/parser';
 import * as ui from '@docmd/ui';
-import { sha256String, type ResolvedAsset } from '@docmd/api';
+import type { ResolvedAsset } from '@docmd/api';
+import { sha256String } from '@docmd/runtime';
 import { computeMarkdownParseKey, type MarkdownParseCache } from './build-cache.js';
 
 
@@ -584,7 +585,7 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
     const sharedEngine = (options as any)?._buildEngine || null;
     const projectStore = (options as any)?._projectStore || null;
     const projectRoot = (options as any)?.cwd || process.cwd();
-    const { createScopedEngine } = await import('@docmd/api');
+    const { createScopedEngine } = await import('@docmd/runtime');
 
     const baseBeforeBuildContext = {
       config,

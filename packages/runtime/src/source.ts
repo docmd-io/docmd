@@ -25,7 +25,7 @@ import path from 'path';
 import { createMarkdownProcessor } from '@docmd/parser';
 import { safePath } from '@docmd/utils';
 import { isDeniedSecretPath } from './engine.js';
-import type { BlockInfo, InlineSegment, SourceTools, TextLocation } from './types.js';
+import type { BlockInfo, InlineSegment, SourceTools, TextLocation } from '@docmd/api';
 
 // ---------------------------------------------------------------------------
 // Helpers

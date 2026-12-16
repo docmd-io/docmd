@@ -192,59 +192,35 @@ description: "Teach AI coding agents to work with docmd projects"
 
 # Agent Skills
 
-docmd ships a **modular skill set** for AI coding agents (Claude Code, Cursor, Windsurf, Copilot, etc.). The skills teach your agent the \`docmd\` CLI, configuration, plugin system, and the \`docmd mcp\` server — so it can build, configure, validate, and deploy sites for you.
+docmd ships a **modular skill set** (\`@docmd/skills\`) built right into the CLI for AI coding agents (Claude Code, Codex, Antigravity, Cursor, Gemini CLI, GitHub Copilot, and Windsurf). The skills teach your agent the \`docmd\` CLI, typed configuration, layouts, blog system, containers, plugins, and the \`docmd mcp\` server.
+
+## Install in One Command
+
+\`\`\`bash
+# Auto-detects your AI agent/IDE directories and installs docmd + docmd-writer skills
+npx docmd skills install
+
+# Install globally across all projects (~/.agents, ~/.claude, ~/.cursor, etc.)
+npx docmd skills install --global
+
+# Include the framework/plugin developer skill (docmd-dev)
+npx docmd skills install --dev
+\`\`\`
 
 ## What gets installed
 
-The [\`docmd-skills\`](https://www.npmjs.com/package/docmd-skills) npm package contains three skill modules:
+| Skill | Audience | Included by default |
+| :--- | :--- | :--- |
+| **\`docmd-skills\`** | Site operator (CLI, typed config, layouts, blogs, containers, plugins, MCP, deploy) | Yes |
+| **\`docmd-writer\`** | Technical writer (Diataxis structure, voice, code blocks, release notes) | Yes |
+| **\`docmd-dev\`** | Framework / plugin / template contributor | With \`--dev\` (or auto-detected in plugin repos) |
 
-| Skill | When your agent loads it |
-|---|---|
-| **\`docmd-skills\`** | A docmd **site operator**. Knows the \`npx @docmd/core\` CLI, \`docmd.config.json\`, plugins, themes, deployment, and the \`docmd mcp\` server. |
-| **\`docmd-dev\`** | A docmd **framework contributor**. Knows the monorepo layout, how to author plugins and templates, the JS / Rust engine loaders, and the public Node API (\`EngineLoader\`, \`createActionDispatcher\`, \`TemplateSlot\`). |
-| **\`docmd-writer\`** | A **multi-language documentation writer**. Drafts and reviews prose in any language, with SEO awareness and docmd's markdown conventions (containers, frontmatter, file-title rule). |
-
-## Install
-
-Pick the directory your agent reads skills from and run **one** command:
-
-### Claude Code
+## Check status, update, or remove
 
 \`\`\`bash
-npx docmd-skills ~/.claude/skills
-\`\`\`
-
-### Cursor
-
-\`\`\`bash
-npx docmd-skills ~/.cursor/skills
-\`\`\`
-
-### Project-local (any agent)
-
-\`\`\`bash
-npx docmd-skills ./.skills
-\`\`\`
-
-After install, the \`docmd-skills\`, \`docmd-dev\`, and \`docmd-writer\` modules are available to your agent.
-
-Run \`npx docmd-skills --help\` for the full list of commands.
-
-## How it works at runtime
-
-Once installed, your agent automatically loads the right skill based on the files in scope:
-
-- When you ask "add a plugin to my docmd site" → \`docmd-skills\` loads
-- When you ask "add a new template" inside the cloned \`docmd-io/docmd\` monorepo → \`docmd-dev\` loads
-- When you ask "write the intro for my new docs" → \`docmd-writer\` loads
-
-## Update or remove
-
-The CLI is idempotent — running it again updates the skills to latest:
-
-\`\`\`bash
-npx docmd-skills <dir>          # updates all three
-npx docmd-skills remove <dir>   # deletes all three
+npx docmd skills status
+npx docmd skills install   # idempotent update to match your installed docmd version
+npx docmd skills remove
 \`\`\`
 `;
 
@@ -419,9 +395,9 @@ export async function initProject(opts: { force?: boolean; yes?: boolean } = {})
     TUI.step('Using existing docs/skills.md', 'SKIP');
   }
 
-  // Write SKILL.md if it doesn't exist or user confirmed override
+  // Notify humans and AI agents about built-in agent skills
   if (!await fs.pathExists(skillFile) || shouldOverride) {
-    TUI.dim('  Run `npx docmd-skills <dir>` to install the full agent skill set.');
+    TUI.info(`AI Agent Tip: Run ${TUI.cyan('npx docmd skills install')} to teach your AI coding agent docmd syntax & best practices.`);
   } else {
     TUI.step('Using existing SKILL.md', 'SKIP');
   }

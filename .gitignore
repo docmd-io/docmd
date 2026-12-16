@@ -48,3 +48,5 @@ _playground/local-tars/
 _playground/node_modules/
 _playground/package-lock.json
 _playground/site/
+# Per-platform Rust native binaries (built in CI / copied on publish)
+packages/engines/rust-*/*.node

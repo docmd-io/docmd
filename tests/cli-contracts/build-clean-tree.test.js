@@ -20,7 +20,7 @@ import { safePath } from '../../packages/utils/dist/path.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const GENERATOR = path.join(ROOT, 'tools', 'build-plugin-registry.mjs');
-const REGISTRY = path.join(ROOT, 'packages', 'api', 'registry', 'plugins.generated.json');
+const REGISTRY = path.join(ROOT, 'packages', 'runtime', 'registry', 'plugins.generated.json');
 const BIN_DIR = 'packages/engines/rust-binaries/bin';
 
 let passed = 0;

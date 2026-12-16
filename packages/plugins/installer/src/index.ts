@@ -24,7 +24,7 @@ import {
   removePluginFromJsonConfig,
   removePluginFromPluginsBlock
 } from './config-editor.js';
-import { isCorePlugin, getDocmdVersion, resolveNpmInstallVersion } from '@docmd/api';
+import { isCorePlugin, getDocmdVersion, resolveNpmInstallVersion } from '@docmd/runtime';
 
 const require = createRequire(import.meta.url);
 
@@ -40,7 +40,7 @@ const require = createRequire(import.meta.url);
 // through to the new generated registry transparently.
 let pluginsRegistry: any = {};
 try {
-  const generatedPath = require.resolve('@docmd/api/registry/plugins.generated.json', {
+  const generatedPath = require.resolve('@docmd/runtime/registry/plugins.generated.json', {
     paths: [process.cwd(), require('path').dirname(require.resolve('@docmd/api/package.json', { paths: [process.cwd()] }))]
   });
   pluginsRegistry = require(generatedPath);

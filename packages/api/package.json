@@ -1,7 +1,7 @@
 {
   "name": "@docmd/api",
-  "version": "0.11.0-beta.0",
-  "description": "Public API, plugin contracts, and hook interfaces for the docmd documentation engine.",
+  "version": "0.11.0-beta.1",
+  "description": "Lean public SDK, TypeScript types, defineConfig/definePlugin/defineTemplate helpers, and hook contracts for docmd.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -9,16 +9,21 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "import": "./dist/config.js"
+    },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "import": "./dist/types.js"
     }
   },
   "scripts": {
-    "build:registry": "node ../../tools/build-plugin-registry.mjs",
-    "prebuild": "npm run build:registry",
-    "build": "tsc && node scripts/copy-registry.mjs"
+    "build": "tsc"
   },
   "files": [
-    "dist",
-    "registry"
+    "dist"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -31,26 +36,17 @@
   "devDependencies": {
     "@types/node": "^26.6.12"
   },
-  "optionalDependencies": {
-    "@docmd/engine-js": "workspace:*",
-    "@docmd/engine-python": "workspace:*",
-    "@docmd/engine-rust": "workspace:*"
-  },
   "keywords": [
     "docmd",
     "documentation",
     "plugin-api",
     "hooks",
-    "runtime",
     "extension-api",
     "markdown",
     "typescript",
     "ssg",
-    "developer-tools",
-    "static-site-generator",
     "plugins",
-    "lifecycle",
-    "mcp"
+    "lifecycle"
   ],
   "author": {
     "name": "Ghazi",

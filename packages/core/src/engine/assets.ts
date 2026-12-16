@@ -18,7 +18,8 @@ import esbuild from 'esbuild';
 import { createRequire } from 'module';
 import nativeFs from 'fs';
 import { TUI } from '@docmd/tui';
-import { getProjectStore, isDeniedSecretPath, sha256String, type Asset, type AssetKind, type ResolvedAsset, type TemplateAssetHook } from '@docmd/api';
+import type { Asset, AssetKind, ResolvedAsset, TemplateAssetHook } from '@docmd/api';
+import { getProjectStore, isDeniedSecretPath, sha256String } from '@docmd/runtime';
 
 const _require = createRequire(import.meta.url);
 import * as ui from '@docmd/ui';

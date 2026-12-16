@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-search",
-  "version": "0.11.0-beta.0",
+  "version": "0.11.0-beta.1",
   "description": "Offline full-text search indexer powered by minisearch for docmd sites.",
   "type": "module",
   "main": "dist/index.js",
@@ -36,6 +36,7 @@
   },
   "peerDependencies": {
     "@docmd/api": "workspace:*",
+    "@docmd/runtime": "workspace:*",
     "docmd-search": ">=0.1.8"
   },
   "peerDependenciesMeta": {
@@ -45,6 +46,7 @@
   },
   "devDependencies": {
     "@docmd/api": "workspace:*",
+    "@docmd/runtime": "workspace:*",
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2"

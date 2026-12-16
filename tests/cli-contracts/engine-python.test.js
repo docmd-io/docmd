@@ -31,7 +31,7 @@ function assert(condition, message) {
 }
 
 const monorepoRoot = path.resolve(import.meta.dirname, '..', '..');
-const API_DIST = path.resolve(monorepoRoot, 'packages', 'api', 'dist', 'index.js');
+const API_DIST = path.resolve(monorepoRoot, 'packages', 'runtime', 'dist', 'index.js');
 const PYTHON_DIST = path.resolve(monorepoRoot, 'packages', 'engines', 'python', 'dist', 'index.js');
 
 // Read expected version dynamically from package.json so bump.js keeps it in sync

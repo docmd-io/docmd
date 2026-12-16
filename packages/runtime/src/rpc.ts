@@ -33,7 +33,7 @@ import type {
   ActionHandler,
   EventHandler,
   DispatchResult,
-} from './types.js';
+} from '@docmd/api';
 
 interface DispatcherHooks {
   actions: Record<string, ActionHandler>;

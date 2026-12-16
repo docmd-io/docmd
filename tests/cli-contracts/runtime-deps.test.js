@@ -47,7 +47,7 @@ const API_DIST = path.resolve(
   '..',
   '..',
   'packages',
-  'api',
+  'runtime',
   'dist',
   'index.js',
 );
@@ -207,15 +207,15 @@ export const test = runTestFile({
     // -----------------------------------------------------------------
     {
       const hooksSrc = fs.readFileSync(
-        path.resolve(import.meta.dirname, '..', '..', 'packages', 'api', 'src', 'hooks.ts'),
+        path.resolve(import.meta.dirname, '..', '..', 'packages', 'runtime', 'src', 'hooks.ts'),
         'utf8',
       );
       const engineSrc = fs.readFileSync(
-        path.resolve(import.meta.dirname, '..', '..', 'packages', 'api', 'src', 'engine.ts'),
+        path.resolve(import.meta.dirname, '..', '..', 'packages', 'runtime', 'src', 'engine.ts'),
         'utf8',
       );
       const runtimeSrc = fs.readFileSync(
-        path.resolve(import.meta.dirname, '..', '..', 'packages', 'api', 'src', 'runtime-deps.ts'),
+        path.resolve(import.meta.dirname, '..', '..', 'packages', 'runtime', 'src', 'runtime-deps.ts'),
         'utf8',
       );
 

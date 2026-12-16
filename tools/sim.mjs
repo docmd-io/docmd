@@ -180,7 +180,7 @@ function collectPackages() {
       const pkgJson = path.join(full, 'package.json');
       if (fs.existsSync(pkgJson)) {
         const pkg = JSON.parse(fs.readFileSync(pkgJson, 'utf8'));
-        if (pkg.name && pkg.name.startsWith(PACKAGE_PREFIX)) {
+        if (pkg.name && pkg.name.startsWith(PACKAGE_PREFIX) && !pkg.private) {
           out.push({
             pkgDir: full,
             name: pkg.name,
@@ -305,6 +305,7 @@ function npmInstall() {
       originalPkgJson = fs.readFileSync(pkgJsonPath, 'utf8');
       const data = JSON.parse(originalPkgJson);
       if (!data.dependencies) data.dependencies = {};
+      if (!data.optionalDependencies) data.optionalDependencies = {};
 
       if (fs.existsSync(LOCAL_TARS)) {
         const files = fs.readdirSync(LOCAL_TARS).filter((f) => f.endsWith('.tgz'));
@@ -313,7 +314,14 @@ function npmInstall() {
           if (namePart.startsWith('docmd-')) {
             const shortName = namePart.slice('docmd-'.length);
             const pkgName = `${PACKAGE_PREFIX}${shortName}`;
-            data.dependencies[pkgName] = `file:local-tars/${file}`;
+            // Platform-specific native binaries must stay in optionalDependencies
+            // so npm skips non-matching OS/CPU tarballs instead of throwing EBADPLATFORM.
+            if (/^engine-rust-(darwin|linux|win32)-/.test(shortName)) {
+              data.optionalDependencies[pkgName] = `file:local-tars/${file}`;
+              delete data.dependencies[pkgName];
+            } else {
+              data.dependencies[pkgName] = `file:local-tars/${file}`;
+            }
             didRewrite = true;
           }
         }

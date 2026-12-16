@@ -71,7 +71,7 @@ export const test = runTestFile({
       // Import the helper directly. We use a relative path to the
       // monorepo so the import resolves without needing a node_modules
       // install in the fixture.
-      const apiPath = path.resolve(import.meta.dirname, '..', '..', 'packages', 'api', 'dist', 'index.js');
+      const apiPath = path.resolve(import.meta.dirname, '..', '..', 'packages', 'runtime', 'dist', 'index.js');
       const { createSourceTools } = await import(apiPath);
       const tools = createSourceTools({ projectRoot: tmpDir });
       const blocks = await tools.getBlocks('docs/index.md');
@@ -128,7 +128,7 @@ export const test = runTestFile({
     // @docmd/utils (which @docmd/api re-exports).
     {
       const sourceSrc = fs.readFileSync(
-        path.resolve(import.meta.dirname, '..', '..', 'packages', 'api', 'src', 'source.ts'),
+        path.resolve(import.meta.dirname, '..', '..', 'packages', 'runtime', 'src', 'source.ts'),
         'utf8'
       );
       assert(/import\s*\{\s*safePath\s*\}\s*from\s*'@docmd\/utils'/.test(sourceSrc), 'D-M4: source.ts imports safePath from @docmd/utils');

@@ -1,6 +1,6 @@
 {
   "name": "@docmd/core",
-  "version": "0.11.0-beta.0",
+  "version": "0.11.0-beta.1",
   "description": "Documentation for humans and AI agents. One Markdown source, one command: generates website, search, AI context, and knowledge formats together.",
   "type": "module",
   "browser": false,
@@ -23,7 +23,6 @@
   "dependencies": {
     "@docmd/api": "workspace:*",
     "@docmd/deployer": "workspace:*",
-    "@docmd/live": "workspace:*",
     "@docmd/parser": "workspace:*",
     "@docmd/plugin-ai": "workspace:*",
     "@docmd/plugin-analytics": "workspace:*",
@@ -38,10 +37,13 @@
     "@docmd/plugin-search": "workspace:*",
     "@docmd/plugin-seo": "workspace:*",
     "@docmd/plugin-sitemap": "workspace:*",
+    "@docmd/runtime": "workspace:*",
+    "@docmd/skills": "workspace:*",
     "@docmd/tui": "workspace:*",
     "@docmd/ui": "workspace:*",
     "@docmd/utils": "workspace:*",
     "esbuild": "^0.28.2",
+    "lite-audit": "^0.1.1",
     "ws": "^8.23.2"
   },
   "devDependencies": {

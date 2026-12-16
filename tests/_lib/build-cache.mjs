@@ -52,6 +52,8 @@ function engineFingerprint() {
         'packages/core/dist',
         'packages/parser/dist',
         'packages/api/dist',
+        'packages/runtime/dist',
+        'packages/skills/dist',
         'packages/templates/classic/dist',
         'packages/templates/summer/dist',
     ];

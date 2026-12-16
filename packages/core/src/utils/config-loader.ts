@@ -19,7 +19,8 @@ import { parseJsonc } from '@docmd/utils';
 import { normalizeConfig } from './config-schema.js';
 import { buildAutoNav } from './auto-router.js';
 import { pathToFileURL } from 'url';
-import { TUI, getProjectStore, sha256String } from '@docmd/api';
+import { TUI } from '@docmd/api';
+import { getProjectStore, sha256String } from '@docmd/runtime';
 
 /**
  * Auto-infer branding assets (`favicon`, `logo`) and GitHub `editLink` for Zero-Config

@@ -2552,6 +2552,7 @@
     initializeSPA();
     initBanner();
     initCookieConsent();
+    initTopbarMenubarOverflow();
     initializeFocusMode();
     initializeKeyboardShortcuts();
 
@@ -2694,4 +2695,43 @@ function initCookieConsent() {
       window.dispatchEvent(new CustomEvent('docmd:cookie-consent', { detail: { value: readChoice() || 'dismissed' } }));
     } catch (_) { /* ignore */ }
   });
+}
+
+// ---------------------------------------------------------------------------
+// Topbar menubar horizontal overflow & faded edge masks (v0.11 Default UI)
+// ---------------------------------------------------------------------------
+function initTopbarMenubarOverflow() {
+  const menu = document.querySelector('body.docmd-v2 .docmd-topbar-menu');
+  if (!menu) return;
+
+  function syncFadeState() {
+    const overflow = menu.scrollWidth - menu.clientWidth > 2;
+    menu.classList.toggle('is-overflowing', overflow);
+    if (!overflow) {
+      menu.classList.remove('has-fade-left', 'has-fade-right');
+      return;
+    }
+    const maxScroll = menu.scrollWidth - menu.clientWidth;
+    menu.classList.toggle('has-fade-left', menu.scrollLeft > 2);
+    menu.classList.toggle('has-fade-right', menu.scrollLeft < maxScroll - 2);
+  }
+
+  menu.addEventListener('scroll', syncFadeState, { passive: true });
+  menu.addEventListener('wheel', (e) => {
+    if (!menu.classList.contains('is-overflowing')) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      e.preventDefault();
+      menu.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+
+  if (typeof window.ResizeObserver === 'function') {
+    const ro = new window.ResizeObserver(syncFadeState);
+    ro.observe(menu);
+    if (menu.parentElement) ro.observe(menu.parentElement);
+  } else {
+    window.addEventListener('resize', syncFadeState, { passive: true });
+  }
+
+  syncFadeState();
 }

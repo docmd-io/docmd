@@ -12,24 +12,52 @@
  * --------------------------------------------------------------------
  */
 
-import { createRequire } from 'module';
-
-const _require = createRequire(import.meta.url);
-
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TUI } from '@docmd/api';
+import { findMonorepoRoot, resolveMonorepoPackageEntry } from '@docmd/utils';
+import { installRuntimeDep, tryLoadAfterInstall } from '@docmd/runtime';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+async function loadLivePackage(): Promise<any> {
+  // 1. Standard node_modules resolution (dynamic specifier keeps @docmd/live optional)
+  const liveSpecifier = '@docmd/live';
+  try {
+    return await import(liveSpecifier);
+  } catch { /* fall through */ }
+
+  // 2. Monorepo dev fallback
+  const monorepoRoot = findMonorepoRoot(__dirname);
+  if (monorepoRoot) {
+    const entry = resolveMonorepoPackageEntry(monorepoRoot, '@docmd/live');
+    if (entry) {
+      return await import(pathToFileURL(entry).href);
+    }
+  }
+
+  // 3. On-demand install via @docmd/runtime (keeps @docmd/core ~18 MB leaner)
+  TUI.info('Installing @docmd/live on demand (first run only)...');
+  const installed = await installRuntimeDep('@docmd/live');
+  if (installed) {
+    const loaded = await tryLoadAfterInstall('@docmd/live');
+    if (loaded) return loaded;
+  }
+
+  throw new Error(
+    'Could not load @docmd/live. Install it manually with `npm install -D @docmd/live` and re-run `docmd live`.'
+  );
+}
 
 export async function buildLive(options: any = {}) {
-  // Delegate to the standalone package
-  const livePkg = await import('@docmd/live');
+  const livePkg = await loadLivePackage();
 
-  // If explicitly asked NOT to serve (for testing), just build
   if (options.serve === false) {
     TUI.section('Building Live Editor');
     TUI.step('Compiling standalone runtime', 'WAIT');
     await livePkg.build(process.cwd());
     TUI.footer();
   } else {
-    // Default behavior: Build + Serve
     await livePkg.start();
   }
 }

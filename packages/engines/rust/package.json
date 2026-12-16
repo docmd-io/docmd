@@ -1,6 +1,6 @@
 {
   "name": "@docmd/engine-rust",
-  "version": "0.11.0-beta.0",
+  "version": "0.11.0-beta.1",
   "description": "High-performance Rust native engine for ultra-fast docmd compilation.",
   "type": "module",
   "main": "dist/index.js",
@@ -18,7 +18,11 @@
     "dist"
   ],
   "optionalDependencies": {
-    "@docmd/engine-rust-binaries": "workspace:*"
+    "@docmd/engine-rust-darwin-arm64": "workspace:*",
+    "@docmd/engine-rust-darwin-x64": "workspace:*",
+    "@docmd/engine-rust-linux-x64": "workspace:*",
+    "@docmd/engine-rust-linux-arm64": "workspace:*",
+    "@docmd/engine-rust-win32-x64": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

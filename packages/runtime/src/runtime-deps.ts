@@ -70,7 +70,7 @@ const __monorepoRoot = findMonorepoRoot(__dirname) || path.resolve(__dirname, '.
 //          forbidden name that happens to match the regex still cannot be
 //          installed.
 // ---------------------------------------------------------------------------
-const PACKAGE_NAME_RE = /^@docmd\/(?:plugin|template|engine)-[a-z0-9][a-z0-9.-]*$/;
+const PACKAGE_NAME_RE = /^@docmd\/(?:live|skills|(?:plugin|template|engine)-[a-z0-9][a-z0-9.-]*)$/;
 
 // ---------------------------------------------------------------------------
 // Registry loader
@@ -95,7 +95,7 @@ export function loadRuntimeRegistry(): Record<string, any> {
   if (_registry) return _registry;
   const candidates = [
     path.resolve(__dirname, '..', 'registry', 'plugins.generated.json'),
-    path.resolve(__monorepoRoot, 'packages', 'api', 'registry', 'plugins.generated.json'),
+    path.resolve(__monorepoRoot, 'packages', 'runtime', 'registry', 'plugins.generated.json'),
   ];
   for (const candidate of candidates) {
     if (nativeFs.existsSync(candidate)) {
@@ -177,6 +177,8 @@ export function isValidRuntimeDepName(name: string): boolean {
  */
 function shortNameOf(packageName: string): string | null {
   if (!isValidRuntimeDepName(packageName)) return null;
+  if (packageName === '@docmd/live') return 'live';
+  if (packageName === '@docmd/skills') return 'skills';
   if (packageName.startsWith('@docmd/plugin-')) return packageName.replace('@docmd/plugin-', '');
   if (packageName.startsWith('@docmd/template-')) return packageName.replace('@docmd/template-', '');
   if (packageName.startsWith('@docmd/engine-')) return packageName.replace('@docmd/engine-', '');

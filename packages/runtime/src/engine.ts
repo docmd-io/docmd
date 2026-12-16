@@ -14,11 +14,21 @@
 
 import fs from 'node:fs';
 import path from 'path';
-import type { Engine, EngineResult, EngineTask } from './types.js';
-import { engineRegistry, registerEngine } from './types.js';
+import type { Engine, EngineLoader, EngineResult, EngineTask } from '@docmd/api';
+
+/**
+ * Registry of available engine loaders.
+ */
+export const engineRegistry: Map<string, EngineLoader> = new Map();
+
+/**
+ * Register an engine loader.
+ */
+export function registerEngine(name: string, loader: EngineLoader): void {
+  engineRegistry.set(name, loader);
+}
 import { installRuntimeDep, tryLoadAfterInstall, isValidRuntimeDepName } from './runtime-deps.js';
 import { safePath, asUserPath } from '@docmd/utils';
-export { engineRegistry, registerEngine };
 
 // ---------------------------------------------------------------------------
 // Allowed task types — the API layer acts as a security boundary between

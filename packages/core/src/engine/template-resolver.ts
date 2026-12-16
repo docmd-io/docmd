@@ -18,12 +18,12 @@ import { fileURLToPath } from 'node:url';
 import * as ui from '@docmd/ui';
 import { resolveMonorepoPackageDir } from '@docmd/utils';
 import {
-  hooks,
   safePath,
   type TemplateSlot,
   type TemplateResolutionContext,
   type ResolvedTemplate,
 } from '@docmd/api';
+import { hooks } from '@docmd/runtime';
 
 // Re-export the public types.
 export type { TemplateSlot, TemplateHook, TemplateResolutionContext, ResolvedTemplate } from '@docmd/api';

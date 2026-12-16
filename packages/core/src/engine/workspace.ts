@@ -47,7 +47,7 @@ import { buildSite } from '../commands/build.js';
 import { copyStaticAssets } from './assets.js';
 import { classifyConfigChange } from './build-cache.js';
 import { createOriginVerify } from '../utils/ws-origin-guard.js';
-import { preflightEnsureRuntimeDeps, type PreflightRequirements } from '@docmd/api';
+import { preflightEnsureRuntimeDeps, type PreflightRequirements } from '@docmd/runtime';
 
 /* ── Types ─────────────────────────────────────────────────── */
 
@@ -923,7 +923,7 @@ export async function devWorkspace(
           } else {
             lastContentRebuildAt = Date.now();
           }
-          const { wasWrittenByRpc } = await import('@docmd/api');
+          const { wasWrittenByRpc } = await import('@docmd/runtime');
           if (!wasWrittenByRpc(fullChangedPath)) {
             broadcastReload();
           }

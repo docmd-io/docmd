@@ -23,7 +23,7 @@ import { buildSite } from './build.js';
 import { createQuietWindow } from './dev-quiet-window.js';
 import { classifyConfigChange } from '../engine/build-cache.js';
 import { loadConfig, serializeConfigForWorker } from '../utils/config-loader.js';
-import { wasWrittenByRpc } from '@docmd/api';
+import { wasWrittenByRpc } from '@docmd/runtime';
 import {
   formatPathForDisplay, getNetworkIp, serveStatic, findAvailablePort, openBrowser,
 } from '../utils/dev-utils.js';

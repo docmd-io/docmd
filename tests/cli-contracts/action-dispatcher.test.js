@@ -31,7 +31,7 @@ function assert(condition, message) {
 }
 
 const apiDist = (f) =>
-  pathToFileURL(path.resolve(import.meta.dirname, '../../packages/api/dist', f)).href;
+  pathToFileURL(path.resolve(import.meta.dirname, '../../packages/runtime/dist', f)).href;
 
 export const test = runTestFile({
   name: 'Action dispatcher context + onServerReady',

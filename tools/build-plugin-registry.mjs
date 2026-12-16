@@ -42,7 +42,15 @@ const SCAN_DIRS = [
 ];
 
 // Packages explicitly excluded from the registry.
-const EXCLUDE = new Set(['@docmd/plugin-installer', '@docmd/engine-rust-binaries']);
+const EXCLUDE = new Set([
+  '@docmd/plugin-installer',
+  '@docmd/engine-rust-binaries',
+  '@docmd/engine-rust-darwin-arm64',
+  '@docmd/engine-rust-darwin-x64',
+  '@docmd/engine-rust-linux-x64',
+  '@docmd/engine-rust-linux-arm64',
+  '@docmd/engine-rust-win32-x64',
+]);
 
 const errors = [];
 const registry = {
@@ -157,6 +165,23 @@ for (const { dir, kind } of SCAN_DIRS) {
   }
 }
 
+// Register optional on-demand CLI packages (@docmd/live) so runtime-deps can install them safely.
+const livePkgPath = join(ROOT, 'packages', 'live', 'package.json');
+if (existsSync(livePkgPath)) {
+  const livePkg = JSON.parse(readFileSync(livePkgPath, 'utf8'));
+  registry.live = {
+    package: livePkg.name,
+    description: livePkg.description || '',
+    configKey: 'live',
+    defaultConfig: '{}',
+    kind: 'tool',
+    displayName: 'Live Editor',
+    tagline: livePkg.description || '',
+    capabilities: [],
+  };
+  count++;
+}
+
 registry.$meta.packageCount = count;
 
 if (errors.length) {
@@ -165,7 +190,7 @@ if (errors.length) {
   process.exit(1);
 }
 
-const outDir = resolve(ROOT, 'packages', 'api', 'registry');
+const outDir = resolve(ROOT, 'packages', 'runtime', 'registry');
 if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 const outFile = join(outDir, 'plugins.generated.json');
 writeFileSync(outFile, JSON.stringify(registry, null, 2) + '\n');

@@ -1,0 +1,34 @@
+{
+  "name": "@docmd/engine-rust-darwin-x64",
+  "version": "0.11.0-beta.1",
+  "description": "Prebuilt macOS x64 (Intel) native binary for @docmd/engine-rust.",
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "main": "docmd-engine-darwin-x64.node",
+  "files": [
+    "docmd-engine-darwin-x64.node",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "author": {
+    "name": "Ghazi",
+    "url": "https://mgks.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/docmd-io/docmd.git",
+    "directory": "packages/engines/rust-darwin-x64"
+  },
+  "bugs": {
+    "url": "https://github.com/docmd-io/docmd/issues"
+  },
+  "homepage": "https://docmd.io",
+  "funding": "https://github.com/sponsors/docmd-io",
+  "license": "MIT"
+}

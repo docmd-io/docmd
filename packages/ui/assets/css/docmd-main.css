@@ -9647,11 +9647,60 @@ body.docmd-v2 .sidebar-nav .nav-badge + .nav-external-icon {
    v0.11 — Merged Universal Header Menubar (Default Template)
    ========================================================================== */
 
+body.docmd-v2.has-merged-menubar .docmd-topbar-left.header-left {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Shrink search bar into a sleek icon button by default when header menubar is enabled */
+body.docmd-v2.has-merged-menubar .docmd-options-menu .docmd-search-trigger {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 999px;
+}
+
+body.docmd-v2.has-merged-menubar .docmd-search-trigger .search-label,
+body.docmd-v2.has-merged-menubar .docmd-search-trigger .search-keys {
+    display: none;
+}
+
 body.docmd-v2 .docmd-topbar-menu {
     display: inline-flex;
     align-items: center;
     gap: 0.15rem;
     min-width: 0;
+    flex: 0 1 auto;
+    max-width: 100%;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.docmd-v2 .docmd-topbar-menu::-webkit-scrollbar {
+    display: none;
+}
+
+body.docmd-v2 .docmd-topbar-menu.is-overflowing {
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+body.docmd-v2 .docmd-topbar-menu.has-fade-left {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 100%);
+}
+
+body.docmd-v2 .docmd-topbar-menu.has-fade-right {
+    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 24px), transparent 100%);
+}
+
+body.docmd-v2 .docmd-topbar-menu.has-fade-left.has-fade-right {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 24px, #000 calc(100% - 24px), transparent 100%);
 }
 
 body.docmd-v2 .docmd-topbar-right-links {

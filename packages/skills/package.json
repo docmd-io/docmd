@@ -1,0 +1,62 @@
+{
+  "name": "@docmd/skills",
+  "version": "0.11.0-beta.1",
+  "description": "Official AI agent skills for docmd (site operator, technical writer, framework developer) with auto-detection for Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "docmd-skills": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "postbuild": "chmod +x dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@docmd/tui": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12"
+  },
+  "keywords": [
+    "docmd",
+    "ai-agents",
+    "agent-skills",
+    "claude-code",
+    "codex",
+    "cursor",
+    "gemini-cli",
+    "copilot",
+    "windsurf",
+    "documentation"
+  ],
+  "author": {
+    "name": "Ghazi",
+    "url": "https://mgks.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/docmd-io/docmd.git",
+    "directory": "packages/skills"
+  },
+  "bugs": {
+    "url": "https://github.com/docmd-io/docmd/issues"
+  },
+  "homepage": "https://docmd.io",
+  "funding": "https://github.com/sponsors/docmd-io",
+  "license": "MIT"
+}

@@ -168,19 +168,17 @@ jobs:
           path: packages/engines/rust-binaries/bin
           merge-multiple: true
 
-      - name: Verify binaries
+      - name: Verify & stage per-platform binaries
         run: |
           ls -lh packages/engines/rust-binaries/bin/
-          for bin in \
-            docmd-engine-darwin-arm64.node \
-            docmd-engine-darwin-x64.node \
-            docmd-engine-linux-x64.node \
-            docmd-engine-linux-arm64.node \
-            docmd-engine-win32-x64.node; do
-            if [ ! -s "packages/engines/rust-binaries/bin/$bin" ]; then
+          for platform in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64; do
+            bin="docmd-engine-${platform}.node"
+            src="packages/engines/rust-binaries/bin/${bin}"
+            if [ ! -s "$src" ]; then
               echo "::error::Missing or empty native binary: $bin"
               exit 1
             fi
+            cp "$src" "packages/engines/rust-${platform}/${bin}"
           done
 
       # Build TypeScript for all packages
