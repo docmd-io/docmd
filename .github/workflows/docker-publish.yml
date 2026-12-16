@@ -11,7 +11,7 @@
 # --------------------------------------------------------------------
 #
 # GitHub Actions workflow for building and publishing Docker images
-# Uses OIDC (OpenID Connect) for passwordless authentication to GHCR
+# Verifies both platforms before authenticating to GHCR with GITHUB_TOKEN
 #
 # Triggers:
 #   - Release published on GitHub
@@ -44,7 +44,6 @@ on:
 permissions:
   contents: read
   packages: write
-  id-token: write  # Required for OIDC
 
 env:
   REGISTRY: ghcr.io
@@ -58,8 +57,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.meta.outputs.version }}
-      tags: ${{ steps.meta.outputs.tags }}
-
+    env:
+      PUBLISH: ${{ github.event_name == 'release' || inputs.push_image }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -74,10 +73,15 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       # -------------------------------------------------------------------------
-      # Login to GitHub Container Registry using OIDC
-      # The id-token: write permission enables passwordless authentication
-      # -------------------------------------------------------------------------
+      # Both builds and the final export reuse the same BuildKit builder.
+      - name: Verify linux/amd64
+        run: bash tools/docker-verify.sh amd64
+
+      - name: Verify linux/arm64
+        run: bash tools/docker-verify.sh arm64
+
       - name: Login to GitHub Container Registry
+        if: env.PUBLISH == 'true'
         uses: docker/login-action@v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
@@ -88,6 +92,7 @@ jobs:
       # Extract metadata for Docker
       # -------------------------------------------------------------------------
       - name: Extract Docker metadata
+        if: env.PUBLISH == 'true'
         id: meta
         uses: docker/metadata-action@v6
         with:
@@ -119,18 +124,19 @@ jobs:
       # -------------------------------------------------------------------------
       # Build and push Docker image
       # Multi-platform: linux/amd64, linux/arm64
+      #
+      # Exporting the GHA layer cache took 5.5 minutes on the 0.10.3 release.
       # -------------------------------------------------------------------------
       - name: Build and push Docker image
+        if: env.PUBLISH == 'true'
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ./docker/Dockerfile
           platforms: linux/amd64,linux/arm64
-          push: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.push_image) }}
+          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
           provenance: true
           sbom: true
 
@@ -138,6 +144,7 @@ jobs:
       # Output build info
       # -------------------------------------------------------------------------
       - name: Output image info
+        if: env.PUBLISH == 'true'
         run: |
           echo "## Docker Image Published! :whale:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
@@ -163,19 +170,14 @@ jobs:
           echo "docker run -v \$(pwd)/docs:/docs -v \$(pwd)/site:/site ${{ env.REGISTRY }}/${{ github.repository }}:${{ steps.meta.outputs.version }} build" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
 
-  # ---------------------------------------------------------------------------
-  # Test the Docker image (optional but recommended)
-  # ---------------------------------------------------------------------------
   test:
-    name: Test Docker Image
+    name: Test published Docker image
     needs: build
+    if: github.event_name == 'release' || inputs.push_image
     runs-on: ubuntu-latest
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.push_image)
-
+    permissions:
+      packages: read
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
       - name: Login to GitHub Container Registry
         uses: docker/login-action@v4.8.0
         with:
@@ -183,30 +185,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Pull image
-        run: docker pull ${{ env.REGISTRY }}/${{ github.repository }}:${{ needs.build.outputs.version }}
-
-      - name: Test build command
+      - name: Pull the published tag and build into a host directory
+        env:
+          IMAGE: ${{ env.REGISTRY }}/${{ github.repository }}:${{ needs.build.outputs.version }}
         run: |
-          # Create test directory with proper permissions for container user (UID 1001)
-          mkdir -p /tmp/docmd-test
-          sudo chown -R 1001:1001 /tmp/docmd-test
-
-          # Simulate exactly what a new user does: init a project then build it
+          docker pull "$IMAGE"
+          workspace=$(mktemp -d)
           docker run --rm \
-            -v /tmp/docmd-test:/workspace \
+            --user "$(id -u):$(id -g)" \
+            --volume "$workspace:/workspace" \
             --workdir /workspace \
-            --entrypoint sh \
-            ${{ env.REGISTRY }}/${{ github.repository }}:${{ needs.build.outputs.version }} \
-            -c "cp -r /template/. /workspace/ && docmd build"
-
-      - name: Verify build output
-        run: |
-          if [ -f "/tmp/docmd-test/site/index.html" ]; then
-            echo "✅ Build successful - site/index.html exists"
-            echo "📊 Site size: $(du -sh /tmp/docmd-test/site | cut -f1)"
-          else
-            echo "❌ Build failed - site/index.html not found"
-            ls -la /tmp/docmd-test/
-            exit 1
-          fi
+            --entrypoint sh "$IMAGE" \
+            -ec 'cp -r /template/. . && docmd build'
+          test -s "$workspace/site/index.html"
+          wc -c "$workspace/site/index.html"

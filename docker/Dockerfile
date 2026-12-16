@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # --------------------------------------------------------------------
 # docmd : the minimalist, zero-config documentation generator.
 #
@@ -34,7 +35,9 @@
 # -----------------------------------------------------------------------------
 # Stage 1: Build stage - compiles TypeScript and prepares the application
 # -----------------------------------------------------------------------------
-FROM node:20-alpine AS builder
+# Compile and pack once on the build host to avoid running TypeScript under
+# emulation. Build the Rust binary separately for each target.
+FROM --platform=$BUILDPLATFORM node:20-alpine AS builder
 
 # Install build dependencies for native modules
 RUN apk add --no-cache \
@@ -50,16 +53,27 @@ RUN npm install -g pnpm@10.33.2
 
 WORKDIR /app
 ENV CI=true
+# onnxruntime-node (pulled in via docmd-search, used only for dev/tests) runs a
+# postinstall that downloads the CUDA 12 provider from NuGet on linux/x64.
+# Nothing in the image build needs it.
+ENV ONNXRUNTIME_NODE_INSTALL=skip
+
+# Fetch dependencies using only the lockfile, so this layer stays cached
+# across source changes and version bumps (workspace deps are `link:` in the
+# lockfile, so bumping package versions doesn't change it). `pnpm fetch` needs
+# nothing else: overrides and settings are recorded in the lockfile. Copying
+# package.json here would bust the cache on every release, since the root
+# package.json carries the version.
+COPY pnpm-lock.yaml ./
+RUN pnpm fetch --frozen-lockfile
 
 # Copy everything (excluding files via .dockerignore)
 COPY . .
 
-# Install dependencies
-RUN pnpm install --frozen-lockfile
+# pnpm uses the local store. Package postinstall scripts can still download files.
+RUN pnpm install --frozen-lockfile --offline
 
-# Stub out packages that can't build in Docker before running the full build:
-#   - engine-rust-binaries: requires cargo; pre-built .node files are in the repo
-#   - _playground: dev sandbox, not part of the production image
+# The dedicated Rust stage handles the Cargo build.
 RUN sh tools/docker-prebuild.sh
 
 # Build all packages
@@ -78,9 +92,34 @@ RUN pnpm -r pack --pack-destination /tarballs
 RUN node tools/print-okf-runtime-deps.js --emit-pkg=/tarballs/runtime-deps.json
 
 # -----------------------------------------------------------------------------
-# Stage 2: Production stage - minimal image with only runtime dependencies
+# Stage 2: Cross-compile the Alpine addon without running Cargo under QEMU.
 # -----------------------------------------------------------------------------
-FROM node:20-alpine AS production
+FROM node:20-alpine AS runtime
+FROM --platform=$BUILDPLATFORM rust:1-slim AS rust-engine
+# Link against the same musl and GCC runtime libraries as the final image.
+COPY --from=runtime /usr/lib/libgcc_s.so.1 /runtime/libgcc_s.so
+COPY --from=runtime /lib/ld-musl-*.so.1 /runtime/libc.so
+WORKDIR /engine
+COPY packages/engines/rust-binaries/native/ ./
+ARG TARGETARCH
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/engine/target \
+    set -eu; \
+    case "$TARGETARCH" in \
+      amd64) target=x86_64-unknown-linux-musl; arch=x64 ;; \
+      arm64) target=aarch64-unknown-linux-musl; arch=arm64 ;; \
+      *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    rustup target add "$target"; \
+    RUSTFLAGS="-L native=/runtime -C target-feature=-crt-static -C linker=rust-lld -C link-self-contained=yes" \
+      cargo build --locked --release --target "$target"; \
+    mkdir /bin-out; \
+    cp "target/$target/release/libdocmd_engine.so" "/bin-out/docmd-engine-linux-$arch.node"
+
+# -----------------------------------------------------------------------------
+# Stage 3: Production stage - minimal image with only runtime dependencies
+# -----------------------------------------------------------------------------
+FROM runtime AS production
 
 # Install runtime dependencies
 RUN apk add --no-cache \
@@ -95,15 +134,24 @@ RUN addgroup -g 1001 -S docmd && \
 
 WORKDIR /app
 
-# Copy packed tarballs from builder
-COPY --from=builder /tarballs /tarballs
+# Mount only the dependency manifest so changes to the packed source can
+# reuse this layer. Keep npm's download cache outside the production image.
+RUN --mount=type=bind,from=builder,source=/tarballs/runtime-deps.json,target=/tarballs/runtime-deps.json \
+    --mount=type=cache,target=/root/.npm \
+    node -e "\
+  const p=JSON.parse(require('fs').readFileSync('/tarballs/runtime-deps.json','utf8')); \
+  const args=Object.entries(p.dependencies).map(([k,v])=>k+'@'+v); \
+  const {execFileSync}=require('child_process'); \
+  execFileSync('npm',['install','-g','--omit=dev','--no-audit','--no-fund',...args],{stdio:'inherit'}); \
+"
 
 # Install @docmd/* packages from packed tarballs into /usr/local/lib/node_modules.
 # We read `name` and `private` directly from each tarball's package.json instead
 # of parsing filenames so pre-release versions (e.g. 0.10.3-beta.0), build
 # metadata, and multi-hyphen package names extract reliably, while skipping the
 # private monorepo root and legacy wrappers (doc.md, @mgks/docmd).
-RUN node -e "\
+RUN --mount=type=bind,from=builder,source=/tarballs,target=/tarballs \
+    node -e "\
   const fs = require('fs'); \
   const os = require('os'); \
   const path = require('path'); \
@@ -128,26 +176,12 @@ RUN node -e "\
   } \
 "
 
-# Install external deps from the auto-generated runtime-deps.json produced by
-# the builder stage. We extract the dep list with node and pass it straight to
-# `npm install -g`, which puts packages into /usr/local/lib/node_modules —
-# exactly where Node's global resolution path looks. No hand-rolled list in the
-# Dockerfile: adding a dep to any @docmd/* package propagates automatically on
-# the next build because the builder stage regenerates runtime-deps.json fresh.
-RUN node -e "\
-  const p=JSON.parse(require('fs').readFileSync('/tarballs/runtime-deps.json','utf8')); \
-  const args=Object.entries(p.dependencies).map(([k,v])=>k+'@'+v); \
-  const {execFileSync}=require('child_process'); \
-  execFileSync('npm',['install','-g','--omit=dev','--no-audit','--no-fund',...args],{stdio:'inherit'}); \
-"
+COPY --from=rust-engine /bin-out/ /usr/local/lib/node_modules/@docmd/engine-rust-binaries/bin/
 
 # Symlink the docmd CLI onto PATH (chmod +x on the script too — some
 # base images strip the executable bit during COPY).
 RUN ln -sf /usr/local/lib/node_modules/@docmd/core/dist/bin/docmd.js /usr/local/bin/docmd \
  && chmod +x /usr/local/bin/docmd /usr/local/lib/node_modules/@docmd/core/dist/bin/docmd.js
-
-# Clean up tarballs to reduce image size
-RUN rm -rf /tarballs
 
 # Create directories for user content
 RUN mkdir -p /docs /site && chown -R docmd:docmd /docs /site

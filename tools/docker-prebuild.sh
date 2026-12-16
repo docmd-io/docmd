@@ -3,8 +3,7 @@
 # This file is only executed during Docker image builds.
 
 # engine-rust-binaries: requires the Rust toolchain (cargo) which is not
-# installed in the builder image. The pre-built .node binaries are committed
-# to the repo and copied into the production image directly.
+# installed in the builder image. A separate stage compiles the addon per target.
 RUST_BIN_PKG="packages/engines/rust-binaries/package.json"
 if [ -f "$RUST_BIN_PKG" ]; then
   node -e "

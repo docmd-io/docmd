@@ -182,6 +182,8 @@ spec:
 
 ## Building Locally
 
+Building the image requires Docker BuildKit. It mounts the package archives temporarily and keeps npm’s download cache outside the image. If you have disabled BuildKit, set `DOCKER_BUILDKIT=1` before running `docker build`.
+
 ```bash
 # Clone the repository
 git clone https://github.com/docmd-io/docmd.git
@@ -193,6 +195,14 @@ docker build -t docmd:local -f docker/Dockerfile .
 # Test the build
 docker run --rm -v $(pwd)/docs:/docs docmd:local --version
 ```
+
+### Verifying both platforms
+
+The Docker workflow builds and tests `linux/amd64` and `linux/arm64` before publishing. To run the checks alone, select **Run workflow** and clear **Push image to registry**. Each check exercises the native Rust addon, builds the demo as a non-root user, then starts the default server and requests `/healthz` and the homepage.
+
+After publishing, a separate job pulls the published tag from GHCR on a fresh runner and builds the demo in a bind mount. It checks that the host can read a non-empty `site/index.html`. Dry runs skip this job.
+
+To repeat a check locally, run `bash tools/docker-verify.sh amd64` or `bash tools/docker-verify.sh arm64` from the repository root. Testing a different architecture requires emulation. The build compiles the Rust addon from source for Alpine using a separate Rust image.
 
 ## Security Features
 
