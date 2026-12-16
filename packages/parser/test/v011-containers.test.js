@@ -185,6 +185,26 @@ javascript:alert(1) "Bad"
 `);
   assert.ok(aliasHtml.includes('docmd-colors'));
   assert.ok(aliasHtml.includes('data-copy-color="#14b8a6"'));
+
+  const labelFirstHtml = render(`
+::: colors
+::: color "Indigo Accent" #4f46e5
+::: color "Emerald" #10b981 :::
+"Amber" #f59e0b "Warning tone"
+::: /colors
+`);
+  assert.ok(labelFirstHtml.includes('docmd-colors'));
+  assert.ok(labelFirstHtml.includes('data-copy-color="#4f46e5"'));
+  assert.ok(labelFirstHtml.includes('Indigo Accent'));
+  assert.ok(labelFirstHtml.includes('data-copy-color="#10b981"'));
+  assert.ok(labelFirstHtml.includes('data-copy-color="#f59e0b"'));
+  assert.ok(labelFirstHtml.includes('Warning tone'));
+  assert.ok(!labelFirstHtml.includes('::: colors'));
+
+  const bareSingleHtml = render(`::: color "Rose" #f43f5e`);
+  assert.ok(bareSingleHtml.includes('docmd-colors'));
+  assert.ok(bareSingleHtml.includes('data-copy-color="#f43f5e"'));
+  assert.ok(bareSingleHtml.includes('Rose'));
 });
 
 test('icons: github brand fallback renders clean SVG even under lucide v1', async () => {

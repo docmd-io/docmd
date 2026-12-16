@@ -215,6 +215,13 @@ export function classifyLine(line: string): ClassifiedLine {
       return { kind: 'other' };
     }
 
+    // Single-line color/swatch declarations (`::: color #hex "Label"` or `::: color "Label" #hex`)
+    // carry their value inline and do not open a nested block container.
+    const lowerName = name.toLowerCase();
+    if ((lowerName === 'color' || lowerName === 'swatch') && args && /(?:^|\s)(?:#[0-9a-fA-F]{3,8}|(?:rgb|rgba|hsl|hsla|oklch|oklab)\([^)]+\))(?:\s|$)/.test(args)) {
+      return { kind: 'other' };
+    }
+
     return { kind: 'open', name };
   }
 
