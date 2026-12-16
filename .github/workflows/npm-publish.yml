@@ -181,9 +181,9 @@ jobs:
             cp "$src" "packages/engines/rust-${platform}/${bin}"
           done
 
-      # Build TypeScript for all packages
+      # Build TypeScript for all packages (skip rust-binaries; artifacts already staged above)
       - name: Build packages
-        run: pnpm -r run build
+        run: pnpm --filter './packages/**' --filter '!@docmd/engine-rust-binaries' run build
 
       - name: Run verification
         run: pnpm verify --skip-setup
