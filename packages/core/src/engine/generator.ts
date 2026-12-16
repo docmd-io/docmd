@@ -1227,13 +1227,18 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
       // instant SPA swaps while cross-project, cross-version, cross-locale, or
       // cross-template links hand off cleanly to a native browser navigation
       // with zero per-link hardcoding.
+      // Layouts that share the exact same outer DOM shell (`doc` and `reference`
+      // both use header + sidebar + `.content-layout`, differing only by body class)
+      // stay in the same SPA scope so switching between Docs and API Reference pages
+      // is an instant cached SPA swap instead of a full reload that wipes pageCache.
+      const spaLayoutShell = pageLayout === 'reference' ? 'doc' : pageLayout;
       const spaTemplateKey = pageLayout === 'blank'
         ? 'no-style'
         : `${resolvedTemplateInfo?.pluginName
           || resolvedTemplateInfo?.name
           || (resolvedTemplateInfo?.source === 'frontmatter' && resolvedTemplateInfo?.templatePath
             ? `custom:${sha256String(resolvedTemplateInfo.templatePath).slice(0, 8)}`
-            : 'default')}:${pageLayout}`;
+            : 'default')}:${spaLayoutShell}`;
       const spaVersionId = config._activeVersion?.id || '';
       const spaLocaleId = config._activeLocale?.id || '';
       const spaDir = config._activeLocale?.dir || (config.i18n?.rtl ? 'rtl' : 'ltr');

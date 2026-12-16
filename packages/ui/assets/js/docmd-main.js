@@ -1493,10 +1493,23 @@
       clearTimeout(prefetchTimer);
       prefetchTimer = setTimeout(() => {
         if (pageCache.has(prefetchFetchUrl)) return;
-        setPageCache(prefetchFetchUrl, fetch(prefetchFetchUrl).then(res => {
+        const promise = fetch(prefetchFetchUrl).then(async (res) => {
           if (!res.ok) throw new Error('Prefetch failed');
-          return { html: res.text(), finalUrl: res.url };
-        }).catch(() => pageCache.delete(prefetchFetchUrl)));
+          const html = await res.text();
+          const result = { html, finalUrl: res.url };
+          const finalKey = res.url ? res.url.split('#')[0] : prefetchFetchUrl;
+          setPageCache(prefetchFetchUrl, Promise.resolve(result));
+          if (finalKey && finalKey !== prefetchFetchUrl) {
+            setPageCache(finalKey, Promise.resolve(result));
+          }
+          return result;
+        }).catch((err) => {
+          pageCache.delete(prefetchFetchUrl);
+          throw err;
+        });
+        // Prevent unhandled rejection noise when a hover prefetch fails in the background
+        promise.catch(() => {});
+        setPageCache(prefetchFetchUrl, promise);
       }, 65);
     });
 
@@ -1563,9 +1576,18 @@
 
         let data;
         if (pageCache.has(fetchUrl)) {
-          data = await pageCache.get(fetchUrl);
-          data.html = await data.html;
-        } else {
+          try {
+            data = await pageCache.get(fetchUrl);
+            if (!data || typeof data.html !== 'string') {
+              pageCache.delete(fetchUrl);
+              data = null;
+            }
+          } catch {
+            pageCache.delete(fetchUrl);
+            data = null;
+          }
+        }
+        if (!data) {
           const res = await fetch(fetchUrl);
           if (!res.ok) throw new Error('Fetch failed');
           const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -1574,7 +1596,12 @@
             return;
           }
           data = { html: await res.text(), finalUrl: res.url };
-          setPageCache(fetchUrl, Promise.resolve(data));
+          const resolvedPromise = Promise.resolve(data);
+          setPageCache(fetchUrl, resolvedPromise);
+          const finalKey = res.url ? res.url.split('#')[0] : '';
+          if (finalKey && finalKey !== fetchUrl) {
+            setPageCache(finalKey, resolvedPromise);
+          }
         }
 
         const finalUrl = data.finalUrl + requestedHash;
@@ -1717,9 +1744,18 @@
           newAssetHrefs.add(newHref);
         });
 
-        // Collect old assets to remove AFTER new stylesheets finish loading (zero FOUC)
+        // Keep already-loaded same-origin plugin stylesheets (e.g. docmd-openapi.css)
+        // cached in <head> within the same SPA scope so revisiting plugin pages is
+        // 0ms instant with zero stylesheet teardown/re-parse churn.
         const obsoleteAssets = Array.from(document.head.querySelectorAll(assetSelectors)).filter(oldAsset => {
-          return !newAssetHrefs.has(oldAsset.href);
+          if (newAssetHrefs.has(oldAsset.href)) return false;
+          if (oldAsset.getAttribute('rel') === 'stylesheet') {
+            try {
+              const u = new URL(oldAsset.href);
+              if (u.origin === location.origin) return false;
+            } catch { /* ignore */ }
+          }
+          return true;
         });
 
         // Add new assets that are not already present first
