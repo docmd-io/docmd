@@ -349,6 +349,11 @@ export interface Layout {
    */
   spa?: boolean;
   /**
+   * Smooth page view transitions (cross-fade). Set to `false` for instant zero-animation swaps.
+   * @default true
+   */
+  transitions?: boolean;
+  /**
    * Breadcrumbs above the page header.
    * @default true
    */

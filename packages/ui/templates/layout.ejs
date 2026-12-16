@@ -184,7 +184,8 @@
     class="docmd-v2<%= _isReferenceLayout ? ' layout-reference' : '' %><%= _isArticleLayout ? ' layout-article' : '' %><%= _showArticleRail ? ' has-article-rail' : '' %><%= _showArticleShare ? ' has-article-share' : '' %><%= _isLandingLayout ? ' layout-landing' : '' %><%= !_hasSidebar ? ' no-sidebar' : (sidebarConfig?.collapsible ? ' sidebar-collapsible' : ' sidebar-not-collapsible') %><%= _hasMenubar && !_mergeMenubarInTopbar ? ' has-menubar has-menubar-' + (menubarConfig.position || 'top') : '' %><%= _mergeMenubarInTopbar ? ' has-merged-menubar' : '' %><%= !_hasHeader ? ' no-header' : '' %><%= !_showTocRail ? ' toc-disabled' : '' %>"
     data-default-collapsed="<%= sidebarConfig?.defaultCollapsed %>"
     data-copy-code-enabled="<%= config.copyCode === true %>"
-    data-spa-enabled="<%= config.layout?.spa !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
+    data-spa-enabled="<%= config.layout?.spa !== false %>"
+    data-transitions="<%= config.layout?.transitions !== false %>"<% if (locals.sourceFile) { %> data-source-file="<%= sourceFile %>"<% } %>>
 
     <a href="#main-content" class="skip-link"><%= typeof t === 'function' ? t('skipToContent') : 'Skip to content' %></a>
 

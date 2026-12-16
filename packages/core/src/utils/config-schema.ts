@@ -368,6 +368,7 @@ export function normalizeConfig(userConfig: any, options: any = {}) {
 
     config.layout = {
         spa: true,
+        transitions: true,
         breadcrumbs: true,
         ...userLayout,
         titleSeparator: rawTitleSeparator,

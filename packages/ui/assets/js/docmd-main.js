@@ -1384,15 +1384,21 @@
         asset.setAttribute('href', resolved);
       }
     });
+    const loadedScripts = new Set();
     // Same for body scripts, or the SPA script sync re-adds and re-runs them when the page depth changes.
-    document.querySelectorAll('body script[src]').forEach(script => {
+    document.querySelectorAll('script[src]').forEach(script => {
       const resolved = script.src;
-      if (resolved && resolved !== script.getAttribute('src')) {
-        script.setAttribute('src', resolved);
+      if (resolved) {
+        loadedScripts.add(resolved);
+        if (resolved !== script.getAttribute('src')) {
+          script.setAttribute('src', resolved);
+        }
       }
     });
 
     let currentPath = window.location.pathname;
+    let navSeq = 0;
+    let activeTransition = null;
     const pageCache = new Map();
     const MAX_PAGE_CACHE = 50;
     let prefetchTimer = null;
@@ -1406,7 +1412,19 @@
       pageCache.set(key, value);
     }
 
-    const SPA_LINK_SELECTOR = '.sidebar-nav a, .summer-sidebar a, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a, a.docmd-brand-title, .page-navigation a, .summer-pagenav a, .page-footer a, .summer-footer a, .footer-complete a, .main-content a, .summer-content a';
+    // Seed initial landing page into pageCache once at boot so navigating away
+    // and returning to the starting page serves from memory with 0 network calls.
+    try {
+      const initialKey = window.location.origin + window.location.pathname + window.location.search;
+      const snap = document.documentElement.cloneNode(true);
+      snap.querySelectorAll('#docmd-ai-plugin-root, #docmd-ai-bar-wrap, #docmd-search-modal, .docmd-kbd-modal, .docmd-lightbox-overlay').forEach(el => el.remove());
+      setPageCache(initialKey, Promise.resolve({
+        html: '<!DOCTYPE html>' + snap.outerHTML,
+        finalUrl: initialKey
+      }));
+    } catch { /* non-fatal */ }
+
+    const SPA_LINK_SELECTOR = '.sidebar-nav a, .summer-sidebar a, .docmd-article-rail a, .docmd-topbar-menu a, .docmd-topbar-right-links a, .docmd-mobile-menubar a, a.docmd-brand-title, .page-navigation a, .summer-pagenav a, .page-footer a, .summer-footer a, .footer-complete a, .main-content a, .summer-content a';
 
     /**
      * Compute the canonical SPA shell scope for a live or parsed Document.
@@ -1566,6 +1584,7 @@
     });
 
     async function navigateTo(url, pushHistory = true) {
+      const myToken = ++navSeq;
       try {
         // Separate hash from the fetch URL - servers don't receive fragments,
         // and res.url (finalUrl) will never contain the hash. We preserve it
@@ -1603,6 +1622,9 @@
             setPageCache(finalKey, resolvedPromise);
           }
         }
+
+        // Abort cleanly if a newer navigation superseded this one while fetching
+        if (myToken !== navSeq) return;
 
         const finalUrl = data.finalUrl + requestedHash;
         const html = data.html;
@@ -1794,17 +1816,15 @@
         // Wait for any newly added stylesheets BEFORE running the visual transition
         if (pendingStylesheets.length > 0) {
           await Promise.all(pendingStylesheets);
+          if (myToken !== navSeq) return;
         }
 
         Array.from(doc.querySelectorAll('body > script[src]')).forEach(newScript => {
           const src = newScript.getAttribute('src');
           if (!src) return;
           const newSrc = new URL(src, data.finalUrl).href;
-          const alreadyPresent = Array.from(document.body.querySelectorAll('script[src]')).some(s => {
-            const oldSrc = s.getAttribute('src');
-            return oldSrc && new URL(oldSrc, window.location.href).href === newSrc;
-          });
-          if (alreadyPresent) return;
+          if (loadedScripts.has(newSrc)) return;
+          loadedScripts.add(newSrc);
           const fresh = document.createElement('script');
           for (const attr of Array.from(newScript.attributes)) {
             if (attr.name === 'src') continue;
@@ -1936,7 +1956,7 @@
             }
           });
 
-          // Preserve docked AI Assistant prompt bar before swapping .content-layout so SPA navigation never destroys it
+          // Preserve docked AI Assistant prompt bar before swapping layout containers so SPA navigation never destroys it
           const activeAiBar = document.getElementById('docmd-ai-bar-wrap');
           const activeAiRoot = document.getElementById('docmd-ai-plugin-root');
           if (activeAiBar && activeAiRoot && activeAiBar.parentElement !== activeAiRoot) {
@@ -1944,55 +1964,117 @@
             activeAiRoot.appendChild(activeAiBar);
           }
 
-          const selectorsToSwap = [
-            '.content-layout',
-            '.docmd-breadcrumbs',
-            '.docmd-menubar',
-            '.docmd-banner',
-            '.docmd-cookie-banner',
-            '.page-header .header-title',
-            '.page-footer',
-            '.footer-complete',
-            '.page-footer-actions',
-            '.docmd-language-switcher',
-            '.docmd-version-dropdown',
-            '.docmd-project-switcher',
-            '.summer-content__title',
-            '.summer-content',
-            '.summer-toc',
-            '.summer-pageheader',
-            '.summer-pagenav',
-            '.summer-pagefooter',
-            '.summer-footer',
-            '.summer-subnav',
-            '.summer-banner',
-            '#docmd-raw-markdown',
-            '.summer-sidebar nav'
-          ];
+          // Universal layout-aware DOM reconciliation:
+          // - When outer sidebar/rail structure is unchanged (doc <-> doc, doc <-> reference,
+          //   article <-> article), preserve the sidebar untouched and swap only page content.
+          // - When outer rail structure changes (e.g. doc <-> article or doc <-> landing),
+          //   swap the template's shell wrapper cleanly so ZERO full reload is needed and
+          //   pageCache stays warm across every layout in the project.
+          const curHasSidebar = !!document.querySelector('.sidebar, .summer-sidebar');
+          const nextHasSidebar = !!doc.querySelector('.sidebar, .summer-sidebar');
+          const curHasArticleRail = !!document.querySelector('.docmd-article-rail');
+          const nextHasArticleRail = !!doc.querySelector('.docmd-article-rail');
+          const structuralLayoutChanged = (curHasSidebar !== nextHasSidebar) || (curHasArticleRail !== nextHasArticleRail);
 
-          const swappedNodes = new Set();
-          selectorsToSwap.forEach(selector => {
-            const oldEls = document.querySelectorAll(selector);
-            const newEls = doc.querySelectorAll(selector);
-            oldEls.forEach((oldEl, idx) => {
-              const newEl = newEls[idx];
-              if (oldEl && newEl) {
-                let parent = oldEl.parentElement;
-                let parentSwapped = false;
-                while (parent) {
-                  if (swappedNodes.has(parent)) {
-                    parentSwapped = true;
-                    break;
-                  }
-                  parent = parent.parentElement;
-                }
-                if (parentSwapped) return;
+          let didFullShellSwap = false;
+          if (structuralLayoutChanged) {
+            const oldDefaultShell = document.querySelector('.docmd-shell');
+            const newDefaultShell = doc.querySelector('.docmd-shell');
+            const oldSummerShell = document.querySelector('.summer-layout');
+            const newSummerShell = doc.querySelector('.summer-layout');
 
-                swappedNodes.add(oldEl);
-                oldEl.replaceChildren(...Array.from(newEl.childNodes));
+            if (oldDefaultShell && newDefaultShell) {
+              oldDefaultShell.replaceChildren(...Array.from(newDefaultShell.childNodes));
+              // Keep topbar sidebar toggle buttons synced with the new layout's sidebar state
+              const oldTopbarLeft = document.querySelector('.docmd-topbar-left');
+              const newTopbarLeft = doc.querySelector('.docmd-topbar-left');
+              if (oldTopbarLeft && newTopbarLeft) {
+                oldTopbarLeft.replaceChildren(...Array.from(newTopbarLeft.childNodes));
+                initTopbarMenubarOverflow();
               }
+              didFullShellSwap = true;
+            } else if (oldSummerShell && newSummerShell) {
+              oldSummerShell.replaceChildren(...Array.from(newSummerShell.childNodes));
+              didFullShellSwap = true;
+            } else {
+              // Classic template: sidebar sits directly inside <body> beside .main-content-wrapper
+              const curSb = document.querySelector('aside.sidebar');
+              const nextSb = doc.querySelector('aside.sidebar');
+              const mainWrap = document.querySelector('.main-content-wrapper');
+              if (curSb && !nextSb) {
+                curSb.remove();
+              } else if (!curSb && nextSb && mainWrap && mainWrap.parentElement) {
+                mainWrap.parentElement.insertBefore(document.importNode(nextSb, true), mainWrap);
+              }
+            }
+
+            if (didFullShellSwap) {
+              // Normalize relative hrefs inside freshly mounted shell links against finalUrl
+              document.querySelectorAll('.sidebar-nav a, .summer-sidebar a, .docmd-article-rail a, .docmd-topbar-left a').forEach(a => {
+                const rawHref = a.getAttribute('href');
+                if (!rawHref || rawHref === '#' || rawHref.startsWith('#') || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(rawHref)) return;
+                try {
+                  const abs = new URL(rawHref, data.finalUrl || window.location.href);
+                  a.setAttribute('href', abs.pathname + abs.search + abs.hash);
+                } catch { /* ignore */ }
+              });
+              document.querySelectorAll('.sidebar, .summer-sidebar').forEach(sb => {
+                sb.addEventListener('scroll', syncOpenDropdowns, { passive: true });
+              });
+            }
+          }
+
+          if (!didFullShellSwap) {
+            const selectorsToSwap = [
+              '.content-layout',
+              '.docmd-breadcrumbs',
+              '.docmd-menubar',
+              '.docmd-banner',
+              '.docmd-cookie-banner',
+              '.page-header .header-title',
+              '.page-footer',
+              '.footer-complete',
+              '.page-footer-actions',
+              '.docmd-language-switcher',
+              '.docmd-version-dropdown',
+              '.docmd-project-switcher',
+              '.summer-content__title',
+              '.summer-content',
+              '.summer-toc',
+              '.summer-pageheader',
+              '.summer-pagenav',
+              '.summer-pagefooter',
+              '.summer-footer',
+              '.summer-subnav',
+              '.summer-banner',
+              '#docmd-raw-markdown',
+              '.summer-sidebar nav'
+            ];
+
+            const swappedNodes = new Set();
+            selectorsToSwap.forEach(selector => {
+              const oldEls = document.querySelectorAll(selector);
+              const newEls = doc.querySelectorAll(selector);
+              oldEls.forEach((oldEl, idx) => {
+                const newEl = newEls[idx];
+                if (oldEl && newEl) {
+                  let parent = oldEl.parentElement;
+                  let parentSwapped = false;
+                  while (parent) {
+                    if (swappedNodes.has(parent)) {
+                      parentSwapped = true;
+                      break;
+                    }
+                    parent = parent.parentElement;
+                  }
+                  if (parentSwapped) return;
+
+                  swappedNodes.add(oldEl);
+                  oldEl.replaceChildren(...Array.from(newEl.childNodes));
+                }
+              });
             });
-          });
+          }
 
           // Position scroll atomically inside the transition update so there is zero 1-frame snap or banner jump
           if (requestedHash) {
@@ -2035,25 +2117,40 @@
           if (window.docmd && window.docmd.var && typeof window.docmd.var.hydrate === 'function') {
             window.docmd.var.hydrate();
           }
+
+          // Hydrate page plugins (git timestamps, OpenAPI panels, lightbox, etc.) BEFORE
+          // the View Transition snapshots the new frame so Frame 0 is already final
+          // with zero mid-animation repaints.
+          document.dispatchEvent(new CustomEvent('docmd:page-mounted', { detail: { url: finalUrl } }));
         };
 
         const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
+        const transitionsEnabled = document.body.dataset.transitions !== 'false';
+        if (activeTransition && typeof activeTransition.skipTransition === 'function') {
+          try { activeTransition.skipTransition(); } catch { /* ignore */ }
+          activeTransition = null;
+        }
+
+        if (typeof document.startViewTransition === 'function' && !prefersReducedMotion && transitionsEnabled) {
           document.documentElement.classList.add('docmd-spa-transitioning');
           const transition = document.startViewTransition(() => {
             commitDomSwap();
           });
+          activeTransition = transition;
           transition.finished.finally(() => {
+            if (activeTransition === transition) activeTransition = null;
             document.documentElement.classList.remove('docmd-spa-transitioning');
           });
           await transition.updateCallbackDone;
         } else {
           commitDomSwap();
-          const newMainContent = document.querySelector('.main-content, .summer-content');
-          if (newMainContent) {
-            newMainContent.classList.remove('docmd-spa-entering');
-            void newMainContent.offsetWidth;
-            newMainContent.classList.add('docmd-spa-entering');
+          if (transitionsEnabled && !prefersReducedMotion) {
+            const newMainContent = document.querySelector('.main-content, .summer-content');
+            if (newMainContent) {
+              newMainContent.classList.remove('docmd-spa-entering');
+              void newMainContent.offsetWidth;
+              newMainContent.classList.add('docmd-spa-entering');
+            }
           }
         }
 
@@ -2061,8 +2158,6 @@
         if (mountedContent) {
           executeScripts(mountedContent);
         }
-
-        document.dispatchEvent(new CustomEvent('docmd:page-mounted', { detail: { url: finalUrl } }));
 
       } catch {
         window.location.assign(url);
@@ -2752,7 +2847,12 @@ function initCookieConsent() {
 // ---------------------------------------------------------------------------
 // Topbar menubar horizontal overflow & faded edge masks (v0.11 Default UI)
 // ---------------------------------------------------------------------------
+let _topbarMenuRO = null;
 function initTopbarMenubarOverflow() {
+  if (_topbarMenuRO) {
+    try { _topbarMenuRO.disconnect(); } catch { /* ignore */ }
+    _topbarMenuRO = null;
+  }
   const menu = document.querySelector('body.docmd-v2 .docmd-topbar-menu');
   if (!menu) return;
 
@@ -2785,9 +2885,9 @@ function initTopbarMenubarOverflow() {
   }, { passive: false });
 
   if (typeof window.ResizeObserver === 'function') {
-    const ro = new window.ResizeObserver(syncFadeState);
-    ro.observe(menu);
-    if (menu.parentElement) ro.observe(menu.parentElement);
+    _topbarMenuRO = new window.ResizeObserver(syncFadeState);
+    _topbarMenuRO.observe(menu);
+    if (menu.parentElement) _topbarMenuRO.observe(menu.parentElement);
   } else {
     window.addEventListener('resize', syncFadeState, { passive: true });
   }

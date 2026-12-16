@@ -4672,6 +4672,10 @@ body.docmd-v2 {
     }
 }
 
+body[data-transitions="false"] .main-content.docmd-spa-entering {
+    animation: none;
+}
+
 /* ── Global Logo Theme Visibility Fix (Prevents Light + Dark Double Logo) ── */
 body.docmd-v2 .logo-link img {
     float: none;

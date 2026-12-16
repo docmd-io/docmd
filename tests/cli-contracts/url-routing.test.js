@@ -433,6 +433,8 @@ export const test = runTestFile({
       const proj = setup('spa-scope-boundaries');
       writeFile(proj, 'main-docs/index.md', '# Main Home\n\n[Subpage](/guide/)\n[Subproject](/sub/)\n');
       writeFile(proj, 'main-docs/guide.md', '# Main Guide\n\nSame scope page.\n');
+      writeFile(proj, 'main-docs/api.md', '---\ntitle: API Reference\nlayout: reference\n---\n# API\n');
+      writeFile(proj, 'main-docs/post.md', '---\ntitle: Release Post\nlayout: article\n---\n# Post\n');
       writeFile(proj, 'main-docs/landing.md', '---\ntitle: Landing\nnoStyle: true\n---\n# Raw Landing\n');
       writeFile(proj, 'main-docs/docmd.config.json', JSON.stringify({
         title: 'Main Docs',
@@ -469,11 +471,15 @@ export const test = runTestFile({
 
       const mainHomeScope = extractScope('index.html');
       const mainGuideScope = extractScope('guide/index.html');
+      const mainApiScope = extractScope('api/index.html');
+      const mainPostScope = extractScope('post/index.html');
       const mainLandingScope = extractScope('landing/index.html');
       const subHomeScope = extractScope('sub/index.html');
 
       assert(!!mainHomeScope, 'SPA Scope: emits <meta name="docmd-spa-scope"> on root project');
       assert(mainHomeScope === mainGuideScope, `SPA Scope: same-project pages share identical scope (${mainHomeScope})`);
+      assert(mainHomeScope === mainApiScope, `SPA Scope: layout:reference shares SPA shell scope with doc (${mainHomeScope} vs ${mainApiScope})`);
+      assert(mainHomeScope === mainPostScope, `SPA Scope: layout:article shares SPA shell scope with doc (${mainHomeScope} vs ${mainPostScope})`);
       assert(mainHomeScope !== mainLandingScope, `SPA Scope: noStyle page gets distinct scope (${mainHomeScope} vs ${mainLandingScope})`);
       assert(mainHomeScope !== subHomeScope, `SPA Scope: cross-project / cross-template page gets distinct scope (${mainHomeScope} vs ${subHomeScope})`);
       assert(subHomeScope && subHomeScope.startsWith('/sub/|'), `SPA Scope: sub-project scope encodes /sub/ prefix (${subHomeScope})`);
@@ -482,6 +488,11 @@ export const test = runTestFile({
       const scopeCheckPos = docmdMainJs.indexOf('currentScope !== targetScope');
       const pushStatePos = docmdMainJs.indexOf('if (pushHistory) history.pushState({}, \'\', finalUrl);');
       assert(scopeCheckPos > 0 && pushStatePos > scopeCheckPos, 'SPA Scope: boundary mismatch check runs BEFORE history.pushState');
+      assert(docmdMainJs.includes('const myToken = ++navSeq;'), 'SPA Invariant: monotonic navSeq cancels superseded navigations');
+      assert(docmdMainJs.includes('activeTransition.skipTransition()'), 'SPA Invariant: rapid clicks skip in-flight view transitions');
+      assert(docmdMainJs.includes('const loadedScripts = new Set()'), 'SPA Invariant: plugin scripts load at most once per session');
+      assert(docmdMainJs.includes('structuralLayoutChanged'), 'SPA Invariant: layout-aware shell reconciliation handles doc/reference/article/landing');
+      assert(docmdMainJs.includes("document.body.dataset.transitions !== 'false'"), 'SPA Invariant: respects layout.transitions config toggle');
     }
   }
 });
