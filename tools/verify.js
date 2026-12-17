@@ -57,7 +57,7 @@ if (!isCI) {
     runFile(process.execPath, statusArgs, { silent: false });
 }
 
-// 2. Run CodeQL-aligned AST static security & privacy audit before tests
+// 2. Run static AST security & privacy audit via lite-audit before tests
 {
     const auditStart = Date.now();
     const res = spawnSync(process.execPath, ['tools/security-audit.mjs', '--skip-header'], {
@@ -67,7 +67,7 @@ if (!isCI) {
     });
     const ms = Date.now() - auditStart;
     if (res.status !== 0) {
-        console.error('\x1b[31m[ FAIL ]\x1b[0m Static security & privacy audit (CodeQL AST Engine)');
+        console.error('\x1b[31m[ FAIL ]\x1b[0m Static security & privacy audit (lite-audit)');
         if (res.stdout) process.stderr.write(res.stdout);
         if (res.stderr) process.stderr.write(res.stderr);
         process.exit(res.status || 1);
