@@ -14,7 +14,8 @@
 
   <p>
     <b>面向人类与 AI 智能体的文档引擎。</b><br/>
-    开源 Markdown 文档编译器：一份源码同时生成静态文档站、离线向量搜索、<code>llms.txt</code>、OKF 知识图谱与本地 IDE MCP 服务。
+    开源 Markdown 文档编译器：一份源码同时生成静态文档站、离线向量搜索、<br/>
+    <code>llms.txt</code>、OKF 知识图谱与本地 IDE MCP 服务。
   </p>
 
   <p>

@@ -14,7 +14,8 @@
 
   <p>
     <b>Documentation pour les humains et les agents IA.</b><br/>
-    Compilateur Markdown open source générant sites statiques, recherche vectorielle hors ligne, <code>llms.txt</code>, graphes OKF et serveur MCP local depuis une seule source.
+    Compilateur Markdown open source générant sites statiques, recherche vectorielle hors ligne,<br/>
+    <code>llms.txt</code>, graphes OKF et serveur MCP local depuis une seule source.
   </p>
 
   <p>

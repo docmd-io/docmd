@@ -14,7 +14,8 @@
 
   <p>
     <b>İnsanlar ve yapay zeka ajanları için dokümantasyon.</b><br/>
-    Tek kaynaktan statik dokümantasyon, çevrimdışı vektör arama, <code>llms.txt</code>, OKF grafikleri ve yerel IDE MCP sunucusu üreten açık kaynak Markdown derleyicisi.
+    Tek kaynaktan statik dokümantasyon, çevrimdışı vektör arama,<br/>
+    <code>llms.txt</code>, OKF grafikleri ve yerel IDE MCP sunucusu üreten açık kaynak Markdown derleyicisi.
   </p>
 
   <p>

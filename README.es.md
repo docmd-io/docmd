@@ -14,7 +14,8 @@
 
   <p>
     <b>Documentación para humanos y agentes de IA.</b><br/>
-    Compilador Markdown de código abierto que genera sitios estáticos, búsqueda vectorial offline, <code>llms.txt</code>, grafos OKF y un servidor MCP local desde una sola fuente.
+    Compilador Markdown de código abierto que genera sitios estáticos, búsqueda vectorial offline,<br/>
+    <code>llms.txt</code>, grafos OKF y un servidor MCP local desde una sola fuente.
   </p>
 
   <p>

@@ -14,7 +14,8 @@
 
   <p>
     <b>Dokumentation für Menschen und KI-Agenten.</b><br/>
-    Open-Source-Markdown-Compiler für statische Dokumentation, Offline-Vektorsuche, <code>llms.txt</code>, OKF-Graphen und einen lokalen IDE-MCP-Server aus einer Quelle.
+    Open-Source-Markdown-Compiler für statische Dokumentation, Offline-Vektorsuche,<br/>
+    <code>llms.txt</code>, OKF-Graphen und einen lokalen IDE-MCP-Server aus einer Quelle.
   </p>
 
   <p>

@@ -14,7 +14,8 @@
 
   <p>
     <b>Documentation for humans and AI agents.</b><br/>
-    Open-source Markdown compiler generating static docs, offline vector search, <code>llms.txt</code>, OKF graphs, and an IDE MCP server from one source.
+    Open-source Markdown compiler generating static docs, offline vector search,<br/>
+    <code>llms.txt</code>, OKF graphs, and an IDE MCP server from one source.
   </p>
 
   <p>
