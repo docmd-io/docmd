@@ -44,7 +44,7 @@
     "@docmd/utils": "workspace:*",
     "esbuild": "^0.28.2",
     "lite-audit": "^0.1.1",
-    "ws": "^8.23.2"
+    "ws": "^8.23.3"
   },
   "devDependencies": {
     "@types/node": "^26.6.12"

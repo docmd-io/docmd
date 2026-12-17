@@ -286,9 +286,9 @@ function runLint() {
 }
 
 function runSecurityAudit() {
-    // 1. Static CodeQL-aligned AST Security, Privacy, Supply-Chain & Workflow Audit (offline-capable)
+    // 1. Static AST Security, Privacy, Supply-Chain & Workflow Audit via lite-audit (offline-capable)
     {
-        const sStatic = startStep('Static security & privacy audit (CodeQL AST)');
+        const sStatic = startStep('Static security & privacy audit (lite-audit)');
         const staticRes = run(process.execPath, ['tools/security-audit.mjs', '--skip-header'], { capture: true });
         if (staticRes.ok) {
             finishStep(sStatic);
