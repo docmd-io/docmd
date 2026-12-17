@@ -7,11 +7,8 @@
 <div align="center">
 
   <a href="https://docmd.io">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-light.png" />
-      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" />
-      <img src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" alt="docmd" width="200" />
-    </picture>
+    <img src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-light.png#gh-dark-mode-only" alt="docmd" width="200" />
+    <img src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png#gh-light-mode-only" alt="docmd" width="200" />
   </a>
 
   <br/>
