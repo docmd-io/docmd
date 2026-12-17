@@ -1,23 +1,11 @@
 # @docmd/plugin-sitemap
 
-Automatically generates `sitemap.xml` for your docmd site at build time. Requires `siteUrl` in your config to produce valid absolute URLs. Bundled with `@docmd/core`.
+Core plugin generating sitemap.xml and robots metadata for docmd builds.
 
-```js
-// docmd.config.js
-module.exports = {
-  siteUrl: 'https://mysite.com', // required
-  plugins: {
-    sitemap: { defaultChangefreq: 'weekly', defaultPriority: 0.8 }
-  }
-};
-```
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-## Documentation
+## Licence
 
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

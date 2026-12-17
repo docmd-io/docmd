@@ -1,34 +1,11 @@
 # @docmd/tui
 
-Terminal User Interface (TUI) design system for docmd.
+Terminal user interface primitives, progress bars, and diagnostic formatters for docmd CLIs.
 
-This package provides a unified, high-signal design system for all terminal output across the docmd ecosystem. It ensures a consistent, professional, and emoji-free aesthetic for core tools and third-party plugins.
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-## Features
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-- **Semantic Styling** - Predefined color tokens for consistent visual feedback
-- **Layout Components** - Box-drawing based sections, dividers, and footers
-- **Progress Tracking** - Standardized step-by-step progress logging
-- **Zero Configuration** - Works out of the box with reasonable defaults
-- **Universal Branding** - Centralised ASCII logo for consistent brand presence
+## Licence
 
-## Usage
-
-```typescript
-import { TUI } from '@docmd/tui';
-
-TUI.banner(undefined, '0.7.7');
-TUI.section('Building Site');
-TUI.step('Parsing content', 'DONE');
-TUI.footer();
-```
-
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
-
-## Documentation
-
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

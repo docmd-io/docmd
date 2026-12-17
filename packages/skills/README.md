@@ -1,24 +1,11 @@
 # @docmd/skills
 
-Official modular AI agent skills for [docmd](https://docmd.io), shipped in lockstep with `@docmd/core` so your coding agents always know the latest docmd CLI, configuration schema, layouts, blog system, containers, and plugin/template APIs.
+Official AI coding agent skills (SKILL.md) and CLI installer for Claude Code, Codex, Cursor, Copilot, and Gemini CLI.
 
-## Quick Start
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-```bash
-# Auto-detects Claude Code, Codex, Antigravity, Cursor, Gemini CLI, Copilot, and Windsurf
-npx docmd skills install
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-# Install globally for all projects
-npx docmd skills install --global
+## Licence
 
-# Include the framework & plugin developer skill (docmd-dev)
-npx docmd skills install --dev
-```
-
-## Included Skills
-
-| Skill | Audience | Default |
-| :--- | :--- | :--- |
-| `docmd-skills` | Site operators & users (CLI, config, layouts, blog, containers, plugins, MCP, deploy) | Included |
-| `docmd-writer` | Technical writers (Diataxis structure, voice, code blocks, OKF metadata) | Included |
-| `docmd-dev` | Framework, plugin, template, and engine developers | Auto-enabled in plugin/monorepo repos or `--dev` |
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

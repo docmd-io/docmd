@@ -1,17 +1,11 @@
 # @docmd/plugin-git
 
-Adds Git-based metadata to your docmd site: last-updated timestamps, contributor history, and edit links derived directly from your repository. Core plugin, already included in the core.
+Core plugin surfacing Git commit history, contributors, and last-updated timestamps on documentation pages.
 
-```bash
-docmd add git
-```
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-## Documentation
+## Licence
 
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

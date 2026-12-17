@@ -1,20 +1,11 @@
 # @docmd/plugin-installer
 
-The engine behind `docmd add` and `docmd remove` - downloads plugins, resolves dependencies, and injects configuration into your `docmd.config.js` automatically.
+Core plugin and template installer supporting docmd add, docmd remove, and runtime dependency resolution.
 
-Bundled with `@docmd/core`. You do not need to install or configure this package directly.
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-```bash
-docmd add search
-docmd remove search
-```
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
+## Licence
 
-## Documentation
-
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

@@ -8,315 +8,215 @@
 
   <a href="https://docmd.io">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <source media="(prefers-color-scheme: light)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <img src="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" alt="docmd" width="210" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-light.png" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" />
+      <img src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" alt="docmd" width="200" />
     </picture>
   </a>
 
   <br/>
 
   <p>
-    <b>人間と機械のためのドキュメント。</b><br/>
-    ひとつの Markdown ソース → ウェブサイト、検索、AI コンテキスト、エージェント、ナレッジフォーマット。
+    <b>人間と AI エージェントのためのドキュメント基盤。</b><br/>
+    1 つのソースから静的ドキュメント、オフラインベクトル検索、<code>llms.txt</code>、OKF グラフ、ローカル IDE MCP サーバーを生成するオープンソース Markdown コンパイラ。
   </p>
 
   <p>
     <a href="https://www.npmjs.com/package/@docmd/core"><img src="https://img.shields.io/npm/v/@docmd/core.svg?style=flat-square&color=CB3837" alt="npm version"></a>
     <a href="https://www.npmjs.com/package/@docmd/core?activeTab=versions"><img src="https://img.shields.io/npm/dm/@docmd/core.svg?style=flat-square&color=38bd24" alt="月間ダウンロード数"></a>
-    <a href="https://github.com/docmd-io/docmd"><img src="https://img.shields.io/github/stars/docmd-io/docmd?style=flat-square&logo=github" alt="GitHub stars"></a>
-    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="ライセンス"></a>
+    <a href="https://github.com/docmd-io/docmd"><img src="https://img.shields.io/github/stars/docmd-io/docmd?style=flat-square&logo=github" alt="GitHub スター"></a>
+    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="MIT ライセンス"></a>
   </p>
 
-  <h4>
-    <a href="https://docmd.io">ウェブサイト</a> &nbsp;·&nbsp;
-    <a href="https://docs.docmd.io">ドキュメント</a> &nbsp;·&nbsp;
-    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;·&nbsp;
-    <a href="https://live.docmd.io">ライブエディタ</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd-skills">Agent Skills</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd/issues">Issues</a>
-  </h4>
+  <p><b>
+    <a href="https://docmd.io">公式サイト</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io">ドキュメント</a> &nbsp;•&nbsp;
+    <a href="https://live.docmd.io">ライブエディタ</a> &nbsp;•&nbsp;
+    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io/blog/">ブログ</a> &nbsp;•&nbsp;
+    <a href="https://github.com/orgs/docmd-io/discussions">ディスカッション</a>
+  </b></p>
 
   <br/>
 
-  <a href="https://docmd.io">
-    <img width="820" alt="docmd ドキュメント — ライト＆ダークモードのプレビュー" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-cover-0.10.0.webp" />
+  <a href="https://docs.docmd.io">
+    <img width="840" alt="docmd ドキュメントプレビュー" src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-cover.webp" />
   </a>
 
 </div>
 
 ## クイックスタート
 
-Markdown ファイルが含まれるフォルダを docmd に指定して実行します:
+Markdown ファイルのあるディレクトリで `docmd` を実行します（**Node.js 20+** が必要）：
 
 ```bash
 npx @docmd/core dev
 ```
 
-`http://127.0.0.1:3000` を開きます。
+`http://127.0.0.1:3000` を開きます。ルーティング、ナビゲーション、検索、メタデータはディレクトリ構造から自動的に推測されます。
 
-これだけです。ファイル構造からナビゲーションが自動生成されます。設定ファイル、フロントマター、フレームワークの学習は不要です。
-
-デプロイの準備ができたら:
+本番ビルド：
 
 ```bash
 npx @docmd/core build
 ```
 
-docmd は、Vercel、Cloudflare Pages、Netlify、GitHub Pages、S3、NGINX、Caddy など、あらゆる静的ホストにデプロイ可能な静的サイトを生成します。
-
-**Node.js 20+ が必要です。**
+静的出力は Cloudflare Pages、Vercel、Netlify、GitHub Pages、S3、NGINX、Caddy、Docker、またはエアギャップ環境の `file://` 配信（`docmd build --offline`）へデプロイできます。
 
 <details>
-  <summary><b>グローバルインストールと Docker</b></summary>
+  <summary><b>グローバルインストール、Docker、AI エージェントスキル</b></summary>
 
 <br/>
 
-グローバルインストール:
+グローバルインストール：
 
 ```bash
 npm install -g @docmd/core
-
-# または
-pnpm add -g @docmd/core
+# または: pnpm add -g @docmd/core
 ```
 
-次に:
-
-```bash
-docmd dev
-docmd build
-```
-
-または Docker で実行:
+Docker で実行（デフォルトのエントリポイントは `/healthz` 付きの `docmd serve`）：
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
 ```
 
-> 再現可能な本番ビルドを行うには、Docker イメージを特定のリリースバージョンに固定してください。
+Claude Code、Codex、Cursor、Copilot、Gemini CLI に公式 `docmd` スキルを読み込む：
+
+```bash
+npx @docmd/core skills
+```
 
 </details>
 
-## ひとつのソース、あらゆる出力形式
+## 1 つのソース。すべてのサーフェス。
 
-docmd はオープンソースのドキュメントコンパイラです。
-
-Markdown を単なるウェブサイトの入力として扱うのではなく、docmd は同じソースを読者、検索エンジン、LLM、コーディングエージェント、ナレッジシステム向けの出力へとコンパイルします。
+1 つの Markdown ツリーを編集するだけで、人間向け・機械向けのすべてのナレッジサーフェスを 1 回のビルドでコンパイルします：
 
 ```text
-Markdown
-   │
-   ▼
- docmd
-   │
-   ├── → 静的ドキュメントサイト
-   ├── → オフライン検索インデックス
-   ├── → llms.txt / llms-full.txt
-   ├── → Open Knowledge Format (OKF)
-   ├── → サイトマップ + SEO メタデータ
-   ├── → robots.txt + Open Graph
-   ├── → AI エージェント用 MCP インターフェース
-   └── → AI アシスタント用コンテキスト
+                      ┌─ Web   · Static HTML (0 KB JS), Offline PWA, SEO, RSS
+docs/*.md ──▶ docmd ──┼─ Docs  · Layouts, 20 Containers, OpenAPI, Workspaces
+                      └─ AI    · Int8 Vector Search, llms.txt, OKF, MCP, RAG
 ```
 
-ひとつのソースツリー、ひとつのビルドパイプライン。ドキュメント用と AI ナレッジ用に別々のスタックを保守する必要はありません。
-
-## なぜ docmd なのか？
-
-現代のドキュメントには、複数の異なる読者が存在します。
-
-人間には高速でナビゲートしやすいウェブサイトが必要です。検索エンジンには構造化メタデータが必要です。LLM にはクリーンなコンテキストが必要です。コーディングエージェントにはツールとプロトコルが必要です。RAG システムには構造化された知識が必要です。
-
-docmd は、Markdown を中心に据えたまま、これらすべてを同時に構築します。
-
-<a href="https://docs.docmd.io/comparison/">
-  <img width="800" alt="他のドキュメントツールとの docmd 比較" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-comparison.webp" />
-</a>
-<br/>
-<b><a href="https://docs.docmd.io/comparison/">Docusaurus、Mintlify、その他のドキュメントツールとの完全な比較を見る →</a></b>
+**[他のドキュメントツールとの詳細比較を読む →](https://docs.docmd.io/comparison/)**
 
 ## 主な機能
 
-### 設定不要、即座にスタート
+* **クライアントフレームワーク JS 0 KB：** SPA 遷移対応の静的 HTML を出力し、`.docmd/` キャッシュによる 50 ms 未満のインクリメンタル再ビルドと、JavaScript（`@docmd/engine-js`）・ネイティブ Rust（`@docmd/engine-rust`）・Python（`@docmd/engine-python`）の差し替え可能な Markdown エンジンを備えます。
+* **ミニマルな Default UI と拡張可能なテンプレート：** クリーンな Default UI に加えて Classic と Summer、切り替え可能なカラーパレット、5 種類のレイアウト（`doc`、`reference`、`article`、`landing`、`blank`）を搭載。テンプレートは標準 npm パッケージ仕様に従うため、独自テンプレートを作成・公開できます。
+* **20 種類の内蔵 Markdown コンテナ：** コールアウト（VitePress / Docusaurus エイリアス対応）、コードグループ、Diff、ファイルツリー、API パラメータ、カラーブロック、プレビュータイル、タブ、ステップ、Mermaid 図表、RSS/Atom フィード付きブログ一覧、対話型 OpenAPI 3.x API コンソール。
+* **プライベートなオフライン検索とネイティブ AI スタック：** ブラウザ内ハイブリッド BM25 + Int8 ベクトル検索（`3.2 KB` クライアント）、`llms.txt` / `llms-full.txt` ストリーム、Open Knowledge Format (OKF) YAML グラフ、ローカル stdio / HTTP MCP サーバー（`search_docs`、`read_doc`、`list_docs`、`validate_docs`、`get_llms_context`）、および `docmd skills`。
+* **大規模運用とオフライン配信に対応：** グループ化スイッチャー付きマルチプロジェクトワークスペース、タグ付きバージョン管理、RTL およびフォールバック対応の多言語 i18n、自己完結型 `file://` ビルド（`--offline`）、`lite-audit` 採用の `docmd doctor` 監査。
 
-任意の Markdown フォルダを指定するだけで docmd が起動します。ファイル構造からナビゲーションが自動生成されるため、ボイラープレート、フロントマター、ビルドパイプラインの準備なしですぐに開始できます。
-
-### デフォルトで軽量、どこでも高速
-
-docmd は最小限のバニラ JavaScript と高速な SPA スタイルのナビゲーションを備えた静的 HTML を生成します。オフライン全文検索、サイトマップ、カノニカル URL、Open Graph メタデータなどの必需機能が出力に含まれています。
-
-### AI およびエージェント対応
-
-docmd は、機械可読なドキュメントを個別の公開フローではなく、ビルドプロセスの一部として扱います。
-
-* **AI アシスタント** — ドキュメントに基づいた RAG 駆動のチャット
-* **MCP サーバー** — 対応するコーディングエージェントによるドキュメントの検索、閲覧、検証
-* **`llms.txt` / `llms-full.txt`** — LLM が読み取り可能な完全なドキュメントコンテキスト
-* **Open Knowledge Format (OKF)** — AI および RAG システム向けの構造化ナレッジバンドル
-* **Agent Skills** — LLM およびコーディングエージェント向けの再利用可能な指示セット
-* **Markdown としてコピー / コンテキストをコピー** — ブラウザから直接クリーンなコンテキストを抽出
-* **セマンティック検索** — 組み込みのキーワード検索に加え、オプションでベクトル検索に対応
-
-### 拡張性とスケーラビリティ
-
-* ロケール対応検索と生成出力を備えた多言語対応 (i18n)
-* 複数のドキュメントリリースに対応したバージョン管理
-* モノレポおよびマルチプロジェクト用の Workspaces
-* API ドキュメント用 OpenAPI 3.x レンダリング
-* 組み込みテンプレート、カスタム CSS/JavaScript、ライト/ダークモード
-
-## AI アシスタント & Cloud Relay
-
-docmd には、ドキュメントに基づいた RAG 駆動の AI アシスタントが含まれています。
-
-独自のバックエンドやローカル AI プロバイダーに接続できます。ドキュメントを静的サイトとしてデプロイしている場合は、**docmd Cloud Relay** がホスト型ブリッジとして機能します。
-
-```text
-あなたのドキュメント
-        │
-        ▼
- @docmd/plugin-ai
-        │
-        ▼
- docmd Cloud Relay
-        │
-        ▼
- あなたの AI プロバイダー
-```
-
-Cloud Relay は選択したプロバイダーに安全に AI リクエストを送信するため、API クレデンシャルをブラウザに公開する必要がなく、AI バックエンドを運用する必要もありません。
-
-**Cloud Relay はご自身の AI プロバイダーの API キーを使用して無料で利用できます。**
-
-* 任意のプロバイダーとモデルを持ち込み可能
-* プロバイダーの認証情報をクライアントから保護
-* 静的ホスティングでそのまま動作
-* デプロイや保守が必要な AI バックエンドが不要
-* 利用状況の可視化と読者の質問傾向の把握
-* 1 つのアカウントから複数のドキュメントプロジェクトを接続
-
-**[Cloud Relay をセットアップ →](https://cloud.docmd.io)** • [AI アシスタント ドキュメント →](https://docs.docmd.io/guides/ai/ai-assistant/)
-
-> Cloud Relay の利用は無料です。モデルの使用料は選択した AI プロバイダーによって別途請求される場合があります。
+**[テンプレートと作成ガイドを見る →](https://docs.docmd.io/development/building-templates/)**
 
 ## CLI
 
-```bash
-docmd dev            # ローカル開発サーバーを起動
-docmd build          # 本番用にビルド
-docmd live           # ブラウザベースの Live エディタを起動
-docmd init           # 設定ファイルを作成
-docmd doctor         # 設定とプラグインの状態をチェック
-docmd validate       # ドキュメントの内部リンクを検証
-docmd migrate        # Docusaurus、VitePress、MkDocs、Starlight から移行
-docmd deploy         # デプロイ設定を生成
-docmd mcp            # stdio 経由で MCP サーバーを実行
-docmd add <name>     # プラグインまたはテンプレートをインストール
-docmd stop           # 実行中の docmd 開発サーバーを停止
-```
+| コマンド | 説明 |
+| :--- | :--- |
+| `docmd dev` | ライブリロード付きのローカル開発サーバーを起動 |
+| `docmd build` | 静的サイト、検索インデックス、各種 AI サーフェスをビルド |
+| `docmd serve` | 1 回ビルドして `/healthz`、オプションの HTTP MCP、Actions 付きで本番配信 |
+| `docmd doctor` | 設定、リンク切れ、アセット、シークレット漏洩、セキュリティ問題を監査（`--fix`） |
+| `docmd skills` | 公式 AI コーディングエージェントスキルをインストール・管理 |
+| `docmd live` | ブラウザベースのライブエディタを起動 |
+| `docmd mcp` | ローカル stdio 経由で Model Context Protocol サーバーを実行 |
+| `docmd migrate` | 20 種類のドキュメントプラットフォームから移行（`--auto`、`--dry-run`） |
+| `docmd deploy` | Cloudflare、Vercel、Netlify、GitHub Pages、Docker、NGINX、Caddy 用プリセットを生成 |
+| `docmd add / remove` | プラグインやテンプレートをインストール・削除 |
+| `docmd init / validate / stop` | 設定生成、リンク検証、バックグラウンドサーバー停止 |
 
-**完全な [CLI コマンド一覧を見る →](https://docs.docmd.io/reference/cli-commands/)**
+**[すべての CLI コマンドを見る →](https://docs.docmd.io/reference/cli-commands/)**
 
 ## プラグイン
 
-docmd はプラグインシステムを中心に構築されています。一般的なドキュメント機能はコアに含まれており、必要に応じてオプションのプラグインをインストールできます。
+コアプラグインは標準搭載されており、オプションプラグインは `docmd add <name>` でオンデマンド追加できます。
 
-| プラグイン  | ステータス | 説明                                                                 |
-| :---------- | :--------: | :------------------------------------------------------------------- |
-| `ai`        |    コア    | BYOK、ローカルプロバイダー、Cloud Relay 対応の RAG 駆動 AI アシスタント |
-| `search`    |    コア    | オフラインキーワード検索（オプションでセマンティック検索に対応）     |
-| `seo`       |    コア    | SEO および Open Graph メタデータ                                     |
-| `sitemap`   |    コア    | `sitemap.xml` の生成                                                 |
-| `git`       |    コア    | Git の履歴と最終更新メタデータ                                       |
-| `analytics` |    コア    | 軽量なアクセス解析インテグレーション                                 |
-| `llms`      |    コア    | `llms.txt` および `llms-full.txt` を生成                             |
-| `okf`       |    コア    | Open Knowledge Format バンドル                                       |
-| `mermaid`   |    コア    | Mermaid ダイアグラムのレンダリング                                   |
-| `openapi`   |    コア    | OpenAPI 3.x ドキュメントレンダラー                                   |
-| `pwa`       | オプション | Progressive Web App およびオフラインナビゲーション                   |
-| `threads`   | オプション | インラインドキュメントディスカッション *(by @svallory)*              |
-| `math`      | オプション | KaTeX / LaTeX レンダリング                                           |
+| プラグイン | 種別 | 用途 |
+| :--- | :---: | :--- |
+| `search` | Core | オフライン BM25 + Int8 セマンティックベクトル検索 |
+| `ai` | Core | ローカル Ollama、独自バックエンド、または Cloud Relay 経由の RAG アシスタント |
+| `openapi` | Core | OpenAPI 3.x リファレンスページと対話型 API コンソール |
+| `mermaid` | Core | ゼロオーバーヘッド遅延読み込みによる Mermaid 図表レンダリング |
+| `llms` / `okf` | Core | `llms.txt`、`llms-full.txt`、Open Knowledge Format バンドル生成 |
+| `seo` / `sitemap` / `analytics` | Core | Open Graph、正規 URL、`sitemap.xml`、8 種類の解析プロバイダ |
+| `git` | Core | コミット履歴、コントリビュータ、最終更新日時メタデータ |
+| `playground` | Optional | ブラウザ内対話型コードサンドボックス |
+| `mdx` | Optional | Markdown 内で静的コンパイルされる JSX コンテナ構文 |
+| `math` | Optional | KaTeX と LaTeX による数式レンダリング |
+| `pwa` | Optional | Progressive Web App マニフェストとオフライン Service Worker |
+| `threads` | Optional | ドキュメント内インラインディスカッション *(作成: @svallory)* |
 
-オプションプラグインのインストール:
+**[自作プラグインを開発する →](https://docs.docmd.io/development/building-plugins/)**
 
-```bash
-docmd add <plugin-name>
+## AI アシスタント & Cloud Relay
+
+内蔵 RAG アシスタントはドキュメントを直接参照し、該当箇所を引用して回答します。ローカルの Ollama や自社バックエンドに接続できるほか、**Cloud Relay** を使えば、ブラウザに API キーを露出せず静的ホスティング上で暗号化 BYOK ストリーミングを利用できます：
+
+```text
+┌───────────┐  ┌──────────────────┐  ┌──────────────────────┐  ┌─────────────┐
+│ Your Docs │─▶│ @docmd/plugin-ai │─▶│ Ollama / Cloud Relay │─▶│ AI Provider │
+└───────────┘  └──────────────────┘  └──────────────────────┘  └─────────────┘
 ```
 
-**独自プラグインの作成: [プラグイン開発ガイド →](https://docs.docmd.io/development/building-plugins/)**
+Cloud Relay はご自身のプロバイダキーで無料で利用できます。モデル利用料は選択した AI プロバイダから直接請求されます。
 
-## 設定
+**[Cloud Relay を設定する →](https://cloud.docmd.io)** &nbsp;•&nbsp; **[AI アシスタントのドキュメントを読む →](https://docs.docmd.io/plugins/ai/)**
 
-設定は任意です。
+## 移行
 
-より詳細な制御が必要な場合は、プロジェクトのルートに `docmd.config.json`、`docmd.config.ts`、または `docmd.config.js` を追加してください:
+Markdown ファイル、静的アセット、URL 構造を保ったまま、**20 種類の対応プラットフォーム**から既存サイトを移行できます：
+
+```bash
+# カレントディレクトリのプラットフォームを自動検出
+npx @docmd/core migrate --auto
+
+# またはプラットフォームフラグを明示指定（--dry-run で事前確認）
+npx @docmd/core migrate --<platform>
+```
+
+対応フラグ：`--docusaurus`、`--mintlify`、`--mkdocs`、`--vitepress`、`--starlight`、`--gitbook`、`--nextra`、`--fumadocs`、`--vocs`、`--rspress`、`--docsify`、`--mdbook`、`--hugo`、`--readme`、`--fern`、`--redocly`、`--vuepress`、`--docus`、`--jekyll`、`--github-wiki`。
+
+**[移行ガイドを読む →](https://docs.docmd.io/migration/overview/)**
+
+## 設定 & API
+
+設定ファイルは任意です。ナビゲーション、テンプレート、ワークスペース、バージョン、多言語をカスタマイズする場合に `docmd.config.json`（または `.ts` / `.js`）を追加します：
 
 ```json
 {
-  "title": "マイプロジェクト",
+  "title": "My Project",
   "url": "https://docs.myproject.com",
   "src": "./docs",
   "out": "./dist"
 }
 ```
 
-動的な値が必要な場合は、TypeScript および JavaScript の設定ファイルを使用できます。
+Node.js スクリプトや CI パイプラインからプログラマティック API を利用できます（ESM / CommonJS 対応）：
 
-**[設定リファレンス →](https://docs.docmd.io/configuration/overview)**
-
-## プログラマティック API
-
-Node.js スクリプト、CI パイプライン、またはカスタムビルドシステムから docmd を利用できます。
-
-```javascript
+```js
 import { build } from '@docmd/core';
 
-// プログラムからドキュメントをビルド
 await build('./docmd.config.json', { isDev: false });
 ```
 
-CommonJS と ESM の両方をサポートしています。
+**[設定リファレンス →](https://docs.docmd.io/configuration/overview/)** &nbsp;•&nbsp; **[Node API リファレンス →](https://docs.docmd.io/development/node-api-reference/)**
 
-**[Node API リファレンス →](https://docs.docmd.io/development/node-api-reference/)**
+## スポンサー
 
-## 移行
+`docmd` は MIT ライセンスで独立してメンテナンスされています。コンパイラ、公式プラグイン、独立マイクロライブラリ（`lite-template`、`lite-matter`、`lite-hl`、`lite-mdx`、`lite-audit`、`embed-lite`、`aiplug`）はすべてオープンソースで、コンパイラ機能の有料制限はありません。
 
-既存のドキュメントをゼロから作り直す必要はありません。
-
-```bash
-docmd migrate
-```
-
-Docusaurus、VitePress、MkDocs、Starlight などのサポート対象ドキュメントフレームワーク用の移行ツールが用意されています。
-
-**[移行ドキュメント →](https://docs.docmd.io)**
-
-## オープンソース
-
-ドキュメントはプロジェクトの知的資産の中核です。Git リポジトリ内のシンプルな Markdown ファイルとして管理されるべきであり、ポータブルでバージョン管理可能、かつ監査可能であるべきです。
-
-**docmd コンパイラおよび公式コアプラグインは MIT ライセンスの下で提供されており、有料化されたコンパイラ機能なしで、永続的に無料で利用できます。**
-
-生成されたドキュメントはどこにでもホストでき、docmd がホストするインフラを必要としません。
+チームで `docmd` を活用している場合は、[GitHub Sponsors](https://github.com/sponsors/docmd-io) での支援をご検討ください。スポンサーはここおよび [docmd.io](https://docmd.io) に掲載されます。
 
 ## コミュニティ
 
-* **公式ドキュメント** → [docs.docmd.io](https://docs.docmd.io)
-* **質問・アイデア** → [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
-* **バグ報告・機能リクエスト** → [GitHub Issues](https://github.com/docmd-io/docmd/issues)
-* **貢献方法** → [CONTRIBUTING.md](.github/CONTRIBUTING.md)
-* **ロードマップ** → [GitHub Discussions](https://github.com/orgs/docmd-io/discussions/2)
-
-## docmd を応援する
-
-docmd が役に立ったら:
-
-* リポジトリに ⭐ を付ける
-* ドキュメントを作成している人に共有する
-* Issue の起票、バグ修正の貢献、またはプラグインの開発
-* [GitHub スポンサーで開発を支援](https://github.com/sponsors/mgks)
+* **ドキュメント：** [docs.docmd.io](https://docs.docmd.io)
+* **ディスカッション：** [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
+* **課題報告：** [GitHub Issues](https://github.com/docmd-io/docmd/issues)
+* **コントリビューション：** [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+* **セキュリティ：** [SECURITY.md](.github/SECURITY.md)
 
 ## ライセンス
 
-MIT ライセンス。詳細は [LICENSE](LICENSE) を参照してください。
+MIT ライセンス。詳細は [LICENSE](LICENSE) をご覧ください。

@@ -1,25 +1,11 @@
 # @docmd/plugin-math
 
-Adds LaTeX mathematics to your docmd site via KaTeX - inline `$...$` and block `$$...$$` syntax, rendered client-side with no server overhead. An optional plugin, installed separately.
+Optional plugin adding KaTeX and LaTeX mathematical typesetting to docmd sites.
 
-```bash
-docmd add math
-```
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-```js
-$E = mc^2$
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-$$
-\sum_{i=1}^n i^2 = \frac{n(n+1)(2n+1)}{6}
-$$
-```
+## Licence
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
-
-## Documentation
-
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

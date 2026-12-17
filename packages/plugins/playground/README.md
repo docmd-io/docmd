@@ -1,20 +1,11 @@
 # @docmd/plugin-playground
 
-Interactive live code runner and component playground for docmd sites - execute JavaScript in real time with captured console output, live HTML/CSS previews, and zero-config markdown code blocks. Bundled with `@docmd/core`, enabled by default.
+Optional plugin providing interactive in-browser code sandboxes inside docmd pages.
 
-````md
-```js playground title="Interactive JavaScript"
-const greeting = "Hello, docmd!";
-console.log(greeting);
-```
-````
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-## Documentation
+## Licence
 
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

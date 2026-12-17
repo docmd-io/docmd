@@ -1,19 +1,11 @@
 # @docmd/plugin-mdx
 
-Adds MDX and JSX component support to your docmd site via `lite-mdx` - compile JSX tags, compound elements, and attributes into docmd containers at build time with zero client overhead. Bundled with `@docmd/core`.
+Optional plugin compiling JSX container syntax statically inside docmd Markdown pages.
 
-```jsx
-<Callout type="tip" title="Pro Tip">
-  Use standard JSX tags or docmd containers in the same file.
-</Callout>
-```
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-## Documentation
+## Licence
 
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

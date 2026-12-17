@@ -1,21 +1,11 @@
 # doc.md
 
-> **This package has moved.** Use **[@docmd/core](https://www.npmjs.com/package/@docmd/core)** for all future updates.
+Legacy compatibility package forwarding CLI and module usage to @docmd/core.
 
-This is a legacy wrapper that forwards commands to `@docmd/core` to avoid breaking existing CI/CD pipelines. This package will not receive new features or updates.
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-## Migration
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-```bash
-# Remove the old package
-npm uninstall -g doc.md
+## Licence
 
-# Install the current package
-npm install -g @docmd/core
-```
-
-See **[docmd.io](https://docmd.io)** for full documentation.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

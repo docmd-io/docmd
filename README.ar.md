@@ -8,39 +8,39 @@
 
   <a href="https://docmd.io">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <source media="(prefers-color-scheme: light)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <img src="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" alt="docmd" width="210" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-light.png" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" />
+      <img src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" alt="docmd" width="200" />
     </picture>
   </a>
 
   <br/>
 
   <p dir="rtl">
-    <b>التوثيق للبشر والآلات.</b><br/>
-    مصدر Markdown واحد ← موقع، بحث، سياق للذكاء الاصطناعي، وكلاء، وصيغ معرفية.
+    <b>توثيق للبشر ووكلاء الذكاء الاصطناعي.</b><br/>
+    مُصرّف Markdown مفتوح المصدر يُنتج توثيقاً ثابتاً، وبحثاً متجهياً دون اتصال، وملفات <code>llms.txt</code>، ورسوم OKF المعرفية، وخادم MCP محلياً من مصدر واحد.
   </p>
 
   <p>
     <a href="https://www.npmjs.com/package/@docmd/core"><img src="https://img.shields.io/npm/v/@docmd/core.svg?style=flat-square&color=CB3837" alt="npm version"></a>
-    <a href="https://www.npmjs.com/package/@docmd/core?activeTab=versions"><img src="https://img.shields.io/npm/dm/@docmd/core.svg?style=flat-square&color=38bd24" alt="monthly downloads"></a>
-    <a href="https://github.com/docmd-io/docmd"><img src="https://img.shields.io/github/stars/docmd-io/docmd?style=flat-square&logo=github" alt="GitHub stars"></a>
-    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="license"></a>
+    <a href="https://www.npmjs.com/package/@docmd/core?activeTab=versions"><img src="https://img.shields.io/npm/dm/@docmd/core.svg?style=flat-square&color=38bd24" alt="التنزيلات الشهرية"></a>
+    <a href="https://github.com/docmd-io/docmd"><img src="https://img.shields.io/github/stars/docmd-io/docmd?style=flat-square&logo=github" alt="نجوم GitHub"></a>
+    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="رخصة MIT"></a>
   </p>
 
-  <h4>
-    <a href="https://docmd.io">الموقع</a> &nbsp;·&nbsp;
-    <a href="https://docs.docmd.io">التوثيق</a> &nbsp;·&nbsp;
-    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;·&nbsp;
-    <a href="https://live.docmd.io">المحرّر المباشر</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd-skills">مهارات الوكلاء</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd/issues">المشكلات</a>
-  </h4>
+  <p><b>
+    <a href="https://docmd.io">الموقع</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io">التوثيق</a> &nbsp;•&nbsp;
+    <a href="https://live.docmd.io">المحرّر المباشر</a> &nbsp;•&nbsp;
+    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io/blog/">المدونة</a> &nbsp;•&nbsp;
+    <a href="https://github.com/orgs/docmd-io/discussions">النقاشات</a>
+  </b></p>
 
   <br/>
 
-  <a href="https://docmd.io">
-    <img width="820" alt="docmd documentation — light and dark mode preview" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-cover-0.10.0.webp" />
+  <a href="https://docs.docmd.io">
+    <img width="840" alt="معاينة توثيق docmd" src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-cover.webp" />
   </a>
 
 </div>
@@ -49,213 +49,168 @@
 
 ## البدء السريع
 
-وجّه docmd إلى مجلد يحتوي على ملفات Markdown:
+شغّل `docmd` في أي مجلد يحتوي على ملفات Markdown (يتطلب **Node.js 20+**):
+
+</div>
 
 ```bash
 npx @docmd/core dev
 ```
 
-افتح `http://127.0.0.1:3000`.
+<div dir="rtl">
 
-هذا كل شيء. يتم إنشاء التنقل تلقائيًا من بنية الملفات. لا حاجة إلى ملف إعداد أو frontmatter أو إطار عمل.
+افتح `http://127.0.0.1:3000`. يتم استنتاج المسارات والتنقل والبحث والبيانات الوصفية مباشرة من بنية مجلداتك.
 
-عندما تصبح جاهزًا للنشر:
+البناء للإنتاج:
+
+</div>
 
 ```bash
 npx @docmd/core build
 ```
 
-ينتج docmd موقعًا ثابتًا يمكن نشره على Vercel وCloudflare Pages وNetlify وGitHub Pages وS3 وNGINX وCaddy أو أي استضافة ثابتة أخرى.
+<div dir="rtl">
 
-**يتطلب Node.js 20 أو أحدث.**
+انشر المخرجات الثابتة على Cloudflare Pages أو Vercel أو Netlify أو GitHub Pages أو S3 أو NGINX أو Caddy أو Docker أو بيئات `file://` المعزولة (`docmd build --offline`).
+
+</div>
 
 <details>
-  <summary><b>التثبيت العام وDocker</b></summary>
+  <summary dir="rtl"><b>التثبيت العام وDocker ومهارات وكلاء الذكاء الاصطناعي</b></summary>
 
 <br/>
 
-التثبيت العام:
+<p dir="rtl">التثبيت العام:</p>
 
 ```bash
 npm install -g @docmd/core
-
-# أو
-pnpm add -g @docmd/core
+# أو: pnpm add -g @docmd/core
 ```
 
-ثم:
-
-```bash
-docmd dev
-docmd build
-```
-
-أو التشغيل عبر Docker:
+<p dir="rtl">التشغيل عبر Docker (نقطة الدخول الافتراضية هي <code>docmd serve</code> مع <code>/healthz</code>):</p>
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
 ```
 
-> ثبّت صورة Docker على إصدار محدد للحصول على بناءات إنتاج قابلة للتكرار.
+<p dir="rtl">تحميل مهارات <code>docmd</code> الرسمية في Claude Code أو Codex أو Cursor أو Copilot أو Gemini CLI:</p>
+
+```bash
+npx @docmd/core skills
+```
 
 </details>
 
-## مصدر واحد. كل المخرجات.
+<div dir="rtl">
 
-docmd مُصرِّف توثيق مفتوح المصدر.
+## مصدر واحد. كل الأسطح.
 
-بدلًا من التعامل مع ملفات Markdown كمدخل لموقع فقط، يُصرِّف docmd المصدر نفسه إلى مخرجات للقرّاء ومحركات البحث ونماذج اللغة الكبيرة (LLMs) ووكلاء البرمجة وأنظمة المعرفة.
+عدّل شجرة Markdown واحدة لتصريف جميع الأسطح المعرفية الموجهة للبشر والأنظمة الآلية في بناء واحد:
 
-```text
-Markdown
-   │
-   ▼
- docmd
-   │
-   ├── → Static documentation site
-   ├── → Offline search index
-   ├── → llms.txt / llms-full.txt
-   ├── → Open Knowledge Format (OKF)
-   ├── → Sitemap + SEO metadata
-   ├── → robots.txt + Open Graph
-   ├── → MCP interface for AI agents
-   └── → AI Assistant context
-```
-
-شجرة مصدر واحدة. خط بناء واحد. لا حاجة لصيانة منظومتين منفصلتين للتوثيق ولمعرفة الذكاء الاصطناعي.
-
-## لماذا docmd؟
-
-لم يعد للتوثيق قارئ واحد فقط.
-
-يحتاج الناس إلى موقع سريع وسهل التنقل. وتحتاج محركات البحث إلى بيانات وصفية منظمة. وتحتاج نماذج اللغة إلى سياق نظيف. ويحتاج وكلاء البرمجة إلى أدوات وبروتوكولات. وتحتاج أنظمة RAG إلى معرفة منظمة.
-
-يبني docmd هذا كله معًا مع إبقاء Markdown في المركز.
-
-<a href="https://docs.docmd.io/comparison/">
-  <img width="800" alt="docmd comparison with other documentation tools" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-comparison.webp" />
-</a>
-<br/>
-<b>اطّلع على المقارنة الكاملة مع <a href="https://docs.docmd.io/comparison/">Docusaurus وMintlify وأدوات التوثيق الأخرى ←</a></b>
-
-## المزايا
-
-### بدون إعداد، وبداية فورية
-
-وجّه docmd إلى أي مجلد Markdown وسيعمل. يتم إنشاء التنقل تلقائيًا من بنية الملفات — دون شيفرة نمطية أو frontmatter أو خط بناء للبدء.
-
-### خفيف افتراضيًا، وسريع في كل مكان
-
-ينتج docmd صفحات HTML ثابتة بأقل قدر من JavaScript الخام وتنقّل سريع بأسلوب SPA. البحث النصي الكامل دون اتصال، وخريطة الموقع، وعناوين canonical، وبيانات Open Graph، وغيرها من الأساسيات مضمّنة في المخرجات.
-
-### جاهز للذكاء الاصطناعي والوكلاء
-
-يتعامل docmd مع التوثيق المقروء آليًا كجزء من البناء، لا كمسار نشر منفصل.
-
-* **مساعد الذكاء الاصطناعي** — محادثة مدعومة بـ RAG ومبنية على توثيقك
-* **خادم MCP** — يتيح لوكلاء البرمجة المتوافقين البحث في توثيقك وقراءته والتحقق منه
-* **`llms.txt` / `llms-full.txt`** — سياق توثيق كامل مقروء لنماذج اللغة
-* **Open Knowledge Format (OKF)** — حزم معرفة منظمة لأنظمة الذكاء الاصطناعي وRAG
-* **مهارات الوكلاء** — تعليمات قابلة لإعادة الاستخدام لنماذج اللغة ووكلاء البرمجة
-* **النسخ كـ Markdown / نسخ السياق** — استخراج سياق نظيف مباشرة من المتصفح
-* **البحث الدلالي** — استرجاع متجهي اختياري إلى جانب البحث بالكلمات المفتاحية المدمج
-
-### مصمم للتوسّع
-
-* دعم تعدد اللغات مع بحث ومخرجات مراعية للغة
-* إصدارات متعددة للتوثيق
-* مساحات عمل للمستودعات الأحادية (monorepos) والمشاريع المتعددة
-* عرض OpenAPI 3.x لتوثيق واجهات البرمجة
-* قوالب مدمجة، وCSS/JavaScript مخصص، ووضع فاتح/داكن
-
-## مساعد الذكاء الاصطناعي وCloud Relay
-
-يتضمن docmd مساعد ذكاء اصطناعي مدعومًا بـ RAG ومبنيًا على توثيقك.
-
-يمكنك ربطه بخادمك الخاص أو بمزوّد ذكاء اصطناعي محلي. وإذا كان توثيقك منشورًا كموقع ثابت، فإن **docmd Cloud Relay** يوفّر الجسر المستضاف بدلًا من ذلك.
+</div>
 
 ```text
-Your documentation
-        │
-        ▼
- @docmd/plugin-ai
-        │
-        ▼
- docmd Cloud Relay
-        │
-        ▼
- Your AI provider
+                      ┌─ Web   · Static HTML (0 KB JS), Offline PWA, SEO, RSS
+docs/*.md ──▶ docmd ──┼─ Docs  · Layouts, 20 Containers, OpenAPI, Workspaces
+                      └─ AI    · Int8 Vector Search, llms.txt, OKF, MCP, RAG
 ```
 
-يرسل Cloud Relay طلبات الذكاء الاصطناعي بأمان إلى المزوّد الذي تختاره، فلا حاجة لإرسال بيانات اعتماد المزوّد إلى المتصفح، ولا حاجة لتشغيل خادم ذكاء اصطناعي خاص بك.
+<div dir="rtl">
 
-**Cloud Relay مجاني الاستخدام مع مفتاح مزوّد الذكاء الاصطناعي الخاص بك.**
+**[اقرأ المقارنة الكاملة مع أدوات التوثيق الأخرى ←](https://docs.docmd.io/comparison/)**
 
-* استخدم المزوّد والنموذج اللذين تريدهما
-* أبقِ بيانات اعتماد المزوّد بعيدًا عن جهة العميل
-* يعمل مع الاستضافة الثابتة
-* لا خادم ذكاء اصطناعي لنشره أو صيانته
-* رؤية لحجم الاستخدام وتحليلات لأسئلة القرّاء
-* اربط عدة مشاريع توثيق من حساب واحد
+## القدرات
 
-**[إعداد Cloud Relay ←](https://cloud.docmd.io)** • [توثيق مساعد الذكاء الاصطناعي ←](https://docs.docmd.io/guides/ai/ai-assistant/)
+* **0 كيلوبايت من أُطر JavaScript على العميل:** يُصرّف إلى HTML ثابت مع تنقل SPA، وإعادة بناء تزايدية في أقل من 50 مللي ثانية عبر التخزين المؤقت `.docmd/`، ومحركات Markdown قابلة للتبديل بلغة JavaScript (`@docmd/engine-js`) أو Rust الأصلي (`@docmd/engine-rust`) أو Python (`@docmd/engine-python`).
+* **واجهة افتراضية بسيطة وقوالب قابلة للتوسعة:** يأتي بواجهة Default UI نظيفة إلى جانب Classic وSummer مع لوحات ألوان قابلة للتبديل وخمسة تخطيطات للصفحات (`doc` و`reference` و`article` و`landing` و`blank`). تتبع القوالب عقد حزم npm قياسياً يتيح لك بناء ونشر قوالبك الخاصة.
+* **20 حاوية Markdown مدمجة:** التنبيهات (مع أسماء بديلة لـ VitePress وDocusaurus)، ومجموعات الشيفرة، ومقارنات Diff، وشجرات الملفات، ومعاملات API، وكتل الألوان، وبطاقات المعاينة، وألسنة التبويب، والخطوات، ومخططات Mermaid، وفهارس المدونات مع خلاصات RSS/Atom، ووحدة تحكم OpenAPI 3.x التفاعلية.
+* **بحث خاص دون اتصال وبنية أصلية للذكاء الاصطناعي:** بحث هجين BM25 + متجهات Int8 داخل المتصفح (عميل بحجم `3.2 KB`)، وتدفقات `llms.txt` و`llms-full.txt`، ورسوم YAML بصيغة Open Knowledge Format (OKF)، وخادم MCP عبر stdio المحلي وHTTP (`search_docs` و`read_doc` و`list_docs` و`validate_docs` و`get_llms_context`)، وأمر `docmd skills`.
+* **مصمم للمشاريع الكبيرة والعمل دون اتصال:** مساحات عمل متعددة المشاريع مع مبدّلات مجمّعة، وتوثيق متعدد الإصدارات مع وسوم، ودعم تعدد اللغات واتجاه RTL والصفحات البديلة، وبناء `file://` مستقل (`--offline`)، وتدقيق عميق عبر `docmd doctor` المدعوم بـ `lite-audit`.
 
-> Cloud Relay مجاني. قد يفرض مزوّد الذكاء الاصطناعي الذي تختاره رسومًا منفصلة على استخدام النموذج.
+**[استكشف القوالب وكيفية بنائها ←](https://docs.docmd.io/development/building-templates/)**
 
-## واجهة سطر الأوامر
+## واجهة الأوامر CLI
 
-```bash
-docmd dev            # Start the local development server
-docmd build          # Build for production
-docmd serve          # Build once and serve the site in production
-docmd live           # Start the browser-based Live Editor
-docmd init           # Create a configuration file
-docmd doctor         # Check configuration and plugin status
-docmd validate       # Check internal documentation links
-docmd migrate        # Migrate from Docusaurus, VitePress, MkDocs, or Starlight
-docmd deploy         # Generate deployment configuration
-docmd mcp            # Run the MCP server over stdio
-docmd add <name>     # Install a plugin or template
-docmd stop           # Stop running docmd dev and serve servers
-```
+| الأمر | الوصف |
+| :--- | :--- |
+| `docmd dev` | تشغيل خادم التطوير المحلي مع التحديث الفوري |
+| `docmd build` | تصريف الموقع الثابت وفهرس البحث وأسطح الذكاء الاصطناعي |
+| `docmd serve` | البناء مرة واحدة والتقديم للإنتاج مع `/healthz` وخادم HTTP MCP اختياري وإجراءات |
+| `docmd doctor` | تدقيق الإعدادات والروابط المعطوبة والأصول والأسرار المسربة والأمان (`--fix`) |
+| `docmd skills` | تثبيت أو إدارة المهارات الرسمية لوكلاء البرمجة بالذكاء الاصطناعي |
+| `docmd live` | تشغيل المحرّر المباشر داخل المتصفح |
+| `docmd mcp` | تشغيل خادم Model Context Protocol عبر stdio المحلي |
+| `docmd migrate` | الترحيل من 20 منصة توثيق مدعومة (`--auto` و`--dry-run`) |
+| `docmd deploy` | توليد إعدادات Cloudflare أو Vercel أو Netlify أو GitHub Pages أو Docker أو NGINX أو Caddy |
+| `docmd add / remove` | تثبيت أو إزالة الإضافات والقوالب |
+| `docmd init / validate / stop` | إنشاء ملف إعدادات، فحص الروابط، أو إيقاف الخوادم العاملة في الخلفية |
 
-**اطّلع على [أوامر CLI الكاملة ←](https://docs.docmd.io/reference/cli-commands/)**
-
-الأمر `docmd serve` هو النظير الإنتاجي للأمر `docmd dev`: يبني الموقع مرة واحدة ويخدمه على منفذ ثابت (`127.0.0.1:3000` افتراضيًا)، مع نقطة `/healthz` ودون مراقب للتغييرات. إجراءات الإضافات عبر WebSocket وMCP عبر HTTP اختيارية من خلال كتلة الإعداد `serve`. وهو الأمر الافتراضي في صورة Docker. راجع [docmd serve ←](https://docs.docmd.io/deployment/docmd-serve/)
+**[عرض جميع أوامر CLI ←](https://docs.docmd.io/reference/cli-commands/)**
 
 ## الإضافات
 
-بُني docmd حول نظام إضافات. تأتي إمكانات التوثيق الشائعة مع النواة، ويمكن تثبيت الإضافات الاختيارية عند الحاجة.
+الإضافات الأساسية مدمجة وجاهزة؛ والإضافات الاختيارية تُثبّت عند الحاجة عبر `docmd add <name>`.
 
-| الإضافة     |  الحالة  | الوصف                                                                 |
-| ----------- | :------: | --------------------------------------------------------------------- |
-| `ai`        | أساسية | مساعد ذكاء اصطناعي مدعوم بـ RAG مع BYOK ومزوّدين محليين وCloud Relay |
-| `search`    | أساسية | بحث بالكلمات المفتاحية دون اتصال مع بحث دلالي اختياري                 |
-| `seo`       | أساسية | بيانات SEO وOpen Graph الوصفية                                        |
-| `sitemap`   | أساسية | ينشئ `sitemap.xml`                                                    |
-| `git`       | أساسية | سجل Git وبيانات آخر تحديث                                             |
-| `analytics` | أساسية | تكامل خفيف مع التحليلات                                            |
-| `llms`      | أساسية | ينشئ `llms.txt` و`llms-full.txt`                                      |
-| `okf`       | أساسية | حزم Open Knowledge Format                                             |
-| `mermaid`   | أساسية | عرض مخططات Mermaid                                                    |
-| `openapi`   | أساسية | عارض توثيق OpenAPI 3.x                                                |
-| `pwa`       | اختيارية | تطبيق ويب تقدمي (PWA) وتنقّل دون اتصال                                |
-| `threads`   | اختيارية | نقاشات توثيق داخل الصفحة *(بواسطة @svallory)*                         |
-| `math`      | اختيارية | عرض KaTeX / LaTeX                                                     |
+| الإضافة | الفئة | الوظيفة |
+| :--- | :---: | :--- |
+| `search` | أساسية | بحث BM25 وبحث متجهي دلالي Int8 دون اتصال |
+| `ai` | أساسية | مساعد RAG مستند للتوثيق عبر Ollama المحلي أو خادمك الخاص أو Cloud Relay |
+| `openapi` | أساسية | صفحات مرجع OpenAPI 3.x ووحدة تحكم API تفاعلية |
+| `mermaid` | أساسية | عرض المخططات بتحميل كسول دون عبء إضافي |
+| `llms` / `okf` | أساسية | توليد `llms.txt` و`llms-full.txt` وحزم Open Knowledge Format |
+| `seo` / `sitemap` / `analytics` | أساسية | Open Graph والروابط الأساسية و`sitemap.xml` و8 مزودي تحليلات |
+| `git` | أساسية | سجل التعديلات والمساهمون وأوقات آخر تحديث |
+| `playground` | اختيارية | بيئات شيفرة تفاعلية داخل المتصفح |
+| `mdx` | اختيارية | صيغة حاويات JSX مُصرّفة بشكل ثابت داخل Markdown |
+| `math` | اختيارية | تنسيق المعادلات الرياضية عبر KaTeX وLaTeX |
+| `pwa` | اختيارية | ملف Progressive Web App وعامل خدمة للعمل دون اتصال |
+| `threads` | اختيارية | نقاشات مضمّنة داخل صفحات التوثيق *(بواسطة @svallory)* |
 
-تثبيت إضافة اختيارية:
+**[ابنِ إضافتك الخاصة ←](https://docs.docmd.io/development/building-plugins/)**
 
-```bash
-docmd add <plugin-name>
+## مساعد الذكاء الاصطناعي وCloud Relay
+
+يجيب مساعد RAG المدمج عن الأسئلة استناداً مباشرة إلى توثيقك مع الاستشهاد بالمقاطع الدقيقة. اربطه بنسخة Ollama محلية أو بخادمك الخاص، أو استخدم **Cloud Relay** لبث BYOK مشفّر على الاستضافة الثابتة دون كشف مفاتيح API داخل المتصفح:
+
+</div>
+
+```text
+┌───────────┐  ┌──────────────────┐  ┌──────────────────────┐  ┌─────────────┐
+│ Your Docs │─▶│ @docmd/plugin-ai │─▶│ Ollama / Cloud Relay │─▶│ AI Provider │
+└───────────┘  └──────────────────┘  └──────────────────────┘  └─────────────┘
 ```
 
-**ابنِ إضافتك الخاصة: [دليل تطوير الإضافات ←](https://docs.docmd.io/development/building-plugins/)**
+<div dir="rtl">
 
-## الإعداد
+خدمة Cloud Relay مجانية باستخدام مفتاح مزوّدك الخاص؛ وتُحتسب تكلفة النماذج مباشرة من مزوّد الذكاء الاصطناعي الذي تختاره.
 
-الإعداد اختياري.
+**[إعداد Cloud Relay ←](https://cloud.docmd.io)** &nbsp;•&nbsp; **[اقرأ توثيق مساعد الذكاء الاصطناعي ←](https://docs.docmd.io/plugins/ai/)**
 
-أضف `docmd.config.json` أو `docmd.config.ts` أو `docmd.config.js` في جذر مشروعك عندما تحتاج إلى تحكم أكبر:
+## الترحيل
+
+انقل موقع توثيق قائماً من أي من **20 منصة مدعومة** مع الحفاظ على ملفات Markdown والأصول الثابتة والروابط كما هي:
+
+</div>
+
+```bash
+# اكتشاف المنصة تلقائياً في المجلد الحالي
+npx @docmd/core migrate --auto
+
+# أو تحديد خيار المنصة صراحة (أضف --dry-run للمعاينة)
+npx @docmd/core migrate --<platform>
+```
+
+<div dir="rtl">
+
+الخيارات المدعومة: `--docusaurus` و`--mintlify` و`--mkdocs` و`--vitepress` و`--starlight` و`--gitbook` و`--nextra` و`--fumadocs` و`--vocs` و`--rspress` و`--docsify` و`--mdbook` و`--hugo` و`--readme` و`--fern` و`--redocly` و`--vuepress` و`--docus` و`--jekyll` و`--github-wiki`.
+
+**[اقرأ دليل الترحيل ←](https://docs.docmd.io/migration/overview/)**
+
+## الإعدادات والواجهة البرمجية API
+
+ملف الإعدادات اختياري. أضف `docmd.config.json` (أو `.ts` / `.js`) عندما تحتاج إلى تخصيص التنقل أو القوالب أو مساحات العمل أو الإصدارات أو اللغات:
+
+</div>
 
 ```json
 {
@@ -266,63 +221,37 @@ docmd add <plugin-name>
 }
 ```
 
-يمكن استخدام إعدادات TypeScript وJavaScript عندما تكون هناك حاجة إلى قيم ديناميكية.
+<div dir="rtl">
 
-**[مرجع الإعداد ←](https://docs.docmd.io/configuration/overview)**
+استخدم الواجهة البرمجية في نصوص Node.js أو مسارات CI (يدعم ESM وCommonJS):
 
-## واجهة البرمجة
+</div>
 
-استخدم docmd من سكربتات Node.js وخطوط CI وأنظمة البناء المخصصة.
-
-```javascript
+```js
 import { build } from '@docmd/core';
 
-// Build documentation programmatically.
 await build('./docmd.config.json', { isDev: false });
 ```
 
-يتم دعم CommonJS وESM.
+<div dir="rtl">
 
-**[مرجع Node API ←](https://docs.docmd.io/development/node-api-reference/)**
+**[مرجع الإعدادات ←](https://docs.docmd.io/configuration/overview/)** &nbsp;•&nbsp; **[مرجع Node API ←](https://docs.docmd.io/development/node-api-reference/)**
 
-## الترحيل
+## الرعاة
 
-لا يلزم أن يبدأ توثيقك الحالي من الصفر.
+مشروع `docmd` مرخّص بموجب MIT ويُدار بشكل مستقل. المُصرّف والإضافات الرسمية والمكتبات المستقلة (`lite-template` و`lite-matter` و`lite-hl` و`lite-mdx` و`lite-audit` و`embed-lite` و`aiplug`) مفتوحة المصدر دون أي ميزات مُصرّف مقفلة بالدفع.
 
-```bash
-docmd migrate
-```
-
-تتوفر أدوات الترحيل لأطر التوثيق المدعومة، ومنها Docusaurus وVitePress وMkDocs وStarlight.
-
-**[توثيق الترحيل ←](https://docs.docmd.io)**
-
-## المصدر المفتوح
-
-توثيقك هو القلب الفكري لمشروعك. مكانه ملفات Markdown عادية داخل مستودع Git — قابلة للنقل، ومُتحكَّم في إصداراتها، وقابلة للتدقيق.
-
-**مُصرِّف docmd والإضافات الأساسية الرسمية مرخّصة بموجب MIT وستبقى مجانية الاستخدام، دون أي ميزات في المُصرِّف خلف جدار دفع.**
-
-يمكن استضافة التوثيق الناتج في أي مكان، ولا يتطلب بنية تحتية مستضافة من docmd.
+إذا كان فريقك يعتمد على `docmd`، فكّر في [رعاية التطوير عبر GitHub](https://github.com/sponsors/docmd-io). يُدرج الرعاة هنا وعلى [docmd.io](https://docmd.io).
 
 ## المجتمع
 
-* **التوثيق** ← [docs.docmd.io](https://docs.docmd.io)
-* **الأسئلة والأفكار** ← [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
-* **الأخطاء وطلبات الميزات** ← [GitHub Issues](https://github.com/docmd-io/docmd/issues)
-* **المساهمة** ← [CONTRIBUTING.md](.github/CONTRIBUTING.md)
-* **خارطة الطريق** ← [GitHub Discussions](https://github.com/orgs/docmd-io/discussions/2)
+* **التوثيق:** [docs.docmd.io](https://docs.docmd.io)
+* **النقاشات:** [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
+* **المشكلات:** [GitHub Issues](https://github.com/docmd-io/docmd/issues)
+* **المساهمة:** [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+* **الأمان:** [SECURITY.md](.github/SECURITY.md)
 
-## ادعم docmd
-
-إذا كان docmd مفيدًا لك:
-
-* امنح المستودع نجمة ⭐
-* شاركه مع من يبني توثيقًا
-* افتح مشكلات، أو ساهم بإصلاحات، أو ابنِ إضافة
-* [ادعم التطوير على GitHub](https://github.com/sponsors/docmd-io)
-
-## الترخيص
+## الرخصة
 
 رخصة MIT. راجع [LICENSE](LICENSE) للتفاصيل.
 

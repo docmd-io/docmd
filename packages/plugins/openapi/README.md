@@ -1,17 +1,11 @@
 # @docmd/plugin-openapi
 
-Render OpenAPI 3.x API reference documentation directly from JSON or YAML spec files inside your Markdown pages at build time. Core plugin, already included in the core.
+Core plugin compiling OpenAPI 3.x specifications into API reference pages and an interactive API Console.
 
-```bash
-docmd add openapi
-```
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-## Documentation
+## Licence
 
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

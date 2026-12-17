@@ -1,28 +1,11 @@
 # @docmd/live
 
-The browser-based bundle that powers the docmd Live Editor - packages the core parser, UI, and themes into a single standalone script that renders documentation client-side without a Node.js server.
+In-browser Markdown compiler and Live Editor runtime for previewing docmd pages without a build server.
 
-**Live demo:** **[live.docmd.io](https://live.docmd.io)**
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-## Quick start
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-```bash
-# Run the editor locally
-docmd live
-```
+## Licence
 
-```js
-// Embed the editor engine in your own tooling
-import { buildLive } from '@docmd/core';
-await buildLive();
-```
-
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
-
-## Documentation
-
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

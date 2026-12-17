@@ -8,314 +8,214 @@
 
   <a href="https://docmd.io">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <source media="(prefers-color-scheme: light)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <img src="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" alt="docmd" width="210" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-light.png" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" />
+      <img src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" alt="docmd" width="200" />
     </picture>
   </a>
 
   <br/>
 
   <p>
-    <b>İnsanlar ve makineler için dokümantasyon.</b><br/>
-    Tek bir Markdown kaynağı → web sitesi, arama, yapay zeka bağlamı, ajanlar ve bilgi formatları.
+    <b>İnsanlar ve yapay zeka ajanları için dokümantasyon.</b><br/>
+    Tek kaynaktan statik dokümantasyon, çevrimdışı vektör arama, <code>llms.txt</code>, OKF grafikleri ve yerel IDE MCP sunucusu üreten açık kaynak Markdown derleyicisi.
   </p>
 
   <p>
-    <a href="https://www.npmjs.com/package/@docmd/core"><img src="https://img.shields.io/npm/v/@docmd/core.svg?style=flat-square&color=CB3837" alt="npm version"></a>
-    <a href="https://www.npmjs.com/package/@docmd/core?activeTab=versions"><img src="https://img.shields.io/npm/dm/@docmd/core.svg?style=flat-square&color=38bd24" alt="monthly downloads"></a>
-    <a href="https://github.com/docmd-io/docmd"><img src="https://img.shields.io/github/stars/docmd-io/docmd?style=flat-square&logo=github" alt="GitHub stars"></a>
-    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="license"></a>
+    <a href="https://www.npmjs.com/package/@docmd/core"><img src="https://img.shields.io/npm/v/@docmd/core.svg?style=flat-square&color=CB3837" alt="npm sürümü"></a>
+    <a href="https://www.npmjs.com/package/@docmd/core?activeTab=versions"><img src="https://img.shields.io/npm/dm/@docmd/core.svg?style=flat-square&color=38bd24" alt="aylık indirme"></a>
+    <a href="https://github.com/docmd-io/docmd"><img src="https://img.shields.io/github/stars/docmd-io/docmd?style=flat-square&logo=github" alt="GitHub yıldızları"></a>
+    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="MIT lisansı"></a>
   </p>
 
-  <h4>
-    <a href="https://docmd.io">Web Sitesi</a> &nbsp;·&nbsp;
-    <a href="https://docs.docmd.io">Belgeler</a> &nbsp;·&nbsp;
-    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;·&nbsp;
-    <a href="https://live.docmd.io">Canlı Düzenleyici</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd-skills">Ajan Becerileri</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd/issues">Sorun Bildir</a>
-  </h4>
+  <p><b>
+    <a href="https://docmd.io">Web Sitesi</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io">Dokümantasyon</a> &nbsp;•&nbsp;
+    <a href="https://live.docmd.io">Canlı Editör</a> &nbsp;•&nbsp;
+    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io/blog/">Blog</a> &nbsp;•&nbsp;
+    <a href="https://github.com/orgs/docmd-io/discussions">Tartışmalar</a>
+  </b></p>
 
   <br/>
 
-  <a href="https://docmd.io">
-    <img width="820" alt="docmd documentation — light and dark mode preview" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-cover-0.10.0.webp" />
+  <a href="https://docs.docmd.io">
+    <img width="840" alt="docmd dokümantasyon önizlemesi" src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-cover.webp" />
   </a>
 
 </div>
 
 ## Hızlı Başlangıç
 
-docmd'yi bir Markdown dosyaları klasörüne yönlendirin:
+Markdown dosyalarının bulunduğu herhangi bir dizinde `docmd` çalıştırın (**Node.js 20+** gerekir):
 
 ```bash
 npx @docmd/core dev
 ```
 
-`http://127.0.0.1:3000` adresini açın.
+`http://127.0.0.1:3000` adresini açın. Rotalar, gezinme, arama ve meta veriler doğrudan klasör yapınızdan çıkarılır.
 
-Bu kadar. Gezinme menüsü dosya yapınızdan otomatik oluşturulur. Yapılandırma dosyası, frontmatter veya harici bir çatı gerektirmez.
-
-Dağıtıma hazır olduğunuzda:
+Üretim için derleyin:
 
 ```bash
 npx @docmd/core build
 ```
 
-docmd; Vercel, Cloudflare Pages, Netlify, GitHub Pages, S3, NGINX, Caddy veya herhangi bir statik sunucuya dağıtılabilecek statik bir site oluşturur.
-
-**Node.js 20+ gerektirir.**
+Statik çıktıyı Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker veya çevrimdışı `file://` ortamlarına (`docmd build --offline`) dağıtın.
 
 <details>
-  <summary><b>Küresel yükleme ve Docker</b></summary>
+  <summary><b>Genel kurulum, Docker ve yapay zeka ajan yetenekleri</b></summary>
 
 <br/>
 
-Genel (global) olarak yükleyin:
+Genel olarak kurun:
 
 ```bash
 npm install -g @docmd/core
-
-# veya
-pnpm add -g @docmd/core
+# veya: pnpm add -g @docmd/core
 ```
 
-Ardından:
-
-```bash
-docmd dev
-docmd build
-```
-
-Veya Docker ile çalıştırın:
+Docker ile çalıştırın (`/healthz` uç noktasıyla varsayılan giriş komutu `docmd serve`):
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
 ```
 
-> Tekrarlanabilir üretim derlemeleri için Docker imajını belirli bir sürüme sabitleyin.
+Resmi `docmd` yeteneklerini Claude Code, Codex, Cursor, Copilot veya Gemini CLI ortamına yükleyin:
+
+```bash
+npx @docmd/core skills
+```
 
 </details>
 
-## Tek Kaynak. Her Çıktı.
+## Tek Kaynak. Her Yüzey.
 
-docmd açık kaynaklı bir dokümantasyon derleyicisidir.
-
-docmd, Markdown içeriğinizi yalnızca bir web sitesi girdisi olarak görmek yerine, aynı kaynaktan okuyucular, arama motorları, LLM'ler, kodlama ajanları ve bilgi sistemleri için çıktılar derler.
+Tek bir Markdown ağacını düzenleyerek hem insanlar hem makineler için tüm bilgi yüzeylerini tek derlemede oluşturun:
 
 ```text
-Markdown
-   │
-   ▼
- docmd
-   │
-   ├── → Statik dokümantasyon sitesi
-   ├── → Çevrimdışı arama dizini
-   ├── → llms.txt / llms-full.txt
-   ├── → Açık Bilgi Formatı (OKF)
-   ├── → Site haritası + SEO meta verileri
-   ├── → robots.txt + Open Graph
-   ├── → Yapay zeka ajanları için MCP arayüzü
-   └── → Yapay Zeka Asistanı bağlamı
+                      ┌─ Web   · Static HTML (0 KB JS), Offline PWA, SEO, RSS
+docs/*.md ──▶ docmd ──┼─ Docs  · Layouts, 20 Containers, OpenAPI, Workspaces
+                      └─ AI    · Int8 Vector Search, llms.txt, OKF, MCP, RAG
 ```
 
-Tek bir kaynak ağacı. Tek bir derleme hattı. Ayrı ayrı dokümantasyon ve yapay zeka bilgi yığınları yönetmeye gerek yok.
+**[Diğer dokümantasyon araçlarıyla ayrıntılı karşılaştırmayı okuyun →](https://docs.docmd.io/comparison/)**
 
-## Neden docmd?
+## Yetenekler
 
-Dokümantasyonun artık birden fazla okuyucusu var.
+* **0 KB istemci framework JS:** SPA geçişli statik HTML çıktısı, `.docmd/` önbelleğiyle 50 ms altı artımlı derlemeler ve değiştirilebilir JavaScript (`@docmd/engine-js`), yerel Rust (`@docmd/engine-rust`) veya Python (`@docmd/engine-python`) Markdown motorları.
+* **Minimal Default UI ve genişletilebilir şablonlar:** Yalın Default UI yanında Classic ve Summer şablonları, değiştirilebilir renk paletleri ve beş sayfa düzeni (`doc`, `reference`, `article`, `landing`, `blank`) sunar. Şablonlar standart npm paketi sözleşmesini izler, böylece kendi şablonlarınızı geliştirip yayınlayabilirsiniz.
+* **20 yerleşik Markdown konteyneri:** Callout'lar (VitePress ve Docusaurus takma adlarıyla), kod grupları, diff'ler, dosya ağaçları, API parametreleri, renk blokları, önizleme karoları, sekmeler, adımlar, Mermaid diyagramları, RSS/Atom beslemeli blog dizinleri ve etkileşimli OpenAPI 3.x API Konsolu.
+* **Gizli çevrimdışı arama ve yerel yapay zeka yığını:** Tarayıcı içinde hibrit BM25 + Int8 vektör arama (`3.2 KB` istemci), `llms.txt` ve `llms-full.txt` akışları, Open Knowledge Format (OKF) YAML grafikleri, yerel stdio ve HTTP MCP sunucusu (`search_docs`, `read_doc`, `list_docs`, `validate_docs`, `get_llms_context`) ve `docmd skills`.
+* **Ölçek ve çevrimdışı dağıtım için tasarlandı:** Gruplu değiştiricili çoklu proje çalışma alanları, etiketli sürümleme, RTL ve eksik sayfa yedeklemeli i18n, bağımsız `file://` derlemeleri (`--offline`) ve `lite-audit` destekli `docmd doctor` denetimi.
 
-İnsanlar hızlı, gezilebilir bir web sitesine ihtiyaç duyar. Arama motorları yapılandırılmış meta verilere ihtiyaç duyar. LLM'ler temiz bağlama ihtiyaç duyar. Kodlama ajanları araçlara ve protokollere ihtiyaç duyar. RAG sistemleri yapılandırılmış bilgiye ihtiyaç duyar.
+**[Şablonları ve şablon geliştirmeyi keşfedin →](https://docs.docmd.io/development/building-templates/)**
 
-docmd, Markdown'ı merkezde tutarak tüm bunları bir arada oluşturur.
+## CLI
 
-<a href="https://docs.docmd.io/comparison/">
-  <img width="800" alt="docmd comparison with other documentation tools" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-comparison.webp" />
-</a>
-<br/>
-<b><a href="https://docs.docmd.io/comparison/">Docusaurus, Mintlify ve diğer dokümantasyon araçlarıyla eksiksiz karşılaştırmayı görün →</a></b>
+| Komut | Açıklama |
+| :--- | :--- |
+| `docmd dev` | Canlı yenilemeli yerel geliştirme sunucusunu başlatır |
+| `docmd build` | Statik siteyi, arama dizinini ve yapay zeka yüzeylerini derler |
+| `docmd serve` | Bir kez derler ve `/healthz`, opsiyonel HTTP MCP ve aksiyonlarla üretimde sunar |
+| `docmd doctor` | Yapılandırma, kırık bağlantılar, varlıklar, sızan gizli anahtarlar ve güvenliği denetler (`--fix`) |
+| `docmd skills` | Resmi yapay zeka kodlama ajanı yeteneklerini kurar veya yönetir |
+| `docmd live` | Tarayıcı tabanlı Canlı Editörü başlatır |
+| `docmd mcp` | Model Context Protocol sunucusunu yerel stdio üzerinden çalıştırır |
+| `docmd migrate` | Desteklenen 20 dokümantasyon platformundan geçiş yapar (`--auto`, `--dry-run`) |
+| `docmd deploy` | Cloudflare, Vercel, Netlify, GitHub Pages, Docker, NGINX veya Caddy şablonları üretir |
+| `docmd add / remove` | Eklenti ve şablon kurar veya kaldırır |
+| `docmd init / validate / stop` | Yapılandırma oluşturur, bağlantıları doğrular veya arka plan sunucularını durdurur |
 
-## Özellikler
-
-### Sıfır yapılandırma, anında başlangıç
-
-docmd'yi herhangi bir Markdown klasörüne yönlendirin ve hemen çalışsın. Gezinme, dosya yapınızdan otomatik olarak oluşturulur — başlamak için ortak kod kalıplarına, frontmatter'a veya derleme süreçlerine gerek yoktur.
-
-### Varsayılan olarak hafif, her yerde hızlı
-
-docmd, minimum saf JavaScript ve hızlı SPA tarzı gezinme ile statik HTML üretir. Çevrimdışı tam metin arama, site haritası, kurallı URL'ler (canonical), Open Graph meta verileri ve diğer temel özellikler çıktının içinde yerleşik olarak bulunur.
-
-### Yapay Zeka ve Ajanlara Hazır
-
-docmd, makine tarafından okunabilir dokümantasyonu ayrı bir yayınlama iş akışı olarak değil, derlemenin doğal bir parçası olarak ele alır.
-
-* **Yapay Zeka Asistanı** — Belgelerinize dayanan RAG destekli sohbet
-* **MCP Sunucusu** — Uyumlu kodlama ajanlarının belgelerinizi aramasına, okumasına ve doğrulamasına olanak tanır
-* **`llms.txt` / `llms-full.txt`** — LLM tarafından okunabilir eksiksiz dokümantasyon bağlamı
-* **Açık Bilgi Formatı (OKF)** — Yapay zeka ve RAG sistemleri için yapılandırılmış bilgi paketleri
-* **Ajan Becerileri (Agent Skills)** — LLM'ler ve kodlama ajanları için yeniden kullanılabilir talimatlar
-* **Markdown Olarak Kopyala / Bağlamı Kopyala** — Doğrudan tarayıcıdan temiz bağlam çıkarma
-* **Semantik Arama** — Yerleşik anahtar kelime aramasının yanında isteğe bağlı vektör tabanlı arama
-
-### Büyümek için Tasarlandı
-
-* Yerel arama ve otomatik çıktılarla yerelleştirme (i18n)
-* Birden çok dokümantasyon sürümü desteği (sürümleme)
-* Monorepo'lar ve çok projeli yapılar için Çalışma Alanları (Workspaces)
-* API dokümantasyonu için OpenAPI 3.x oluşturucu
-* Yerleşik temalar, özel CSS/JavaScript ve açık/koyu mod
-
-## Yapay Zeka Asistanı ve Cloud Relay
-
-docmd, dokümantasyonunuza dayanan RAG destekli bir Yapay Zeka Asistanı içerir.
-
-Bunu kendi arka ucunuza veya yerel yapay zeka sağlayıcınıza bağlayabilirsiniz. Dokümantasyonunuz statik bir site olarak dağıtılmışsa, **docmd Cloud Relay** barındırılan güvenli köprüyü sağlar.
-
-```text
-Dokümantasyonunuz
-        │
-        ▼
- @docmd/plugin-ai
-        │
-        ▼
- docmd Cloud Relay
-        │
-        ▼
-Yapay zeka sağlayıcınız
-```
-
-Cloud Relay, sağlayıcı kimlik bilgilerinin tarayıcıya gönderilmesine gerek kalmadan ve bir yapay zeka arka ucu işletmenize gerek kalmadan, yapay zeka isteklerini seçtiğiniz sağlayıcıya güvenli bir şekilde iletir.
-
-**Cloud Relay, kendi yapay zeka sağlayıcı anahtarınızla ücretsiz olarak kullanılabilir.**
-
-* Kendi sağlayıcınızı ve modelinizi getirin (BYOK)
-* Sağlayıcı kimlik bilgilerini istemciden uzakta tutun
-* Statik barındırma ile uyumludur
-* Dağıtılacak veya sürdürülecek yapay zeka arka ucu yoktur
-* Kullanım görünürlüğü ve okuyucu sorularına dair içgörüler
-* Tek bir hesaptan birden fazla dokümantasyon projesi bağlayın
-
-**[Cloud Relay Kurulumu →](https://cloud.docmd.io)** • [Yapay Zeka Asistanı belgeleri →](https://docs.docmd.io/guides/ai/ai-assistant/)
-
-> Cloud Relay kullanımı ücretsizdir. Model kullanım ücretleri, seçtiğiniz yapay zeka sağlayıcısı tarafından ayrıca faturalandırılabilir.
-
-## Komut Satırı Arayüzü (CLI)
-
-```bash
-docmd dev            # Yerel geliştirme sunucusunu başlatır
-docmd build          # Üretim için derleme yapar
-docmd live           # Tarayıcı tabanlı Canlı Düzenleyiciyi başlatır
-docmd init           # Bir yapılandırma dosyası oluşturur
-docmd doctor         # Yapılandırma ve eklenti durumunu denetler
-docmd validate       # Dahili dokümantasyon bağlantılarını doğrular
-docmd migrate        # Docusaurus, VitePress, MkDocs veya Starlight'tan geçiş yapar
-docmd deploy         # Dağıtım yapılandırmasını oluşturur
-docmd mcp            # stdio üzerinden MCP sunucusunu çalıştırır
-docmd add <name>     # Bir eklenti veya tema yükler
-docmd stop           # Çalışan docmd geliştirme sunucularını durdurur
-```
-
-**Tüm [CLI Komutlarını Görün →](https://docs.docmd.io/reference/cli-commands/)**
+**[Tüm CLI komutlarını görüntüleyin →](https://docs.docmd.io/reference/cli-commands/)**
 
 ## Eklentiler
 
-docmd bir eklenti sistemi üzerine inşa edilmiştir. Yaygın dokümantasyon özellikleri çekirdekle birlikte gelirken, isteğe bağlı eklentiler ihtiyaç duyulduğunda kurulabilir.
+Çekirdek eklentiler yerleşiktir; opsiyonel eklentiler `docmd add <name>` ile isteğe bağlı kurulur.
 
-| Eklenti     |  Durum   | Açıklama                                                              |
-| :---------- | :------: | :-------------------------------------------------------------------- |
-| `ai`        | Çekirdek | BYOK, yerel sağlayıcılar ve Cloud Relay ile RAG Yapay Zeka Asistanı   |
-| `search`    | Çekirdek | İsteğe bağlı anlamsal arama ile çevrimdışı anahtar kelime araması     |
-| `seo`       | Çekirdek | SEO ve Open Graph meta verileri                                       |
-| `sitemap`   | Çekirdek | `sitemap.xml` oluşturur                                               |
-| `git`       | Çekirdek | Git geçmişi ve son güncelleme meta verileri                           |
-| `analytics` | Çekirdek | Hafif analitik entegrasyonu                                           |
-| `llms`      | Çekirdek | `llms.txt` ve `llms-full.txt` dosyalarını oluşturur                   |
-| `okf`       | Çekirdek | Açık Bilgi Formatı (OKF) paketleri                                    |
-| `mermaid`   | Çekirdek | Mermaid diyagram oluşturma                                            |
-| `openapi`   | Çekirdek | OpenAPI 3.x dokümantasyon oluşturucu                                  |
-| `pwa`       | İsteğe bağlı | Progresif Web Uygulaması ve çevrimdışı gezinme                    |
-| `threads`   | İsteğe bağlı | Satır içi dokümantasyon tartışmaları *(geliştiren: @svallory)*    |
-| `math`      | İsteğe bağlı | KaTeX / LaTeX formül desteği                                      |
+| Eklenti | Seviye | Amaç |
+| :--- | :---: | :--- |
+| `search` | Core | Çevrimdışı BM25 ve Int8 anlamsal vektör arama |
+| `ai` | Core | Yerel Ollama, özel sunucu veya Cloud Relay ile kaynaklı RAG asistanı |
+| `openapi` | Core | OpenAPI 3.x referans sayfaları ve etkileşimli API Konsolu |
+| `mermaid` | Core | Sıfır ek yüklü tembel yüklemeli diyagram çizimi |
+| `llms` / `okf` | Core | `llms.txt`, `llms-full.txt` ve Open Knowledge Format paketleri |
+| `seo` / `sitemap` / `analytics` | Core | Open Graph, kanonik URL'ler, `sitemap.xml` ve 8 analitik sağlayıcısı |
+| `git` | Core | Commit geçmişi, katkıda bulunanlar ve son güncelleme zamanları |
+| `playground` | Optional | Tarayıcı içi etkileşimli kod deneme alanları |
+| `mdx` | Optional | Markdown içinde statik derlenen JSX konteyner sözdizimi |
+| `math` | Optional | KaTeX ve LaTeX matematiksel dizgi |
+| `pwa` | Optional | Progressive Web App manifesti ve çevrimdışı service worker |
+| `threads` | Optional | Dokümantasyon içi satır içi tartışmalar *(@svallory tarafından)* |
 
-İsteğe bağlı bir eklenti yükleyin:
+**[Kendi eklentinizi geliştirin →](https://docs.docmd.io/development/building-plugins/)**
 
-```bash
-docmd add <eklenti-adi>
+## Yapay Zeka Asistanı ve Cloud Relay
+
+Yerleşik RAG asistanı yanıtlarını doğrudan dokümantasyonunuza dayandırır ve tam bölümleri kaynak gösterir. Yerel bir Ollama örneğine ya da kendi sunucunuza bağlayın veya API anahtarlarını tarayıcıda açığa çıkarmadan statik barındırmada şifreli BYOK akışı için **Cloud Relay** kullanın:
+
+```text
+┌───────────┐  ┌──────────────────┐  ┌──────────────────────┐  ┌─────────────┐
+│ Your Docs │─▶│ @docmd/plugin-ai │─▶│ Ollama / Cloud Relay │─▶│ AI Provider │
+└───────────┘  └──────────────────┘  └──────────────────────┘  └─────────────┘
 ```
 
-**Kendinizinkini geliştirin: [Eklenti Geliştirme Kılavuzu →](https://docs.docmd.io/development/building-plugins/)**
+Cloud Relay kendi sağlayıcı anahtarınızla ücretsizdir; model kullanımı doğrudan seçtiğiniz yapay zeka sağlayıcısı tarafından faturalandırılır.
 
-## Yapılandırma
+**[Cloud Relay kurulumu →](https://cloud.docmd.io)** &nbsp;•&nbsp; **[Yapay Zeka Asistanı dokümantasyonunu okuyun →](https://docs.docmd.io/plugins/ai/)**
 
-Yapılandırma isteğe bağlıdır.
+## Geçiş (Migration)
 
-Daha fazla kontrole ihtiyaç duyduğunuzda proje kök dizinine `docmd.config.json`, `docmd.config.ts` veya `docmd.config.js` ekleyin:
+Markdown dosyalarınızı, statik varlıklarınızı ve URL yapınızı koruyarak **desteklenen 20 platformdan** herhangi birinden mevcut sitenizi taşıyın:
+
+```bash
+# Geçerli dizindeki platformu otomatik algıla
+npx @docmd/core migrate --auto
+
+# Veya platform bayrağını açıkça belirt (önizleme için --dry-run ekle)
+npx @docmd/core migrate --<platform>
+```
+
+Desteklenen bayraklar: `--docusaurus`, `--mintlify`, `--mkdocs`, `--vitepress`, `--starlight`, `--gitbook`, `--nextra`, `--fumadocs`, `--vocs`, `--rspress`, `--docsify`, `--mdbook`, `--hugo`, `--readme`, `--fern`, `--redocly`, `--vuepress`, `--docus`, `--jekyll`, `--github-wiki`.
+
+**[Geçiş rehberini okuyun →](https://docs.docmd.io/migration/overview/)**
+
+## Yapılandırma ve API
+
+Yapılandırma isteğe bağlıdır. Özel gezinme, şablonlar, çalışma alanları, sürümler veya diller gerektiğinde `docmd.config.json` (veya `.ts` / `.js`) ekleyin:
 
 ```json
 {
-  "title": "Projem",
-  "url": "https://docs.projem.com",
+  "title": "My Project",
+  "url": "https://docs.myproject.com",
   "src": "./docs",
   "out": "./dist"
 }
 ```
 
-Dinamik değerler gerektiğinde TypeScript ve JavaScript yapılandırmaları kullanılabilir.
+Node.js betiklerinde veya CI hatlarında programatik API'yi kullanın (ESM ve CommonJS):
 
-**[Yapılandırma referansı →](https://docs.docmd.io/configuration/overview)**
-
-## Programatik API
-
-docmd'yi Node.js betiklerinizden, CI/CD süreçlerinizden veya özel derleme sistemlerinizden kullanabilirsiniz.
-
-```javascript
+```js
 import { build } from '@docmd/core';
 
-// Dokümantasyonu programatik olarak derleyin.
 await build('./docmd.config.json', { isDev: false });
 ```
 
-CommonJS ve ESM desteklenir.
+**[Yapılandırma referansı →](https://docs.docmd.io/configuration/overview/)** &nbsp;•&nbsp; **[Node API referansı →](https://docs.docmd.io/development/node-api-reference/)**
 
-**[Node API referansı →](https://docs.docmd.io/development/node-api-reference/)**
+## Sponsorlar
 
-## Geçiş (Migration)
+`docmd` MIT lisanslıdır ve bağımsız olarak sürdürülür. Derleyici, resmi eklentiler ve bağımsız mikro kütüphaneler (`lite-template`, `lite-matter`, `lite-hl`, `lite-mdx`, `lite-audit`, `embed-lite`, `aiplug`) ödeme duvarı olmadan açık kaynaktır.
 
-Mevcut dokümantasyonunuza sıfırdan başlamanıza gerek yoktur.
-
-```bash
-docmd migrate
-```
-
-Docusaurus, VitePress, MkDocs ve Starlight dahil olmak üzere desteklenen çerçeveler için geçiş araçları mevcuttur.
-
-**[Geçiş belgeleri →](https://docs.docmd.io)**
-
-## Açık Kaynak
-
-Dokümantasyonunuz, projenizin entelektüel kalbidir. Git deponuzda düz Markdown dosyalarında yer almalıdır — taşınabilir, sürüm kontrollü ve denetlenebilir.
-
-**docmd derleyicisi ve resmi çekirdek eklentileri MIT lisanslıdır ve hiçbir zaman ücretli özellik duvarı barındırmayacaktır.**
-
-Oluşturulan dokümantasyon herhangi bir yerde barındırılabilir ve docmd tarafından barındırılan bir altyapı gerektirmez.
+Ekibiniz `docmd` kullanıyorsa [GitHub üzerinden geliştirmeye sponsor olmayı](https://github.com/sponsors/docmd-io) düşünebilirsiniz. Sponsorlar burada ve [docmd.io](https://docmd.io) adresinde listelenir.
 
 ## Topluluk
 
-* **Belgeler** → [docs.docmd.io](https://docs.docmd.io)
-* **Sorular ve Fikirler** → [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
-* **Hatalar ve Özellik İstekleri** → [GitHub Issues](https://github.com/docmd-io/docmd/issues)
-* **Katkıda Bulunma** → [CONTRIBUTING.md](.github/CONTRIBUTING.md)
-* **Yol Haritası** → [GitHub Discussions](https://github.com/orgs/docmd-io/discussions/2)
-
-## docmd'yi Destekleyin
-
-docmd sizin için yararlı olduysa:
-
-* Depoya bir ⭐ verin
-* Dokümantasyon geliştiren biriyle paylaşın
-* Sorun bildirin, düzeltmeler gönderin veya bir eklenti oluşturun
-* [GitHub'da geliştirmeyi destekleyin](https://github.com/sponsors/mgks)
+* **Dokümantasyon:** [docs.docmd.io](https://docs.docmd.io)
+* **Tartışmalar:** [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
+* **Sorunlar:** [GitHub Issues](https://github.com/docmd-io/docmd/issues)
+* **Katkıda Bulunma:** [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+* **Güvenlik:** [SECURITY.md](.github/SECURITY.md)
 
 ## Lisans
 

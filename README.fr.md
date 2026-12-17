@@ -8,315 +8,215 @@
 
   <a href="https://docmd.io">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <source media="(prefers-color-scheme: light)" srcset="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" />
-      <img src="https://github.com/docmd-io/docmd/blob/main/packages/ui/assets/images/docmd-logo-dark.png?raw=true" alt="docmd" width="210" />
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-light.png" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" />
+      <img src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-logo-dark.png" alt="docmd" width="200" />
     </picture>
   </a>
 
   <br/>
 
   <p>
-    <b>Documentation pour les humains et les machines.</b><br/>
-    Une source Markdown → site web, recherche, contexte IA, agents et formats de connaissances.
+    <b>Documentation pour les humains et les agents IA.</b><br/>
+    Compilateur Markdown open source générant sites statiques, recherche vectorielle hors ligne, <code>llms.txt</code>, graphes OKF et serveur MCP local depuis une seule source.
   </p>
 
   <p>
-    <a href="https://www.npmjs.com/package/@docmd/core"><img src="https://img.shields.io/npm/v/@docmd/core.svg?style=flat-square&color=CB3837" alt="version npm"></a>
+    <a href="https://www.npmjs.com/package/@docmd/core"><img src="https://img.shields.io/npm/v/@docmd/core.svg?style=flat-square&color=CB3837" alt="npm version"></a>
     <a href="https://www.npmjs.com/package/@docmd/core?activeTab=versions"><img src="https://img.shields.io/npm/dm/@docmd/core.svg?style=flat-square&color=38bd24" alt="téléchargements mensuels"></a>
     <a href="https://github.com/docmd-io/docmd"><img src="https://img.shields.io/github/stars/docmd-io/docmd?style=flat-square&logo=github" alt="étoiles GitHub"></a>
-    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="licence"></a>
+    <a href="https://github.com/docmd-io/docmd/blob/main/LICENSE"><img src="https://img.shields.io/github/license/docmd-io/docmd.svg?style=flat-square&color=A31F34" alt="licence MIT"></a>
   </p>
 
-  <h4>
-    <a href="https://docmd.io">Site web</a> &nbsp;·&nbsp;
-    <a href="https://docs.docmd.io">Documentation</a> &nbsp;·&nbsp;
-    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;·&nbsp;
-    <a href="https://live.docmd.io">Éditeur en direct</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd-skills">Agent Skills</a> &nbsp;·&nbsp;
-    <a href="https://github.com/docmd-io/docmd/issues">Issues</a>
-  </h4>
+  <p><b>
+    <a href="https://docmd.io">Site web</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io">Documentation</a> &nbsp;•&nbsp;
+    <a href="https://live.docmd.io">Éditeur en direct</a> &nbsp;•&nbsp;
+    <a href="https://cloud.docmd.io">Cloud Relay</a> &nbsp;•&nbsp;
+    <a href="https://docs.docmd.io/blog/">Blog</a> &nbsp;•&nbsp;
+    <a href="https://github.com/orgs/docmd-io/discussions">Discussions</a>
+  </b></p>
 
   <br/>
 
-  <a href="https://docmd.io">
-    <img width="820" alt="Documentation docmd — aperçu en mode clair et sombre" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-cover-0.10.0.webp" />
+  <a href="https://docs.docmd.io">
+    <img width="840" alt="Aperçu de la documentation docmd" src="https://raw.githubusercontent.com/docmd-io/docmd/main/assets/docmd-cover.webp" />
   </a>
 
 </div>
 
 ## Démarrage rapide
 
-Pointez docmd vers un dossier de fichiers Markdown :
+Exécutez `docmd` dans n'importe quel dossier de fichiers Markdown (nécessite **Node.js 20+**) :
 
 ```bash
 npx @docmd/core dev
 ```
 
-Ouvrez `http://127.0.0.1:3000`.
+Ouvrez `http://127.0.0.1:3000`. Les routes, la navigation, la recherche et les métadonnées sont déduites directement de votre arborescence.
 
-C'est tout. La navigation est générée automatiquement à partir de votre arborescence de fichiers. Aucun fichier de configuration, frontmatter ou framework requis.
-
-Lorsque vous êtes prêt à déployer :
+Compiler pour la production :
 
 ```bash
 npx @docmd/core build
 ```
 
-docmd génère un site statique déployable sur Vercel, Cloudflare Pages, Netlify, GitHub Pages, S3, NGINX, Caddy ou tout autre hébergeur statique.
-
-**Nécessite Node.js 20+.**
+Déployez le site statique sur Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker ou dans des environnements isolés `file://` (`docmd build --offline`).
 
 <details>
-  <summary><b>Installation globale et Docker</b></summary>
+  <summary><b>Installation globale, Docker et skills pour agents IA</b></summary>
 
 <br/>
 
-Installer globalement :
+Installation globale :
 
 ```bash
 npm install -g @docmd/core
-
-# ou
-pnpm add -g @docmd/core
+# ou : pnpm add -g @docmd/core
 ```
 
-Puis :
-
-```bash
-docmd dev
-docmd build
-```
-
-Ou exécuter avec Docker :
+Exécuter avec Docker (`docmd serve` est le point d'entrée par défaut avec `/healthz`) :
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
 ```
 
-> Épinglez l'image Docker à une version spécifique pour des builds de production reproductibles.
+Charger les skills officielles de `docmd` dans Claude Code, Codex, Cursor, Copilot ou Gemini CLI :
+
+```bash
+npx @docmd/core skills
+```
 
 </details>
 
-## Une source. Toutes les sorties.
+## Une source. Chaque surface.
 
-docmd est un compilateur de documentation open source.
-
-Au lieu de considérer votre Markdown comme une simple entrée pour un site web, docmd compile la même source en sorties adaptées aux lecteurs, aux moteurs de recherche, aux LLMs, aux agents de code et aux systèmes de connaissances.
+Modifiez une seule arborescence Markdown pour compiler toutes les surfaces de connaissance humaines et machine en une seule passe :
 
 ```text
-Markdown
-   │
-   ▼
- docmd
-   │
-   ├── → Site de documentation statique
-   ├── → Index de recherche hors-ligne
-   ├── → llms.txt / llms-full.txt
-   ├── → Open Knowledge Format (OKF)
-   ├── → Sitemap + métadonnées SEO
-   ├── → robots.txt + Open Graph
-   ├── → Interface MCP pour agents d'IA
-   └── → Contexte de l'Assistant IA
+                      ┌─ Web   · Static HTML (0 KB JS), Offline PWA, SEO, RSS
+docs/*.md ──▶ docmd ──┼─ Docs  · Layouts, 20 Containers, OpenAPI, Workspaces
+                      └─ AI    · Int8 Vector Search, llms.txt, OKF, MCP, RAG
 ```
 
-Une seule arborescence source. Un seul pipeline de build. Aucune pile distincte de documentation et de connaissances IA à maintenir.
+**[Lire la comparaison complète avec d'autres outils de documentation →](https://docs.docmd.io/comparison/)**
 
-## Pourquoi docmd ?
+## Capacités
 
-La documentation s'adresse de plus en plus à plus d'un type de lecteur.
+* **0 Ko de framework JS côté client :** Compile en HTML statique avec navigation SPA, reconstructions incrémentales sous 50 ms via le cache `.docmd/` et moteurs Markdown interchangeables en JavaScript (`@docmd/engine-js`), Rust natif (`@docmd/engine-rust`) ou Python (`@docmd/engine-python`).
+* **Default UI minimaliste et templates extensibles :** Livré avec une Default UI épurée aux côtés de Classic et Summer, palettes de couleurs commutables et cinq layouts de page (`doc`, `reference`, `article`, `landing`, `blank`). Les templates suivent un contrat npm standard pour créer et publier les vôtres.
+* **20 conteneurs Markdown intégrés :** Callouts (avec alias VitePress et Docusaurus), groupes de code, diffs, arborescences de fichiers, paramètres API, nuanciers, tuiles d'aperçu, onglets, étapes, diagrammes Mermaid, index de blog avec flux RSS/Atom et console interactive OpenAPI 3.x.
+* **Recherche hors ligne privée et stack IA natif :** Recherche hybride BM25 + vecteurs Int8 dans le navigateur (client de `3,2 Ko`), flux `llms.txt` et `llms-full.txt`, graphes YAML Open Knowledge Format (OKF), serveur MCP local stdio et HTTP (`search_docs`, `read_doc`, `list_docs`, `validate_docs`, `get_llms_context`) et `docmd skills`.
+* **Conçu pour l'échelle et la livraison hors ligne :** Espaces de travail multi-projets avec sélecteurs groupés, documentation versionnée avec tags, i18n multilingue avec RTL et pages de repli, builds autonomes `file://` (`--offline`) et audit complet via `docmd doctor` propulsé par `lite-audit`.
 
-Les humains ont besoin d'un site web rapide et facile à naviguer. Les moteurs de recherche ont besoin de métadonnées structurées. Les LLMs ont besoin d'un contexte propre. Les agents de code ont besoin d'outils et de protocoles. Les systèmes RAG ont besoin de connaissances structurées.
-
-docmd rassemble tout cela tout en plaçant Markdown au centre.
-
-<a href="https://docs.docmd.io/comparison/">
-  <img width="800" alt="Comparaison de docmd avec d'autres outils de documentation" src="https://raw.githubusercontent.com/docmd-io/docmd/refs/heads/main/assets/docmd-comparison.webp" />
-</a>
-<br/>
-<b>Voir la comparaison complète avec <a href="https://docs.docmd.io/comparison/">Docusaurus, Mintlify et d'autres outils de documentation →</a></b>
-
-## Fonctionnalités
-
-### Zéro configuration, démarrage instantané
-
-Pointez docmd vers n'importe quel dossier Markdown et il fonctionne. La navigation est générée automatiquement à partir de votre arborescence de fichiers — aucun boilerplate, frontmatter ou pipeline de build requis pour démarrer.
-
-### Léger par défaut, rapide partout
-
-docmd génère du HTML statique avec un minimum de JavaScript vanilla et une navigation rapide de type SPA. Recherche plein texte hors ligne, sitemap, URLs canoniques, métadonnées Open Graph et autres éléments essentiels sont intégrés directement dans le rendu.
-
-### Prêt pour l'IA et les agents
-
-docmd traite la documentation lisible par machine comme une partie intégrante du build, et non comme un flux de publication séparé.
-
-* **Assistant IA** — Chat basé sur RAG ancré dans votre documentation
-* **Serveur MCP** — permet aux agents de code compatibles de rechercher, lire et valider votre documentation
-* **`llms.txt` / `llms-full.txt`** — contexte documentaire complet lisible par les LLMs
-* **Open Knowledge Format (OKF)** — paquets de connaissances structurés pour l'IA et les systèmes RAG
-* **Agent Skills** — instructions réutilisables pour les LLMs et agents de code
-* **Copier en Markdown / Copier le contexte** — extraction de contexte propre directement depuis le navigateur
-* **Recherche sémantique** — recherche vectorielle optionnelle aux côtés de la recherche par mots-clés intégrée
-
-### Conçu pour évoluer
-
-* Internationalisation avec recherche par langue et sorties générées
-* Gestion des versions pour plusieurs livraisons de documentation
-* Workspaces pour monorepos et configurations multi-projets
-* Rendu OpenAPI 3.x pour la documentation d'API
-* Modèles intégrés, CSS/JavaScript personnalisés et mode clair/sombre
-
-## Assistant IA & Cloud Relay
-
-docmd comprend un Assistant IA propulsé par RAG et ancré dans votre documentation.
-
-Vous pouvez le connecter à votre propre backend ou à un fournisseur d'IA local. Si votre documentation est déployée en tant que site statique, **docmd Cloud Relay** fournit la passerelle hébergée.
-
-```text
-Votre documentation
-        │
-        ▼
- @docmd/plugin-ai
-        │
-        ▼
- docmd Cloud Relay
-        │
-        ▼
- Votre fournisseur d'IA
-```
-
-Cloud Relay transmet de manière sécurisée les requêtes d'IA au fournisseur de votre choix, évitant ainsi d'exposer les identifiants au navigateur et vous dispensant d'administrer un backend d'IA.
-
-**Cloud Relay est gratuit à utiliser avec votre propre clé de fournisseur d'IA.**
-
-* Utilisez votre propre fournisseur et modèle
-* Gardez les clés d'API hors du navigateur client
-* Fonctionne parfaitement avec l'hébergement statique
-* Aucun backend d'IA à déployer ou maintenir
-* Visibilité sur l'utilisation et questions fréquentes des lecteurs
-* Connectez plusieurs projets de documentation depuis un seul compte
-
-**[Configurer Cloud Relay →](https://cloud.docmd.io)** • [Documentation de l'Assistant IA →](https://docs.docmd.io/guides/ai/ai-assistant/)
-
-> Cloud Relay est gratuit. L'utilisation des modèles peut être facturée séparément par votre fournisseur d'IA.
+**[Explorer les templates et leur création →](https://docs.docmd.io/development/building-templates/)**
 
 ## CLI
 
-```bash
-docmd dev            # Démarrer le serveur de développement local
-docmd build          # Construire pour la production
-docmd live           # Démarrer l'Éditeur en direct basé sur le navigateur
-docmd init           # Créer un fichier de configuration
-docmd doctor         # Vérifier la configuration et le statut des plugins
-docmd validate       # Vérifier les liens internes de la documentation
-docmd migrate        # Migrer depuis Docusaurus, VitePress, MkDocs ou Starlight
-docmd deploy         # Générer la configuration de déploiement
-docmd mcp            # Exécuter le serveur MCP via stdio
-docmd add <name>     # Installer un plugin ou un modèle
-docmd stop           # Arrêter les serveurs de développement docmd en cours d'exécution
-```
+| Commande | Description |
+| :--- | :--- |
+| `docmd dev` | Démarre le serveur local avec rechargement en direct |
+| `docmd build` | Compile le site statique, l'index de recherche et les surfaces IA |
+| `docmd serve` | Compile une fois et sert en production avec `/healthz`, MCP HTTP optionnel et actions |
+| `docmd doctor` | Audite configuration, liens cassés, assets, secrets exposés et sécurité (`--fix`) |
+| `docmd skills` | Installe ou gère les skills officielles pour agents de code |
+| `docmd live` | Lance l'Éditeur en direct dans le navigateur |
+| `docmd mcp` | Exécute le serveur Model Context Protocol via stdio local |
+| `docmd migrate` | Migre depuis 20 plateformes de documentation prises en charge (`--auto`, `--dry-run`) |
+| `docmd deploy` | Génère des presets pour Cloudflare, Vercel, Netlify, GitHub Pages, Docker, NGINX ou Caddy |
+| `docmd add / remove` | Installe ou supprime des plugins et templates |
+| `docmd init / validate / stop` | Initialise la config, valide les liens ou arrête les serveurs en arrière-plan |
 
-**Voir toutes les [Commandes CLI →](https://docs.docmd.io/reference/cli-commands/)**
+**[Voir toutes les commandes CLI →](https://docs.docmd.io/reference/cli-commands/)**
 
 ## Plugins
 
-docmd est conçu autour d'un système de plugins. Les fonctionnalités courantes de documentation sont intégrées au cœur, tandis que des plugins optionnels peuvent être installés selon les besoins.
+Les plugins principaux sont intégrés ; les plugins optionnels s'installent à la demande avec `docmd add <name>`.
 
-| Plugin      |  Statut  | Description                                                          |
-| :---------- | :------: | :------------------------------------------------------------------- |
-| `ai`        |   Cœur   | Assistant IA RAG avec support BYOK, fournisseurs locaux et Cloud Relay |
-| `search`    |   Cœur   | Recherche par mots-clés hors-ligne avec recherche sémantique optionnelle |
-| `seo`       |   Cœur   | Métadonnées SEO et Open Graph                                        |
-| `sitemap`   |   Cœur   | Génère `sitemap.xml`                                                 |
-| `git`       |   Cœur   | Historique Git et métadonnées de dernière mise à jour               |
-| `analytics` |   Cœur   | Intégration d'outils d'analyse légers                                |
-| `llms`      |   Cœur   | Génère `llms.txt` et `llms-full.txt`                                 |
-| `okf`       |   Cœur   | Paquets Open Knowledge Format                                        |
-| `mermaid`   |   Cœur   | Rendu de diagrammes Mermaid                                          |
-| `openapi`   |   Cœur   | Moteur de rendu de documentation OpenAPI 3.x                         |
-| `pwa`       | Optionnel| Progressive Web App et navigation hors-ligne                         |
-| `threads`   | Optionnel| Fils de discussion intégrés à la documentation *(par @svallory)*     |
-| `math`      | Optionnel| Rendu mathématique KaTeX / LaTeX                                     |
+| Plugin | Niveau | Rôle |
+| :--- | :---: | :--- |
+| `search` | Core | Recherche hors ligne BM25 et vectorielle sémantique Int8 |
+| `ai` | Core | Assistant RAG sourcé via Ollama local, backend propre ou Cloud Relay |
+| `openapi` | Core | Pages de référence OpenAPI 3.x et console API interactive |
+| `mermaid` | Core | Rendu de diagrammes avec chargement différé sans surcoût |
+| `llms` / `okf` | Core | `llms.txt`, `llms-full.txt` et paquets Open Knowledge Format |
+| `seo` / `sitemap` / `analytics` | Core | Open Graph, URL canoniques, `sitemap.xml` et 8 fournisseurs d'analytique |
+| `git` | Core | Historique des commits, contributeurs et dates de mise à jour |
+| `playground` | Optionnel | Bacs à sable de code interactifs dans le navigateur |
+| `mdx` | Optionnel | Syntaxe de conteneurs JSX compilée statiquement dans Markdown |
+| `math` | Optionnel | Composition mathématique KaTeX et LaTeX |
+| `pwa` | Optionnel | Manifeste Progressive Web App et service worker hors ligne |
+| `threads` | Optionnel | Discussions en ligne dans la documentation *(par @svallory)* |
 
-Installer un plugin optionnel :
+**[Construire votre propre plugin →](https://docs.docmd.io/development/building-plugins/)**
 
-```bash
-docmd add <plugin-name>
+## Assistant IA & Cloud Relay
+
+L'assistant RAG intégré répond aux questions en s'appuyant directement sur votre documentation et cite les passages exacts. Connectez-le à une instance locale d'Ollama ou à votre propre backend, ou utilisez **Cloud Relay** pour le streaming BYOK chiffré sur hébergement statique sans exposer de clés API dans le navigateur :
+
+```text
+┌───────────┐  ┌──────────────────┐  ┌──────────────────────┐  ┌─────────────┐
+│ Your Docs │─▶│ @docmd/plugin-ai │─▶│ Ollama / Cloud Relay │─▶│ AI Provider │
+└───────────┘  └──────────────────┘  └──────────────────────┘  └─────────────┘
 ```
 
-**Créez le vôtre : [Guide de développement de plugins →](https://docs.docmd.io/development/building-plugins/)**
+Cloud Relay est gratuit avec votre propre clé fournisseur ; la consommation du modèle est facturée directement par le fournisseur IA choisi.
 
-## Configuration
+**[Configurer Cloud Relay →](https://cloud.docmd.io)** &nbsp;•&nbsp; **[Lire la documentation de l'Assistant IA →](https://docs.docmd.io/plugins/ai/)**
 
-La configuration est optionnelle.
+## Migration
 
-Ajoutez un fichier `docmd.config.json`, `docmd.config.ts` ou `docmd.config.js` à la racine de votre projet si vous avez besoin de plus de contrôle :
+Transférez un site de documentation existant depuis l'une des **20 plateformes prises en charge** tout en conservant vos fichiers Markdown, vos assets statiques et vos URL :
+
+```bash
+# Détecter automatiquement la plateforme dans le dossier courant
+npx @docmd/core migrate --auto
+
+# Ou indiquer un flag de plateforme explicitement (--dry-run pour prévisualiser)
+npx @docmd/core migrate --<platform>
+```
+
+Flags pris en charge : `--docusaurus`, `--mintlify`, `--mkdocs`, `--vitepress`, `--starlight`, `--gitbook`, `--nextra`, `--fumadocs`, `--vocs`, `--rspress`, `--docsify`, `--mdbook`, `--hugo`, `--readme`, `--fern`, `--redocly`, `--vuepress`, `--docus`, `--jekyll`, `--github-wiki`.
+
+**[Lire le guide de migration →](https://docs.docmd.io/migration/overview/)**
+
+## Configuration & API
+
+La configuration est optionnelle. Ajoutez `docmd.config.json` (ou `.ts` / `.js`) lorsque vous avez besoin de personnaliser la navigation, les templates, les workspaces, les versions ou les langues :
 
 ```json
 {
-  "title": "Mon Projet",
-  "url": "https://docs.monprojet.fr",
+  "title": "My Project",
+  "url": "https://docs.myproject.com",
   "src": "./docs",
   "out": "./dist"
 }
 ```
 
-Les configurations en TypeScript et JavaScript peuvent être utilisées lorsque des valeurs dynamiques sont nécessaires.
+Utilisez l'API programmatique dans vos scripts Node.js ou pipelines CI (ESM et CommonJS) :
 
-**[Référence de configuration →](https://docs.docmd.io/configuration/overview)**
-
-## API programmatique
-
-Utilisez docmd depuis des scripts Node.js, des pipelines CI ou des systèmes de build personnalisés.
-
-```javascript
+```js
 import { build } from '@docmd/core';
 
-// Construire la documentation par programmation.
 await build('./docmd.config.json', { isDev: false });
 ```
 
-CommonJS et ESM sont pris en charge.
+**[Référence de configuration →](https://docs.docmd.io/configuration/overview/)** &nbsp;•&nbsp; **[Référence de l'API Node →](https://docs.docmd.io/development/node-api-reference/)**
 
-**[Référence de l'API Node →](https://docs.docmd.io/development/node-api-reference/)**
+## Sponsors
 
-## Migration
+`docmd` est sous licence MIT et maintenu de manière indépendante. Le compilateur, les plugins officiels et les micro-bibliothèques autonomes (`lite-template`, `lite-matter`, `lite-hl`, `lite-mdx`, `lite-audit`, `embed-lite`, `aiplug`) sont open source sans fonctionnalités de compilation payantes.
 
-Une documentation existante n'a pas besoin de repartir de zéro.
-
-```bash
-docmd migrate
-```
-
-Des outils de migration sont disponibles pour les frameworks de documentation pris en charge, notamment Docusaurus, VitePress, MkDocs et Starlight.
-
-**[Documentation sur la migration →](https://docs.docmd.io)**
-
-## Open Source
-
-Votre documentation est le cœur intellectuel de votre projet. Elle a sa place dans de simples fichiers Markdown au sein de votre dépôt Git — portable, versionnée et vérifiable.
-
-**Le compilateur docmd et les plugins officiels de base sont sous licence MIT et resteront gratuits à utiliser, sans aucune fonctionnalité de compilation payante.**
-
-La documentation générée peut être hébergée n'importe où et ne dépend d'aucune infrastructure hébergée par docmd.
+Si votre équipe s'appuie sur `docmd`, envisagez de [sponsoriser le développement sur GitHub](https://github.com/sponsors/docmd-io). Les sponsors sont crédités ici et sur [docmd.io](https://docmd.io).
 
 ## Communauté
 
-* **Documentation** → [docs.docmd.io](https://docs.docmd.io)
-* **Questions & idées** → [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
-* **Bugs & demandes de fonctionnalités** → [GitHub Issues](https://github.com/docmd-io/docmd/issues)
-* **Contribuer** → [CONTRIBUTING.md](.github/CONTRIBUTING.md)
-* **Feuille de route** → [GitHub Discussions](https://github.com/orgs/docmd-io/discussions/2)
-
-## Soutenir docmd
-
-Si docmd vous est utile :
-
-* Donnez une ⭐ au dépôt
-* Partagez-le avec quelqu'un qui rédige de la documentation
-* Ouvrez des issues, proposez des correctifs ou créez un plugin
-* [Sponsorisez le développement sur GitHub](https://github.com/sponsors/mgks)
+* **Documentation :** [docs.docmd.io](https://docs.docmd.io)
+* **Discussions :** [GitHub Discussions](https://github.com/orgs/docmd-io/discussions)
+* **Issues :** [GitHub Issues](https://github.com/docmd-io/docmd/issues)
+* **Contribuer :** [CONTRIBUTING.md](.github/CONTRIBUTING.md)
+* **Sécurité :** [SECURITY.md](.github/SECURITY.md)
 
 ## Licence
 
-Licence MIT. Consultez [LICENSE](LICENSE) pour plus de détails.
+Licence MIT. Voir [LICENSE](LICENSE) pour plus de détails.

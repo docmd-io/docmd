@@ -1,27 +1,11 @@
 # @docmd/template-classic
 
-The classic docmd documentation layout (preserved from docmd v0.10.3).
+Classic documentation template package for docmd with switchable colour palettes.
 
-## Usage
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-```json
-{
-  "template": "classic"
-}
-```
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-Or with a color palette preset:
+## Licence
 
-```json
-{
-  "template": "classic",
-  "theme": {
-    "palette": "sky",
-    "appearance": "system"
-  }
-}
-```
-
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.

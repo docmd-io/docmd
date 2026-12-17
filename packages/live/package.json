@@ -65,7 +65,7 @@
   "bugs": {
     "url": "https://github.com/docmd-io/docmd/issues"
   },
-  "homepage": "https://docmd.io",
+  "homepage": "https://docs.docmd.io/reference/live-api/",
   "funding": "https://github.com/sponsors/docmd-io",
   "license": "MIT"
 }

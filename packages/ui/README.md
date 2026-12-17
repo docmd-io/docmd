@@ -1,13 +1,11 @@
 # @docmd/ui
 
-The visual foundation of docmd - EJS layout templates, core CSS and JavaScript, and SVG icon sets that all official themes build upon.
+Default UI template, EJS layout shells, stylesheets, and client runtime assets for docmd.
 
-Part of the **[docmd](https://github.com/docmd-io/docmd)** documentation engine.
+This package is part of the [docmd](https://github.com/docmd-io/docmd) documentation compiler ecosystem.
 
-## Documentation
+**[Documentation →](https://docs.docmd.io)** &nbsp;•&nbsp; **[GitHub →](https://github.com/docmd-io/docmd)**
 
-See **[docs.docmd.io](https://docs.docmd.io)** for full usage and API reference.
+## Licence
 
-## License
-
-MIT
+MIT Licence. See [LICENSE](https://github.com/docmd-io/docmd/blob/main/LICENSE) for details.
