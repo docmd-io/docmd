@@ -97,6 +97,66 @@ function getGitRoot(): string | null {
   return getGitInfo(process.cwd()).root || null;
 }
 
+const RAW_HTML_TAGS = new Set(['pre', 'textarea', 'script', 'style']);
+
+/**
+ * Strip leading EJS indentation and blank lines from production HTML in O(n)
+ * time while leaving `<pre>`, `<textarea>`, `<script>`, and `<style>` blocks
+ * byte-for-byte untouched.
+ */
+function trimHtmlIndentation(html: string): string {
+  const lower = html.toLowerCase();
+  const len = html.length;
+  const parts: string[] = [];
+  let i = 0;
+  let atLineStart = true;
+
+  const pushTrimmed = (chunk: string) => {
+    let out = '';
+    for (let j = 0; j < chunk.length; j++) {
+      const ch = chunk[j];
+      if (atLineStart) {
+        if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') continue;
+        atLineStart = false;
+      }
+      out += ch;
+      if (ch === '\n') atLineStart = true;
+    }
+    if (out) parts.push(out);
+  };
+
+  while (i < len) {
+    const lt = lower.indexOf('<', i);
+    if (lt === -1) {
+      pushTrimmed(html.slice(i));
+      break;
+    }
+    if (lt > i) pushTrimmed(html.slice(i, lt));
+
+    let nameEnd = lt + 1;
+    while (nameEnd < len && lower.charCodeAt(nameEnd) >= 97 && lower.charCodeAt(nameEnd) <= 122) {
+      nameEnd++;
+    }
+    const tag = lower.slice(lt + 1, nameEnd);
+    const nextCh = lower[nameEnd] || '';
+    if (RAW_HTML_TAGS.has(tag) && (nextCh === '>' || nextCh === ' ' || nextCh === '\t' || nextCh === '\n' || nextCh === '\r')) {
+      const openClose = lower.indexOf('>', nameEnd);
+      const closeIdx = openClose === -1 ? -1 : lower.indexOf(`</${tag}`, openClose + 1);
+      const endIdx = closeIdx === -1 ? -1 : lower.indexOf('>', closeIdx + tag.length + 2);
+      if (endIdx !== -1) {
+        parts.push(html.slice(lt, endIdx + 1));
+        atLineStart = false;
+        i = endIdx + 1;
+        continue;
+      }
+    }
+    parts.push('<');
+    atLineStart = false;
+    i = lt + 1;
+  }
+  return parts.join('');
+}
+
 /* ── Types ────────────────────────────────────────────────────── */
 
 interface RenderPagesOptions {
@@ -1273,6 +1333,10 @@ function extractArticleExcerpt(rawMarkdown: string, maxLen = 170): string {
           const filtered = htmlDataAttrs.filter(a => !attrs.includes(a.split('=')[0] + '='));
           return filtered.length ? `<html${attrs} ${filtered.join(' ')}>` : match;
         });
+      }
+
+      if (config.minify !== false && !options?.isDev) {
+        fullHtml = trimHtmlIndentation(fullHtml);
       }
 
       // Queue the write
