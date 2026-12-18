@@ -63,12 +63,10 @@ export const test = runTestFile({
     assert(first.equals(second), 'build-plugin-registry writes identical bytes on every run');
     assert(!/"generatedAt"/.test(first.toString('utf8')), 'plugins.generated.json carries no build timestamp');
 
-    for (const platform of ['darwin-x64', 'linux-x64', 'linux-arm64', 'win32-x64']) {
+    for (const platform of ['darwin-arm64', 'darwin-x64', 'linux-x64', 'linux-arm64', 'win32-x64']) {
       const rel = `${BIN_DIR}/docmd-engine-${platform}.node`;
       assert(isIgnored(rel), `${rel} is gitignored`);
     }
-    const committed = `${BIN_DIR}/docmd-engine-darwin-arm64.node`;
-    assert(!isIgnored(committed), `${committed} is not gitignored (it is committed)`);
   }
 });
 
