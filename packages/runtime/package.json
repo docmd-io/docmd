@@ -1,6 +1,6 @@
 {
   "name": "@docmd/runtime",
-  "version": "0.11.0-beta.1",
+  "version": "0.11.0-beta.2",
   "description": "Internal runtime orchestration for docmd: plugin loader, isolated hook registries, engine router, project store, RPC dispatcher, and runtime dependency bootstrap.",
   "type": "module",
   "main": "dist/index.js",

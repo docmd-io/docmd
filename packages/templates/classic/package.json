@@ -1,6 +1,6 @@
 {
   "name": "@docmd/template-classic",
-  "version": "0.11.0-beta.1",
+  "version": "0.11.0-beta.2",
   "description": "Classic docmd documentation template (preserved pre-0.10.4 default layout).",
   "type": "module",
   "main": "dist/index.js",

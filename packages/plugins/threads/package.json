@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-threads",
-  "version": "0.11.0-beta.1",
+  "version": "0.11.0-beta.2",
   "type": "module",
   "description": "Inline discussion threads and Markdown review comments plugin for docmd.",
   "main": "dist/index.js",
@@ -56,7 +56,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@docmd/api": "workspace:*",
     "@docmd/runtime": "workspace:*",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "emoji-picker-element-data": "1.9.0",
     "esbuild": "^0.28.2",

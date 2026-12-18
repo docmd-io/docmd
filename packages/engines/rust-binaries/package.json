@@ -1,6 +1,6 @@
 {
   "name": "@docmd/engine-rust-binaries",
-  "version": "0.11.0-beta.1",
+  "version": "0.11.0-beta.2",
   "private": true,
   "description": "Internal Rust native crate workspace and local builder for @docmd/engine-rust platform binaries.",
   "scripts": {

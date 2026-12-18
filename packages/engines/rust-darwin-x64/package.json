@@ -1,6 +1,6 @@
 {
   "name": "@docmd/engine-rust-darwin-x64",
-  "version": "0.11.0-beta.1",
+  "version": "0.11.0-beta.2",
   "description": "Prebuilt macOS x64 (Intel) native binary for @docmd/engine-rust.",
   "os": [
     "darwin"
