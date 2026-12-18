@@ -614,44 +614,6 @@ img {
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
 }
 
-.docmd-copy-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.35rem 0.65rem;
-    font-size: 0.775rem;
-    font-weight: 500;
-    color: var(--text-muted);
-    background-color: transparent;
-    border: none;
-    border-radius: 0;
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    line-height: 1;
-    height: 28px;
-    box-sizing: border-box;
-}
-
-.docmd-copy-widgets .docmd-copy-btn + .docmd-copy-btn {
-    border-inline-start: 1px solid var(--border-color);
-}
-
-.docmd-copy-btn:hover {
-    background-color: var(--sidebar-link-active-bg);
-    color: var(--text-color);
-}
-
-.docmd-copy-btn .docmd-btn-icon svg {
-    width: 13px;
-    height: 13px;
-    display: block;
-}
-
-.docmd-copy-btn.copied {
-    background-color: rgba(34, 197, 94, 0.1) !important;
-    color: #22c55e !important;
-}
-
 .docmd-breadcrumbs {
     font-size: 0.8125rem;
     color: var(--text-muted);
@@ -2745,45 +2707,6 @@ main figcaption {
 
 }
 
-.tabs-container {
-    margin: 1rem 0;
-    border: 1px solid #e1e5e9;
-    border-radius: .375rem
-}
-
-.tab-navigation {
-    display: flex;
-    background-color: #f8f9fa;
-    border-bottom-width: 1px;
-    border-bottom-style: solid;
-    border-bottom-color: #e1e5e9;
-    border-radius: .375rem .375rem 0 0
-}
-
-.tab-button {
-    padding: .75rem 1rem;
-    border-width: medium medium 2px;
-    border-style: none none solid;
-    border-color: currentcolor currentcolor transparent;
-    border-image: none;
-    background: 0 0;
-    cursor: pointer;
-    transition: .2s
-}
-
-.tab-button:hover {
-    background-color: #e9ecef
-}
-
-.tab-button.active {
-    border-bottom-color: #007bff;
-    background-color: #fff
-}
-
-.tab-content {
-    padding: 1rem
-}
-
 .docmd-lightbox {
     display: none;
     position: fixed;
@@ -4401,16 +4324,10 @@ body.focus-mode .docmd-breadcrumbs-row,
 body.focus-mode .toc-sidebar,
 body.focus-mode .page-navigation,
 body.focus-mode .page-footer-actions,
-body.focus-mode .docmd-footer,
 body.focus-mode .docmd-cookie-banner,
 body.focus-mode #ai-assistant-toggle,
-body.focus-mode .ai-assistant-drawer,
-body.focus-mode .ai-assistant-backdrop,
 body.focus-mode #docmd-ai-plugin-root,
-body.focus-mode .docmd-ai-bar-wrap,
-body.focus-mode .docmd-threads-fab,
-body.focus-mode .docmd-threads-sidebar,
-body.focus-mode .docmd-threads-backdrop {
+body.focus-mode .docmd-ai-bar-wrap {
     display: none !important;
     opacity: 0 !important;
     pointer-events: none !important;
@@ -4501,37 +4418,31 @@ body.focus-mode .docmd-focus-title {
 
 @media print {
     .sidebar,
-    .page-header,
-    .docmd-menubar,
-    .summer-topbar,
-    .summer-subnav,
-    .summer-sidebar,
-    .summer-pageheader,
-    .summer-toc,
-    .summer-pagenav,
-    .summer-totop,
-    .summer-footer,
-    .docmd-focus-toolbar,
-    .docmd-options-menu,
-    .docmd-banner,
-    .summer-banner,
-    .docmd-breadcrumbs-row,
-    .docmd-copy-widgets,
-    .summer-copy-widgets,
-    .toc-sidebar,
-    .page-navigation,
-    .page-footer-actions,
-    .docmd-footer,
-    .docmd-cookie-banner,
-    #ai-assistant-toggle,
-    .ai-assistant-drawer,
-    .ai-assistant-backdrop,
-    #docmd-ai-plugin-root,
-    .docmd-ai-bar-wrap,
-    .docmd-threads-fab,
-    .docmd-threads-sidebar,
-    .docmd-threads-backdrop,
-    .skip-link {
+.page-header,
+.docmd-menubar,
+.summer-topbar,
+.summer-subnav,
+.summer-sidebar,
+.summer-pageheader,
+.summer-toc,
+.summer-pagenav,
+.summer-totop,
+.summer-footer,
+.docmd-focus-toolbar,
+.docmd-options-menu,
+.docmd-banner,
+.summer-banner,
+.docmd-breadcrumbs-row,
+.docmd-copy-widgets,
+.summer-copy-widgets,
+.toc-sidebar,
+.page-navigation,
+.page-footer-actions,
+.docmd-cookie-banner,
+#ai-assistant-toggle,
+#docmd-ai-plugin-root,
+.docmd-ai-bar-wrap,
+.skip-link {
         display: none !important;
     }
 
@@ -4616,16 +4527,10 @@ samp {
 .docmd-container.docmd-diff,
 .docmd-container.docmd-filetree,
 .docmd-container.docmd-accordion-group,
-.docmd-container.docmd-swatches,
 .docmd-container.docmd-tile,
 .docmd-container.docmd-param {
     padding: 0;
     box-shadow: none;
-}
-
-.docmd-container.docmd-swatches {
-    border: none;
-    background: transparent;
 }
 
 .docmd-container.docmd-param {

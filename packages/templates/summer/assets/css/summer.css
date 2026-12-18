@@ -475,39 +475,6 @@ html[data-theme="dark"] .summer-logo__light {
   color: var(--summer-fg-muted);
 }
 
-.summer-search__placeholder {
-  flex: 1;
-  font-weight: 400;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summer-search__kbd {
-  display: inline-flex;
-  gap: 2px;
-  flex-shrink: 0;
-  font-size: 12px;
-  line-height: 1;
-  color: var(--summer-fg-muted);
-}
-
-.summer-search__kbd kbd {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border: 1px solid var(--summer-border);
-  border-radius: 4px;
-  background: var(--summer-bg);
-  font-family: var(--summer-font-sans);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--summer-fg-muted);
-}
-
 .summer-topbar__right {
   display: flex;
   align-items: center;
@@ -853,10 +820,6 @@ html[data-theme="dark"] .summer-logo__light {
   width: 13px;
   height: 13px;
   flex-shrink: 0;
-}
-
-.summer-copy-btn--icon-only {
-  padding: 0 8px;
 }
 
 .summer-layout {
@@ -1809,18 +1772,6 @@ html[data-theme="dark"] .summer-logo__light {
   z-index: 2000;
 }
 
-body:has(.threads-fab) .summer-totop {
-  bottom: 80px;
-}
-
-body:has(.threads-fab):has(.docmd-ai-bar-wrap, .docmd-ai-trigger-pill) .summer-totop {
-  bottom: 136px;
-}
-
-body:not(:has(.threads-fab)):has(.docmd-ai-bar-wrap, .docmd-ai-trigger-pill) .summer-totop {
-  bottom: 80px;
-}
-
 .summer-totop.is-visible {
   opacity: 1;
   transform: translateY(0);
@@ -1878,12 +1829,6 @@ body:not(:has(.threads-fab)):has(.docmd-ai-bar-wrap, .docmd-ai-trigger-pill) .su
 
 .summer-pagenav__link--prev {
   justify-self: start;
-}
-
-.summer-pagenav__link--disabled {
-  opacity: 0.4;
-  pointer-events: none;
-  background: transparent;
 }
 
 .summer-pagenav__icon {
@@ -2461,8 +2406,7 @@ html[data-theme="dark"] .summer-content>pre:not([class*="code-"]) {
 }
 
 .summer-content .callout,
-.summer-content details[class*="callout"],
-.summer-content .markdown-alert {
+.summer-content details[class*="callout"] {
   margin: 1.6em 0;
   padding: 16px 20px;
   border-radius: var(--summer-radius);
@@ -2471,44 +2415,35 @@ html[data-theme="dark"] .summer-content>pre:not([class*="code-"]) {
 }
 
 .summer-content .callout-note,
-.summer-content .callout-info,
-.summer-content .markdown-alert-note,
-.summer-content .markdown-alert-info {
+.summer-content .callout-info {
   background: var(--summer-sky-soft);
   border-color: color-mix(in srgb, var(--summer-sky) 20%, var(--summer-border-soft));
   border-left-color: var(--summer-sky);
 }
 
 .summer-content .callout-tip,
-.summer-content .callout-success,
-.summer-content .markdown-alert-tip,
-.summer-content .markdown-alert-success {
+.summer-content .callout-success {
   background: var(--summer-green-soft);
   border-color: color-mix(in srgb, var(--summer-green) 20%, var(--summer-border-soft));
   border-left-color: var(--summer-green);
 }
 
 .summer-content .callout-warn,
-.summer-content .callout-warning,
-.summer-content .markdown-alert-warning {
+.summer-content .callout-warning {
   background: var(--summer-amber-soft);
   border-color: color-mix(in srgb, var(--summer-amber) 25%, var(--summer-border-soft));
   border-left-color: var(--summer-amber);
 }
 
 .summer-content .callout-danger,
-.summer-content .callout-caution,
-.summer-content .markdown-alert-caution,
-.summer-content .markdown-alert-danger {
+.summer-content .callout-caution {
   background: rgba(244, 63, 94, 0.06);
   border-color: color-mix(in srgb, var(--summer-rose) 20%, var(--summer-border-soft));
   border-left-color: var(--summer-rose);
 }
 
 html[data-theme="dark"] .summer-content .callout-danger,
-html[data-theme="dark"] .summer-content .callout-caution,
-html[data-theme="dark"] .summer-content .markdown-alert-caution,
-html[data-theme="dark"] .summer-content .markdown-alert-danger {
+html[data-theme="dark"] .summer-content .callout-caution {
   background: #2a0e10;
 }
 
@@ -3221,12 +3156,7 @@ html[data-theme="dark"] .summer-content .markdown-alert-danger {
     padding: 0 12px;
   }
 
-  .summer-topbar__logo {
-    max-width: 120px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  
 
   .summer-logo--text span:last-child {
     display: none;
@@ -3302,7 +3232,6 @@ html[data-theme="dark"] .summer-content .markdown-alert-danger {
 }
 
 .summer-content a.btn--primary,
-.summer-content .docmd-btn--primary,
 .summer-content .btn--primary,
 .summer-content a.btn.color\:blue,
 .summer-content a.btn[data-color="blue"] {
@@ -3312,7 +3241,6 @@ html[data-theme="dark"] .summer-content .markdown-alert-danger {
 }
 
 .summer-content a.btn--primary:hover,
-.summer-content .docmd-btn--primary:hover,
 .summer-content .btn--primary:hover {
   background: var(--summer-accent-hover);
   border-color: var(--summer-accent-hover);
@@ -3329,7 +3257,6 @@ html[data-theme="dark"] .summer-content .markdown-alert-danger {
   box-shadow: var(--summer-shadow-sm);
 }
 
-.summer-content .docmd-card,
 .summer-content .docmd-container.card {
   display: block;
   background: var(--summer-surface);
@@ -3350,18 +3277,15 @@ html[data-theme="dark"] .summer-content .markdown-alert-danger {
 .summer-content .docmd-container.grids .grid-item .card,
 .summer-content .docmd-container.grids .grid-item .docmd-container.card,
 .summer-content .grids .card,
-.summer-content .docmd-container.grids .card,
-.grids .summer-content .docmd-card {
+.summer-content .docmd-container.grids .card {
   height: 100%;
   margin: 0;
 }
 
-.summer-content .docmd-card:hover,
 .summer-content .docmd-container.card:hover {
   border-color: var(--summer-border);
 }
 
-.summer-content .docmd-card .card-title,
 .summer-content .docmd-container.card .card-title {
   font-weight: 600;
   font-size: 1rem;
@@ -3372,7 +3296,6 @@ html[data-theme="dark"] .summer-content .markdown-alert-danger {
   gap: 8px;
 }
 
-.summer-content .docmd-card .card-title svg,
 .summer-content .docmd-container.card .card-title svg {
   width: 1.15em;
   height: 1.15em;
@@ -4582,8 +4505,6 @@ html[data-theme="dark"] .docmd-tabs-nav-item:hover {
   flex-wrap: wrap !important;
 }
 
-.docmd-search-filter-pill,
-.search-filter-pill,
 .search-filter-tag {
   display: inline-flex;
   align-items: center;
@@ -4602,23 +4523,17 @@ html[data-theme="dark"] .docmd-tabs-nav-item:hover {
   letter-spacing: 0.01em;
 }
 
-.docmd-search-filter-pill svg,
-.search-filter-pill svg,
 .search-filter-tag svg {
   width: 10px;
   height: 10px;
   color: currentColor;
 }
 
-.docmd-search-filter-pill:hover,
-.search-filter-pill:hover,
 .search-filter-tag:hover {
   transform: translateY(-0.5px);
   filter: brightness(0.96);
 }
 
-.docmd-search-filter-pill.active,
-.search-filter-pill.active,
 .search-filter-tag.active {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--summer-accent) 26%, transparent);
   border-color: var(--summer-accent);
@@ -5117,13 +5032,8 @@ body.summer-template.focus-mode .summer-footer,
 body.summer-template.focus-mode .summer-banner,
 body.summer-template.focus-mode .summer-pagefooter,
 body.summer-template.focus-mode #ai-assistant-toggle,
-body.summer-template.focus-mode .ai-assistant-drawer,
-body.summer-template.focus-mode .ai-assistant-backdrop,
 body.summer-template.focus-mode #docmd-ai-plugin-root,
-body.summer-template.focus-mode .docmd-ai-bar-wrap,
-body.summer-template.focus-mode .docmd-threads-fab,
-body.summer-template.focus-mode .docmd-threads-sidebar,
-body.summer-template.focus-mode .docmd-threads-backdrop {
+body.summer-template.focus-mode .docmd-ai-bar-wrap {
   display: none !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -5205,26 +5115,21 @@ body.summer-template.focus-mode .docmd-focus-title {
 /* Print stylesheet for Summer template */
 @media print {
   .summer-topbar,
-  .summer-subnav,
-  .summer-sidebar,
-  .summer-pageheader,
-  .summer-toc,
-  .summer-pagenav,
-  .summer-totop,
-  .summer-footer,
-  .summer-banner,
-  .summer-copy-widgets,
-  .summer-pagefooter,
-  .docmd-focus-toolbar,
-  #ai-assistant-toggle,
-  .ai-assistant-drawer,
-  .ai-assistant-backdrop,
-  #docmd-ai-plugin-root,
-  .docmd-ai-bar-wrap,
-  .docmd-threads-fab,
-  .docmd-threads-sidebar,
-  .docmd-threads-backdrop,
-  .skip-link {
+.summer-subnav,
+.summer-sidebar,
+.summer-pageheader,
+.summer-toc,
+.summer-pagenav,
+.summer-totop,
+.summer-footer,
+.summer-banner,
+.summer-copy-widgets,
+.summer-pagefooter,
+.docmd-focus-toolbar,
+#ai-assistant-toggle,
+#docmd-ai-plugin-root,
+.docmd-ai-bar-wrap,
+.skip-link {
     display: none !important;
   }
 
