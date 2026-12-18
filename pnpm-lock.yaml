@@ -38,8 +38,8 @@ importers:
         specifier: ^17.15.0
         version: 17.15.0
       lite-audit:
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.2
+        version: 0.1.2
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -132,8 +132,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       lite-audit:
-        specifier: ^0.1.1
-        version: 0.1.1
+        specifier: ^0.1.2
+        version: 0.1.2
       ws:
         specifier: ^8.23.3
         version: 8.23.3
@@ -236,9 +236,6 @@ importers:
       katex:
         specifier: ^0.19.1
         version: 0.19.1
-      markdown-it-texmath:
-        specifier: ^1.0.0
-        version: 1.0.0
     devDependencies:
       '@types/node':
         specifier: ^26.6.12
@@ -249,9 +246,6 @@ importers:
       '@docmd/tui':
         specifier: workspace:*
         version: link:../tui
-      '@docmd/utils':
-        specifier: workspace:*
-        version: link:../utils
       embed-lite:
         specifier: ^0.1.7
         version: 0.1.7
@@ -438,9 +432,6 @@ importers:
 
   packages/plugins/openapi:
     dependencies:
-      '@docmd/utils':
-        specifier: workspace:*
-        version: link:../../utils
       js-yaml:
         specifier: ^5.6.0
         version: 5.6.0
@@ -1865,8 +1856,8 @@ packages:
   lit@3.3.3:
     resolution: {integrity: sha512-fycuvZg/hkpozL00lm1pEJH5nN/lr9ZXd6mJI2HSN4+Bzc+LDNdEApJ6HFbPkdFNHLvOplIIuJvxkS4XUxqirw==}
 
-  lite-audit@0.1.1:
-    resolution: {integrity: sha512-GUZtaKggERZebB8YHVIN8kwE+7JkvZZ2qQ3oL+Tj+8HQrVlK4L71aJzQbExkfcI8+r4jLv6OInxLBJ5NtNIRfw==}
+  lite-audit@0.1.2:
+    resolution: {integrity: sha512-Ft0ugrjFzrOWOfpswNdGWeaPHaiY2Y/+dO5+Kn0jqPqiRM7qggmMXYlT2QKmxvyGdt5A6nQkVK7D8lGvZtHz/Q==}
     hasBin: true
 
   lite-hl@0.2.3:
@@ -3316,7 +3307,7 @@ snapshots:
       lit-element: 4.2.2
       lit-html: 3.3.3
 
-  lite-audit@0.1.1:
+  lite-audit@0.1.2:
     dependencies:
       '@babel/parser': 8.1.8
 

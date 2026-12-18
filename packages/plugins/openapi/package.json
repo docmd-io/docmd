@@ -34,7 +34,6 @@
     "@docmd/api": "workspace:*"
   },
   "dependencies": {
-    "@docmd/utils": "workspace:*",
     "js-yaml": "^5.6.0",
     "markdown-it": "^15.1.0"
   },
