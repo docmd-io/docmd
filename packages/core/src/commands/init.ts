@@ -22,13 +22,21 @@ const require = createRequire(import.meta.url);
 const { version } = require('../../package.json');
 
 const defaultConfigContent = `{
+  "$schema": "./node_modules/@docmd/core/schema/docmd.schema.json",
   "title": "My Documentation",
   "url": "https://docs.myproject.com",
   "src": "docs",
   "out": "site",
-  "engine": "js",
+  "template": "default",
+  "theme": {
+    "palette": "default",
+    "font": "default",
+    "appearance": "system",
+    "codeHighlight": true
+  },
   "layout": {
     "spa": true,
+    "transitions": true,
     "header": {
       "enabled": true
     },
@@ -37,7 +45,7 @@ const defaultConfigContent = `{
       "defaultCollapsed": false
     },
     "optionsMenu": {
-      "position": "sidebar-top",
+      "position": "header",
       "components": {
         "search": true,
         "themeSwitch": true
@@ -49,18 +57,13 @@ const defaultConfigContent = `{
       "branding": true
     }
   },
-  "theme": {
-    "name": "default",
-    "appearance": "system",
-    "codeHighlight": true
-  },
   "minify": true,
   "autoTitleFromH1": true,
   "copyCode": true,
   "pageNavigation": true,
   "navigation": [
     { "title": "Quick Start", "path": "/", "icon": "zap" },
-    { "title": "Agent Skills", "path": "/skills/", "icon": "brain-circuit" },
+    { "title": "Agent Skills", "path": "/skills/", "icon": "brain-circuit", "tag": "NEW" },
     {
       "title": "Quick Guide",
       "icon": "book-open",
@@ -75,10 +78,7 @@ const defaultConfigContent = `{
     { "title": "GitHub", "path": "https://github.com/docmd-io/docmd", "icon": "github", "external": true }
   ],
   "plugins": {
-    "ai": {
-      "assistant": true,
-      "projectId": ""
-    },
+    "search": true,
     "git": {
       "commitHistory": true,
       "maxCommits": 5
@@ -86,8 +86,18 @@ const defaultConfigContent = `{
     "seo": {
       "defaultDescription": "Documentation built with docmd."
     }
+  },
+  "cloud": {
+    "projectId": "",
+    "assistant": true
   }
 }
+`;
+
+const defaultGitignoreContent = `node_modules/
+site/
+.docmd/
+.env
 `;
 
 const defaultIndexMdContent = `---
@@ -95,9 +105,9 @@ title: "Quick Start"
 description: "Welcome to your new documentation site."
 ---
 
-# Quick Start Your Docs 🚀
+# Quick Start
 
-This is the home page of your new **docmd** project. You're currently viewing \`docs/index.md\` — edit it, and your site updates.
+This is the home page of your new **docmd** project. Edit \`docs/index.md\` and your site updates automatically.
 
 ## Run the dev server
 
@@ -105,46 +115,46 @@ This is the home page of your new **docmd** project. You're currently viewing \`
 npx @docmd/core dev
 \`\`\`
 
-Open \`http://127.0.0.1:3000\` — the page auto-reloads as you edit.
+Open \`http://127.0.0.1:3000\`. The page reloads automatically as you edit.
 
-## Build for production
+## Build and check for production
 
 \`\`\`bash
 npx @docmd/core build
+npx @docmd/core doctor
 \`\`\`
 
-Output goes to \`site/\`. Deploy that folder anywhere that serves static files.
+Output goes to \`site/\`. Preview it locally with \`npx @docmd/core serve\`, or deploy that folder anywhere that serves static files.
 
 ## Project structure
 
 \`\`\`text
 .
-├── docs/                  # Your markdown content
-│   └── index.md           # You are here
+├── docs/                  # Your Markdown content
+│   ├── index.md           # You are here
+│   └── skills.md          # AI coding agent skills guide
 ├── assets/                # Custom CSS, JS, and images
-├── docmd.config.json      # Site configuration
-└── package.json           # Node dependencies + scripts
+├── docmd.config.json      # Site configuration (with JSON Schema autocomplete)
+└── package.json           # Dependencies and scripts
 \`\`\`
 
 ## Features
 
-### 1. Smart containers
+### 1. Built-in containers
 
 \`\`\`markdown
 ::: callout tip "Did you know?"
-You can nest containers, add titles, and use icons.
+You can nest containers, add titles, and use Lucide icons.
 :::
 
 ::: card "Flexible" icon:layout-grid
-Organise content with cards.
+Organise content with cards, tiles, diffs, file trees, and colour swatches.
 
 [View the docs →](https://docs.docmd.io){.docmd-button}
 :::
 \`\`\`
 
-Renders as a styled callout and a card with a button.
-
-### 2. Tabs and code
+### 2. Synced tabs and code groups
 
 \`\`\`\`markdown
 ::: tabs
@@ -160,18 +170,23 @@ print('Hello World')
 :::
 \`\`\`\`
 
-### 3. Built-in plugins
+### 3. Layouts and blog
 
-docmd ships with these plugins enabled by default — no install needed:
+Set \`layout:\` in any page's frontmatter to switch between \`doc\`, \`reference\`, \`article\`, \`landing\`, and \`blank\`. Add \`::: blogs\` on an index page to list articles with filtering, pagination, and an automatic RSS feed.
 
-- **AI Assistant** — interactive documentation chat (100% free with BYOK or docmd Cloud)
-- **Search** — full-text + semantic search (optional)
-- **Sitemap** + **SEO** meta tags
-- **LLMs context** — \`llms.txt\` and \`llms.json\` for AI agents
-- **OKF** — Open Knowledge Format bundle at \`site/okf/\`
-- **Mermaid** diagrams
-- **Git** last-modified timestamps
-- **Math** (KaTeX) — enable with \`docmd add math\`
+### 4. Built-in plugins
+
+docmd ships with these core plugins ready to use, with no extra install required:
+
+- **AI Assistant**: interactive documentation chat via local Ollama, a custom backend, or **Cloud Relay** (set \`cloud.assistant: false\` to disable, or add your \`cloud.projectId\` from [cloud.docmd.io](https://cloud.docmd.io))
+- **Search**: offline BM25 and optional Int8 semantic vector search
+- **OpenAPI**: interactive API reference pages and API Console
+- **Sitemap** and **SEO**: Open Graph metadata, canonical URLs, and \`sitemap.xml\`
+- **LLMs context**: \`llms.txt\`, \`llms-full.txt\`, and \`llms.json\` for AI agents
+- **OKF**: Open Knowledge Format bundle at \`site/okf/\`
+- **Mermaid**: diagram rendering with offline bundling
+- **Git**: last-modified timestamps and commit history
+- **Optional plugins**: install \`math\`, \`mdx\`, \`playground\`, \`pwa\`, or \`threads\` on demand with \`docmd add <name>\`
 
 See the [full plugin list](https://docs.docmd.io/plugins/usage/).
 
@@ -179,11 +194,9 @@ See the [full plugin list](https://docs.docmd.io/plugins/usage/).
 
 - **[Install docmd](https://docs.docmd.io/getting-started/installation/)**
 - **[Configure your site](https://docs.docmd.io/configuration/overview/)**
-- **[Browse templates](https://docs.docmd.io/theming/templates/)**
+- **[Browse templates and palettes](https://docs.docmd.io/theming/templates/)**
 - **[Deploy to production](https://docs.docmd.io/deployment/)**
-- **[GitHub repo](https://github.com/docmd-io/docmd/)**
-
-Happy documenting! 🎉`;
+- **[GitHub repository](https://github.com/docmd-io/docmd/)**`;
 
 const defaultSkillsMdContent = `---
 title: "Agent Skills"
@@ -232,7 +245,8 @@ const defaultPackageJson = {
   scripts: {
     "dev": "docmd dev",
     "build": "docmd build",
-    "preview": "npx serve site"
+    "serve": "docmd serve",
+    "doctor": "docmd doctor"
   },
   dependencies: {
     "@docmd/core": `^${version}`
@@ -247,6 +261,7 @@ export async function initProject(opts: { force?: boolean; yes?: boolean } = {})
   const indexMdFile = path.join(docsDir, 'index.md');
   const skillsMdFile = path.join(docsDir, 'skills.md');
   const skillFile = path.join(baseDir, 'SKILL.md');
+  const gitignoreFile = path.join(baseDir, '.gitignore');
   const assetsDir = path.join(baseDir, 'assets');
   const assetsCssDir = path.join(assetsDir, 'css');
   const assetsJsDir = path.join(assetsDir, 'js');
@@ -266,6 +281,12 @@ export async function initProject(opts: { force?: boolean; yes?: boolean } = {})
     TUI.step('Created package.json', 'DONE');
   } else {
     TUI.step('Using existing package.json', 'SKIP');
+  }
+
+  // Create .gitignore if missing (never overwrite an existing project .gitignore)
+  if (!await fs.pathExists(gitignoreFile)) {
+    await fs.writeFile(gitignoreFile, defaultGitignoreContent, 'utf8');
+    TUI.step('Created .gitignore', 'DONE');
   }
 
   // Check each configuration file variant individually
