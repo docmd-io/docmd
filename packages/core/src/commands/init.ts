@@ -28,6 +28,10 @@ const defaultConfigContent = `{
   "src": "docs",
   "out": "site",
   "template": "default",
+  "cloud": {
+    "projectId": "",
+    "assistant": true
+  },
   "theme": {
     "palette": "default",
     "font": "default",
@@ -86,10 +90,6 @@ const defaultConfigContent = `{
     "seo": {
       "defaultDescription": "Documentation built with docmd."
     }
-  },
-  "cloud": {
-    "projectId": "",
-    "assistant": true
   }
 }
 `;
