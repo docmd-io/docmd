@@ -2763,6 +2763,11 @@ main figcaption {
     padding: 1rem
 }
 
+.copy-code-button svg {
+    width: 1rem;
+    height: 1rem
+}
+
 a.docmd-button {
     color: #fff;
     text-decoration: none
@@ -3978,6 +3983,23 @@ ul.contains-task-list>li::marker {
 .toc-banner-wrapper {
     width: 100%;
     box-sizing: border-box;
+}
+
+.sidebar nav li a:hover {
+    background-color: var(--sidebar-link-active-bg);
+}
+
+.callout code:not(.callout pre code) {
+    background-color: color-mix(in srgb, var(--callout-color, var(--code-bg)) 25%, transparent);
+}
+
+.collapsible-summary .collapsible-arrow {
+    height: 1.25em;
+}
+
+.changelog-body .heading-anchor,
+.docmd-focus-title {
+    display: none;
 }
 
 /* ==========================================================================

@@ -727,7 +727,7 @@
                   </header>
                 <% } else if (config.autoTitleFromH1 !== false && pageTitle && !_hasContentH1 && !_isLandingLayout) { %>
                   <h1><%= pageTitle %></h1>
-                <% } else if (!_isLandingLayout) { %>
+                <% } else if (_isFocusEnabled && !_isLandingLayout) { %>
                   <h1 class="docmd-focus-title"><%= pageTitle %></h1>
                 <% } %>
 

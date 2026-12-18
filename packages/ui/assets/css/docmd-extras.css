@@ -20,11 +20,6 @@
     flex-direction: column
 }
 
-.copy-code-button svg {
-    width: 1rem;
-    height: 1rem
-}
-
 .docmd-lightbox-content {
     position: relative;
     max-width: 90%;
@@ -237,29 +232,9 @@
     }
 }
 
-.sidebar nav li a:hover {
-    background-color: var(--sidebar-link-active-bg);
-}
-
-.callout code:not(.callout pre code) {
-    background-color: color-mix(in srgb, var(--callout-color, var(--code-bg)) 25%, transparent);
-}
-
-.collapsible-summary .collapsible-arrow {
-    height: 1.25em;
-}
-
-.changelog-body .heading-anchor {
-    display: none;
-}
-
 /* ==========================================================================
    Focus Mode (Zen Reading Experience - docmd v0.9.6)
    ========================================================================== */
-
-.docmd-focus-title {
-    display: none;
-}
 
 .docmd-focus-toolbar {
     display: none;
