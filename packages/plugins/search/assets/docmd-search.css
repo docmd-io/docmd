@@ -220,3 +220,37 @@
   font-size: 0.75rem;
   color: var(--text-muted, var(--summer-ink-muted, #64748b));
 }
+
+/* Fallback search result meta, confidence badge & empty-state alignment */
+.search-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.search-result-confidence {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  line-height: 1.4;
+  background: var(--docmd-accent-soft, rgba(59, 130, 246, 0.08));
+  color: var(--docmd-accent, #3b82f6);
+}
+
+.search-result-confidence.confidence-high {
+  background: rgba(22, 163, 74, 0.08);
+  color: var(--docmd-green, #16a34a);
+}
+
+.search-error,
+.search-initial,
+.search-no-results {
+  padding: 3rem 2rem 5em;
+  text-align: center;
+  color: var(--text-muted, #666);
+  font-size: 0.95rem;
+}

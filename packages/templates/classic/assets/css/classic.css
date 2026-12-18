@@ -276,9 +276,7 @@ a:any-link {
     background-color: var(--sidebar-bg);
     color: var(--sidebar-text);
     border-inline-end: 1px solid var(--border-color);
-    height: 100vh;
     position: fixed;
-    top: 0;
     inset-inline-start: 0;
     overflow: visible;
     box-sizing: border-box;
@@ -1400,10 +1398,6 @@ blockquote.docmd-embed {
     display: inline-flex;
 }
 
-.card .card-title {
-    border-bottom: 1px solid var(--border-color)
-}
-
 .content-theme-cover {
     display: flex;
     flex-direction: column;
@@ -1962,9 +1956,6 @@ html[data-theme=dark] .theme-toggle-button .icon-sun {
 .callout-title {
     font-weight: 700;
     margin-bottom: var(--space-2);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
 }
 
 .card {
@@ -3306,16 +3297,12 @@ hr {
 .footer-complete {
     background-color: var(--sidebar-bg);
     border-top: 1px solid var(--border-color);
-    padding: 2.5rem;
     margin-top: auto;
 }
 
 .footer-complete-top {
-    display: flex;
     justify-content: space-between;
-    align-items: flex-start;
     flex-wrap: wrap;
-    gap: 3rem;
     max-width: 1200px;
     margin: 0 auto 4rem auto;
 }
@@ -3339,9 +3326,7 @@ hr {
 }
 
 .footer-columns {
-    display: flex;
     flex-wrap: wrap;
-    gap: 4rem;
     justify-content: flex-end;
     flex: 2 1 auto;
 }
@@ -3564,8 +3549,6 @@ hr {
         display: block
     }
 
-
-
     .sidebar.mobile-expanded .sidebar-top-group,
     .sidebar.mobile-expanded .sidebar-bottom-group {
         max-height: initial;
@@ -3590,10 +3573,7 @@ hr {
         margin-inline-start: 0
     }
 
-    .page-navigation {
-        flex-direction: column;
-        gap: 1rem
-    }
+    
 
     .next-page,
     .next-page-placeholder,
@@ -4670,12 +4650,6 @@ body.focus-mode .docmd-focus-title {
 }
 
 /* Inline footer output pills alongside branding */
-.footer-meta-right {
-    display: inline-flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.45rem 0.9rem;
-}
 
 /* Smart bottom-aligned buttons inside equal-height grid cards */
 .docmd-container.grids .grid-item {

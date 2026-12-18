@@ -68,11 +68,9 @@
 
 .oa-operation {
   border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 8px;
   padding: 1.25rem;
   margin-bottom: 1.5rem;
   background: var(--bg-surface, #fff);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
   max-width: 100%;
   box-sizing: border-box;
   overflow-x: auto;
@@ -103,7 +101,6 @@
 
 .oa-operation-collapsible .oa-operation-header {
   cursor: pointer;
-  padding: 1.25rem;
   margin: 0;
 }
 
