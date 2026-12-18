@@ -124,11 +124,15 @@ export const test = runTestFile({
       assert(fs.existsSync(htmlPath), 'PAA-2: site/index.html generated');
       const html = fs.readFileSync(htmlPath, 'utf8');
 
-      // search: MiniSearch is now bundled locally (assets/js/vendor/)
-      // instead of loaded from a CDN, so keyword search works in
-      // air-gapped / CDN-blocked environments.
-      assert(/<script[^>]+src="[^"]*assets\/js\/vendor\/minisearch\.js/.test(html),
-        'PAA-2: search plugin local MiniSearch <script> tag emitted');
+      // search: MiniSearch is bundled locally (assets/js/vendor/), minified,
+      // and loaded lazily by docmd-search.js when search is opened (location: 'none').
+      const msOutPath = path.join(proj, 'site/assets/js/vendor/minisearch.js');
+      assert(fs.existsSync(msOutPath),
+        'PAA-2: search plugin local MiniSearch bundle copied to assets/js/vendor/minisearch.js');
+      assert(fs.statSync(msOutPath).size < 40000,
+        'PAA-2: search plugin local MiniSearch bundle is minified in production build');
+      assert(!/<script[^>]+src="[^"]*assets\/js\/vendor\/minisearch\.js/.test(html),
+        'PAA-2: search plugin MiniSearch is not eagerly injected as a <script> tag');
       assert(/<script[^>]+src="\.\/assets\/js\/docmd-search\.js/.test(html),
         'PAA-2: search plugin local-copy <script src="./assets/js/docmd-search.js"> tag emitted');
 

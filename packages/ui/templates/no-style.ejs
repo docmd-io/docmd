@@ -65,7 +65,7 @@
     <% } %>
 
     <!-- 5. HIGHLIGHT CSS (Toggle Strategy) -->
-    <% if (frontmatter.components?.highlight !== false) { 
+    <% if (frontmatter.components?.highlight !== false && content && /<pre[\s>]|class="[^"]*hljs/.test(String(content))) { 
       const isDarkDefault = defaultMode === 'dark'; %>
       <link rel="stylesheet"
         href="<%= relativePathToRoot %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>"

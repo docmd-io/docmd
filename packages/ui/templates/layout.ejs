@@ -75,7 +75,7 @@
     <% if (_needsExtrasCss) { %>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-extras.css?v=<%= buildHash %>">
     <% } %>
-    <% if (config.theme?.codeHighlight !== false) { const isDarkDefault = appearance === 'dark'; %>
+    <% if (config.theme?.codeHighlight !== false && /<pre[\s>]|class="[^"]*hljs/.test(_rawHtmlStr)) { const isDarkDefault = appearance === 'dark'; %>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>" id="hljs-light" <%= isDarkDefault ? 'disabled' : '' %>>
     <link rel="stylesheet" href="<%= assetBaseUrl %>assets/css/docmd-highlight-dark.css?v=<%= buildHash %>" id="hljs-dark" <%= isDarkDefault ? '' : 'disabled' %>>
     <% } %>

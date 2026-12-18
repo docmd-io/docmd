@@ -30,6 +30,7 @@ declare const MiniSearch: any;
     if ((window as any).__docmdSearchLoaded) return;
     (window as any).__docmdSearchLoaded = true;
     let miniSearch: any = null;
+    let miniSearchPromise: Promise<void> | null = null;
     let isSemanticMode = false;  // Track if semantic search is active
     let isIndexLoaded = false;
     let loadedIndexUrl = '';
@@ -240,6 +241,31 @@ declare const MiniSearch: any;
             });
         }
 
+        // Lazy-load the local MiniSearch UMD bundle the first time keyword search runs.
+        // Derived from the active docmd-search.js <script> src so subpaths, versioned
+        // directories, and shared asset bases all resolve identically.
+        function ensureMiniSearch(): Promise<void> {
+            if (typeof (window as any).MiniSearch !== 'undefined') return Promise.resolve();
+            if (miniSearchPromise) return miniSearchPromise;
+            miniSearchPromise = new Promise<void>((resolve, reject) => {
+                const selfScript = document.querySelector('script[src*="docmd-search.js"]') as HTMLScriptElement | null;
+                let src = `${ROOT_PATH}assets/js/vendor/minisearch.js`;
+                if (selfScript?.src) {
+                    src = selfScript.src.replace(/docmd-search\.js(\?.*)?$/, 'vendor/minisearch.js$1');
+                }
+                const el = document.createElement('script');
+                el.src = src;
+                el.async = true;
+                el.onload = () => resolve();
+                el.onerror = () => {
+                    miniSearchPromise = null;
+                    reject(new Error('Failed to load MiniSearch runtime'));
+                };
+                document.head.appendChild(el);
+            });
+            return miniSearchPromise;
+        }
+
         // 3. Index Loading - fetches locale-specific index
         async function loadIndex() {
             // file:// detection: browsers block fetch() from file:// URLs for
@@ -298,7 +324,10 @@ declare const MiniSearch: any;
                 }
 
                 // ── Keyword search path (default) ─────────────────────────────
-                const response = await fetch(searchIndexUrl);
+                // Fetch the index JSON and lazy-load MiniSearch in parallel so opening
+                // search adds zero extra round-trip latency while keeping initial page
+                // loads free of the MiniSearch runtime.
+                const [response] = await Promise.all([fetch(searchIndexUrl), ensureMiniSearch()]);
                 if (response.headers.get("content-type")?.includes("text/html")) throw new Error("Invalid content type");
                 if (!response.ok) throw new Error(String(response.status));
 

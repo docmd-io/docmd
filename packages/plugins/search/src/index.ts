@@ -1128,7 +1128,13 @@ export function getAssets(options: any) {
     const msPkgDir = path.resolve(path.dirname(msEntry), '..', '..'); // dist/umd/index.js → package root
     const msUmd = path.join(msPkgDir, 'dist', 'umd', 'index.js');
     if (nativeFs.existsSync(msUmd)) {
-      miniSearchAsset = { src: msUmd, dest: 'assets/js/vendor/minisearch.js', type: 'js', location: 'body' };
+      miniSearchAsset = {
+        src: msUmd,
+        dest: 'assets/js/vendor/minisearch.js',
+        type: 'js',
+        location: 'none', // copied & minified, loaded on demand when search is opened
+        minify: true,
+      };
     }
   } catch { /* minisearch not resolvable */ }
   if (!miniSearchAsset) {
