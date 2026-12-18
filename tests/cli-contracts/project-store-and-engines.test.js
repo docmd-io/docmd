@@ -205,6 +205,7 @@ export const test = runTestFile({
         src: './docs',
         out: './site',
         plugins: { './plugins/trigger-demo': {}, git: false },
+        cloud: { assistant: true },
       }, null, 2));
 
       const res = build(proj);

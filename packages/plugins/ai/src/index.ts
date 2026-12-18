@@ -84,14 +84,34 @@ let _resolvedOptions: AIPluginOptions = {};
 /** Simple in-memory rate limiting store (IP/Session -> timestamps) */
 const rateLimitStore = new Map<string, number[]>();
 
+function hasExplicitAiConfig(config: any): boolean {
+  const topCloud = (config?.cloud && typeof config.cloud === 'object') ? config.cloud : {};
+  const cloudAssistant = topCloud.assistant;
+  const hasCloudAssistant = cloudAssistant === true || (Boolean(cloudAssistant) && typeof cloudAssistant === 'object' && cloudAssistant.enabled !== false);
+  const rawPluginsAi = config?.plugins?.ai;
+  const hasPluginsAi = rawPluginsAi !== undefined && rawPluginsAi !== false;
+  const hasLegacyAi = config?.ai !== undefined && config?.ai !== false;
+  return hasCloudAssistant || hasPluginsAi || hasLegacyAi;
+}
+
 export async function onConfigResolved(config: any): Promise<void> {
   const topCloud = (config.cloud && typeof config.cloud === 'object') ? config.cloud : {};
   const cloudAssistantCfg = (topCloud.assistant && typeof topCloud.assistant === 'object') ? topCloud.assistant : {};
-  const rawPluginOptions: AIPluginOptions = (config.plugins && config.plugins.ai) || config.ai || {};
+  const rawPluginsAi = config.plugins?.ai;
+  const rawPluginOptions: AIPluginOptions =
+    (rawPluginsAi && typeof rawPluginsAi === 'object' ? rawPluginsAi : null) ||
+    (config.ai && typeof config.ai === 'object' ? config.ai : null) ||
+    {};
   const pluginOptions: AIPluginOptions = { ...cloudAssistantCfg, ...rawPluginOptions };
 
-  // Support both `assistant` and legacy `chat` config flags
-  const isAssistantEnabled = pluginOptions.assistant !== false && pluginOptions.chat !== false && pluginOptions.enabled !== false;
+  // Opt-in at the engine level so bare zero-config builds and template demos do
+  // not ship AI client assets unless `cloud.assistant`, `plugins.ai`, or `ai` is set.
+  // (`docmd init` scaffolds `cloud: { projectId: "", assistant: true }` by default.)
+  const isAssistantEnabled =
+    hasExplicitAiConfig(config) &&
+    pluginOptions.assistant !== false &&
+    pluginOptions.chat !== false &&
+    pluginOptions.enabled !== false;
   const targetProjectId =
     topCloud.projectId ||
     pluginOptions.projectId ||
@@ -384,8 +404,11 @@ export const actions = {
 
 /** Script and container generator for page injection */
 export function generateScripts(config: any, _options?: any): { headScriptsHtml: string; bodyScriptsHtml: string } {
-  const pluginOptions: AIPluginOptions = config._aiConfig || (config.plugins && config.plugins.ai) || config.ai || {};
-  if (pluginOptions.enabled === false || pluginOptions.assistant === false || pluginOptions.chat === false) {
+  const rawPluginsAi = config.plugins?.ai;
+  const rawObj = (rawPluginsAi && typeof rawPluginsAi === 'object' ? rawPluginsAi : null) || (config.ai && typeof config.ai === 'object' ? config.ai : null) || {};
+  const pluginOptions: AIPluginOptions = config._aiConfig || rawObj;
+  const enabledByConfig = config._aiConfig ? config._aiConfig.enabled !== false : hasExplicitAiConfig(config);
+  if (!enabledByConfig || pluginOptions.enabled === false || pluginOptions.assistant === false || pluginOptions.chat === false) {
     return { headScriptsHtml: '', bodyScriptsHtml: '' };
   }
 

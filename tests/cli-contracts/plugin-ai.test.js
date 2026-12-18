@@ -122,6 +122,26 @@ export const test = runTestFile({
       assert(html.includes('window.__docmd_ai_config'), 'HTML contains window.__docmd_ai_config when enabled');
     }
 
+    // Case 3b: omitted cloud.assistant & plugins.ai (opt-in: no AI assets emitted)
+    {
+      const proj = setup('plugin-ai-omitted-opt-in');
+      writeFile(proj, 'docs/index.md', '# Bare Docs\nNo AI configured.\n');
+      writeFile(proj, 'docmd.config.json', JSON.stringify({
+        title: 'Bare Docs',
+        src: './docs',
+        out: './site',
+      }, null, 2) + '\n');
+
+      const result = build(proj);
+      assert(result.ok, 'Build succeeds when AI is omitted');
+      assert(!fs.existsSync(path.join(proj, 'site/assets/js/docmd-ai.js')),
+        'site/assets/js/docmd-ai.js is NOT emitted when AI is omitted');
+      assert(!fs.existsSync(path.join(proj, 'site/assets/css/docmd-ai.css')),
+        'site/assets/css/docmd-ai.css is NOT emitted when AI is omitted');
+      assert(!fs.existsSync(path.join(proj, 'site/assets/js/docmd-ai-core.js')),
+        'site/assets/js/docmd-ai-core.js is NOT emitted when AI is omitted');
+    }
+
     // Case 4: AI Assistant Client Bundle includes all MCP tools
     {
       const aiClientJsPath = path.resolve('packages/plugins/ai/dist/client/index.js');
