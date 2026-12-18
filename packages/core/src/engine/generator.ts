@@ -255,10 +255,11 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
     ].filter(Boolean).join('');
     if (rules) customPaletteStyleTag = `<style id="docmd-custom-palette">${rules}</style>`;
   }
-  // Lightbox (priority 20 — always last, no theme/template should override it)
+  // Lightbox (priority 20 — always last, compiler-gated to pages using lightbox/image-gallery)
   assetTags.body.push({
     priority: 20,
-    gen: (rel: string) => generateAssetTag(`${rel}assets/js/docmd-image-lightbox.js?v=${buildHash}`, 'js', {}, 'body'),
+    condition: { pageHtmlMatches: ['lightbox', 'image-gallery'] },
+    gen: (rel: string) => generateAssetTag(`${rel}assets/js/docmd-image-lightbox.js?v=${buildHash}`, 'js', { defer: true }, 'body'),
   });
 
   // Template and plugin declarations were normalized once by buildSite. The

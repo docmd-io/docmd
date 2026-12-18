@@ -1,0 +1,931 @@
+/**
+ * --------------------------------------------------------------------
+ * docmd : Optional v0.11 Container Styles
+ * Loaded on demand when a page uses these components/layouts.
+ * @license MIT
+ * --------------------------------------------------------------------
+ */
+
+.docmd-code-group {
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    background-color: var(--code-bg, var(--bg-subtle));
+    overflow: hidden;
+}
+
+/* 1. Code Group — matches Default Template flat underline Tabs UI seamlessly */
+body.docmd-v2 .docmd-code-group {
+    margin: 1.5rem 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0;
+    margin: 0 0 0.7rem;
+    background: transparent;
+    border-bottom: 1px solid color-mix(in srgb, var(--text-heading) 8%, transparent);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav::-webkit-scrollbar {
+    display: none;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav > .docmd-tabs-nav-item {
+    appearance: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    margin-bottom: -1px;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.84375rem;
+    font-weight: 520;
+    padding: 0.52rem 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 130ms ease, border-color 130ms ease;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav > .docmd-tabs-nav-item:hover {
+    color: var(--text-heading);
+    background: transparent;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-nav > .docmd-tabs-nav-item.active {
+    color: var(--accent-color);
+    border-bottom-color: var(--accent-color);
+    background: transparent;
+    font-weight: 600;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content {
+    padding: 0;
+    background: transparent;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane {
+    padding: 0;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane pre,
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .docmd-code-block-wrapper,
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-block-wrapper {
+    margin: 0 !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-color-codeblock) !important;
+}
+
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .docmd-code-block-wrapper pre,
+body.docmd-v2 .docmd-code-group > .docmd-tabs-content > .docmd-tab-pane .code-block-wrapper pre {
+    border: none !important;
+}
+
+/* 2. Diff Container (Unified + Split Side-by-Side) */
+.docmd-diff {
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    background-color: var(--bg-color);
+    overflow: hidden;
+}
+
+.docmd-diff-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.55rem 0.9rem;
+    background-color: color-mix(in srgb, var(--bg-subtle) 85%, var(--bg-color));
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    font-size: 0.8125rem;
+}
+
+.docmd-diff-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: var(--font-family-mono);
+    font-size: 0.8rem;
+    font-weight: 550;
+    color: var(--text-heading);
+    min-width: 0;
+}
+
+.docmd-diff-arrow {
+    color: var(--text-muted);
+    opacity: 0.65;
+}
+
+.docmd-diff-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.docmd-diff-stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-family: var(--font-family-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.docmd-diff-stat-add {
+    color: #16a34a;
+}
+
+.docmd-diff-stat-del {
+    color: #dc2626;
+}
+
+[data-theme="dark"] .docmd-diff-stat-add {
+    color: #4ade80;
+}
+
+[data-theme="dark"] .docmd-diff-stat-del {
+    color: #f87171;
+}
+
+.docmd-diff-toggle {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
+}
+
+.docmd-diff-mode-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.75rem;
+    font-weight: 540;
+    padding: 0.22rem 0.6rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.docmd-diff-mode-btn.active {
+    background-color: var(--bg-color);
+    color: var(--text-heading);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.docmd-diff-body {
+    overflow-x: auto;
+    font-family: var(--font-family-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+}
+
+.docmd-diff[data-diff-view="unified"] .docmd-diff-split,
+.docmd-diff[data-diff-view="split"] .docmd-diff-unified {
+    display: none;
+}
+
+.docmd-diff-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 !important;
+    border: none !important;
+    display: table !important;
+}
+
+.docmd-diff-table tr {
+    border: none !important;
+    background: transparent !important;
+}
+
+.docmd-diff-table td {
+    padding: 0.08rem 0.55rem !important;
+    border: none !important;
+    vertical-align: top;
+    white-space: pre;
+}
+
+.docmd-diff-ln {
+    width: 1%;
+    min-width: 2.3rem;
+    text-align: right;
+    color: var(--text-muted);
+    opacity: 0.52;
+    user-select: none;
+    font-size: 0.74rem;
+}
+
+.docmd-diff-sign {
+    width: 1%;
+    min-width: 1.2rem;
+    text-align: center;
+    user-select: none;
+    font-weight: 600;
+}
+
+.docmd-diff-code {
+    width: auto;
+    color: var(--text-color);
+}
+
+.docmd-diff-code code {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    font-size: inherit;
+    color: inherit;
+    white-space: pre;
+}
+
+.docmd-diff-split .docmd-diff-code {
+    width: 46%;
+}
+
+.docmd-diff-split-mid {
+    border-inline-start: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent) !important;
+}
+
+.docmd-diff-row.is-add,
+.docmd-diff-split-row td.is-add {
+    background-color: rgba(22, 163, 74, 0.1) !important;
+}
+
+.docmd-diff-row.is-add .docmd-diff-sign,
+.docmd-diff-split-row td.docmd-diff-sign.is-add {
+    color: #16a34a;
+}
+
+.docmd-diff-row.is-remove,
+.docmd-diff-split-row td.is-remove {
+    background-color: rgba(220, 38, 38, 0.09) !important;
+}
+
+.docmd-diff-row.is-remove .docmd-diff-sign,
+.docmd-diff-split-row td.docmd-diff-sign.is-remove {
+    color: #dc2626;
+}
+
+.docmd-diff-split-row td.is-empty {
+    background-color: color-mix(in srgb, var(--bg-subtle) 55%, transparent) !important;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-add,
+[data-theme="dark"] .docmd-diff-split-row td.is-add {
+    background-color: rgba(34, 197, 94, 0.14) !important;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-add .docmd-diff-sign,
+[data-theme="dark"] .docmd-diff-split-row td.docmd-diff-sign.is-add {
+    color: #4ade80;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-remove,
+[data-theme="dark"] .docmd-diff-split-row td.is-remove {
+    background-color: rgba(248, 113, 113, 0.14) !important;
+}
+
+[data-theme="dark"] .docmd-diff-row.is-remove .docmd-diff-sign,
+[data-theme="dark"] .docmd-diff-split-row td.docmd-diff-sign.is-remove {
+    color: #f87171;
+}
+
+/* 3. Filetree Container */
+.docmd-filetree,
+body.docmd-v2 .docmd-container.docmd-filetree {
+    margin: 1.5rem 0;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 80%, transparent);
+    background-color: color-mix(in srgb, var(--bg-subtle) 65%, var(--bg-color));
+    overflow: hidden;
+    font-family: var(--font-family-mono);
+    font-size: 0.835rem;
+}
+
+.docmd-ft-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+    font-family: var(--font-family-sans);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    background-color: color-mix(in srgb, var(--bg-subtle) 92%, var(--bg-color));
+}
+
+.docmd-ft-list {
+    list-style: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.docmd-ft-root {
+    padding: 0.65rem 0.85rem !important;
+}
+
+.docmd-ft-item > .docmd-ft-list {
+    margin-top: 3px !important;
+    margin-inline-start: 0.55rem !important;
+    padding-inline-start: 0.95rem !important;
+    border-inline-start: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+
+.docmd-ft-item {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.docmd-ft-row {
+    display: flex;
+    align-items: center;
+    gap: 0.48rem;
+    padding: 0.22rem 0.45rem;
+    border-radius: 6px;
+    line-height: 1.45;
+}
+
+.docmd-ft-item.is-highlighted > .docmd-ft-row {
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    color: var(--accent-color);
+    font-weight: 600;
+}
+
+.docmd-ft-icon {
+    flex-shrink: 0;
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.docmd-ft-icon.is-folder {
+    color: var(--accent-color);
+    opacity: 0.9;
+}
+
+.docmd-ft-item.is-dir > .docmd-ft-row > .docmd-ft-name {
+    color: var(--text-heading);
+    font-weight: 560;
+}
+
+.docmd-ft-item.is-highlighted > .docmd-ft-row > .docmd-ft-name,
+.docmd-ft-item.is-highlighted > .docmd-ft-row > .docmd-ft-icon {
+    color: var(--accent-color);
+}
+
+.docmd-ft-item.is-placeholder > .docmd-ft-row {
+    color: var(--text-muted);
+    font-style: italic;
+    font-family: var(--font-family-sans);
+    font-size: 0.78rem;
+}
+
+.docmd-ft-comment {
+    margin-inline-start: auto;
+    padding-inline-start: 1rem;
+    font-family: var(--font-family-sans);
+    font-size: 0.78rem;
+    font-weight: 420;
+    color: var(--text-muted);
+}
+
+/* 4. Param / Field / Response-Field Container (Borderless Tonal Surfaces) */
+.docmd-param,
+body.docmd-v2 .docmd-container.docmd-param {
+    margin: 0.7rem 0;
+    padding: 0.95rem 1.15rem;
+    border: none;
+    border-radius: 12px;
+    background-color: var(--surface-subtle, var(--bg-subtle));
+}
+
+.docmd-param:first-of-type,
+body.docmd-v2 .docmd-container.docmd-param:first-of-type {
+    border-top: none;
+}
+
+.docmd-param-body .docmd-param,
+body.docmd-v2 .docmd-param-body .docmd-container.docmd-param {
+    margin: 0.65rem 0 0;
+    padding: 0.8rem 1rem;
+    border: none;
+    border-inline-start: 2.5px solid color-mix(in srgb, var(--accent-color) 35%, transparent);
+    border-radius: 10px;
+    background-color: var(--bg-color);
+}
+
+.docmd-param-body .docmd-param .docmd-param-body .docmd-param,
+body.docmd-v2 .docmd-param-body .docmd-param .docmd-param-body .docmd-container.docmd-param {
+    background-color: var(--surface-subtle, var(--bg-subtle));
+}
+
+.docmd-param-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.55rem;
+    margin-bottom: 0.4rem;
+}
+
+.docmd-param-name {
+    font-family: var(--font-family-mono);
+    font-size: 0.875rem;
+    font-weight: 650;
+    color: var(--text-heading) !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+.docmd-param-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.docmd-param-type,
+.docmd-param-in,
+.docmd-param-badge,
+.docmd-param-default {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.73rem;
+    line-height: 1.25;
+    padding: 0.14rem 0.48rem;
+    border-radius: 6px;
+}
+
+.docmd-param-type {
+    font-family: var(--font-family-mono);
+    font-weight: 540;
+    color: var(--text-muted);
+    background-color: color-mix(in srgb, var(--text-heading) 6%, transparent);
+}
+
+.docmd-param-in {
+    font-family: var(--font-family-mono);
+    color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+}
+
+.docmd-param-badge.is-required {
+    font-weight: 600;
+    color: #dc2626;
+    background-color: rgba(220, 38, 38, 0.1);
+}
+
+[data-theme="dark"] .docmd-param-badge.is-required {
+    color: #fca5a5;
+    background-color: rgba(248, 113, 113, 0.16);
+}
+
+.docmd-param-badge.is-optional {
+    color: var(--text-muted);
+    background-color: color-mix(in srgb, var(--text-heading) 5%, transparent);
+}
+
+.docmd-param-badge.is-deprecated {
+    font-weight: 600;
+    color: #b45309;
+    background-color: rgba(245, 158, 11, 0.14);
+}
+
+[data-theme="dark"] .docmd-param-badge.is-deprecated {
+    color: #fcd34d;
+}
+
+.docmd-param-default {
+    color: var(--text-muted);
+    background-color: color-mix(in srgb, var(--text-heading) 4%, transparent);
+}
+
+.docmd-param-default code {
+    font-size: 0.72rem;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+}
+
+.docmd-param-body {
+    font-size: 0.92rem;
+    color: var(--text-color);
+}
+
+.docmd-param-body > p:first-child {
+    margin-top: 0;
+}
+
+.docmd-param-body > p:last-child {
+    margin-bottom: 0;
+}
+
+/* 5. Accordion Group / Collapsible Group */
+.docmd-accordion-group {
+    margin: 1.5rem 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    overflow: hidden;
+    background-color: var(--bg-color);
+}
+
+.docmd-accordion-group > details.collapsible {
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.docmd-accordion-group > details.collapsible + details.collapsible {
+    border-top: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent) !important;
+}
+
+/* 6. Color Palette Blocks (::: color / ::: colors) */
+.docmd-colors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+    gap: 0.85rem;
+    margin: 1.5rem 0;
+}
+
+.docmd-color-card {
+    appearance: none;
+    display: flex;
+    flex-direction: column;
+    text-align: start;
+    padding: 0;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 85%, transparent);
+    background-color: var(--bg-color);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.docmd-color-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.docmd-color-chip {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    height: 76px;
+    padding: 0.5rem 0.65rem;
+    width: 100%;
+    position: relative;
+}
+
+.docmd-color-copy-hint {
+    font-family: var(--font-family-sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.16rem 0.5rem;
+    border-radius: 999px;
+    opacity: 0;
+    transform: translateY(2px);
+    transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.docmd-color-chip.tone-light .docmd-color-copy-hint {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.docmd-color-chip.tone-dark .docmd-color-copy-hint {
+    background: rgba(15, 23, 42, 0.14);
+    color: #0f172a;
+}
+
+.docmd-color-card:hover .docmd-color-copy-hint,
+.docmd-color-card.is-copied .docmd-color-copy-hint {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.docmd-color-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.65rem 0.75rem 0.75rem;
+}
+
+.docmd-color-name {
+    font-family: var(--font-family-sans);
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-heading);
+}
+
+.docmd-color-values {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+}
+
+.docmd-color-hex {
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted) !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+}
+
+.docmd-color-rgb {
+    font-family: var(--font-family-mono);
+    font-size: 0.69rem;
+    color: var(--text-muted);
+    opacity: 0.72;
+}
+
+.docmd-color-note {
+    font-family: var(--font-family-sans);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.35;
+    margin-top: 0.15rem;
+}
+
+/* Compact horizontal pill layout */
+.docmd-colors.is-compact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+.docmd-colors.is-compact .docmd-color-card {
+    flex-direction: row;
+    align-items: center;
+    padding: 0.4rem 0.75rem 0.4rem 0.45rem;
+    gap: 0.6rem;
+    border-radius: 10px;
+}
+
+.docmd-colors.is-compact .docmd-color-chip {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    padding: 0;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.docmd-colors.is-compact .docmd-color-copy-hint {
+    display: none;
+}
+
+.docmd-colors.is-compact .docmd-color-info {
+    padding: 0;
+    gap: 0.08rem;
+}
+
+.docmd-colors.is-compact .docmd-color-values {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.docmd-colors.is-compact .docmd-color-rgb,
+.docmd-colors.is-compact .docmd-color-note {
+    display: none;
+}
+
+.docmd-colors.is-compact .docmd-color-card.is-copied {
+    border-color: var(--accent-color);
+}
+
+/* 7. Preview Tile (Edge-to-Edge Melt Media + Faded Dot-Grid Icon Centerpiece) */
+.docmd-tile,
+body.docmd-v2 .docmd-container.docmd-tile {
+    --tile-bg: var(--surface-subtle, var(--bg-subtle));
+    display: flex;
+    flex-direction: column;
+    margin: 1.25rem 0;
+    padding: 0 !important;
+    border-radius: 14px;
+    border: 1px solid color-mix(in srgb, var(--text-heading) 7.5%, transparent);
+    background-color: var(--tile-bg);
+    color: inherit;
+    text-decoration: none !important;
+    overflow: hidden;
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.grids .docmd-tile,
+.grid-item > .docmd-tile,
+.docmd-blogs-grid .docmd-tile,
+body.docmd-v2 .grids .docmd-container.docmd-tile,
+body.docmd-v2 .grid-item > .docmd-container.docmd-tile,
+body.docmd-v2 .docmd-blogs-grid .docmd-container.docmd-tile {
+    margin: 0;
+    height: 100%;
+}
+
+.docmd-tile.has-link:hover,
+body.docmd-v2 .docmd-container.docmd-tile.has-link:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 42%, transparent);
+    background-color: color-mix(in srgb, var(--accent-color) 3%, var(--tile-bg));
+}
+
+/* Cover image centerpiece melting seamlessly into the lower body */
+.docmd-tile-media {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 156px;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background-color: var(--tile-bg);
+}
+
+.docmd-tile-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+        to bottom,
+        transparent 38%,
+        color-mix(in srgb, var(--tile-bg) 78%, transparent) 80%,
+        var(--tile-bg) 100%
+    );
+}
+
+.docmd-tile-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Icon centerpiece with faded dot-grid background (scales symmetrically with media tiles) */
+.docmd-tile-stage {
+    position: relative;
+    width: 100%;
+    flex: 1 1 auto;
+    min-height: 124px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem 1.25rem 1rem;
+    overflow: hidden;
+}
+
+.docmd-tile-stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(color-mix(in srgb, var(--text-heading) 16%, transparent) 1px, transparent 1px);
+    background-size: 16px 16px;
+    mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, rgba(0, 0, 0, 0.85) 20%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 75% at 50% 45%, rgba(0, 0, 0, 0.85) 20%, transparent 100%);
+}
+
+.docmd-tile-stage .docmd-tile-icon {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, var(--bg-color));
+    border: 1px solid color-mix(in srgb, var(--accent-color) 18%, transparent);
+    color: var(--accent-color);
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.docmd-tile.has-link:hover .docmd-tile-stage .docmd-tile-icon {
+    background-color: color-mix(in srgb, var(--accent-color) 16%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--accent-color) 34%, transparent);
+}
+
+.docmd-tile-stage .docmd-tile-icon svg {
+    width: 24px;
+    height: 24px;
+}
+
+.docmd-tile-icon.is-inline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    color: var(--accent-color);
+    flex-shrink: 0;
+}
+
+.docmd-tile-icon.is-inline svg {
+    width: 16px;
+    height: 16px;
+}
+
+.docmd-tile-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    margin-top: auto;
+    padding: 0.9rem 1.25rem 1.2rem;
+    gap: 0.45rem;
+}
+
+.docmd-tile:not(.has-media):not(.has-icon) .docmd-tile-body {
+    flex: 1 1 auto;
+    margin-top: 0;
+    padding-top: 1.2rem;
+}
+
+.docmd-tile-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.docmd-tile-titles {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.docmd-tile-title {
+    font-size: 1rem;
+    font-weight: 630;
+    color: var(--text-heading);
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.docmd-tile-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+    color: var(--accent-color);
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    flex-shrink: 0;
+}
+
+.docmd-tile-desc {
+    font-size: 0.89rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+}
+
+.docmd-tile-desc > p:first-child {
+    margin-top: 0;
+}
+
+.docmd-tile-desc > p:last-child {
+    margin-bottom: 0;
+}
+
+.docmd-tile-footer {
+    margin-top: auto;
+    padding-top: 0.45rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 560;
+    color: var(--accent-color);
+}
+
+.docmd-tile-arrow {
+    transition: transform 150ms ease;
+}
+
+.docmd-tile.has-link:hover .docmd-tile-arrow {
+    transform: translateX(3px);
+}

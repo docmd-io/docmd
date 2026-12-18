@@ -249,6 +249,8 @@ async function build(outputPath?: string) {
         };
 
         await copy(path.join(ui.getAssetsDir(), 'css/docmd-main.css'), 'docmd-main.css');
+        await copy(path.join(ui.getAssetsDir(), 'css/docmd-containers.css'), 'docmd-containers.css');
+        await copy(path.join(ui.getAssetsDir(), 'css/docmd-blog.css'), 'docmd-blog.css');
         await copy(path.join(ui.getAssetsDir(), 'css/docmd-palettes.css'), 'docmd-palettes.css');
         await copy(path.join(ui.getAssetsDir(), 'css/docmd-highlight-light.css'), 'docmd-highlight-light.css');
         await copy(path.join(ui.getAssetsDir(), 'css/docmd-highlight-dark.css'), 'docmd-highlight-dark.css');

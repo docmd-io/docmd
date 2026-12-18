@@ -54,10 +54,16 @@
   <!-- 4. CORE CSS -->
   <% if (frontmatter.components?.css !== false) { %>
     <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-main.css?v=<%= buildHash %>">
+    <% if (content && /docmd-(?:code-group|diff|filetree|param|accordion|color|tile)/.test(String(content))) { %>
+    <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-containers.css?v=<%= buildHash %>">
+    <% } %>
+    <% if (content && String(content).includes('docmd-blogs')) { %>
+    <link rel="stylesheet" href="<%= relativePathToRoot %>assets/css/docmd-blog.css?v=<%= buildHash %>">
+    <% } %>
 
     <!-- 5. HIGHLIGHT CSS (Toggle Strategy) -->
     <% if (frontmatter.components?.highlight !== false) { 
-      const isDarkDefault = defaultMode === ' dark'; %>
+      const isDarkDefault = defaultMode === 'dark'; %>
       <link rel="stylesheet"
         href="<%= relativePathToRoot %>assets/css/docmd-highlight-light.css?v=<%= buildHash %>"
         id="hljs-light" <%=isDarkDefault ? 'disabled' : '' %>>

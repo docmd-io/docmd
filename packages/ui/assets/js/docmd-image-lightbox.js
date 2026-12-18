@@ -16,7 +16,9 @@
  * A simple lightbox implementation for gallery images
  */
 
-document.addEventListener('DOMContentLoaded', function () {
+function initDocmdLightbox() {
+  if (window.__DOCMD_LIGHTBOX_INIT__) return;
+  window.__DOCMD_LIGHTBOX_INIT__ = true;
   // Create lightbox elements
   const lightbox = document.createElement('div');
   lightbox.className = 'docmd-lightbox';
@@ -115,4 +117,10 @@ document.addEventListener('DOMContentLoaded', function () {
     lightbox.style.display = 'none';
     document.body.style.overflow = ''; // Restore scrolling
   }
-}); 
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initDocmdLightbox, { once: true });
+} else {
+  initDocmdLightbox();
+}

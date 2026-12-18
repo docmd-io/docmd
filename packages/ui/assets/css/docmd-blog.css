@@ -1,0 +1,737 @@
+/**
+ * --------------------------------------------------------------------
+ * docmd : Article, Landing & Blog Layout Styles
+ * Loaded on demand when a page uses these components/layouts.
+ * @license MIT
+ * --------------------------------------------------------------------
+ */
+
+/* ==========================================================================
+   v0.11 — Unified Layouts (Article / Blog 3-Column Editorial Shell & Landing)
+   ========================================================================== */
+
+body.docmd-v2.layout-article .docmd-main-shell,
+body.docmd-v2.layout-landing .docmd-main-shell {
+    margin-inline-start: 0;
+}
+
+body.docmd-v2.layout-article .docmd-shell {
+    display: flex;
+    align-items: flex-start;
+    max-width: 1440px;
+    margin-inline: auto;
+}
+
+/* Left borderless sticky blog-post rail (replaces docs sidebar cleanly) */
+body.docmd-v2 .docmd-article-rail {
+    width: 248px;
+    flex-shrink: 0;
+    position: sticky;
+    top: calc(var(--docmd-topbar-h, 58px) + var(--docmd-banner-visible, 0px));
+    max-height: calc(100vh - var(--docmd-topbar-h, 58px) - var(--docmd-banner-visible, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 1.85rem 1rem 3rem 1.6rem;
+    background: transparent;
+    border: none;
+}
+
+body.docmd-v2 .docmd-article-rail-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-top: 0.65rem;
+    font-size: 0.8rem;
+    font-weight: 550;
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-more svg {
+    width: 13px;
+    height: 13px;
+}
+
+body.docmd-v2 .docmd-article-rail-more:hover {
+    text-decoration: underline;
+}
+
+body.docmd-v2 .docmd-article-rail-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+body.docmd-v2 .docmd-article-rail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    margin-bottom: 1.35rem;
+    font-size: 0.84rem;
+    font-weight: 560;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-back:hover {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-back svg {
+    width: 15px;
+    height: 15px;
+    transition: transform 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-back:hover svg {
+    transform: translateX(-2px);
+}
+
+body.docmd-v2 .docmd-article-rail-heading {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 0.78;
+    margin-bottom: 0.5rem;
+}
+
+body.docmd-v2 .docmd-article-rail-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+body.docmd-v2 .docmd-article-rail-link {
+    display: block;
+    padding: 0.36rem 0.55rem;
+    margin-inline-start: -0.55rem;
+    border-radius: 7px;
+    font-size: 0.845rem;
+    line-height: 1.42;
+    font-weight: 450;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease, background-color 140ms ease;
+}
+
+body.docmd-v2 .docmd-article-rail-link:hover {
+    color: var(--text-heading);
+    background-color: color-mix(in srgb, var(--text-heading) 4%, transparent);
+    text-decoration: none;
+}
+
+body.docmd-v2 .docmd-article-rail-link.is-active {
+    color: var(--accent-color);
+    font-weight: 600;
+    background-color: color-mix(in srgb, var(--accent-color) 8%, transparent);
+}
+
+body.docmd-v2.layout-article .content-layout {
+    display: flex !important;
+    flex-direction: row;
+    justify-content: center;
+    align-items: stretch;
+    gap: 2.25rem;
+}
+
+body.docmd-v2.layout-article .main-content {
+    max-width: 860px;
+    width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+    padding-top: 1.75rem;
+}
+
+body.docmd-v2.layout-article .docmd-breadcrumbs-row.is-article-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.15rem;
+}
+
+body.docmd-v2.layout-article .docmd-article-bar-left {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    min-width: 0;
+}
+
+body.docmd-v2.layout-article .docmd-article-bar-left .docmd-article-tags {
+    margin-bottom: 0;
+}
+
+body.docmd-v2.layout-article .docmd-breadcrumbs-row.is-article-bar .docmd-page-actions {
+    margin-inline-start: auto;
+}
+
+body.docmd-v2.layout-article .docmd-article-back-inline {
+    margin-bottom: 0;
+}
+
+body.docmd-v2.layout-article .docmd-article-back-inline.is-mobile-only {
+    display: none;
+}
+
+/* Right sticky Share rail — centered inside former TOC column width, aligned with Copy/Export pills */
+body.docmd-v2 .docmd-article-share-rail {
+    width: 220px;
+    flex-shrink: 0;
+    padding-top: 1.75rem;
+    align-self: stretch;
+    display: flex;
+    justify-content: center;
+}
+
+body.docmd-v2 .docmd-article-share-sticky {
+    position: sticky;
+    top: calc(var(--docmd-topbar-h, 58px) + var(--docmd-banner-visible, 0px) + 1.75rem);
+    align-self: flex-start;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+/* Full-width centered footer wrapper on article pages (matches Blog index width) */
+body.docmd-v2 .docmd-article-footer-wrap {
+    max-width: 1140px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 0 1.5rem 2.25rem;
+    box-sizing: border-box;
+}
+
+/* Hide floating center AI bar on Blog / Article / Landing pages (use Ask AI -> Ask docmd Assistant or Cmd+I) */
+body.docmd-v2.layout-article #docmd-ai-bar-wrap:not(.docmd-ai-bar-docked),
+body.docmd-v2.layout-landing #docmd-ai-bar-wrap:not(.docmd-ai-bar-docked) {
+    display: none !important;
+}
+
+body.docmd-v2 .docmd-share-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    opacity: 0.72;
+}
+
+body.docmd-v2 .docmd-share-buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.42rem;
+}
+
+body.docmd-v2 .docmd-share-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: none;
+    background-color: color-mix(in srgb, var(--text-heading) 4.8%, transparent);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+body.docmd-v2 .docmd-share-btn svg {
+    width: 15px;
+    height: 15px;
+}
+
+body.docmd-v2 .docmd-share-btn:hover {
+    background-color: color-mix(in srgb, var(--accent-color) 12%, transparent);
+    color: var(--accent-color);
+    transform: translateY(-1px);
+}
+
+body.docmd-v2 .docmd-share-btn.is-copied {
+    background-color: rgba(16, 185, 129, 0.15);
+    color: #059669;
+}
+
+[data-theme="dark"] body.docmd-v2 .docmd-share-btn.is-copied {
+    color: #34d399;
+}
+
+@media (max-width: 1240px) {
+    body.docmd-v2 .docmd-article-rail {
+        display: none;
+    }
+
+    body.docmd-v2.layout-article .docmd-article-back-inline.is-mobile-only {
+        display: inline-flex;
+    }
+
+    body.docmd-v2.layout-article .content-layout {
+        flex-direction: column !important;
+        align-items: stretch;
+        gap: 0;
+    }
+
+    body.docmd-v2.layout-article .docmd-article-share-rail {
+        width: 100%;
+        max-width: 860px;
+        margin: 0 auto 1.25rem;
+        padding: 0 1.25rem;
+        justify-content: flex-start;
+    }
+
+    body.docmd-v2 .docmd-article-share-sticky {
+        position: static;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 0.75rem;
+    }
+
+    body.docmd-v2 .docmd-share-buttons {
+        flex-direction: row;
+        flex-wrap: wrap;
+    }
+}
+
+body.docmd-v2.layout-landing .content-layout {
+    justify-content: center;
+}
+
+body.docmd-v2.layout-landing .main-content {
+    max-width: 1140px;
+    width: 100%;
+    margin-inline: auto;
+    padding-top: 1.75rem;
+}
+
+.docmd-article-header {
+    margin-bottom: 2.25rem;
+}
+
+.docmd-article-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.84rem;
+    font-weight: 550;
+    color: var(--text-muted);
+    text-decoration: none;
+    transition: color 140ms ease, transform 140ms ease;
+}
+
+.docmd-article-back:hover {
+    color: var(--accent-color);
+    text-decoration: none;
+}
+
+.docmd-article-back svg {
+    width: 15px;
+    height: 15px;
+    transition: transform 140ms ease;
+}
+
+.docmd-article-back:hover svg {
+    transform: translateX(-2px);
+}
+
+.docmd-article-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.85rem;
+}
+
+.docmd-article-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 550;
+    letter-spacing: 0.01em;
+    background-color: color-mix(in srgb, var(--accent-color) 11%, transparent);
+    color: var(--accent-color);
+}
+
+.docmd-article-title {
+    margin: 0 0 0.75rem !important;
+    font-size: clamp(1.85rem, 3.6vw, 2.5rem) !important;
+    font-weight: 700 !important;
+    line-height: 1.18 !important;
+    letter-spacing: -0.025em !important;
+    color: var(--text-heading);
+}
+
+.docmd-article-lead {
+    margin: 0 0 1.25rem;
+    font-size: 1.08rem;
+    line-height: 1.62;
+    color: var(--text-muted);
+}
+
+.docmd-article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+
+.docmd-article-author strong {
+    color: var(--text-heading);
+    font-weight: 600;
+}
+
+.docmd-article-role {
+    color: var(--text-muted);
+}
+
+.docmd-article-sep {
+    opacity: 0.55;
+}
+
+.docmd-article-cover {
+    margin: 1.5rem 0 0;
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: var(--bg-subtle);
+    border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+}
+
+.docmd-article-cover img {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: cover;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   v0.11 — ::: blogs / ::: articles Dynamic Collection Container
+   ========================================================================== */
+
+body.docmd-v2 .docmd-container.docmd-blogs,
+.docmd-container.docmd-blogs {
+    padding: 0 0 1.5rem !important;
+    margin: 1.75rem 0 2.5rem;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.docmd-blogs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 1.25rem;
+}
+
+.docmd-blogs-tag-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0.34rem 0.78rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 90%, transparent);
+    background-color: var(--bg-color);
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.docmd-blogs-tag-btn:hover {
+    border-color: color-mix(in srgb, var(--accent-color) 40%, var(--border-color));
+    color: var(--text-heading);
+}
+
+.docmd-blogs-tag-btn.is-active {
+    background-color: color-mix(in srgb, var(--accent-color) 12%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--accent-color) 45%, transparent);
+    color: var(--accent-color);
+    font-weight: 600;
+}
+
+.docmd-blogs-tag-count {
+    font-size: 0.72rem;
+    opacity: 0.72;
+}
+
+.docmd-blogs-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.15rem;
+}
+
+.docmd-blogs-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+    .docmd-blogs-grid.cols-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .docmd-blogs-grid,
+    .docmd-blogs-grid.cols-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.docmd-blog-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none !important;
+    height: 100%;
+}
+
+.docmd-blog-card[hidden],
+.docmd-blog-row[hidden] {
+    display: none !important;
+}
+
+.docmd-blog-card .docmd-tile-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.docmd-blog-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.5rem;
+}
+
+.docmd-blog-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 550;
+    background-color: color-mix(in srgb, var(--accent-color) 10%, transparent);
+    color: var(--accent-color);
+}
+
+.docmd-blog-excerpt {
+    margin: 0.45rem 0 0 !important;
+    font-size: 0.87rem;
+    line-height: 1.55;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.docmd-blog-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.9rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.docmd-blog-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.docmd-blog-sep {
+    opacity: 0.5;
+}
+
+.docmd-blog-read-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 550;
+    color: var(--accent-color);
+    white-space: nowrap;
+}
+
+.docmd-blog-card:hover .docmd-blog-read-link .docmd-tile-arrow {
+    transform: translateX(3px);
+}
+
+/* List view */
+.docmd-blogs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    margin: 1.25rem 0 1.75rem;
+    padding: 0;
+    border-top: none;
+}
+
+.docmd-blog-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.35rem;
+    padding: 1.2rem 1.35rem;
+    border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+    border-radius: 13px;
+    background-color: var(--bg-color);
+    text-decoration: none !important;
+    transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.docmd-blog-row:hover {
+    background-color: color-mix(in srgb, var(--accent-color) 3.5%, var(--bg-color));
+    border-color: color-mix(in srgb, var(--accent-color) 32%, var(--border-color));
+}
+
+.docmd-blog-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.docmd-blog-row-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.docmd-blog-row-head .docmd-blog-tags {
+    margin-bottom: 0;
+}
+
+.docmd-blog-title {
+    font-size: 1.02rem;
+    font-weight: 620;
+    color: var(--text-heading);
+    line-height: 1.35;
+}
+
+.docmd-blog-row:hover .docmd-blog-title {
+    color: var(--accent-color);
+}
+
+.docmd-blog-row-arrow {
+    color: var(--text-muted);
+    flex-shrink: 0;
+    transition: transform 150ms ease, color 150ms ease;
+}
+
+.docmd-blog-row:hover .docmd-blog-row-arrow {
+    color: var(--accent-color);
+    transform: translateX(3px);
+}
+
+/* Pagination */
+.docmd-blogs-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 2rem 0 1rem;
+    padding-top: 0.5rem;
+}
+
+.docmd-blogs-pagination[hidden] {
+    display: none;
+}
+
+.docmd-blogs-page-nums,
+.docmd-blogs-pages {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.docmd-blogs-page-btn,
+.docmd-blogs-page-nav {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 0.8rem;
+    border-radius: 9px;
+    border: 1px solid color-mix(in srgb, var(--border-color) 90%, transparent);
+    background-color: var(--bg-color);
+    color: var(--text-muted);
+    font-family: var(--font-family-sans);
+    font-size: 0.82rem;
+    font-weight: 560;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.docmd-blogs-page-nav {
+    padding: 0 0.95rem;
+}
+
+.docmd-blogs-page-btn:hover:not(:disabled),
+.docmd-blogs-page-nav:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
+    background-color: color-mix(in srgb, var(--accent-color) 6%, var(--bg-color));
+    color: var(--text-heading);
+}
+
+.docmd-blogs-page-btn.is-active {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: #fff;
+}
+
+:root[data-theme="dark"] .docmd-blogs-page-btn.is-active {
+    color: #08111d;
+}
+
+.docmd-blogs-page-btn:disabled,
+.docmd-blogs-page-nav:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.docmd-blogs-empty {
+    margin: 0;
+    padding: 2rem 1.25rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--text-heading) 3%, transparent);
+}
+

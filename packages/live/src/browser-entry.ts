@@ -357,6 +357,8 @@ async function compile(markdown: string, config: any = {}) {
         };
     </script>
     <link rel="stylesheet" href="${assetsRoot}/css/docmd-main.css?v=live">
+    <link rel="stylesheet" href="${assetsRoot}/css/docmd-containers.css?v=live">
+    <link rel="stylesheet" href="${assetsRoot}/css/docmd-blog.css?v=live">
     <link rel="stylesheet" href="${assetsRoot}/css/docmd-palettes.css?v=live">
     <link id="hljs-light" rel="stylesheet" href="${assetsRoot}/css/docmd-highlight-light.css?v=live"${appearance === 'dark' ? ' disabled' : ''}>
     <link id="hljs-dark" rel="stylesheet" href="${assetsRoot}/css/docmd-highlight-dark.css?v=live"${appearance === 'light' ? ' disabled' : ''}>
