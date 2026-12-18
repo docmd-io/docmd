@@ -53,7 +53,7 @@ export default [
     }
   },
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/site/**', 'temp-*/**', '**/public/**', 'packages/plugins/threads/src/client/vendor/**']
+    ignores: ['**/dist/**', '**/node_modules/**', '**/site/**', '**/.docmd/**', 'temp-*/**', '**/public/**', 'packages/plugins/threads/src/client/vendor/**']
   },
   {
     // docmd-specific ESLint rules (path-injection, XSS, ReDoS, secrets & workflow checks live in lite-audit).
