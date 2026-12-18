@@ -4924,10 +4924,42 @@ body.layout-landing .footer-content {
 .docmd-blogs-grid .docmd-tile { margin: 0 !important; }
 .docmd-container.docmd-blogs { padding-bottom: 1.5rem !important; }
 .git-commit-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+.version-icon, .language-icon, .project-icon { width: 14px; height: 14px; flex-shrink: 0; }
+.version-chevron, .language-chevron, .project-chevron { flex-shrink: 0; }
 .sidebar-top-group .sidebar-version-wrapper,
 .sidebar-top-group .sidebar-language-wrapper,
 .sidebar-bottom-group .sidebar-version-wrapper,
 .sidebar-bottom-group .sidebar-language-wrapper { flex: 1 1 0; min-width: 72px; }
+.sidebar-top-group .is-auto-compact,
+.sidebar-bottom-group .is-auto-compact { flex: 0 0 auto !important; min-width: 0 !important; width: auto !important; }
+.sidebar-top-group .is-auto-compact .version-dropdown-toggle,
+.sidebar-top-group .is-auto-compact .language-switcher-toggle,
+.sidebar-top-group .is-auto-compact .project-switcher-toggle,
+.sidebar-bottom-group .is-auto-compact .version-dropdown-toggle,
+.sidebar-bottom-group .is-auto-compact .language-switcher-toggle,
+.sidebar-bottom-group .is-auto-compact .project-switcher-toggle { width: 32px; padding: 0; justify-content: center; gap: 0; }
+.sidebar-top-group .is-auto-compact .version-label,
+.sidebar-top-group .is-auto-compact .language-label,
+.sidebar-top-group .is-auto-compact .project-label,
+.sidebar-top-group .is-auto-compact .switcher-tag,
+.sidebar-top-group .is-auto-compact .version-chevron,
+.sidebar-top-group .is-auto-compact .language-chevron,
+.sidebar-top-group .is-auto-compact .project-chevron,
+.sidebar-bottom-group .is-auto-compact .version-label,
+.sidebar-bottom-group .is-auto-compact .language-label,
+.sidebar-bottom-group .is-auto-compact .project-label,
+.sidebar-bottom-group .is-auto-compact .switcher-tag,
+.sidebar-bottom-group .is-auto-compact .version-chevron,
+.sidebar-bottom-group .is-auto-compact .language-chevron,
+.sidebar-bottom-group .is-auto-compact .project-chevron { display: none; }
+.sidebar-top-group .is-auto-compact .version-dropdown-menu,
+.sidebar-top-group .is-auto-compact .language-switcher-menu,
+.sidebar-top-group .is-auto-compact .project-switcher-menu,
+.sidebar-bottom-group .is-auto-compact .version-dropdown-menu,
+.sidebar-bottom-group .is-auto-compact .language-switcher-menu,
+.sidebar-bottom-group .is-auto-compact .project-switcher-menu { min-width: 152px; inset-inline-start: auto; inset-inline-end: 0; }
+.sidebar-top-group .is-auto-stacked,
+.sidebar-bottom-group .is-auto-stacked { flex: 1 0 100% !important; width: 100%; min-width: 0; }
 
 body.layout-article .content-layout { display: flex; flex-direction: row; justify-content: center; align-items: flex-start; gap: 2rem; max-width: 1380px; margin-inline: auto; }
 body.layout-article .main-content { max-width: 840px; flex: 1 1 840px; width: 100%; min-width: 0; margin-inline: 0; }

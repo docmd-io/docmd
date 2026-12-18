@@ -1988,6 +1988,7 @@
               if (oldTopbarLeft && newTopbarLeft) {
                 oldTopbarLeft.replaceChildren(...Array.from(newTopbarLeft.childNodes));
                 initTopbarMenubarOverflow();
+                initSwitcherAutoCompact();
               }
               didFullShellSwap = true;
             } else if (oldSummerShell && newSummerShell) {
@@ -2710,6 +2711,7 @@
     initBanner();
     initCookieConsent();
     initTopbarMenubarOverflow();
+    initSwitcherAutoCompact();
     initializeFocusMode();
     initializeKeyboardShortcuts();
 
@@ -2902,4 +2904,105 @@ function initTopbarMenubarOverflow() {
   }
 
   syncFadeState();
+}
+
+// ---------------------------------------------------------------------------
+// Self-aware sidebar switcher auto-compact (v0.11)
+// When sibling switchers (version, language, project) share a sidebar row and
+// any label overflows (e.g. a version pill carrying a `beta` tag), progressively
+// compact the language switcher (then version, if project is still cramped) to
+// a crisp icon-only trigger. Falls back to stacked full-width rows only if a
+// label would still truncate.
+// ---------------------------------------------------------------------------
+function initSwitcherAutoCompact() {
+  if (initSwitcherAutoCompact._ro) {
+    try { initSwitcherAutoCompact._ro.disconnect(); } catch { /* ignore */ }
+    initSwitcherAutoCompact._ro = null;
+  }
+  const groups = Array.from(document.querySelectorAll('.sidebar-top-group, .sidebar-bottom-group'));
+  if (groups.length === 0) return;
+
+  const WRAPPER_SEL = ':scope > .sidebar-version-wrapper, :scope > .sidebar-language-wrapper, :scope > .sidebar-project-switcher-wrapper';
+
+  function isCramped(wrapper) {
+    if (wrapper.classList.contains('is-auto-compact')) return false;
+    const toggle = wrapper.querySelector('button[class$="-toggle"]');
+    if (!toggle || toggle.offsetWidth === 0) return false;
+    const label = toggle.querySelector('.version-label, .language-label, .project-label');
+    if (label && label.scrollWidth > label.clientWidth + 1) return true;
+    return toggle.scrollWidth > toggle.clientWidth + 1;
+  }
+
+  function setCompact(wrapper, on) {
+    wrapper.classList.toggle('is-auto-compact', on);
+    const toggle = wrapper.querySelector('button[class$="-toggle"]');
+    if (!toggle) return;
+    if (on) {
+      if (!toggle.getAttribute('title')) {
+        const label = toggle.querySelector('.version-label, .language-label, .project-label');
+        const tag = toggle.querySelector('.switcher-tag');
+        const parts = [label?.textContent?.trim(), tag?.textContent?.trim()].filter(Boolean);
+        if (parts.length) {
+          toggle.setAttribute('title', parts.join(' · '));
+          toggle.setAttribute('data-auto-title', '1');
+        }
+      }
+    } else if (toggle.getAttribute('data-auto-title') === '1') {
+      toggle.removeAttribute('title');
+      toggle.removeAttribute('data-auto-title');
+    }
+  }
+
+  let _raf = 0;
+  function syncAll() {
+    if (_raf) return;
+    _raf = requestAnimationFrame(() => {
+      _raf = 0;
+      for (const group of groups) {
+        if (!group.isConnected || group.offsetWidth === 0) continue;
+        const wrappers = Array.from(group.querySelectorAll(WRAPPER_SEL)).filter((w) => w.offsetParent !== null);
+        for (const w of wrappers) {
+          setCompact(w, false);
+          w.classList.remove('is-auto-stacked');
+        }
+        if (wrappers.length < 2) continue;
+        if (!wrappers.some(isCramped)) continue;
+
+        const lang = wrappers.find((w) => w.classList.contains('sidebar-language-wrapper'));
+        const ver = wrappers.find((w) => w.classList.contains('sidebar-version-wrapper'));
+        const proj = wrappers.find((w) => w.classList.contains('sidebar-project-switcher-wrapper'));
+
+        // Step 1: Compact language switcher first (globe icon is universally clear)
+        if (lang && wrappers.some(isCramped)) {
+          setCompact(lang, true);
+        }
+
+        // Step 2: If project switcher is present and still cramped, compact version too
+        if (proj && ver && isCramped(proj)) {
+          setCompact(ver, true);
+        }
+
+        // Step 3: If any non-compact switcher still truncates, stack them full-width cleanly
+        if (wrappers.some(isCramped)) {
+          for (const w of wrappers) {
+            setCompact(w, false);
+            w.classList.add('is-auto-stacked');
+          }
+        }
+      }
+    });
+  }
+
+  if (typeof window.ResizeObserver === 'function') {
+    initSwitcherAutoCompact._ro = new window.ResizeObserver(syncAll);
+    for (const group of groups) {
+      initSwitcherAutoCompact._ro.observe(group);
+    }
+  } else {
+    window.addEventListener('resize', syncAll, { passive: true });
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(syncAll).catch(() => {});
+  }
+  syncAll();
 }

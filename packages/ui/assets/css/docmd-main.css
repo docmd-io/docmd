@@ -3684,6 +3684,95 @@ body.docmd-v2 .sidebar-bottom-group .language-switcher-toggle:hover {
     background-color: color-mix(in srgb, var(--text-heading) 8%, transparent);
 }
 
+body.docmd-v2 .sidebar-top-group .version-icon,
+body.docmd-v2 .sidebar-top-group .language-icon,
+body.docmd-v2 .sidebar-top-group .project-icon,
+body.docmd-v2 .sidebar-bottom-group .version-icon,
+body.docmd-v2 .sidebar-bottom-group .language-icon,
+body.docmd-v2 .sidebar-bottom-group .project-icon,
+.version-icon,
+.language-icon,
+.project-icon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.version-chevron,
+.language-chevron,
+.project-chevron {
+    flex-shrink: 0;
+}
+
+body.docmd-v2 .sidebar-top-group .sidebar-version-wrapper.is-auto-compact,
+body.docmd-v2 .sidebar-top-group .sidebar-language-wrapper.is-auto-compact,
+body.docmd-v2 .sidebar-top-group .sidebar-project-switcher-wrapper.is-auto-compact,
+body.docmd-v2 .sidebar-bottom-group .sidebar-version-wrapper.is-auto-compact,
+body.docmd-v2 .sidebar-bottom-group .sidebar-language-wrapper.is-auto-compact,
+body.docmd-v2 .sidebar-bottom-group .sidebar-project-switcher-wrapper.is-auto-compact {
+    flex: 0 0 auto;
+    min-width: 0;
+    width: auto;
+}
+
+body.docmd-v2 .sidebar-top-group .is-auto-compact .version-dropdown-toggle,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .language-switcher-toggle,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .project-switcher-toggle,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .version-dropdown-toggle,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .language-switcher-toggle,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .project-switcher-toggle {
+    width: 31px;
+    height: 31px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+}
+
+body.docmd-v2 .sidebar-top-group .is-auto-compact .version-label,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .language-label,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .project-label,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .switcher-tag,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .version-chevron,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .language-chevron,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .project-chevron,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .version-label,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .language-label,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .project-label,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .switcher-tag,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .version-chevron,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .language-chevron,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .project-chevron {
+    display: none;
+}
+
+body.docmd-v2 .sidebar-top-group .is-auto-compact .version-dropdown-menu,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .language-switcher-menu,
+body.docmd-v2 .sidebar-top-group .is-auto-compact .project-switcher-menu,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .version-dropdown-menu,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .language-switcher-menu,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact .project-switcher-menu {
+    min-width: 152px;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
+body.docmd-v2 .sidebar-top-group .is-auto-compact:first-child .version-dropdown-menu,
+body.docmd-v2 .sidebar-top-group .is-auto-compact:first-child .language-switcher-menu,
+body.docmd-v2 .sidebar-top-group .is-auto-compact:first-child .project-switcher-menu,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact:first-child .version-dropdown-menu,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact:first-child .language-switcher-menu,
+body.docmd-v2 .sidebar-bottom-group .is-auto-compact:first-child .project-switcher-menu {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+}
+
+body.docmd-v2 .sidebar-top-group .is-auto-stacked,
+body.docmd-v2 .sidebar-bottom-group .is-auto-stacked {
+    flex: 1 0 100% !important;
+    width: 100%;
+    min-width: 0;
+}
+
 body.docmd-v2 .sidebar-top-group .project-label,
 body.docmd-v2 .sidebar-top-group .version-label,
 body.docmd-v2 .sidebar-top-group .language-label,
