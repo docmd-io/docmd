@@ -475,6 +475,7 @@ export async function resolveBuildAssets(hooks: BuildAssetHooks): Promise<readon
       outputPath: path.join('assets', 'template', path.basename(asset.path)).replace(/\\/g, '/'),
       priority: typeof asset.priority === 'number' ? asset.priority : 10,
       position: asset.position === 'head' || (!asset.position && asset.type === 'css') ? 'head' : 'body',
+      ...(asset.condition ? { condition: asset.condition } : {}),
       provider: { kind: 'template', name: asset._pluginName || 'template' }
     }));
   }

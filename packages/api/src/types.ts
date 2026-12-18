@@ -957,6 +957,8 @@ export interface TemplateAssetHook {
   priority?: number;
   /** Head or body injection. Defaults are `head` for css, `body` for js. */
   position?: AssetPosition;
+  /** Optional per-page loading condition (same contract as `Asset.condition`). */
+  condition?: AssetCondition;
 }
 
 /**
