@@ -586,6 +586,28 @@ function isLikelyAlreadyMinified(content: string): boolean {
 }
 
 /**
+ * Recursively collect emitted asset files inside a build output directory.
+ * Unlike `findFilesRecursive`, this intentionally does NOT apply `.gitignore`
+ * or `config.exclude` because build output folders (e.g. `site/`) are normally
+ * gitignored and would otherwise cause production minification to skip every file.
+ */
+async function walkOutputAssets(dir: string, extensions: string[]): Promise<string[]> {
+  const results: string[] = [];
+  if (!nativeFs.existsSync(dir)) return results;
+  const items = await nativeFs.promises.readdir(dir, { withFileTypes: true });
+  for (const item of items) {
+    if (item.name.startsWith('.') || item.name === 'node_modules') continue;
+    const fullPath = path.join(dir, item.name);
+    if (item.isDirectory()) {
+      results.push(...await walkOutputAssets(fullPath, extensions));
+    } else if (item.isFile() && extensions.includes(path.extname(item.name).toLowerCase())) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
+/**
  * Smart production minifier run AFTER all core, theme, template, plugin, and user
  * assets have been copied into `outputDir`.
  *
@@ -608,16 +630,18 @@ export async function minifyOutputAssets(
 
   const absOutputDir = path.resolve(outputDir);
   const noMinifyPaths = new Set<string>();
+  const forceMinifyPaths = new Set<string>();
   for (const asset of resolvedAssets) {
-    if (asset.kind === 'file' && asset.minify === false) {
-      noMinifyPaths.add(path.resolve(absOutputDir, asset.outputPath));
+    if (asset.kind === 'file') {
+      if (asset.minify === false) noMinifyPaths.add(path.resolve(absOutputDir, asset.outputPath));
+      else if (asset.minify === true) forceMinifyPaths.add(path.resolve(absOutputDir, asset.outputPath));
     }
   }
 
   const candidateSet = new Set<string>();
   const assetsDir = path.join(absOutputDir, 'assets');
   if (nativeFs.existsSync(assetsDir)) {
-    const found = await findFilesRecursive(assetsDir, ['.css', '.js']);
+    const found = await walkOutputAssets(assetsDir, ['.css', '.js']);
     for (const f of found) candidateSet.add(path.resolve(f));
   }
 
@@ -646,7 +670,7 @@ export async function minifyOutputAssets(
       if (noMinifyPaths.has(file)) return;
       if (file.endsWith('.min.js') || file.endsWith('.min.css')) return;
       const norm = file.replace(/\\/g, '/');
-      if (norm.includes('/assets/js/vendor/') || norm.includes('/assets/css/vendor/')) return;
+      if (!forceMinifyPaths.has(file) && (norm.includes('/assets/js/vendor/') || norm.includes('/assets/css/vendor/'))) return;
 
       try {
         const ext = path.extname(file).toLowerCase();
