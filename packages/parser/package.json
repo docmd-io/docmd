@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@docmd/tui": "workspace:*",
-    "embed-lite": "^0.1.7",
+    "embed-lite": "^0.2.0",
     "lite-hl": "^0.2.3",
     "lite-matter": "^0.1.4",
     "lite-template": "^0.1.5",

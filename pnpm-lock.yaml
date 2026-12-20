@@ -247,8 +247,8 @@ importers:
         specifier: workspace:*
         version: link:../tui
       embed-lite:
-        specifier: ^0.1.7
-        version: 0.1.7
+        specifier: ^0.2.0
+        version: 0.2.0
       lite-hl:
         specifier: ^0.2.3
         version: 0.2.3
@@ -1628,8 +1628,9 @@ packages:
   elkjs@0.12.2:
     resolution: {integrity: sha512-YC42gyUwsOeKWB/EVTr1abEnNhDEoz+qeLshCBufNW0qrJPcxk+/s1lih4Sbke4BOgjficJGvJ2D9jL/QTC/ew==}
 
-  embed-lite@0.1.7:
-    resolution: {integrity: sha512-ZTNTcnxZCFdWUktTlqnc2rt3xfoSwLiugbEPf6jHqOZ0XL+bep+AqpT95/Rna5uqiQR0C2SYe80fTJ7CfW9fPw==}
+  embed-lite@0.2.0:
+    resolution: {integrity: sha512-Br2/sFCsuhAmyaYSuRFBNOhbtxacEhlyZPSSWEsYekHcnBJBKsGXklbNa65zCrDeZj3mUGdYelxVgoBIOVx8qg==}
+    engines: {node: '>=18.17.0'}
 
   emoji-picker-element-data@1.9.0:
     resolution: {integrity: sha512-Ak1z+4cCnaQWzsO/LyYcT5Xvylu/gpS2qoIZM1sTrdpFHKlLABJyEEkBXUNnWgB/YO8XZigQUJYWCjb61Kdxgg==}
@@ -3057,7 +3058,7 @@ snapshots:
 
   elkjs@0.12.2: {}
 
-  embed-lite@0.1.7: {}
+  embed-lite@0.2.0: {}
 
   emoji-picker-element-data@1.9.0: {}
 
