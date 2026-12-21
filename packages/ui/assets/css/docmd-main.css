@@ -1987,9 +1987,10 @@ img.align-left {
     margin-bottom: 1rem
 }
 
-img.align-center {
+img.align-center,
+img.align-centre {
     margin-inline-start: auto;
-    margin-inline-end: auto
+    margin-inline-end: auto;
 }
 
 img.align-right {
