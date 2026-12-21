@@ -3918,7 +3918,8 @@ html[data-theme="dark"] .summer-content .callout-caution {
   max-width: 50%;
 }
 
-.summer-content img.align-center {
+.summer-content img.align-center,
+.summer-content img.align-centre {
   display: block;
   margin-left: auto;
   margin-right: auto;
