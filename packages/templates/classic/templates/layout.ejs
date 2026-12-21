@@ -238,7 +238,7 @@
           <% if (config.versions && config.versions.position==='sidebar-top' ) { %>
             <div class="sidebar-version-wrapper">
               <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion:
-                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, renderIcon, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
           <% if (locals.allLocales && allLocales && allLocales.length > 1 && config.i18n && config.i18n.position === 'sidebar-top') { %>
@@ -257,7 +257,7 @@
           <% if (config.versions && config.versions.position==='sidebar-bottom' ) { %>
             <div class="sidebar-version-wrapper">
               <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion:
-                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+                config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, renderIcon, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
             </div>
           <% } %>
           <% if (locals.allLocales && allLocales && allLocales.length > 1 && config.i18n && config.i18n.position === 'sidebar-bottom') { %>
@@ -302,6 +302,16 @@
               </div>
             </div>
             <div class="header-right">
+              <% if (config.versions && (config.versions.position === 'header' || config.versions.position === 'options-menu' || config.versions.position === 'topbar' || (!sidebarConfig?.enabled && config.versions.position === 'sidebar-top'))) { %>
+                <div class="header-version-wrapper">
+                  <%- await include('partials/version-dropdown', { versions: config.versions, activeVersion: config._activeVersion, relativePathToRoot, localePrefix: locals.localePrefix, config, renderIcon, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+                </div>
+              <% } %>
+              <% if (locals.allLocales && allLocales && allLocales.length > 1 && config.i18n && (config.i18n.position === 'header' || config.i18n.position === 'topbar' || (!sidebarConfig?.enabled && config.i18n.position === 'sidebar-top'))) { %>
+                <div class="header-language-wrapper">
+                  <%- await include('partials/language-switcher', { allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config, renderIcon, compact: true, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, buildAbsoluteUrl, t: typeof t === 'function' ? t : null }) %>
+                </div>
+              <% } %>
               <% if (optionsMenu?.position==='header' ) { %>
                 <%- await include('partials/options-menu', { optionsMenu, allLocales: locals.allLocales, activeLocale: locals.activeLocale, defaultLocale: locals.defaultLocale, config: locals.config, renderIcon, currentPagePath: locals.currentPagePath, localePrefix: locals.localePrefix, workspace, t: typeof t === 'function' ? t : null }) %>
               <% } %>

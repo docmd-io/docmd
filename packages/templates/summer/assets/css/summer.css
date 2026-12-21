@@ -6196,3 +6196,34 @@ body.summer-template.layout-article .docmd-article-back-inline.is-mobile-only { 
     .summer-article-share-rail .docmd-article-share-sticky { position: static; }
     .summer-article-share-rail .docmd-share-buttons { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* Inline Icon Container (::: icon name ... :::) */
+.docmd-inline-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: -0.15em;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.docmd-inline-icon > svg,
+.docmd-inline-icon .docmd-inline-icon-svg {
+    width: 1em;
+    height: 1em;
+    display: block;
+}
+
+a.docmd-inline-icon-link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    transition: opacity 150ms ease;
+}
+
+a.docmd-inline-icon-link:hover {
+    opacity: 0.8;
+    text-decoration: none;
+}
+

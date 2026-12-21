@@ -69,7 +69,7 @@ function changelogRule(state, startLine, endLine, silent) {
     }
 
     if (!fenceMarker) {
-      if (nextContent.match(/^:::\s*[a-zA-Z]/) && !nextContent.match(/^:::\s*(button|tag|embed)\b/i)) {
+      if (nextContent.match(/^:::\s*[a-zA-Z]/) && !nextContent.match(/^:::\s*(button|tag|icon|embed)\b/i)) {
         depth++;
       } else if (nextContent.match(/^:::\s*(?:\/.*|end.*)?$/)) {
         depth--;
@@ -99,7 +99,7 @@ function changelogRule(state, startLine, endLine, silent) {
   let nestedDepth = 0;
   let inFence = false;
   let innerFenceMarker = null;
-  const INLINE_CONTAINERS = /^:::\s*(tag|button|embed)\b/i;
+  const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i];

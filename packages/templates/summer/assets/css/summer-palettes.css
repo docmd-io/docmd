@@ -14,106 +14,132 @@
 
 /* ==========================================================================
    Summer Template Palettes & Typography Presets
-   Single lightweight CSS custom-property stylesheet loaded automatically
-   via PluginDescriptor.paletteCss when a non-default palette or font is active.
+   Curated Summer-exclusive atmospheres (not copied from Default).
+   Loaded automatically via PluginDescriptor.paletteCss when a non-default
+   palette or font preset is active.
    ========================================================================== */
 
-:root[data-palette="ocean"] {
-  --summer-accent: #0284c7;
-  --summer-accent-hover: #0369a1;
-  --summer-accent-soft: #e0f2fe;
-  --summer-accent-faint: #bae6fd;
-  --summer-ring: 0 0 0 3px rgba(2, 132, 199, 0.2);
+/* ── Terracotta — Mediterranean baked clay & warm linen ──────────────────── */
+:root[data-palette="terracotta"] {
+  --summer-bg: #fffbf7;
+  --summer-bg-subtle: #faf3ec;
+  --summer-surface: #fffdf9;
+  --summer-surface-2: #fbf5ee;
+  --summer-surface-3: #f2e7dc;
+  --summer-surface-sunken: #f5ece2;
+  --summer-border: #e9d9ca;
+  --summer-border-soft: #f3e8dd;
+  --summer-border-strong: #d4bca6;
+  --summer-fg: #261a14;
+  --summer-fg-soft: #574135;
+  --summer-fg-muted: #7d6456;
+  --summer-accent: #c2410c;
+  --summer-accent-hover: #9a3412;
+  --summer-accent-soft: #ffedd5;
+  --summer-accent-faint: #fed7aa;
+  --summer-ring: 0 0 0 3px rgba(194, 65, 12, 0.2);
+  --summer-ring-soft: 0 0 0 3px rgba(194, 65, 12, 0.1);
 }
-:root[data-palette="ocean"][data-theme="dark"] {
-  --summer-accent: #38bdf8;
-  --summer-accent-hover: #7dd3fc;
-  --summer-accent-soft: rgba(56, 189, 248, 0.14);
-  --summer-accent-faint: rgba(56, 189, 248, 0.22);
-}
-
-:root[data-palette="emerald"] {
-  --summer-accent: #059669;
-  --summer-accent-hover: #047857;
-  --summer-accent-soft: #ecfdf5;
-  --summer-accent-faint: #a7f3d0;
-  --summer-ring: 0 0 0 3px rgba(5, 150, 105, 0.2);
-}
-:root[data-palette="emerald"][data-theme="dark"] {
-  --summer-accent: #34d399;
-  --summer-accent-hover: #6ee7b7;
-  --summer-accent-soft: rgba(52, 211, 153, 0.14);
-  --summer-accent-faint: rgba(52, 211, 153, 0.22);
-}
-
-:root[data-palette="indigo"] {
-  --summer-accent: #4f46e5;
-  --summer-accent-hover: #4338ca;
-  --summer-accent-soft: #eef2ff;
-  --summer-accent-faint: #c7d2fe;
-  --summer-ring: 0 0 0 3px rgba(79, 70, 229, 0.2);
-}
-:root[data-palette="indigo"][data-theme="dark"] {
-  --summer-accent: #818cf8;
-  --summer-accent-hover: #a5b4fc;
-  --summer-accent-soft: rgba(129, 140, 248, 0.15);
-  --summer-accent-faint: rgba(129, 140, 248, 0.24);
-}
-
-:root[data-palette="rose"] {
-  --summer-accent: #e11d48;
-  --summer-accent-hover: #be123c;
-  --summer-accent-soft: #fff1f2;
-  --summer-accent-faint: #fecdd3;
-  --summer-ring: 0 0 0 3px rgba(225, 29, 72, 0.2);
-}
-:root[data-palette="rose"][data-theme="dark"] {
-  --summer-accent: #fb7185;
-  --summer-accent-hover: #fda4af;
-  --summer-accent-soft: rgba(251, 113, 133, 0.14);
-  --summer-accent-faint: rgba(251, 113, 133, 0.22);
+:root[data-palette="terracotta"][data-theme="dark"] {
+  --summer-bg: #16110e;
+  --summer-bg-subtle: #1d1612;
+  --summer-surface: #211914;
+  --summer-surface-2: #291f19;
+  --summer-surface-3: #33261f;
+  --summer-surface-sunken: #110d0a;
+  --summer-border: #3a2b22;
+  --summer-border-soft: #2c211a;
+  --summer-border-strong: #4e3a2e;
+  --summer-fg: #f7ece3;
+  --summer-fg-soft: #d4bfb0;
+  --summer-fg-muted: #9a8374;
+  --summer-accent: #fb923c;
+  --summer-accent-hover: #fdba74;
+  --summer-accent-soft: rgba(251, 146, 60, 0.15);
+  --summer-accent-faint: rgba(251, 146, 60, 0.24);
+  --summer-ring: 0 0 0 3px rgba(251, 146, 60, 0.24);
 }
 
-:root[data-palette="violet"] {
-  --summer-accent: #7c3aed;
-  --summer-accent-hover: #6d28d9;
-  --summer-accent-soft: #f5f3ff;
-  --summer-accent-faint: #ddd6fe;
-  --summer-ring: 0 0 0 3px rgba(124, 58, 237, 0.2);
+/* ── Lagoon — Coastal turquoise & airy sea-glass mist ────────────────────── */
+:root[data-palette="lagoon"] {
+  --summer-bg: #f8fcfb;
+  --summer-bg-subtle: #eff7f6;
+  --summer-surface: #ffffff;
+  --summer-surface-2: #f3faf9;
+  --summer-surface-3: #e3f1ef;
+  --summer-surface-sunken: #eaf4f3;
+  --summer-border: #cfe4e1;
+  --summer-border-soft: #e2f0ee;
+  --summer-border-strong: #a7cbc6;
+  --summer-fg: #102424;
+  --summer-fg-soft: #315050;
+  --summer-fg-muted: #567676;
+  --summer-accent: #0f766e;
+  --summer-accent-hover: #115e59;
+  --summer-accent-soft: #ccfbf1;
+  --summer-accent-faint: #99f6e4;
+  --summer-ring: 0 0 0 3px rgba(15, 118, 110, 0.2);
+  --summer-ring-soft: 0 0 0 3px rgba(15, 118, 110, 0.1);
 }
-:root[data-palette="violet"][data-theme="dark"] {
-  --summer-accent: #a78bfa;
-  --summer-accent-hover: #c4b5fd;
-  --summer-accent-soft: rgba(167, 139, 250, 0.15);
-  --summer-accent-faint: rgba(167, 139, 250, 0.24);
+:root[data-palette="lagoon"][data-theme="dark"] {
+  --summer-bg: #0c1415;
+  --summer-bg-subtle: #111c1e;
+  --summer-surface: #142123;
+  --summer-surface-2: #1a2a2d;
+  --summer-surface-3: #213438;
+  --summer-surface-sunken: #080f10;
+  --summer-border: #233a3e;
+  --summer-border-soft: #1a2c30;
+  --summer-border-strong: #315056;
+  --summer-fg: #e7f6f4;
+  --summer-fg-soft: #b2d1ce;
+  --summer-fg-muted: #789e9b;
+  --summer-accent: #2dd4bf;
+  --summer-accent-hover: #5eead4;
+  --summer-accent-soft: rgba(45, 212, 191, 0.14);
+  --summer-accent-faint: rgba(45, 212, 191, 0.22);
+  --summer-ring: 0 0 0 3px rgba(45, 212, 191, 0.24);
 }
 
-:root[data-palette="amber"] {
-  --summer-accent: #d97706;
-  --summer-accent-hover: #b45309;
-  --summer-accent-soft: #fffbeb;
+/* ── Marigold — Golden hour honey & sunlit cream ─────────────────────────── */
+:root[data-palette="marigold"] {
+  --summer-bg: #fffdf5;
+  --summer-bg-subtle: #fbf6e5;
+  --summer-surface: #fffef9;
+  --summer-surface-2: #fcf8ea;
+  --summer-surface-3: #f4ebd0;
+  --summer-surface-sunken: #f7f0dc;
+  --summer-border: #e9dcba;
+  --summer-border-soft: #f2e9d0;
+  --summer-border-strong: #d4c08d;
+  --summer-fg: #231d10;
+  --summer-fg-soft: #53472d;
+  --summer-fg-muted: #7a6b4a;
+  --summer-accent: #b45309;
+  --summer-accent-hover: #92400e;
+  --summer-accent-soft: #fef3c7;
   --summer-accent-faint: #fde68a;
-  --summer-ring: 0 0 0 3px rgba(217, 119, 6, 0.2);
+  --summer-ring: 0 0 0 3px rgba(180, 83, 9, 0.2);
+  --summer-ring-soft: 0 0 0 3px rgba(180, 83, 9, 0.1);
 }
-:root[data-palette="amber"][data-theme="dark"] {
+:root[data-palette="marigold"][data-theme="dark"] {
+  --summer-bg: #16130c;
+  --summer-bg-subtle: #1e1a11;
+  --summer-surface: #221d13;
+  --summer-surface-2: #2b2518;
+  --summer-surface-3: #352d1e;
+  --summer-surface-sunken: #110f09;
+  --summer-border: #3c3322;
+  --summer-border-soft: #2e271a;
+  --summer-border-strong: #51452d;
+  --summer-fg: #faf3e1;
+  --summer-fg-soft: #d7caa9;
+  --summer-fg-muted: #9e8f6c;
   --summer-accent: #fbbf24;
   --summer-accent-hover: #fcd34d;
-  --summer-accent-soft: rgba(251, 191, 36, 0.14);
-  --summer-accent-faint: rgba(251, 191, 36, 0.22);
-}
-
-:root[data-palette="slate"] {
-  --summer-accent: #0f172a;
-  --summer-accent-hover: #334155;
-  --summer-accent-soft: #f1f5f9;
-  --summer-accent-faint: #e2e8f0;
-  --summer-ring: 0 0 0 3px rgba(15, 23, 42, 0.14);
-}
-:root[data-palette="slate"][data-theme="dark"] {
-  --summer-accent: #f1f5f9;
-  --summer-accent-hover: #ffffff;
-  --summer-accent-soft: rgba(241, 245, 249, 0.12);
-  --summer-accent-faint: rgba(241, 245, 249, 0.2);
+  --summer-accent-soft: rgba(251, 191, 36, 0.15);
+  --summer-accent-faint: rgba(251, 191, 36, 0.24);
+  --summer-ring: 0 0 0 3px rgba(251, 191, 36, 0.24);
 }
 
 /* ── Typography Presets (`theme.font`) ───────────────────────────────────── */

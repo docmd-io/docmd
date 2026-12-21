@@ -45,11 +45,50 @@ const BAR_WIDTH = 20;
 const BAR_FULL  = '█';
 const BAR_EMPTY = '░';
 
-function renderBar(current: number, total: number): string {
-  const ratio  = total > 0 ? Math.min(current / total, 1) : 0;
-  const filled = Math.round(ratio * BAR_WIDTH);
-  const pct    = Math.round(ratio * 100);
+/**
+ * Perceptual progress easing curve:
+ * - Fast initial ramp (0 -> ~38% in the first 25% of work) so progress feels
+ *   immediately responsive rather than frozen at 0%.
+ * - Steady linear middle (38% -> 86%) reflecting real progress.
+ * - Snappy finish (86% -> 100%) for a crisp completion feel.
+ */
+function easeProgressRatio(raw: number): number {
+  const t = Math.max(0, Math.min(1, raw));
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  if (t <= 0.25) {
+    return 0.38 * (1 - Math.pow(1 - t / 0.25, 1.8));
+  }
+  if (t <= 0.85) {
+    return 0.38 + ((t - 0.25) / 0.60) * 0.48;
+  }
+  return 0.86 + Math.pow((t - 0.85) / 0.15, 0.7) * 0.14;
+}
+
+function renderBarRatio(ratio: number): string {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const filled  = Math.round(clamped * BAR_WIDTH);
+  const pct     = String(Math.round(clamped * 100)).padStart(3, ' ');
   return `${accent(BAR_FULL.repeat(filled))}${muted(BAR_EMPTY.repeat(BAR_WIDTH - filled))} ${muted(`${pct}%`)}`;
+}
+
+function renderBar(current: number, total: number): string {
+  const raw = total > 0 ? Math.min(current / total, 1) : 0;
+  return renderBarRatio(easeProgressRatio(raw));
+}
+
+/* ── Label & column formatting ──────────────────────────────── */
+
+const PROJECT_LABEL_WIDTH = 28;
+const PROJECT_PAGES_WIDTH = 10;
+
+function formatProjectLabel(label: string, width: number = PROJECT_LABEL_WIDTH): string {
+  if (label.length <= width) return label.padEnd(width, ' ');
+  if (width <= 4) return label.slice(0, width);
+  // Preserve leading segment and end for long paths, e.g. /templates/…mer-lagoon
+  const headLen = Math.max(8, Math.floor((width - 1) * 0.45));
+  const tailLen = width - 1 - headLen;
+  return `${label.slice(0, headLen)}…${label.slice(label.length - tailLen)}`;
 }
 
 /* ── Spinner ────────────────────────────────────────────────── */
@@ -73,8 +112,18 @@ function formatDuration(ms: number): string {
 let _waitLine: string | null = null;
 let _progressLines = 0;
 let _sectionOpen = false;
+let _progressTimer: ReturnType<typeof setInterval> | null = null;
+let _progressDisplayRatio = 0;
+
+function stopProgressTrickle(): void {
+  if (_progressTimer) {
+    clearInterval(_progressTimer);
+    _progressTimer = null;
+  }
+}
 
 function clearProgressArea(): void {
+  stopProgressTrickle();
   if (_progressLines > 0 && isTTY()) {
     eraseLines(_progressLines);
     _progressLines = 0;
@@ -84,6 +133,7 @@ function clearProgressArea(): void {
 function commitState(): void {
   clearProgressArea();
   _progressLines = 0;
+  _progressDisplayRatio = 0;
 }
 
 /* ── Semantic Status Glyphs ─────────────────────────────────── */
@@ -275,6 +325,7 @@ export const TUI = {
 
   /**
    * Compact single-line project result for workspace & standalone builds.
+   * Aligns project label, page count, middle dot (`·`), and duration into crisp columns.
    * Prints a second indented line ONLY when warnings/doctor concerns or errors exist.
    */
   projectLine: (opts: {
@@ -285,37 +336,80 @@ export const TUI = {
     error?: string;
   }) => {
     clearProgressArea();
+    const formattedLabel = formatProjectLabel(opts.label, PROJECT_LABEL_WIDTH);
     if (opts.error) {
-      console.error(`  ${errColor('✖')} ${chalk.bold(opts.label)} ${muted('·')} ${errColor('failed')}`);
+      console.error(`  ${errColor('✖')} ${chalk.bold(formattedLabel)}  ${muted('·')} ${errColor('failed')}`);
       console.error(`    ${errColor(opts.error)}`);
       return;
     }
-    const metaParts: string[] = [];
-    if (typeof opts.pages === 'number') {
-      metaParts.push(`${opts.pages} ${opts.pages === 1 ? 'page' : 'pages'}`);
+    const pagesText = typeof opts.pages === 'number'
+      ? `${opts.pages} ${opts.pages === 1 ? 'page' : 'pages'}`
+      : '';
+    const pagesCol = pagesText.padStart(PROJECT_PAGES_WIDTH, ' ');
+    let meta = '';
+    if (pagesText && opts.duration) {
+      meta = `  ${muted(pagesCol)} ${muted('·')} ${muted(opts.duration)}`;
+    } else if (pagesText) {
+      meta = `  ${muted(pagesCol)}`;
+    } else if (opts.duration) {
+      meta = `  ${' '.repeat(PROJECT_PAGES_WIDTH)} ${muted('·')} ${muted(opts.duration)}`;
     }
-    if (opts.duration) metaParts.push(opts.duration);
-    const meta = metaParts.length ? `  ${muted(metaParts.join(' · '))}` : '';
-    console.log(`  ${okColor('✓')} ${opts.label.padEnd(22)}${meta}`);
+    console.log(`  ${okColor('✓')} ${formattedLabel}${meta}`);
     if (opts.concerns && opts.concerns > 0) {
       console.log(`    ${warnColor('▲')} ${warnColor(`Doctor: ${opts.concerns} ${opts.concerns === 1 ? 'concern' : 'concerns'} found`)} ${muted("- run 'docmd doctor' to inspect")}`);
     }
   },
 
   /**
-   * Single-line live progress bar with percentage (clears cleanly when finished).
+   * Single-line live progress bar with eased visual pacing and percentage
+   * (clears cleanly when finished).
    */
   liveProgress: (label: string, current: number, total: number) => {
-    const bar = renderBar(current, total);
-    const line = `  ${bar}  ${muted(label)}`;
     if (!isTTY()) return;
-    if (_progressLines > 0) eraseLines(_progressLines);
-    process.stdout.write(`${line}\n`);
-    _progressLines = 1;
+    stopProgressTrickle();
+
+    const safeTotal = Math.max(1, total);
+    const floorRatio = current <= 0
+      ? Math.min(0.12, easeProgressRatio(0.35 / safeTotal))
+      : easeProgressRatio(current / safeTotal);
+    const ceilRatio = current >= safeTotal
+      ? 1
+      : easeProgressRatio(Math.min(current + 0.92, safeTotal) / safeTotal);
+
+    _progressDisplayRatio = current <= 0
+      ? floorRatio
+      : Math.max(_progressDisplayRatio, floorRatio);
+
+    const draw = (r: number) => {
+      const bar = renderBarRatio(r);
+      const safeLabel = label.length > 44 ? formatProjectLabel(label, 44) : label;
+      const line = `  ${bar}  ${muted(safeLabel)}`;
+      if (_progressLines > 0) eraseLines(_progressLines);
+      process.stdout.write(`${line}\n`);
+      _progressLines = 1;
+    };
+
+    draw(_progressDisplayRatio);
+
+    if (current < safeTotal && ceilRatio > _progressDisplayRatio) {
+      _progressTimer = setInterval(() => {
+        const remaining = ceilRatio - _progressDisplayRatio;
+        if (remaining <= 0.004) {
+          stopProgressTrickle();
+          return;
+        }
+        // Snappy initial advance, smoothly decelerating toward step ceiling
+        const step = Math.max(0.004, remaining * (_progressDisplayRatio < 0.35 ? 0.24 : 0.14));
+        _progressDisplayRatio = Math.min(ceilRatio, _progressDisplayRatio + step);
+        draw(_progressDisplayRatio);
+      }, 85);
+      _progressTimer.unref();
+    }
   },
 
   clearLiveProgress: () => {
     clearProgressArea();
+    _progressDisplayRatio = 0;
   },
 
   // ── Progress Bar ───────────────────────────────────────────

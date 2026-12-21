@@ -142,7 +142,7 @@
           if (!hasIframe) {
             this.renderHtmlPreview(this.editor ? this.editor.value : this.initialCode);
           }
-        } else if (!this.hasRun) {
+        } else if (!this.hasRun && (this.container.getAttribute('data-live') === 'true' || this.container.getAttribute('data-autorun') === 'true')) {
           this.run();
         }
       }
@@ -449,6 +449,7 @@
         clearTimeout(this.workerTimeout);
         this.workerTimeout = null;
       }
+      this.hasRun = false;
       if (this.editor) {
         this.editor.value = this.initialCode;
       }
@@ -460,8 +461,18 @@
           this.previewEl.innerHTML = '';
         }
       }
-      if (this.container.getAttribute('data-live') === 'true') {
-        this.run();
+      if (this.resetBtn && !this.resetBtn.dataset.feedbackActive) {
+        const origHtml = this.resetBtn.innerHTML;
+        this.resetBtn.dataset.feedbackActive = 'true';
+        this.resetBtn.innerHTML = `
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        `;
+        setTimeout(() => {
+          if (this.resetBtn) {
+            this.resetBtn.innerHTML = origHtml;
+            delete this.resetBtn.dataset.feedbackActive;
+          }
+        }, 1200);
       }
     }
 

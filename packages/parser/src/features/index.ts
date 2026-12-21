@@ -29,12 +29,14 @@ import basics from './basics.js';
 import embed from './embed.js';
 import hero from './hero.js';
 import tags from './tags.js';
+import icons from './icons.js';
 import tooltip from './tooltip.js';
 
 const FEATURES = [
   basics,
   buttons,
   tags,
+  icons,
   tooltip,
   embed,
   common,

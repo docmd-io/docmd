@@ -101,7 +101,7 @@ function heroRule(state, startLine, endLine, silent) {
     let nestedDepth = 0;
     let inFence = false;
     let innerFenceMarker = null;
-    const INLINE_CONTAINERS = /^:::\s*(tag|button|embed)\b/i;
+    const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
 
     for (let i = 0; i < lines.length; i++) {
         const rawLine = lines[i];

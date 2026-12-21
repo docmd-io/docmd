@@ -91,7 +91,7 @@ function tabsRule(state: any, startLine: number, endLine: number, silent: boolea
       // Inline self-closing containers (tag, button, embed) must NOT affect depth
       // because they have no matching closing `:::` - treating them as openers
       // would make the tabs parser wait for an extra closing `:::` that never comes.
-      const INLINE_CONTAINERS = /^:::\s*(tag|button|embed)\b/;
+      const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
       const isSelfClosing = /(?:\s|^)(?:\/:::|:::|\/[a-zA-Z0-9_-]+)\s*$/i.test(nextContent);
       if (nextContent.match(/^:::\s*[a-zA-Z]/) && !INLINE_CONTAINERS.test(nextContent) && !isSelfClosing) {
         depth++;
@@ -122,7 +122,7 @@ function tabsRule(state: any, startLine: number, endLine: number, silent: boolea
   let nestedDepth = 0;
   let inFence = false;
   let innerFenceMarker = null;
-  const INLINE_CONTAINERS = /^:::\s*(tag|button|embed)\b/i;
+  const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i];

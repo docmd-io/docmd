@@ -146,7 +146,7 @@ test('normaliseContainers: SELF_CLOSING_CONTAINER_NAMES matches the registered s
   // Adding or removing names here is a parser-semantics change.
   assert.deepEqual(
     [...SELF_CLOSING_CONTAINER_NAMES].sort(),
-    ['article', 'articles', 'blog', 'blogs', 'button', 'embed', 'tag']
+    ['article', 'articles', 'blog', 'blogs', 'button', 'embed', 'icon', 'tag']
   );
 });
 
