@@ -52,6 +52,17 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Cache docmd build & search indexes
+        uses: actions/cache@v4
+        with:
+          path: |
+            .docmd
+            **/.docmd
+            ~/.docmd-search/models
+          key: docmd-cache-\${{ runner.os }}-\${{ github.sha }}
+          restore-keys: |
+            docmd-cache-\${{ runner.os }}-
+
       - name: Install dependencies
         run: npm install
 

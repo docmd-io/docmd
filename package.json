@@ -38,7 +38,7 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "chalk": "^6.0.1",
-    "docmd-search": "^0.1.9",
+    "docmd-search": "^0.2.1",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",

@@ -26,8 +26,8 @@ importers:
         specifier: ^6.0.1
         version: 6.0.1
       docmd-search:
-        specifier: ^0.1.9
-        version: 0.1.9(@docmd/engine-js@0.10.3)(@docmd/engine-python@0.10.3)(@docmd/engine-rust@0.10.3)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12))
+        specifier: ^0.2.1
+        version: 0.2.1(@docmd/engine-js@0.10.3)(@docmd/engine-python@0.10.3)(@docmd/engine-rust@0.10.3)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12))
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -1622,6 +1622,37 @@ packages:
       sharp:
         optional: true
 
+  docmd-search@0.2.1:
+    resolution: {integrity: sha512-OjyLh4Zf+mbx259oAgrmOufwo/5FwL+jffLW5EYxuyhmJ+hgQqXeocQ5I7RtnaTb6monL5Q37K/fVaI8mfxcnA==}
+    engines: {node: '>=20.0.0'}
+    hasBin: true
+    peerDependencies:
+      '@docmd/engine-js': '>=0.8.10'
+      '@docmd/engine-python': '>=0.8.10'
+      '@docmd/engine-rust': '>=0.8.10'
+      '@huggingface/transformers': ^4.2.0
+      adm-zip: '>=0.6.1'
+      onnxruntime-node: ^1.29.0
+      protobufjs: ^8.8.0
+      sharp: ^0.35.5
+    peerDependenciesMeta:
+      '@docmd/engine-js':
+        optional: true
+      '@docmd/engine-python':
+        optional: true
+      '@docmd/engine-rust':
+        optional: true
+      '@huggingface/transformers':
+        optional: true
+      adm-zip:
+        optional: true
+      onnxruntime-node:
+        optional: true
+      protobufjs:
+        optional: true
+      sharp:
+        optional: true
+
   dompurify@3.5.1:
     resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
@@ -3042,6 +3073,17 @@ snapshots:
       aiplug: 0.3.1
 
   docmd-search@0.1.9(@docmd/engine-js@0.10.3)(@docmd/engine-python@0.10.3)(@docmd/engine-rust@0.10.3)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12)):
+    optionalDependencies:
+      '@docmd/engine-js': 0.10.3
+      '@docmd/engine-python': 0.10.3
+      '@docmd/engine-rust': 0.10.3
+      '@huggingface/transformers': 4.2.0(@types/node@26.6.12)
+      adm-zip: 0.6.1
+      onnxruntime-node: 1.29.0
+      protobufjs: 8.8.0
+      sharp: 0.35.5(@types/node@26.6.12)
+
+  docmd-search@0.2.1(@docmd/engine-js@0.10.3)(@docmd/engine-python@0.10.3)(@docmd/engine-rust@0.10.3)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12)):
     optionalDependencies:
       '@docmd/engine-js': 0.10.3
       '@docmd/engine-python': 0.10.3
