@@ -2931,15 +2931,18 @@ html[data-theme="dark"] .summer-content .callout-caution {
   background: transparent;
 }
 
-.summer-banner__text-link {
+.summer-banner__text-link,
+.summer-banner--card a.summer-banner__text-link {
   text-decoration: none;
   color: inherit;
   display: block;
   border: none !important;
 }
 
+.summer-banner--card a.summer-banner__text-link:hover,
 .summer-banner__text-link:hover .summer-banner__text {
   color: var(--summer-accent);
+  text-decoration: none;
 }
 
 .summer-banner--card .summer-banner__content {
@@ -2949,8 +2952,8 @@ html[data-theme="dark"] .summer-content .callout-caution {
 
 .summer-banner--card .summer-banner__text {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
   -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
