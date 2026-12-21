@@ -259,25 +259,33 @@ test('blogs: emits placeholder and hydrates grid, list, tag filters, pagination,
 });
 
 test('icon: renders inline and block icons with color, size, links, and XSS safety', () => {
-  const inlineHtml = render(`Status: ::: icon check-circle color:success ::: Ready and ::: icon alert-triangle color:warning size:lg ::: Caution`);
+  const inlineHtml = render(`Status: ::: icon check-circle color:success /::: Ready and ::: icon alert-triangle color:#f59e0b size:lg /::: Caution and ::: icon heart color:crimson /:::`);
   assert.ok(inlineHtml.includes('docmd-inline-icon'), 'renders inline icon wrapper');
   assert.ok(inlineHtml.includes('icon-check-circle'), 'renders lucide check-circle icon');
   assert.ok(inlineHtml.includes('color: #10b981'), 'resolves semantic success color');
   assert.ok(inlineHtml.includes('icon-alert-triangle'), 'renders second inline icon on same line');
+  assert.ok(inlineHtml.includes('color: #f59e0b'), 'resolves hex color');
+  assert.ok(inlineHtml.includes('color: crimson'), 'resolves CSS named color');
   assert.ok(inlineHtml.includes('font-size: 1.25em'), 'resolves lg size preset');
   assert.ok(!inlineHtml.includes(':::'), 'no stray container colons remain');
+  assert.ok(!inlineHtml.includes('/:::'), 'no stray self-closing slash colons remain');
 
-  const tableHtml = render(`| Feature | Status |\n| :--- | :---: |\n| Fast | ::: icon check color:success ::: Yes |\n| Legacy | ::: icon x color:danger ::: No |`);
+  const tableHtml = render(`| Feature | Status |\n| :--- | :---: |\n| Fast | ::: icon check color:success /::: Yes |\n| Legacy | ::: icon x color:danger /::: No |`);
   assert.ok(tableHtml.includes('icon-check') && tableHtml.includes('Yes'));
   assert.ok(tableHtml.includes('icon-x') && tableHtml.includes('No'));
 
-  const linkedHtml = render(`::: icon github url:external:https://github.com/docmd-io/docmd title:"GitHub" :::`);
+  const linkedHtml = render(`::: icon github url:external:https://github.com/docmd-io/docmd title:"GitHub" /:::`);
   assert.ok(linkedHtml.includes('docmd-inline-icon-link'));
   assert.ok(linkedHtml.includes('href="https://github.com/docmd-io/docmd"'));
   assert.ok(linkedHtml.includes('target="_blank"'));
   assert.ok(linkedHtml.includes('aria-label="GitHub"'));
 
-  const unsafeHtml = render(`::: icon rocket color:"red;background:url(javascript:alert(1))" url:"javascript:alert(1)" :::`);
+  const unsafeHtml = render(`::: icon rocket color:"red;background:url(javascript:alert(1))" url:"javascript:alert(1)" /:::`);
   assert.ok(!unsafeHtml.includes('javascript:alert'), 'blocks unsafe javascript URL and color');
   assert.ok(!unsafeHtml.includes('background:url'), 'rejects injected CSS color');
+
+  const slashTagHtml = render(`Release ::: tag "Beta" color:#f59e0b /::: and ::: button "Docs" /docs color:royalblue /:::`);
+  assert.ok(slashTagHtml.includes('docmd-tag') && slashTagHtml.includes('#f59e0b'));
+  assert.ok(slashTagHtml.includes('docmd-button') && slashTagHtml.includes('royalblue'));
+  assert.ok(!slashTagHtml.includes('/:::'));
 });

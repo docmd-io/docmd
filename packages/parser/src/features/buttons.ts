@@ -81,11 +81,11 @@ function buttonRule(state: any, startLine: number, endLine: number, silent: bool
 
   const match = lineContent.match(/^:::\s*button\s+(.*)$/i);
   if (!match) return false;
-  if (/^:::\s*button\s+.*:::\s*(?:\/button|\/|)?\s+\S/i.test(lineContent)) return false;
+  if (/^:::\s*button\s+.*(?:\/:::|:::\s*(?:\/button|\/)?)\s+\S/i.test(lineContent)) return false;
   if (silent) return true;
 
   let rest = match[1].trim();
-  rest = rest.replace(/\s*:::\s*(?:\/button|\/|)?$/i, '').trim();
+  rest = rest.replace(/\s*(?:\/:::|:::\s*(?:\/button|\/)?)\s*$/i, '').trim();
 
   const { text, link, icon, color } = parseButtonArgs(rest);
 
@@ -109,12 +109,12 @@ function buttonInlineRule(state: any, silent: boolean) {
   if (state.src.slice(start, start + 3) !== ':::') return false;
 
   const match = state.src.slice(start, max).match(
-    /^:::\s*button\s+((?:(?!:::).)+)(?:\s*:::\s*(?:\/button|\/)?(?=\s|$))?/i
+    /^:::\s*button\s+(?:((?:(?!:::).)+?)\s*(?:\/:::|:::\s*(?:\/button|\/)?)(?=\s|[.,;:!?)}\]]|$)|((?:(?!:::).)+)$)/i
   );
   if (!match) return false;
   if (silent) return true;
 
-  const { text, link, icon, color } = parseButtonArgs(match[1].trim());
+  const { text, link, icon, color } = parseButtonArgs((match[1] ?? match[2]).trim());
 
   state.pos += match[0].length;
 

@@ -87,11 +87,11 @@ function tagBlockRule(state: any, startLine: number, endLine: number, silent: bo
 
   const match = lineContent.match(/^:::\s*tag\s+(.*)$/i);
   if (!match) return false;
-  if (/^:::\s*tag\s+.*:::\s*(?:\/tag|\/|)?\s+\S/i.test(lineContent)) return false;
+  if (/^:::\s*tag\s+.*(?:\/:::|:::\s*(?:\/tag|\/)?)\s+\S/i.test(lineContent)) return false;
   if (silent) return true;
 
   let rest = match[1].trim();
-  rest = rest.replace(/\s*:::\s*(?:\/tag|\/|)?$/i, '').trim();
+  rest = rest.replace(/\s*(?:\/:::|:::\s*(?:\/tag|\/)?)\s*$/i, '').trim();
 
   const { text, icon, color, link } = parseTagArgs(rest);
 
@@ -115,12 +115,12 @@ function tagInlineRule(state: any, silent: boolean) {
   if (state.src.slice(start, start + 3) !== ':::') return false;
 
   const match = state.src.slice(start, max).match(
-    /^:::\s*tag\s+((?:(?!:::).)+)(?:\s*:::\s*(?:\/tag|\/)?(?=\s|$))?/i
+    /^:::\s*tag\s+(?:((?:(?!:::).)+?)\s*(?:\/:::|:::\s*(?:\/tag|\/)?)(?=\s|[.,;:!?)}\]]|$)|((?:(?!:::).)+)$)/i
   );
   if (!match) return false;
   if (silent) return true;
 
-  const { text, icon, color, link } = parseTagArgs(match[1].trim());
+  const { text, icon, color, link } = parseTagArgs((match[1] ?? match[2]).trim());
 
   state.pos += match[0].length;
 
