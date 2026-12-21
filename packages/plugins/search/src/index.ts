@@ -873,7 +873,7 @@ export async function onPostBuild({ config, pages, outputDir, tui, options, runW
           // Write unified manifest
           const manifest = {
             version: 1,
-            model: pluginOptions.model || 'Xenova/all-MiniLM-L6-v2',
+            model: pluginOptions.model || docmdSearch.getDefaultModel?.().id || 'Snowflake/snowflake-arctic-embed-xs',
             dimensions: mergedDimensions,
             status: 'complete',
             batchCount: mergedBatchId,
