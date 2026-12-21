@@ -50,7 +50,8 @@ export interface AIPluginOptions {
   placeholder?: string;
   suggestions?: string[];
   position?: 'bottom-center' | 'bottom-right' | 'bottom-left';
-  reasoning?: boolean | 'none' | 'low' | 'medium' | 'high';
+  thinking?: boolean | 'none' | 'minimal' | 'low' | 'medium' | 'high';
+  reasoning?: boolean | 'none' | 'minimal' | 'low' | 'medium' | 'high';
   contextLimit?: number;
   contextWindow?: number;
   rateLimit?: {
@@ -146,6 +147,8 @@ export async function onConfigResolved(config: any): Promise<void> {
     placeholder: pluginOptions.placeholder,
     suggestions: pluginOptions.suggestions,
     position: pluginOptions.position || 'bottom-center',
+    thinking: pluginOptions.thinking ?? pluginOptions.reasoning ?? false,
+    reasoning: pluginOptions.thinking ?? pluginOptions.reasoning ?? false,
     contextLimit: pluginOptions.contextLimit || 5,
     rateLimit: {
       maxRequests: pluginOptions.rateLimit?.maxRequests || 10,
@@ -341,6 +344,8 @@ export const actions = {
       fetchExternalUrls: opts.fetchExternalUrls ?? opts.allowExternalUrls ?? false,
       provider: opts.provider,
       model: opts.model,
+      thinking: opts.thinking ?? opts.reasoning ?? false,
+      reasoning: opts.thinking ?? opts.reasoning ?? false,
       systemPrompt: opts.systemPrompt
     } as any);
 
@@ -454,6 +459,8 @@ export function generateScripts(config: any, _options?: any): { headScriptsHtml:
   };
   if (pluginOptions.provider) clientConfig.provider = pluginOptions.provider;
   if (pluginOptions.model) clientConfig.model = pluginOptions.model;
+  clientConfig.thinking = pluginOptions.thinking ?? pluginOptions.reasoning ?? false;
+  clientConfig.reasoning = clientConfig.thinking;
   if (pluginOptions.contextWindow !== undefined) clientConfig.contextWindow = pluginOptions.contextWindow;
   if (pluginOptions.contextLimit !== undefined) clientConfig.contextLimit = pluginOptions.contextLimit;
 

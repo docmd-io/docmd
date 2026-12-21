@@ -57,6 +57,13 @@ function engineFingerprint() {
         'packages/templates/classic/dist',
         'packages/templates/summer/dist',
     ];
+    const pluginsRoot = path.join(REPO_ROOT, 'packages/plugins');
+    if (fs.existsSync(pluginsRoot)) {
+        for (const p of fs.readdirSync(pluginsRoot).sort()) {
+            const distDir = path.join('packages/plugins', p, 'dist');
+            if (fs.existsSync(path.join(REPO_ROOT, distDir))) dirs.push(distDir);
+        }
+    }
     const walk = (d) => {
         if (!fs.existsSync(d)) return;
         const entries = fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name));

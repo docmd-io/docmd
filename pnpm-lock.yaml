@@ -289,8 +289,8 @@ importers:
         specifier: workspace:*
         version: link:../../utils
       docmd-assistant:
-        specifier: ^0.1.24
-        version: 0.1.24
+        specifier: ^0.1.25
+        version: 0.1.25
     devDependencies:
       '@docmd/api':
         specifier: workspace:*
@@ -1343,8 +1343,8 @@ packages:
     resolution: {integrity: sha512-Xwrja8nx9e5o2N1my4DsKCeKpdrnACyr1wtbPxBDgGzKzKyE9kRtBFA8mWldI+RVlD7CBZNWY/wQ2+ydwOR6kQ==}
     engines: {node: '>=14.0'}
 
-  aiplug@0.2.5:
-    resolution: {integrity: sha512-lBoHVaEP1reAtQHwa3f/oN7Uow4XWbu7FLV5fYPNHkPw1x98ZQzVTFQJVd6xjHzKNIonnMDqHyQEL5NzifkRCg==}
+  aiplug@0.3.1:
+    resolution: {integrity: sha512-N3HezgQVKi2BCmQloPFkHI9ZHdcJH8VX58fHzOnw5gDnVSQs+xxLTdP0Z9hLL54gZIsk9sOd4JUMz2Y2ZqiB5w==}
     engines: {node: '>=18.17.0'}
     hasBin: true
 
@@ -1587,8 +1587,8 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
-  docmd-assistant@0.1.24:
-    resolution: {integrity: sha512-2AZoy94zE2wBdijKWVtLSIHW95tR4cs3eqg9PWhNibPIeu5oO4dPEkxIsn7R6fSE/io+w9wzgiinGkHpT71Qmg==}
+  docmd-assistant@0.1.25:
+    resolution: {integrity: sha512-PzR0U1FxNTH1gBu+2BiSexiJSq8Zqgj87hylq7ilN0vgeVqVEbmM1Ir7U51v9nXRqR8Cc8JIVS2H2YZeBt89FA==}
     engines: {node: '>=20.0.0'}
 
   docmd-search@0.1.9:
@@ -2759,7 +2759,7 @@ snapshots:
   adm-zip@0.6.1:
     optional: true
 
-  aiplug@0.2.5:
+  aiplug@0.3.1:
     dependencies:
       yaml: 2.9.1
 
@@ -3037,9 +3037,9 @@ snapshots:
   detect-libc@2.1.2:
     optional: true
 
-  docmd-assistant@0.1.24:
+  docmd-assistant@0.1.25:
     dependencies:
-      aiplug: 0.2.5
+      aiplug: 0.3.1
 
   docmd-search@0.1.9(@docmd/engine-js@0.10.3)(@docmd/engine-python@0.10.3)(@docmd/engine-rust@0.10.3)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12)):
     optionalDependencies:

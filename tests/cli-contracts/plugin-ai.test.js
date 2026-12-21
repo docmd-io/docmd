@@ -120,6 +120,29 @@ export const test = runTestFile({
       assert(html.includes('docmd-ai.js'), 'HTML contains docmd-ai.js script tag when enabled');
       assert(html.includes('docmd-ai.css'), 'HTML contains docmd-ai.css link tag when enabled');
       assert(html.includes('window.__docmd_ai_config'), 'HTML contains window.__docmd_ai_config when enabled');
+      assert(html.includes('"thinking":false'), 'AI client config defaults thinking to false for fast responses');
+    }
+
+    // Case 3c: explicit thinking opt-in via plugins.ai.thinking
+    {
+      const proj = setup('plugin-ai-thinking-opt-in');
+      writeFile(proj, 'docs/index.md', '# Deep Docs\nThinking enabled.\n');
+      writeFile(proj, 'docmd.config.json', JSON.stringify({
+        title: 'AI Thinking Opt-in Test',
+        src: './docs',
+        out: './site',
+        plugins: {
+          ai: {
+            projectId: 'test-project',
+            thinking: 'low'
+          }
+        }
+      }, null, 2) + '\n');
+
+      const result = build(proj);
+      assert(result.ok, 'Build succeeds when plugins.ai.thinking is configured');
+      const html = fs.readFileSync(path.join(proj, 'site/index.html'), 'utf8');
+      assert(html.includes('"thinking":"low"'), 'AI client config preserves explicit thinking opt-in');
     }
 
     // Case 3b: omitted cloud.assistant & plugins.ai (opt-in: no AI assets emitted)

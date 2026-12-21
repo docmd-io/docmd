@@ -36,7 +36,8 @@ export class DocmdAIAssistantUI {
       provider: cfg.provider,
       model: cfg.model,
       systemPrompt: initialSystemPrompt,
-      reasoning: cfg.reasoning ?? false,
+      thinking: cfg.thinking ?? cfg.reasoning ?? false,
+      reasoning: cfg.thinking ?? cfg.reasoning ?? false,
       contextWindow: cfg.contextWindow,
       formatToolResult: (toolName: string, _args: any, result: any) => {
         if (toolName === 'get_site_structure' && result && typeof result === 'object') {
