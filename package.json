@@ -1,6 +1,6 @@
 {
   "name": "@docmd/monorepo",
-  "version": "0.11.0-beta.2",
+  "version": "0.11.0-beta.3",
   "private": true,
   "description": "Documentation for humans and AI agents. Monorepo for @docmd/core and ecosystem.",
   "scripts": {

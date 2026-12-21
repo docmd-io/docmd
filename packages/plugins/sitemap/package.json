@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-sitemap",
-  "version": "0.11.0-beta.2",
+  "version": "0.11.0-beta.3",
   "description": "Automated sitemap.xml generator for docmd documentation sites.",
   "type": "module",
   "main": "dist/index.js",

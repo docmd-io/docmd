@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-git",
-  "version": "0.11.0-beta.2",
+  "version": "0.11.0-beta.3",
   "description": "Git-based metadata, contributor histories, and edit links generator for docmd.",
   "type": "module",
   "main": "dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@docmd/engine-rust-linux-arm64",
-  "version": "0.11.0-beta.2",
+  "version": "0.11.0-beta.3",
   "description": "Prebuilt Linux arm64 native binary for @docmd/engine-rust.",
   "os": [
     "linux"
