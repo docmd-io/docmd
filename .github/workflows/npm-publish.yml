@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       detach_beta_only:
-        description: 'Only unpin the beta dist-tag from all public packages (skip build & publish)'
+        description: 'Only unpin the beta dist-tag from all JS/TS packages (skip build & publish)'
         required: false
         default: false
         type: boolean
@@ -17,128 +17,21 @@ permissions:
   packages: write
 
 # ---------------------------------------------------------------------------
-# Job 1: Build Rust native binaries (compact 4-runner matrix)
+# Fast JS/TS Release Pipeline (single ubuntu-latest runner)
 #
-# Both macOS targets (arm64 + x64) compile on a single macos-latest runner so
-# releases never compete for two simultaneous macOS runners or hit queue
-# timeouts. Each runner uploads its .node file(s) as an artifact; the publish
-# job merges all 5 binaries into packages/engines/rust-binaries/bin/.
+# Publishes all JS/TS workspace packages (@docmd/core, @docmd/engine-rust,
+# plugins, templates, @docmd/skills, @docmd/live, etc.) immediately without
+# waiting on macOS or Windows native runners.
+#
+# Platform-specific native binary packages (@docmd/engine-rust-darwin-*,
+# @docmd/engine-rust-linux-*, @docmd/engine-rust-win32-*) are published
+# independently by `.github/workflows/binary-publish.yml`, which triggers
+# automatically once this workflow completes.
 # ---------------------------------------------------------------------------
 jobs:
-  build-native:
-    name: Build native (${{ matrix.platform }})
-    if: github.event_name != 'workflow_dispatch' || !inputs.detach_beta_only
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - platform: darwin-universal
-            os: macos-latest        # Single Apple Silicon runner builds both arm64 & x64
-            targets: aarch64-apple-darwin:docmd-engine-darwin-arm64.node x86_64-apple-darwin:docmd-engine-darwin-x64.node
-            lib: libdocmd_engine.dylib
-
-          - platform: linux-x64
-            os: ubuntu-latest
-            targets: x86_64-unknown-linux-gnu:docmd-engine-linux-x64.node
-            lib: libdocmd_engine.so
-
-          - platform: linux-arm64
-            os: ubuntu-24.04-arm    # GitHub-hosted ARM64 Linux runner
-            targets: aarch64-unknown-linux-gnu:docmd-engine-linux-arm64.node
-            lib: libdocmd_engine.so
-
-          - platform: win32-x64
-            os: windows-latest
-            targets: x86_64-pc-windows-msvc:docmd-engine-win32-x64.node
-            lib: docmd_engine.dll
-
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install Rust toolchain (Unix)
-        if: runner.os != 'Windows'
-        env:
-          TARGETS: ${{ matrix.targets }}
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          for entry in $TARGETS; do
-            target="${entry%%:*}"
-            rustup target add "$target"
-          done
-
-      - name: Install Rust toolchain (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          TARGETS: ${{ matrix.targets }}
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          foreach ($entry in $env:TARGETS.Split(" ")) {
-            $target = $entry.Split(":")[0]
-            rustup target add $target
-          }
-
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: packages/engines/rust-binaries/native
-
-      - name: Build & collect native binaries (Unix)
-        if: runner.os != 'Windows'
-        env:
-          TARGETS: ${{ matrix.targets }}
-          LIB_NAME: ${{ matrix.lib }}
-        run: |
-          mkdir -p packages/engines/rust-binaries/bin
-          for entry in $TARGETS; do
-            target="${entry%%:*}"
-            binary="${entry#*:}"
-            echo "Building $target -> $binary"
-            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target "$target"
-            cp "packages/engines/rust-binaries/native/target/$target/release/$LIB_NAME" \
-               "packages/engines/rust-binaries/bin/$binary"
-          done
-
-      - name: Build & collect native binaries (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        env:
-          TARGETS: ${{ matrix.targets }}
-          LIB_NAME: ${{ matrix.lib }}
-        run: |
-          New-Item -ItemType Directory -Force -Path packages/engines/rust-binaries/bin | Out-Null
-          foreach ($entry in $env:TARGETS.Split(" ")) {
-            $parts = $entry.Split(":")
-            $target = $parts[0]
-            $binary = $parts[1]
-            Write-Host "Building $target -> $binary"
-            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target $target
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            Copy-Item "packages/engines/rust-binaries/native/target/$target/release/$env:LIB_NAME" `
-                      "packages/engines/rust-binaries/bin/$binary"
-          }
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: native-${{ matrix.platform }}
-          path: packages/engines/rust-binaries/bin/*.node
-          if-no-files-found: error
-
-  # ---------------------------------------------------------------------------
-  # Job 2: Publish all packages to npm
-  #
-  # Runs after all matrix builds succeed. Downloads every .node artifact into
-  # rust-binaries/bin/ so the package contains the binaries when npm publish runs.
-  # ---------------------------------------------------------------------------
   publish:
-    name: Publish to npm
-    needs: build-native
+    name: Publish JS/TS packages to npm
+    if: github.event_name != 'workflow_dispatch' || !inputs.detach_beta_only
     runs-on: ubuntu-latest
 
     steps:
@@ -160,28 +53,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # Download all .node binaries built by the matrix into rust-binaries/bin/
-      - name: Download native binaries
-        uses: actions/download-artifact@v8
-        with:
-          pattern: native-*
-          path: packages/engines/rust-binaries/bin
-          merge-multiple: true
-
-      - name: Verify & stage per-platform binaries
-        run: |
-          ls -lh packages/engines/rust-binaries/bin/
-          for platform in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64; do
-            bin="docmd-engine-${platform}.node"
-            src="packages/engines/rust-binaries/bin/${bin}"
-            if [ ! -s "$src" ]; then
-              echo "::error::Missing or empty native binary: $bin"
-              exit 1
-            fi
-            cp "$src" "packages/engines/rust-${platform}/${bin}"
-          done
-
-      # Build TypeScript for all packages (skip rust-binaries; artifacts already staged above)
+      # Build TypeScript for all JS/TS packages (native binaries are built in binary-publish.yml)
       - name: Build packages
         run: pnpm --filter './packages/**' --filter '!@docmd/engine-rust-binaries' run build
 
@@ -227,13 +99,18 @@ jobs:
       - name: Pre-flight publish verification (dry-run)
         run: |
           PUBLISH_TAG="${{ steps.dist_tag.outputs.tag }}"
-          echo "Running pre-flight dry-run across all packages (tag: $PUBLISH_TAG) to prevent partial publishing..."
+          echo "Running pre-flight dry-run across JS/TS packages (tag: $PUBLISH_TAG)..."
           for dir in packages/* packages/legacy/* packages/plugins/* packages/engines/* packages/templates/*; do
             if [ -f "$dir/package.json" ]; then
               if grep -q '"private": true' "$dir/package.json"; then
                 continue
               fi
               pkg_name=$(node -p "require('./$dir/package.json').name")
+              # Native platform binaries are published asynchronously by binary-publish.yml
+              if [[ "$pkg_name" =~ ^@docmd/engine-rust-(darwin|linux|win32)- ]]; then
+                echo "Skipping native binary package $pkg_name (handled by binary-publish.yml)"
+                continue
+              fi
               pkg_ver=$(node -p "require('./$dir/package.json').version")
               echo "Validating $pkg_name@$pkg_ver ($dir)..."
               if ! npm publish "./$dir" --dry-run --access public --tag "$PUBLISH_TAG" > /dev/null 2>&1; then
@@ -243,22 +120,24 @@ jobs:
               fi
             fi
           done
-          echo "All packages passed pre-flight dry-run verification."
+          echo "All JS/TS packages passed pre-flight dry-run verification."
 
       - name: Publish to npm
         run: |
-          ROOT_VER="${{ steps.dist_tag.outputs.root_ver }}"
           PUBLISH_TAG="${{ steps.dist_tag.outputs.tag }}"
           IS_PRERELEASE="${{ steps.dist_tag.outputs.is_prerelease }}"
 
           for dir in packages/* packages/legacy/* packages/plugins/* packages/engines/* packages/templates/*; do
             if [ -f "$dir/package.json" ]; then
-              # Skip private packages
               if grep -q '"private": true' "$dir/package.json"; then
                 echo "::notice::Skipping $dir: private package"
                 continue
               fi
               pkg_name=$(node -p "require('./$dir/package.json').name")
+              if [[ "$pkg_name" =~ ^@docmd/engine-rust-(darwin|linux|win32)- ]]; then
+                echo "::notice::Skipping $pkg_name: published independently by binary-publish.yml"
+                continue
+              fi
               echo "Publishing $pkg_name from $dir with tag $PUBLISH_TAG..."
               exit_code=0
               publish_output=$(npm publish "./$dir" --access public --provenance --tag "$PUBLISH_TAG" 2>&1) || exit_code=$?
@@ -288,13 +167,10 @@ jobs:
           done
 
   # ---------------------------------------------------------------------------
-  # Job 3 (Manual only): Unpin 'beta' dist-tag across all public packages
-  #
-  # Trigger via workflow_dispatch with detach_beta_only=true to unpin stale
-  # 'beta' dist-tags via OIDC without rebuilding or republishing packages.
+  # Manual only: Unpin 'beta' dist-tag across all JS/TS packages
   # ---------------------------------------------------------------------------
   detach-beta:
-    name: Unpin beta dist-tag
+    name: Unpin beta dist-tag (JS/TS)
     if: github.event_name == 'workflow_dispatch' && inputs.detach_beta_only
     runs-on: ubuntu-latest
 
@@ -310,7 +186,7 @@ jobs:
       - name: Upgrade npm (required for OIDC dist-tag)
         run: npm install -g npm@latest && npm --version
 
-      - name: Unpin beta dist-tag from public packages
+      - name: Unpin beta dist-tag from public JS/TS packages
         run: |
           failed=()
           detached=0
@@ -322,6 +198,9 @@ jobs:
                 continue
               fi
               pkg_name=$(node -p "require('./$dir/package.json').name")
+              if [[ "$pkg_name" =~ ^@docmd/engine-rust-(darwin|linux|win32)- ]]; then
+                continue
+              fi
               rm_code=0
               rm_output=$(npm dist-tag rm "${pkg_name}" beta 2>&1) || rm_code=$?
               if [ $rm_code -eq 0 ]; then

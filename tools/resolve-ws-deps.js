@@ -41,8 +41,43 @@ function collectVersions(dir) {
 collectVersions(packagesDir);
 
 /**
+ * Platform-specific native binary packages published asynchronously by
+ * `.github/workflows/binary-publish.yml`. Kept on a compatible minor floor
+ * range so `@docmd/engine-rust` seamlessly resolves the latest published
+ * binary during the brief window between the JS release and native builds.
+ */
+function isNativeBinaryPackage(depName) {
+  return /^@docmd\/engine-rust-(darwin|linux|win32)-/.test(depName);
+}
+
+/**
+ * Compute a compatible floor range for native binary optionalDependencies:
+ *   - `0.11.0-beta.4` or `0.11.0` -> `>=0.11.0-0 <0.12.0`
+ *   - `0.11.1+`                   -> `>=0.11.0 <0.12.0`
+ *   - `1.0.0-beta.0` or `1.0.0`   -> `>=1.0.0-0 <2.0.0`
+ *   - `1.1.0+`                    -> `>=1.0.0 <2.0.0`
+ */
+function resolveNativeBinaryRange(targetVersion) {
+  const m = targetVersion.match(/^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/);
+  if (!m) return targetVersion;
+  const major = Number(m[1]);
+  const minor = Number(m[2]);
+  const patch = Number(m[3]);
+  const prerelease = m[4];
+  const upper = major === 0 ? `0.${minor + 1}.0` : `${major + 1}.0.0`;
+  const floorBase = major === 0 ? `0.${minor}.0` : `${major}.0.0`;
+  if (prerelease || (major === 0 ? patch === 0 : (minor === 0 && patch === 0))) {
+    return `>=${floorBase}-0 <${upper}`;
+  }
+  return `>=${floorBase} <${upper}`;
+}
+
+/**
  * Resolve a `workspace:*` / `workspace:^` / `workspace:~` specifier to a
  * concrete publishable semver range:
+ *   - Native binary optionalDependencies: compatible floor range so installs
+ *     always resolve the latest available platform binary without breaking
+ *     while `binary-publish.yml` finishes or retries.
  *   - Pre-releases (e.g. `0.10.3-beta.0`): pin exact `0.10.3-beta.0` in
  *     runtime/build deps so lockstep packages never mix `beta.0` + `beta.1`
  *     if an internal contract changes between betas; keep `^0.10.3-beta.0`
@@ -51,7 +86,10 @@ collectVersions(packagesDir);
  *   - Stable releases (e.g. `0.10.3`): preserve `~` when `workspace:~` is
  *     used, otherwise `^0.10.3`.
  */
-function resolveWorkspaceRange(rawSpec, targetVersion, field) {
+function resolveWorkspaceRange(rawSpec, targetVersion, field, depName) {
+  if (field === "optionalDependencies" && isNativeBinaryPackage(depName)) {
+    return resolveNativeBinaryRange(targetVersion);
+  }
   const isPrerelease = targetVersion.includes("-");
   if (isPrerelease && field !== "peerDependencies") {
     return targetVersion;
@@ -78,7 +116,7 @@ function rewriteDeps(dir) {
         for (const dep in pkg[field]) {
           const spec = pkg[field][dep];
           if (typeof spec === "string" && spec.startsWith("workspace:") && versionMap[dep]) {
-            pkg[field][dep] = resolveWorkspaceRange(spec, versionMap[dep], field);
+            pkg[field][dep] = resolveWorkspaceRange(spec, versionMap[dep], field, dep);
           }
         }
       });

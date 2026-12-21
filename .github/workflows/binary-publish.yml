@@ -1,0 +1,570 @@
+name: Publish Native Binaries to NPM
+
+on:
+  workflow_run:
+    workflows: ["Release docmd to NPM"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Optional git tag, branch, or SHA to build (defaults to main)'
+        required: false
+        type: string
+      detach_beta_only:
+        description: 'Only unpin the beta dist-tag from native binary packages (skip build & publish)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+
+# ---------------------------------------------------------------------------
+# Dedicated Native Binary Release Pipeline
+#
+# Runs automatically after `Release docmd to NPM` succeeds on a GitHub Release,
+# or manually via `workflow_dispatch`.
+#
+# Key guarantees:
+#   1. Per-platform independent publishing (fail-fast: false): each runner
+#      publishes its own `@docmd/engine-rust-*` package(s) immediately via OIDC
+#      as soon as its compile finishes.
+#   2. Idempotent pre-check: if a platform package version is already live on
+#      npm, that runner skips Rust installation & compilation in seconds.
+#   3. Automatic fallback retry: if any platform runner fails or hits queue
+#      capacity in Stage 1 (e.g. macos-14), Stage 2 waits 90s and retries ONLY
+#      the missing platform(s), switching Apple Silicon from macos-14 -> macos-15.
+#   4. Zero user breakage during the gap: `@docmd/engine-rust` specifies a
+#      compatible minor floor range in optionalDependencies, so users always
+#      resolve the latest already-published binary until the new one lands.
+# ---------------------------------------------------------------------------
+jobs:
+  # -------------------------------------------------------------------------
+  # Stage 1: Primary per-platform build & immediate OIDC publish
+  # -------------------------------------------------------------------------
+  publish-native:
+    name: Build & Publish (${{ matrix.platform }})
+    if: >-
+      (github.event_name == 'workflow_dispatch' && !inputs.detach_beta_only) ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'release')
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-universal
+            os: macos-14
+            entries: aarch64-apple-darwin:darwin-arm64:docmd-engine-darwin-arm64.node x86_64-apple-darwin:darwin-x64:docmd-engine-darwin-x64.node
+            lib: libdocmd_engine.dylib
+
+          - platform: linux-x64
+            os: ubuntu-latest
+            entries: x86_64-unknown-linux-gnu:linux-x64:docmd-engine-linux-x64.node
+            lib: libdocmd_engine.so
+
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+            entries: aarch64-unknown-linux-gnu:linux-arm64:docmd-engine-linux-arm64.node
+            lib: libdocmd_engine.so
+
+          - platform: win32-x64
+            os: windows-latest
+            entries: x86_64-pc-windows-msvc:win32-x64:docmd-engine-win32-x64.node
+            lib: docmd_engine.dll
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Check npm publish status & dist-tag
+        id: check
+        shell: bash
+        env:
+          ENTRIES: ${{ matrix.entries }}
+        run: |
+          ROOT_VER=$(node -p "require('./package.json').version")
+          if [[ "$ROOT_VER" == *"-"* ]]; then
+            PRERELEASE_ID="${ROOT_VER#*-}"
+            CHANNEL="${PRERELEASE_ID%%.*}"
+            case "$CHANNEL" in
+              alpha|beta|rc|next|canary) PUBLISH_TAG="$CHANNEL" ;;
+              *) PUBLISH_TAG="beta" ;;
+            esac
+            IS_PRERELEASE=true
+          else
+            PUBLISH_TAG="latest"
+            IS_PRERELEASE=false
+          fi
+
+          NEEDS_BUILD=false
+          for entry in $ENTRIES; do
+            IFS=':' read -r _target plat _bin <<< "$entry"
+            pkg_name="@docmd/engine-rust-${plat}"
+            if npm view "${pkg_name}@${ROOT_VER}" version --prefer-online >/dev/null 2>&1; then
+              echo "ALREADY PUBLISHED: ${pkg_name}@${ROOT_VER}"
+            else
+              echo "PENDING PUBLISH:   ${pkg_name}@${ROOT_VER}"
+              NEEDS_BUILD=true
+            fi
+          done
+
+          echo "root_ver=$ROOT_VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$PUBLISH_TAG" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "needs_build=$NEEDS_BUILD" >> "$GITHUB_OUTPUT"
+
+      - name: Upgrade npm (required for OIDC provenance & dist-tag)
+        if: steps.check.outputs.needs_build == 'true'
+        run: npm install -g npm@latest && npm --version
+
+      - name: Install Rust toolchain (Unix)
+        if: steps.check.outputs.needs_build == 'true' && runner.os != 'Windows'
+        env:
+          ENTRIES: ${{ matrix.entries }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          for entry in $ENTRIES; do
+            target="${entry%%:*}"
+            rustup target add "$target"
+          done
+
+      - name: Install Rust toolchain (Windows)
+        if: steps.check.outputs.needs_build == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ENTRIES: ${{ matrix.entries }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          foreach ($entry in $env:ENTRIES.Split(" ")) {
+            $target = $entry.Split(":")[0]
+            rustup target add $target
+          }
+
+      - name: Cache Rust build
+        if: steps.check.outputs.needs_build == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/engines/rust-binaries/native
+
+      - name: Build, stage & publish platform binaries (Unix)
+        if: steps.check.outputs.needs_build == 'true' && runner.os != 'Windows'
+        env:
+          ENTRIES: ${{ matrix.entries }}
+          LIB_NAME: ${{ matrix.lib }}
+          PUBLISH_TAG: ${{ steps.check.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.check.outputs.is_prerelease }}
+          ROOT_VER: ${{ steps.check.outputs.root_ver }}
+        run: |
+          for entry in $ENTRIES; do
+            IFS=':' read -r target plat bin <<< "$entry"
+            pkg_dir="packages/engines/rust-${plat}"
+            pkg_name="@docmd/engine-rust-${plat}"
+
+            if npm view "${pkg_name}@${ROOT_VER}" version --prefer-online >/dev/null 2>&1; then
+              echo "Skipping ${pkg_name}@${ROOT_VER}: already live on npm"
+              continue
+            fi
+
+            echo "Building ${target} -> ${pkg_dir}/${bin}"
+            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target "$target"
+            cp "packages/engines/rust-binaries/native/target/${target}/release/${LIB_NAME}" "${pkg_dir}/${bin}"
+            cp LICENSE "${pkg_dir}/LICENSE"
+            ls -lh "${pkg_dir}/${bin}"
+
+            echo "Publishing ${pkg_name}@${ROOT_VER} with tag ${PUBLISH_TAG}..."
+            exit_code=0
+            publish_output=$(npm publish "./${pkg_dir}" --access public --provenance --tag "$PUBLISH_TAG" 2>&1) || exit_code=$?
+            if [ $exit_code -ne 0 ]; then
+              if echo "$publish_output" | grep -q 'previously published versions'; then
+                echo "::notice::${pkg_name}@${ROOT_VER} was already published."
+              else
+                echo "::error::Failed to publish ${pkg_name}"
+                echo "$publish_output"
+                exit 1
+              fi
+            fi
+
+            if [ "$IS_PRERELEASE" = "false" ]; then
+              rm_code=0
+              rm_output=$(npm dist-tag rm "${pkg_name}" beta 2>&1) || rm_code=$?
+              if [ $rm_code -eq 0 ]; then
+                echo "Unpinned 'beta' dist-tag from ${pkg_name}"
+              elif ! echo "$rm_output" | grep -qi 'is not a dist-tag\|404\|not found'; then
+                echo "::warning::Could not unpin 'beta' dist-tag from ${pkg_name}: $rm_output"
+              fi
+            fi
+          done
+
+      - name: Build, stage & publish platform binaries (Windows)
+        if: steps.check.outputs.needs_build == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ENTRIES: ${{ matrix.entries }}
+          LIB_NAME: ${{ matrix.lib }}
+          PUBLISH_TAG: ${{ steps.check.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.check.outputs.is_prerelease }}
+          ROOT_VER: ${{ steps.check.outputs.root_ver }}
+        run: |
+          foreach ($entry in $env:ENTRIES.Split(" ")) {
+            $parts = $entry.Split(":")
+            $target = $parts[0]
+            $plat = $parts[1]
+            $bin = $parts[2]
+            $pkgDir = "packages/engines/rust-$plat"
+            $pkgName = "@docmd/engine-rust-$plat"
+
+            Write-Host "Building $target -> $pkgDir/$bin"
+            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target $target
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            Copy-Item "packages/engines/rust-binaries/native/target/$target/release/$env:LIB_NAME" "$pkgDir/$bin" -Force
+            Copy-Item "LICENSE" "$pkgDir/LICENSE" -Force
+            Get-Item "$pkgDir/$bin" | Format-Table Name, Length
+
+            Write-Host "Publishing $pkgName@$env:ROOT_VER with tag $env:PUBLISH_TAG..."
+            $pubOut = & npm publish "./$pkgDir" --access public --provenance --tag $env:PUBLISH_TAG 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0) {
+              if ($pubOut -match 'previously published versions') {
+                Write-Host "::notice::$pkgName@$env:ROOT_VER was already published."
+              } else {
+                Write-Host "::error::Failed to publish $pkgName"
+                Write-Host $pubOut
+                exit 1
+              }
+            }
+
+            if ($env:IS_PRERELEASE -eq "false") {
+              $rmOut = & npm dist-tag rm $pkgName beta 2>&1 | Out-String
+              if ($LASTEXITCODE -eq 0) {
+                Write-Host "Unpinned 'beta' dist-tag from $pkgName"
+              } elseif ($rmOut -notmatch 'is not a dist-tag|404|not found') {
+                Write-Host "::warning::Could not unpin 'beta' dist-tag from $pkgName : $rmOut"
+              }
+            }
+          }
+
+  # -------------------------------------------------------------------------
+  # Stage 2: Automatic fallback retry (runs ONLY if Stage 1 had any failure)
+  #
+  # Waits 90 seconds, switches Apple Silicon from macos-14 -> macos-15, and
+  # retries ONLY platforms whose packages are not yet live on npm.
+  # -------------------------------------------------------------------------
+  retry-cooldown:
+    name: Cooldown before fallback retry
+    needs: publish-native
+    if: >-
+      always() &&
+      (needs.publish-native.result == 'failure' || needs.publish-native.result == 'cancelled')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait 90s for runner pool capacity to settle
+        run: sleep 90
+
+  retry-native:
+    name: Retry (${{ matrix.platform }})
+    needs: [publish-native, retry-cooldown]
+    if: >-
+      always() &&
+      needs.retry-cooldown.result == 'success'
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: darwin-universal
+            os: macos-15
+            entries: aarch64-apple-darwin:darwin-arm64:docmd-engine-darwin-arm64.node x86_64-apple-darwin:darwin-x64:docmd-engine-darwin-x64.node
+            lib: libdocmd_engine.dylib
+
+          - platform: linux-x64
+            os: ubuntu-latest
+            entries: x86_64-unknown-linux-gnu:linux-x64:docmd-engine-linux-x64.node
+            lib: libdocmd_engine.so
+
+          - platform: linux-arm64
+            os: ubuntu-24.04-arm
+            entries: aarch64-unknown-linux-gnu:linux-arm64:docmd-engine-linux-arm64.node
+            lib: libdocmd_engine.so
+
+          - platform: win32-x64
+            os: windows-latest
+            entries: x86_64-pc-windows-msvc:win32-x64:docmd-engine-win32-x64.node
+            lib: docmd_engine.dll
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Check if this platform still needs publishing
+        id: check
+        shell: bash
+        env:
+          ENTRIES: ${{ matrix.entries }}
+        run: |
+          ROOT_VER=$(node -p "require('./package.json').version")
+          if [[ "$ROOT_VER" == *"-"* ]]; then
+            PRERELEASE_ID="${ROOT_VER#*-}"
+            CHANNEL="${PRERELEASE_ID%%.*}"
+            case "$CHANNEL" in
+              alpha|beta|rc|next|canary) PUBLISH_TAG="$CHANNEL" ;;
+              *) PUBLISH_TAG="beta" ;;
+            esac
+            IS_PRERELEASE=true
+          else
+            PUBLISH_TAG="latest"
+            IS_PRERELEASE=false
+          fi
+
+          NEEDS_BUILD=false
+          for entry in $ENTRIES; do
+            IFS=':' read -r _target plat _bin <<< "$entry"
+            pkg_name="@docmd/engine-rust-${plat}"
+            if npm view "${pkg_name}@${ROOT_VER}" version --prefer-online >/dev/null 2>&1; then
+              echo "SKIPPING (already live): ${pkg_name}@${ROOT_VER}"
+            else
+              echo "RETRYING:                ${pkg_name}@${ROOT_VER}"
+              NEEDS_BUILD=true
+            fi
+          done
+
+          echo "root_ver=$ROOT_VER" >> "$GITHUB_OUTPUT"
+          echo "tag=$PUBLISH_TAG" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "needs_build=$NEEDS_BUILD" >> "$GITHUB_OUTPUT"
+
+      - name: Upgrade npm (required for OIDC provenance & dist-tag)
+        if: steps.check.outputs.needs_build == 'true'
+        run: npm install -g npm@latest && npm --version
+
+      - name: Install Rust toolchain (Unix)
+        if: steps.check.outputs.needs_build == 'true' && runner.os != 'Windows'
+        env:
+          ENTRIES: ${{ matrix.entries }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          for entry in $ENTRIES; do
+            target="${entry%%:*}"
+            rustup target add "$target"
+          done
+
+      - name: Install Rust toolchain (Windows)
+        if: steps.check.outputs.needs_build == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ENTRIES: ${{ matrix.entries }}
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          foreach ($entry in $env:ENTRIES.Split(" ")) {
+            $target = $entry.Split(":")[0]
+            rustup target add $target
+          }
+
+      - name: Cache Rust build
+        if: steps.check.outputs.needs_build == 'true'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/engines/rust-binaries/native
+
+      - name: Build, stage & publish platform binaries (Unix)
+        if: steps.check.outputs.needs_build == 'true' && runner.os != 'Windows'
+        env:
+          ENTRIES: ${{ matrix.entries }}
+          LIB_NAME: ${{ matrix.lib }}
+          PUBLISH_TAG: ${{ steps.check.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.check.outputs.is_prerelease }}
+          ROOT_VER: ${{ steps.check.outputs.root_ver }}
+        run: |
+          for entry in $ENTRIES; do
+            IFS=':' read -r target plat bin <<< "$entry"
+            pkg_dir="packages/engines/rust-${plat}"
+            pkg_name="@docmd/engine-rust-${plat}"
+
+            if npm view "${pkg_name}@${ROOT_VER}" version --prefer-online >/dev/null 2>&1; then
+              echo "Skipping ${pkg_name}@${ROOT_VER}: already live on npm"
+              continue
+            fi
+
+            echo "Building ${target} -> ${pkg_dir}/${bin}"
+            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target "$target"
+            cp "packages/engines/rust-binaries/native/target/${target}/release/${LIB_NAME}" "${pkg_dir}/${bin}"
+            cp LICENSE "${pkg_dir}/LICENSE"
+
+            echo "Publishing ${pkg_name}@${ROOT_VER} with tag ${PUBLISH_TAG}..."
+            exit_code=0
+            publish_output=$(npm publish "./${pkg_dir}" --access public --provenance --tag "$PUBLISH_TAG" 2>&1) || exit_code=$?
+            if [ $exit_code -ne 0 ]; then
+              if echo "$publish_output" | grep -q 'previously published versions'; then
+                echo "::notice::${pkg_name}@${ROOT_VER} was already published."
+              else
+                echo "::error::Failed to publish ${pkg_name}"
+                echo "$publish_output"
+                exit 1
+              fi
+            fi
+
+            if [ "$IS_PRERELEASE" = "false" ]; then
+              rm_code=0
+              rm_output=$(npm dist-tag rm "${pkg_name}" beta 2>&1) || rm_code=$?
+              if [ $rm_code -eq 0 ]; then
+                echo "Unpinned 'beta' dist-tag from ${pkg_name}"
+              elif ! echo "$rm_output" | grep -qi 'is not a dist-tag\|404\|not found'; then
+                echo "::warning::Could not unpin 'beta' dist-tag from ${pkg_name}: $rm_output"
+              fi
+            fi
+          done
+
+      - name: Build, stage & publish platform binaries (Windows)
+        if: steps.check.outputs.needs_build == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ENTRIES: ${{ matrix.entries }}
+          LIB_NAME: ${{ matrix.lib }}
+          PUBLISH_TAG: ${{ steps.check.outputs.tag }}
+          IS_PRERELEASE: ${{ steps.check.outputs.is_prerelease }}
+          ROOT_VER: ${{ steps.check.outputs.root_ver }}
+        run: |
+          foreach ($entry in $env:ENTRIES.Split(" ")) {
+            $parts = $entry.Split(":")
+            $target = $parts[0]
+            $plat = $parts[1]
+            $bin = $parts[2]
+            $pkgDir = "packages/engines/rust-$plat"
+            $pkgName = "@docmd/engine-rust-$plat"
+
+            Write-Host "Building $target -> $pkgDir/$bin"
+            cargo build --manifest-path packages/engines/rust-binaries/native/Cargo.toml --release --target $target
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            Copy-Item "packages/engines/rust-binaries/native/target/$target/release/$env:LIB_NAME" "$pkgDir/$bin" -Force
+            Copy-Item "LICENSE" "$pkgDir/LICENSE" -Force
+
+            Write-Host "Publishing $pkgName@$env:ROOT_VER with tag $env:PUBLISH_TAG..."
+            $pubOut = & npm publish "./$pkgDir" --access public --provenance --tag $env:PUBLISH_TAG 2>&1 | Out-String
+            if ($LASTEXITCODE -ne 0) {
+              if ($pubOut -match 'previously published versions') {
+                Write-Host "::notice::$pkgName@$env:ROOT_VER was already published."
+              } else {
+                Write-Host "::error::Failed to publish $pkgName"
+                Write-Host $pubOut
+                exit 1
+              }
+            }
+
+            if ($env:IS_PRERELEASE -eq "false") {
+              $rmOut = & npm dist-tag rm $pkgName beta 2>&1 | Out-String
+              if ($LASTEXITCODE -eq 0) {
+                Write-Host "Unpinned 'beta' dist-tag from $pkgName"
+              } elseif ($rmOut -notmatch 'is not a dist-tag|404|not found') {
+                Write-Host "::warning::Could not unpin 'beta' dist-tag from $pkgName : $rmOut"
+              }
+            }
+          }
+
+  # -------------------------------------------------------------------------
+  # Stage 3: Final registry verification summary
+  # -------------------------------------------------------------------------
+  verify-binaries:
+    name: Verify native binaries on npm
+    needs: [publish-native, retry-native]
+    if: >-
+      always() &&
+      needs.publish-native.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Check all 5 platform packages on npmjs
+        run: |
+          ROOT_VER=$(node -p "require('./package.json').version")
+          missing=()
+          echo "### Native Binary Publish Summary (\`${ROOT_VER}\`)" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Package | Status |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| :--- | :--- |" >> "$GITHUB_STEP_SUMMARY"
+
+          for plat in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64; do
+            pkg="@docmd/engine-rust-${plat}"
+            if npm view "${pkg}@${ROOT_VER}" version --prefer-online >/dev/null 2>&1; then
+              echo "OK       ${pkg}@${ROOT_VER}"
+              echo "| \`${pkg}\` | Published (\`${ROOT_VER}\`) |" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "MISSING  ${pkg}@${ROOT_VER}"
+              echo "| \`${pkg}\` | Missing (re-run \`binary-publish.yml\` to publish) |" >> "$GITHUB_STEP_SUMMARY"
+              missing+=("${pkg}")
+            fi
+          done
+
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::warning::Missing ${#missing[@]} native binary package(s) for ${ROOT_VER}: ${missing[*]}. Users continue using the latest compatible published binary until re-run succeeds."
+            exit 1
+          fi
+
+  # -------------------------------------------------------------------------
+  # Manual only: Unpin 'beta' dist-tag from native binary packages
+  # -------------------------------------------------------------------------
+  detach-beta-binaries:
+    name: Unpin beta dist-tag (Native binaries)
+    if: github.event_name == 'workflow_dispatch' && inputs.detach_beta_only
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Upgrade npm (required for OIDC dist-tag)
+        run: npm install -g npm@latest && npm --version
+
+      - name: Unpin beta dist-tag from native binary packages
+        run: |
+          failed=()
+          for plat in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64; do
+            pkg="@docmd/engine-rust-${plat}"
+            rm_code=0
+            rm_output=$(npm dist-tag rm "${pkg}" beta 2>&1) || rm_code=$?
+            if [ $rm_code -eq 0 ]; then
+              echo "UNPINNED  ${pkg}"
+            elif echo "$rm_output" | grep -qi 'is not a dist-tag\|404\|not found'; then
+              echo "SKIPPED   ${pkg} (no beta tag)"
+            else
+              echo "::error::FAILED    ${pkg}: ${rm_output}"
+              failed+=("${pkg}")
+            fi
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            exit 1
+          fi
