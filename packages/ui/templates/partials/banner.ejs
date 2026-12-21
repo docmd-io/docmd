@@ -37,13 +37,42 @@
   const _bImageUrl = _hasImage ? _resolveUrl(_b.image) : null;
   const _isExternal = Boolean(_bLink && _bLink.url && (_bLink.url.startsWith('http://') || _bLink.url.startsWith('https://')));
 
-  // Lightweight inline-MD: bold and code pass-through
+  // Lightweight inline-MD: inline ::: icon :::, bold, and code pass-through
   let _bInner = _b.html || _b.content || '';
   if (!_b.html) {
+    const _safeBannerColor = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{2,30}|(?:rgb|rgba|hsl|hsla|oklch|oklab|var)\([a-zA-Z0-9#%,.\s\/-]+\))$/;
+    const _safeBannerSize = /^\d+(?:\.\d+)?(?:px|em|rem|ch|%)$/;
+    const _bannerSemanticColors = {
+      success: '#10b981', warning: '#f59e0b', danger: '#ef4444', error: '#ef4444',
+      info: '#3b82f6', primary: 'var(--accent-color, #0369a1)', muted: 'var(--text-muted, #64748b)'
+    };
+    const _bannerSizePresets = { xs: '0.75em', sm: '0.875em', md: '1em', lg: '1.25em', xl: '1.5em' };
     _bInner = String(_bInner)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
+      .replace(/:::\s*icon\s+((?:(?!:::).)+?)\s*(?:\/:::|:::(?:\s*\/icon|\s*\/)?)/gi, (_m, rawArgs) => {
+        const cleaned = String(rawArgs || '').trim();
+        let color = '';
+        let size = '';
+        const rest = cleaned.replace(/(?:^|\s)(color|style|size)[:=](?:&quot;([^&]*)&quot;|&#39;([^&]*)&#39;|"([^"]*)"|'([^']*)'|(\S+))/gi, (_km, k, v1, v2, v3, v4, v5) => {
+          const val = (v1 ?? v2 ?? v3 ?? v4 ?? v5 ?? '').trim();
+          if (k.toLowerCase() === 'size') size = val;
+          else color = val;
+          return ' ';
+        }).trim();
+        const iconName = rest.split(/\s+/)[0]?.replace(/^["']|["']$/g, '') || '';
+        if (!iconName) return '';
+        const resolvedSize = _bannerSizePresets[size.toLowerCase()] || (_safeBannerSize.test(size) ? size : '1em');
+        const resolvedColor = _bannerSemanticColors[color.toLowerCase()] || color;
+        const styleParts = [];
+        if (size) styleParts.push(`font-size: ${resolvedSize}`);
+        if (resolvedColor && _safeBannerColor.test(resolvedColor)) styleParts.push(`color: ${resolvedColor}`);
+        const svg = renderIcon(iconName, { class: 'docmd-inline-icon-svg', width: resolvedSize, height: resolvedSize });
+        if (!svg) return '';
+        const styleAttr = styleParts.length ? ` style="${styleParts.join('; ')};"` : '';
+        return `<span class="docmd-inline-icon"${styleAttr} aria-hidden="true">${svg}</span>`;
+      })
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
       .replace(/`([^`]+)`/g, '<code>$1</code>');
   }

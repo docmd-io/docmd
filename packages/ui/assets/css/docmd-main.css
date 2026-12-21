@@ -2972,6 +2972,16 @@ ul.contains-task-list>li::marker {
     opacity: 0.85;
 }
 
+.docmd-banner--card .docmd-banner__content {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.docmd-banner--card .docmd-banner__icon {
+    margin-top: 0.15em;
+}
+
 .docmd-banner--card .docmd-banner__text {
     display: -webkit-box;
     -webkit-line-clamp: 3;
