@@ -1106,16 +1106,32 @@ blockquote.docmd-embed {
 .sidebar-top-group .docmd-language-switcher,
 .sidebar-top-group .docmd-project-switcher {
     flex: 1 1 auto;
-    min-width: fit-content;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
 }
 
 .sidebar-top-group .version-dropdown-toggle,
 .sidebar-top-group .language-switcher-toggle,
 .sidebar-top-group .project-switcher-toggle {
     width: 100%;
+    max-width: 100%;
     justify-content: center;
     padding: 0 0.55rem;
     gap: 0.25rem;
+    overflow: hidden;
+}
+
+.sidebar-top-group .version-label,
+.sidebar-top-group .language-label,
+.sidebar-top-group .project-label,
+.sidebar-bottom-group .version-label,
+.sidebar-bottom-group .language-label,
+.sidebar-bottom-group .project-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .version-dropdown-toggle,
@@ -4934,10 +4950,12 @@ body.layout-landing .footer-content {
 .git-commit-list { list-style: none !important; margin: 0 !important; padding: 0 !important; }
 .version-icon, .language-icon, .project-icon { width: 14px; height: 14px; flex-shrink: 0; }
 .version-chevron, .language-chevron, .project-chevron { flex-shrink: 0; }
+.sidebar-top-group .sidebar-project-switcher-wrapper,
+.sidebar-bottom-group .sidebar-project-switcher-wrapper { flex: 1 0 100%; width: 100%; min-width: 0; }
 .sidebar-top-group .sidebar-version-wrapper,
 .sidebar-top-group .sidebar-language-wrapper,
 .sidebar-bottom-group .sidebar-version-wrapper,
-.sidebar-bottom-group .sidebar-language-wrapper { flex: 1 1 0; min-width: 72px; }
+.sidebar-bottom-group .sidebar-language-wrapper { flex: 1 1 0; min-width: 0; }
 .sidebar-top-group .is-auto-compact,
 .sidebar-bottom-group .is-auto-compact { flex: 0 0 auto !important; min-width: 0 !important; width: auto !important; }
 .sidebar-top-group .is-auto-compact .version-dropdown-toggle,
