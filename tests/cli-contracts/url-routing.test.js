@@ -489,7 +489,7 @@ export const test = runTestFile({
       const pushStatePos = docmdMainJs.indexOf('if (pushHistory) history.pushState({}, \'\', finalUrl);');
       assert(scopeCheckPos > 0 && pushStatePos > scopeCheckPos, 'SPA Scope: boundary mismatch check runs BEFORE history.pushState');
       assert(docmdMainJs.includes('const myToken = ++navSeq;'), 'SPA Invariant: monotonic navSeq cancels superseded navigations');
-      assert(docmdMainJs.includes('activeTransition.skipTransition()'), 'SPA Invariant: rapid clicks skip in-flight view transitions');
+      assert(docmdMainJs.includes("newMainContent.classList.add('docmd-spa-entering')"), 'SPA Invariant: SPA swaps animate content pane without full-root ViewTransition stall');
       assert(docmdMainJs.includes('const loadedScripts = new Set()'), 'SPA Invariant: plugin scripts load at most once per session');
       assert(docmdMainJs.includes('structuralLayoutChanged'), 'SPA Invariant: layout-aware shell reconciliation handles doc/reference/article/landing');
       assert(docmdMainJs.includes("document.body.dataset.transitions !== 'false'"), 'SPA Invariant: respects layout.transitions config toggle');
