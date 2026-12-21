@@ -12,6 +12,7 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
 
   if (switcherConfig.enabled !== false) {
     const isCompact = typeof compact !== 'undefined' && compact;
+    const showPath = switcherConfig.showPath === true || switcherConfig.showPrefix === true;
     const currentProject = workspace.projects.find(p => {
         const pfx = p.prefix === '/' ? '/' : p.prefix.replace(/\/$/, '');
         return pfx === currentPrefix;
@@ -91,7 +92,7 @@ if (locals.workspace && workspace.projects && workspace.projects.length > 0) {
           <span class="switcher-item-end">
             <% const projTag = project.tag !== undefined ? project.tag : project.badge; %>
             <% if (projTag && typeof renderTagBadge === 'function') { %><%- renderTagBadge(projTag, 'switcher-tag') %><% } %>
-            <% if (project.prefix !== '/') { %>
+            <% if (showPath && project.prefix !== '/') { %>
               <span class="project-prefix"><%= project.prefix %></span>
             <% } %>
             <span class="switcher-check-slot" aria-hidden="true"><% if (isCurrentActive) { %><%- renderIcon('check', { class: 'project-check' }) %><% } %></span>

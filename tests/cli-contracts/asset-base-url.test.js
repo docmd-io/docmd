@@ -312,6 +312,27 @@ export const test = runTestFile({
       const mainHref = switcherHrefs.find(h => h.title === 'main');
       assert(mainHref && (mainHref.href === './' || /^\/+$/.test(mainHref.href)),
         `URL-3b: project switcher link to root project is "./" or "/" (got: ${mainHref?.href})`);
+
+      // By default (workspace.switcher.showPath omitted / false), only clean project titles
+      // are rendered without URL path prefixes.
+      assert(!mainHtml.includes('class="project-prefix"'),
+        'URL-3b: workspace.switcher.showPath defaults to false and hides .project-prefix');
+
+      // Enabling workspace.switcher.showPath: true explicitly displays the path prefix.
+      writeFile(proj, 'docmd.config.json', JSON.stringify({
+        workspace: {
+          switcher: { enabled: true, showPath: true },
+          projects: [
+            { title: 'main', prefix: '/', src: './docs-main' },
+            { title: 'search', prefix: '/search', src: './docs-search' }
+          ]
+        }
+      }, null, 2) + '\n');
+      const showPathRes = build(proj);
+      assert(showPathRes.ok, 'URL-3b: workspace build with switcher.showPath=true succeeds');
+      const showPathHtml = fs.readFileSync(path.join(proj, 'site/index.html'), 'utf8');
+      assert(showPathHtml.includes('<span class="project-prefix">/search</span>'),
+        'URL-3b: workspace.switcher.showPath=true renders .project-prefix for sub-projects');
     }
   }
 });

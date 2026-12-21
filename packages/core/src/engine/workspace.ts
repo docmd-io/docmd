@@ -87,7 +87,9 @@ export interface WorkspaceConfig {
   /** Project switcher configuration. */
   switcher?: {
     enabled?: boolean;
-    position?: 'sidebar-top' | 'sidebar-bottom' | 'options-menu';
+    position?: 'sidebar-top' | 'sidebar-bottom' | 'options-menu' | 'header';
+    /** Show each project's URL path/prefix next to its name in the switcher dropdown. Default: false */
+    showPath?: boolean;
   };
 }
 
@@ -246,7 +248,7 @@ export async function detectWorkspace(configPathOption: string): Promise<Workspa
       if (!rawConfig.workspace && rawConfig.projects) {
         rawConfig.workspace = {
           projects: flattenWorkspaceProjects(rawConfig.projects),
-          switcher: { enabled: true, position: 'sidebar-top' }
+          switcher: { enabled: true, position: 'sidebar-top', showPath: false }
         };
       } else if (rawConfig.workspace) {
         rawConfig.workspace.projects = flattenWorkspaceProjects(rawConfig.workspace.projects || []);
@@ -254,6 +256,7 @@ export async function detectWorkspace(configPathOption: string): Promise<Workspa
         rawConfig.workspace.switcher = {
           enabled: true,
           position: 'sidebar-top',
+          showPath: false,
           ...rawConfig.workspace.switcher
         };
       }

@@ -154,7 +154,27 @@
     },
     "versions": { "type": "object" },
     "i18n": { "type": "object" },
-    "workspace": { "type": "object" },
+    "workspace": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "assets": { "type": "string" },
+        "switcher": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "position": { "type": "string", "enum": ["sidebar-top", "sidebar-bottom", "options-menu", "header"], "default": "sidebar-top" },
+            "showPath": { "type": "boolean", "default": false, "description": "Show each project's URL path/prefix beside its title in the switcher dropdown." }
+          }
+        },
+        "projects": {
+          "oneOf": [
+            { "type": "array" },
+            { "type": "object" }
+          ]
+        }
+      }
+    },
     "projects": { "type": "array" },
     "redirects": {
       "type": "object",

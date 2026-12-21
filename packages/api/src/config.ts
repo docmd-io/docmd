@@ -725,6 +725,8 @@ export interface Workspace {
     enabled?: boolean;
     /** @default "sidebar-top" */
     position?: 'sidebar-top' | 'sidebar-bottom' | 'options-menu' | 'header';
+    /** Show each project's URL path/prefix beside its title in the switcher dropdown. @default false */
+    showPath?: boolean;
   };
 }
 

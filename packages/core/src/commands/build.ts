@@ -156,6 +156,7 @@ export async function buildSite(configPath: string, opts: any = {}) {
       const extraConfigKey = JSON.stringify({
         globalDefaults: opts._globalDefaults || null,
         workspaceProjects: opts._workspace?.projects || null,
+        workspaceSwitcher: opts._workspace?.switcher || null,
         activePrefix: opts._activePrefix || '/',
         out: config.out || 'site',
         src: config.src || 'docs',
