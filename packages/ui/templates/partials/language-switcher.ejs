@@ -34,7 +34,7 @@
 %>
 <div class="docmd-language-switcher<%= isCompact ? ' language-compact' : '' %>">
   <button class="language-switcher-toggle" aria-expanded="false" aria-label="<%= typeof t === 'function' ? t('selectLanguage') : 'Select Language' %>">
-    <%- renderIcon('globe', { class: 'language-icon' }) %>
+    <%- renderIcon('languages', { class: 'language-icon' }) %>
     <% if (!isCompact) { %>
     <span class="language-label"><%= current ? current.label : (typeof t === 'function' ? t('language') : 'Language') %></span>
     <% const currentLocTag = current ? (current.tag !== undefined ? current.tag : current.badge) : null; %>

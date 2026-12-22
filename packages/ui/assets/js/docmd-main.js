@@ -2962,7 +2962,7 @@ function initSwitcherAutoCompact() {
         const ver = wrappers.find((w) => w.classList.contains('sidebar-version-wrapper'));
         const proj = wrappers.find((w) => w.classList.contains('sidebar-project-switcher-wrapper'));
 
-        // Step 1: Compact language switcher first (globe icon is universally clear)
+        // Step 1: Compact language switcher first (languages icon is universally clear)
         if (lang && wrappers.some(isCramped)) {
           setCompact(lang, true);
         }
