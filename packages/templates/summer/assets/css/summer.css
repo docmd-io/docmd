@@ -825,6 +825,7 @@ html[data-theme="dark"] .summer-logo__light {
 .summer-layout {
   display: grid;
   grid-template-columns: var(--summer-grid-template);
+  grid-template-rows: 1fr auto;
   max-width: var(--summer-page-max);
   margin: 0 auto;
   gap: 0;
@@ -851,6 +852,8 @@ html[data-theme="dark"] .summer-logo__light {
 }
 
 .summer-sidebar {
+  grid-column: 1;
+  grid-row: 1 / -1;
   position: sticky;
   top: var(--summer-header-sticky-top);
   align-self: start;
@@ -858,6 +861,7 @@ html[data-theme="dark"] .summer-logo__light {
   flex-direction: column;
   height: calc(100dvh - var(--summer-header-sticky-top));
   max-height: calc(100dvh - var(--summer-header-sticky-top));
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
@@ -2529,6 +2533,14 @@ html[data-theme="dark"] .summer-content .callout-caution {
   flex-shrink: 0;
 }
 
+/* When sidebar is present, footer lives inside .summer-layout beside the full-height sticky sidebar */
+.summer-layout > .summer-footer {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  margin-top: 0;
+  background: transparent;
+}
+
 .summer-footer__inner {
   max-width: var(--summer-page-max);
   margin: 0 auto;
@@ -3056,6 +3068,7 @@ html[data-theme="dark"] .summer-content .callout-caution {
     width: 84vw;
     max-width: 320px;
     height: 100vh;
+    max-height: 100vh;
     border-right: 1px solid var(--summer-border);
     background: var(--summer-bg);
     transform: translateX(-100%);
@@ -3065,6 +3078,11 @@ html[data-theme="dark"] .summer-content .callout-caution {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .summer-layout > .summer-footer {
+    grid-column: 1 / -1;
+    background: var(--summer-bg-subtle);
   }
 
   .summer-sidebar>nav {
@@ -6124,7 +6142,6 @@ body.summer-template.layout-landing .summer-footer {
 .sidebar-nav .nav-badge + .collapse-icon-wrapper, .sidebar-nav .nav-badge + .nav-external-icon { margin-inline-start: 0.25rem; }
 
 /* Summer v0.11 — Full-Viewport Sidebar, Non-Clipping Dropdowns, Editorial Article Shell & Tile Polish */
-.summer-sidebar { min-height: calc(100vh - var(--summer-header-h, 64px)); }
 .summer-sidebar-widget { overflow: visible; position: relative; }
 .summer-sidebar .version-dropdown-menu,
 .summer-sidebar .language-switcher-menu,

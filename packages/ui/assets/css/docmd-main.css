@@ -4550,7 +4550,8 @@ body.docmd-v2 .toc-sidebar {
     max-height: calc(100dvh - var(--sticky-top-offset, var(--header-h)) - var(--docmd-banner-visible, 0px));
     width: 280px;
     overflow: hidden;
-    padding: 1.35rem 1.2rem 1.05rem 0;
+    padding-block: 1.35rem 1.05rem;
+    padding-inline: 0.65rem 1.1rem;
     margin: 0;
     flex-shrink: 0;
     display: flex;

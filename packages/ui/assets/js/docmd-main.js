@@ -1994,6 +1994,15 @@
               didFullShellSwap = true;
             } else if (oldSummerShell && newSummerShell) {
               oldSummerShell.replaceChildren(...Array.from(newSummerShell.childNodes));
+              const oldOuterFooter = document.querySelector('body > .summer-footer');
+              const newOuterFooter = doc.querySelector('body > .summer-footer');
+              if (oldOuterFooter && !newOuterFooter) {
+                oldOuterFooter.remove();
+              } else if (!oldOuterFooter && newOuterFooter) {
+                oldSummerShell.insertAdjacentElement('afterend', document.importNode(newOuterFooter, true));
+              } else if (oldOuterFooter && newOuterFooter) {
+                oldOuterFooter.replaceWith(document.importNode(newOuterFooter, true));
+              }
               didFullShellSwap = true;
             } else {
               // Classic template: sidebar sits directly inside <body> beside .main-content-wrapper
