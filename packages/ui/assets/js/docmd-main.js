@@ -823,9 +823,11 @@
       const providerUrls = {
         chatgpt: `https://chatgpt.com/?q=${encoded}`,
         claude: `https://claude.ai/new?q=${encoded}`,
-        perplexity: `https://www.perplexity.ai/search?q=${encoded}`,
         gemini: `https://gemini.google.com/app?q=${encoded}`,
         grok: `https://x.com/i/grok?text=${encoded}`,
+        cursor: `https://cursor.com/link/prompt?text=${encoded}`,
+        copilot: `https://github.com/copilot?prompt=${encoded}`,
+        perplexity: `https://www.perplexity.ai/search?q=${encoded}`,
         mistral: `https://chat.mistral.ai/chat?q=${encoded}`
       };
       const target = providerUrls[provider];
