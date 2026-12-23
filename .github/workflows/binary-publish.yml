@@ -555,7 +555,17 @@ jobs:
 
           for plat in darwin-arm64 darwin-x64 linux-x64 linux-arm64 win32-x64; do
             pkg="@docmd/engine-rust-${plat}"
-            if npm view "${pkg}@${ROOT_VER}" version --prefer-online >/dev/null 2>&1; then
+            found=false
+            for attempt in 1 2 3 4 5 6; do
+              if npm view "${pkg}@${ROOT_VER}" version --prefer-online >/dev/null 2>&1; then
+                found=true
+                break
+              fi
+              if [ "$attempt" -lt 6 ]; then
+                sleep 15
+              fi
+            done
+            if [ "$found" = "true" ]; then
               echo "OK       ${pkg}@${ROOT_VER}"
               echo "| \`${pkg}\` | Published (\`${ROOT_VER}\`) |" >> "$GITHUB_STEP_SUMMARY"
             else
