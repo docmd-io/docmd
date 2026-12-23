@@ -3778,10 +3778,23 @@ html[data-theme="dark"] .summer-content .callout-caution {
 
 .summer-content .docmd-container.grids {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 1rem;
   margin: 1.5rem 0;
   padding: 0;
+}
+
+.summer-content .docmd-container.grids:has(> .grid-item:nth-child(4):last-child),
+.summer-content .docmd-container.grids:has(> .grid-item:nth-child(8):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+  .summer-content .docmd-container.grids,
+  .summer-content .docmd-container.grids:has(> .grid-item:nth-child(4):last-child),
+  .summer-content .docmd-container.grids:has(> .grid-item:nth-child(8):last-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .summer-content .docmd-container.grid-item {
@@ -5748,7 +5761,7 @@ body.summer-template.layout-reference .summer-toc {
 .docmd-tile-media {
   position: relative;
   width: 100%;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 156px;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -5774,7 +5787,8 @@ body.summer-template.layout-reference .summer-toc {
 .docmd-tile-stage {
   position: relative;
   width: 100%;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  height: 124px;
   min-height: 124px;
   display: flex;
   align-items: center;
@@ -5816,8 +5830,8 @@ body.summer-template.layout-reference .summer-toc {
 .docmd-tile-body {
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
-  margin-top: auto;
+  flex: 1 1 auto;
+  margin-top: 0;
   padding: 0.9rem 1.25rem 1.2rem;
   gap: 0.45rem;
 }

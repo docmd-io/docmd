@@ -5516,13 +5516,33 @@ body.docmd-v2 .callout code:not(.callout pre code) {
 /* ── Modern Soft Surface Cards & Symmetric Grids ─────────────────────────── */
 body.docmd-v2 .docmd-container.grids {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
     gap: 1rem;
     margin: 1.5rem 0;
     padding: 0;
     background: transparent;
     border: none;
     overflow: visible;
+}
+
+/* Balanced 2x2 and 2x4 layouts so 4-item or 8-item grids never leave orphan rows */
+body.docmd-v2 .docmd-container.grids:has(> .grid-item:nth-child(4):last-child),
+body.docmd-v2 .docmd-container.grids:has(> .grid-item:nth-child(8):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 1024px) {
+    body.docmd-v2.layout-landing .docmd-container.grids:has(> .grid-item:nth-child(8):last-child) {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+    body.docmd-v2 .docmd-container.grids,
+    body.docmd-v2 .docmd-container.grids:has(> .grid-item:nth-child(4):last-child),
+    body.docmd-v2 .docmd-container.grids:has(> .grid-item:nth-child(8):last-child) {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 body.docmd-v2 .docmd-container.grid-item {
@@ -6908,9 +6928,17 @@ body.docmd-v2 .docmd-search-footer {
     body.docmd-v2 .docmd-options-menu .docmd-search-trigger {
         width: 34px;
         min-width: 34px;
+        height: 34px;
         padding: 0;
         justify-content: center;
         border-radius: 9px;
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    body.docmd-v2 .docmd-options-menu .docmd-search-trigger:hover {
+        background-color: color-mix(in srgb, var(--text-heading) 5.5%, transparent);
+        color: var(--text-heading);
     }
 
     body.docmd-v2 .docmd-search-trigger .search-label,
@@ -7367,14 +7395,21 @@ body.docmd-v2.has-merged-menubar .docmd-topbar-left.header-left {
     min-width: 0;
 }
 
-/* Shrink search bar into a sleek icon button by default when header menubar is enabled */
+/* Shrink search bar into a sleek icon button matching sibling header icons when menubar is enabled */
 body.docmd-v2.has-merged-menubar .docmd-options-menu .docmd-search-trigger {
     width: 34px;
     min-width: 34px;
     height: 34px;
     padding: 0;
     justify-content: center;
-    border-radius: 999px;
+    border-radius: 9px;
+    background-color: transparent;
+    box-shadow: none;
+}
+
+body.docmd-v2.has-merged-menubar .docmd-options-menu .docmd-search-trigger:hover {
+    background-color: color-mix(in srgb, var(--text-heading) 5.5%, transparent);
+    color: var(--text-heading);
 }
 
 body.docmd-v2.has-merged-menubar .docmd-search-trigger .search-label,

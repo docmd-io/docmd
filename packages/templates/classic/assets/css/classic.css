@@ -3594,7 +3594,7 @@ code {
 
 .docmd-container.grids {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
     gap: 1rem;
     margin: 1.5rem 0;
     width: 100%;
@@ -3602,6 +3602,19 @@ code {
     box-shadow: none;
     padding: 0;
     overflow: visible;
+}
+
+.docmd-container.grids:has(> .grid-item:nth-child(4):last-child),
+.docmd-container.grids:has(> .grid-item:nth-child(8):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 560px) {
+    .docmd-container.grids,
+    .docmd-container.grids:has(> .grid-item:nth-child(4):last-child),
+    .docmd-container.grids:has(> .grid-item:nth-child(8):last-child) {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .docmd-container.grid-item {
@@ -4757,13 +4770,14 @@ body.layout-reference .toc-sidebar {
 }
 .grids .docmd-tile, .grid-item > .docmd-tile { margin: 0; height: 100%; }
 .docmd-tile.has-link:hover { border-color: var(--link-color); box-shadow: var(--shadow-md); }
-.docmd-tile-media { position: relative; width: 100%; flex: 1 1 auto; min-height: 148px; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--border-color); }
+.docmd-tile-media { position: relative; width: 100%; flex: 0 0 auto; min-height: 148px; aspect-ratio: 16 / 9; overflow: hidden; border-bottom: 1px solid var(--border-color); }
 .docmd-tile-media::after { content: none; }
 .docmd-tile-media img { width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; border-radius: 0; }
 .docmd-tile-stage {
     position: relative;
     width: 100%;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
+    height: 108px;
     min-height: 108px;
     display: flex;
     align-items: center;
@@ -4789,7 +4803,7 @@ body.layout-reference .toc-sidebar {
     color: var(--link-color);
 }
 .docmd-tile-stage .docmd-tile-icon svg { width: 20px; height: 20px; }
-.docmd-tile-body { display: flex; flex-direction: column; flex: 0 0 auto; margin-top: auto; padding: 1.05rem 1.2rem 1.15rem; gap: 0.45rem; }
+.docmd-tile-body { display: flex; flex-direction: column; flex: 1 1 auto; margin-top: 0; padding: 1.05rem 1.2rem 1.15rem; gap: 0.45rem; }
 .docmd-tile-head { display: flex; align-items: center; gap: 0.6rem; }
 .docmd-tile-icon.is-inline { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; background: var(--sidebar-bg); border: 1px solid var(--border-color); color: var(--link-color); flex-shrink: 0; }
 .docmd-tile-titles { flex: 1 1 auto; min-width: 0; }

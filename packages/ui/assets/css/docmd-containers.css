@@ -753,7 +753,7 @@ body.docmd-v2 .docmd-container.docmd-tile.has-link:hover {
 .docmd-tile-media {
     position: relative;
     width: 100%;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-height: 156px;
     aspect-ratio: 16 / 9;
     overflow: hidden;
@@ -787,7 +787,8 @@ body.docmd-v2 .docmd-container.docmd-tile.has-link:hover {
 .docmd-tile-stage {
     position: relative;
     width: 100%;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
+    height: 124px;
     min-height: 124px;
     display: flex;
     align-items: center;
@@ -854,8 +855,8 @@ body.docmd-v2 .docmd-container.docmd-tile.has-link:hover {
     z-index: 1;
     display: flex;
     flex-direction: column;
-    flex: 0 0 auto;
-    margin-top: auto;
+    flex: 1 1 auto;
+    margin-top: 0;
     padding: 0.9rem 1.25rem 1.2rem;
     gap: 0.45rem;
 }
