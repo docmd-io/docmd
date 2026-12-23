@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-math",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "LaTeX mathematics plugin for docmd via KaTeX rendering.",
   "type": "module",
   "main": "dist/index.js",

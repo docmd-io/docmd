@@ -1,6 +1,6 @@
 {
   "name": "@docmd/engine-js",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Pure JavaScript Markdown parsing and site generation engine for docmd.",
   "type": "module",
   "main": "dist/index.js",

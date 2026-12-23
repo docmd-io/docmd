@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-pwa",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Progressive Web App manifest and offline service worker generator for docmd.",
   "type": "module",
   "main": "dist/index.js",

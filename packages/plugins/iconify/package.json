@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-iconify",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Optional Iconify icon integration for docmd documentation containers.",
   "type": "module",
   "main": "dist/index.js",

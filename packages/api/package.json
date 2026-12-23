@@ -1,6 +1,6 @@
 {
   "name": "@docmd/api",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Lean public SDK, TypeScript types, defineConfig/definePlugin/defineTemplate helpers, and hook contracts for docmd.",
   "type": "module",
   "main": "dist/index.js",

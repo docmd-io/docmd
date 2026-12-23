@@ -1,6 +1,6 @@
 {
   "name": "@docmd/skills",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Official AI agent skills for docmd (site operator, technical writer, framework developer) with auto-detection for Claude Code, Codex, Cursor, Gemini CLI, Copilot, and Windsurf.",
   "type": "module",
   "main": "dist/index.js",

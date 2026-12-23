@@ -1,6 +1,6 @@
 {
   "name": "@docmd/core",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Documentation for humans and AI agents. One Markdown source, one command: generates website, search, AI context, and knowledge formats together.",
   "type": "module",
   "browser": false,

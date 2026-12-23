@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-okf",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Open Knowledge Format (OKF) bundle generator and manifest emitter for docmd.",
   "type": "module",
   "main": "dist/index.js",

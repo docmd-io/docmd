@@ -1,6 +1,6 @@
 {
   "name": "@docmd/parser",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "description": "Isomorphic Markdown parser and container normaliser for docmd.",
   "type": "module",
   "main": "dist/index.js",
@@ -21,8 +21,8 @@
     "lite-hl": "^0.2.3",
     "lite-matter": "^0.1.4",
     "lite-template": "^0.1.5",
-    "lucide-static": "^1.94.0",
-    "markdown-it": "^15.2.0",
+    "lucide-static": "^1.96.0",
+    "markdown-it": "^15.2.1",
     "markdown-it-abbr": "^2.0.0",
     "markdown-it-attrs": "^5.0.1",
     "markdown-it-deflist": "^4.0.0",

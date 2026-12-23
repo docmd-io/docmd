@@ -1,6 +1,6 @@
 {
   "name": "@docmd/plugin-threads",
-  "version": "0.11.0-beta.3",
+  "version": "0.11.0",
   "type": "module",
   "description": "Inline discussion threads and Markdown review comments plugin for docmd.",
   "main": "dist/index.js",
