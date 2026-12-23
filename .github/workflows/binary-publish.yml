@@ -78,7 +78,7 @@ jobs:
           const allLegs = [
             {
               platform: 'darwin-universal',
-              os: 'macos-15',
+              os: 'macos-14',
               entries: 'aarch64-apple-darwin:darwin-arm64:docmd-engine-darwin-arm64.node x86_64-apple-darwin:darwin-x64:docmd-engine-darwin-x64.node',
               lib: 'libdocmd_engine.dylib',
               pkgs: ['@docmd/engine-rust-darwin-arm64', '@docmd/engine-rust-darwin-x64'],
@@ -326,7 +326,7 @@ jobs:
           const fallbackLegs = [
             {
               platform: 'darwin-universal',
-              os: 'macos-26',
+              os: 'macos-15',
               entries: 'aarch64-apple-darwin:darwin-arm64:docmd-engine-darwin-arm64.node x86_64-apple-darwin:darwin-x64:docmd-engine-darwin-x64.node',
               lib: 'libdocmd_engine.dylib',
               pkgs: ['@docmd/engine-rust-darwin-arm64', '@docmd/engine-rust-darwin-x64'],
