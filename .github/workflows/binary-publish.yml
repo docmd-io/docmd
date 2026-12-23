@@ -1,15 +1,10 @@
 name: Publish Native Binaries to NPM
 
 on:
-  workflow_run:
-    workflows: ["Release docmd to NPM"]
-    types: [completed]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
-      ref:
-        description: 'Optional git tag, branch, or SHA to build (defaults to main)'
-        required: false
-        type: string
       detach_beta_only:
         description: 'Only unpin the beta dist-tag from native binary packages (skip build & publish)'
         required: false
@@ -24,8 +19,9 @@ permissions:
 # ---------------------------------------------------------------------------
 # Dedicated Native Binary Release Pipeline
 #
-# Runs automatically after `Release docmd to NPM` succeeds on a GitHub Release,
-# or manually via `workflow_dispatch`.
+# Runs automatically in parallel with `Release docmd to NPM` on a GitHub
+# Release (without blocking the fast JS/TS publish), or manually via
+# `workflow_dispatch`.
 #
 # Key guarantees:
 #   1. Zero wasted runners: a fast ubuntu-latest `plan` job queries npmjs first
@@ -46,11 +42,7 @@ jobs:
   # -------------------------------------------------------------------------
   plan:
     name: Plan pending native builds
-    if: >-
-      (github.event_name == 'workflow_dispatch' && !inputs.detach_beta_only) ||
-      (github.event_name == 'workflow_run' &&
-       github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'release')
+    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && !inputs.detach_beta_only)
     runs-on: ubuntu-latest
     outputs:
       root_ver: ${{ steps.plan.outputs.root_ver }}
@@ -61,8 +53,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -160,8 +150,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -404,8 +392,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref || github.event.workflow_run.head_sha || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
