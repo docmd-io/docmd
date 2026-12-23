@@ -1942,6 +1942,9 @@ html[data-theme="dark"] .summer-content :not(pre)>code {
 .code-wrapper,
 .docmd-code-block-wrapper {
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
   margin: 1.4em 0;
   background: var(--summer-surface-2);
   border: 1px solid var(--summer-border);

@@ -1434,6 +1434,18 @@ pre {
     font-size: .85em;
 }
 
+.code-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
+    margin: var(--space-2) 0;
+}
+
+.code-wrapper > pre {
+    margin: 0;
+}
+
 .docmd-code-block-wrapper {
     margin: var(--space-6) 0;
     border: 1px solid var(--border-color-codeblock);
@@ -1442,6 +1454,9 @@ pre {
     box-shadow: var(--shadow-sm);
     background-color: var(--code-bg);
     position: relative;
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
 }
 
 .docmd-code-block-wrapper pre {
@@ -2988,8 +3003,8 @@ a.docmd-tooltip::after {
 
 .copy-code-button {
     position: absolute;
-    top: .85rem;
-    inset-inline-end: .5rem;
+    top: .65rem;
+    inset-inline-end: .55rem;
     padding: .5rem;
     background-color: transparent;
     border: 0;

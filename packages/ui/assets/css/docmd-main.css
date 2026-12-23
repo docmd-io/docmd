@@ -1122,10 +1122,25 @@ pre {
     font-size: .85em;
 }
 
+.code-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
+    margin: var(--space-2) 0;
+}
+
+.code-wrapper > pre {
+    margin: 0;
+}
+
 .docmd-code-block-wrapper {
     margin: var(--space-6) 0;
     overflow: hidden;
     position: relative;
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
 }
 
 .docmd-code-block-wrapper pre {
@@ -5357,6 +5372,25 @@ body.docmd-v2 .docmd-code-block-wrapper {
     margin-block: 1.35rem;
 }
 
+body.docmd-v2 .main-content .code-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
+    margin-block: 1.35rem;
+}
+
+body.docmd-v2 .main-content .code-wrapper > pre {
+    margin-block: 0;
+}
+
+body.docmd-v2 .card .card-content > .code-wrapper,
+body.docmd-v2 .card .card-content > .docmd-code-block-wrapper,
+body.docmd-v2 .callout .callout-content > .code-wrapper,
+body.docmd-v2 .callout .callout-content > .docmd-code-block-wrapper {
+    margin-block: 0.75rem;
+}
+
 body.docmd-v2 .main-content pre {
     padding: 1rem 1.15rem;
     font-size: 0.855rem;
@@ -5396,6 +5430,11 @@ body.docmd-v2 .copy-code-button {
     background-color: color-mix(in srgb, var(--bg-color) 85%, transparent);
     color: var(--text-muted);
     transition: background-color 120ms ease, color 120ms ease, opacity 120ms ease;
+}
+
+body.docmd-v2 .code-wrapper > .copy-code-button {
+    top: 0.65rem;
+    inset-inline-end: 0.6rem;
 }
 
 body.docmd-v2 .copy-code-button svg {
@@ -5603,6 +5642,17 @@ body.docmd-v2 .card .card-content > p {
 
 body.docmd-v2 .card .card-content > p:last-child {
     margin-block-end: 0;
+}
+
+body.docmd-v2 .card .card-content > .code-wrapper,
+body.docmd-v2 .card .card-content > .docmd-code-block-wrapper,
+body.docmd-v2 .card .card-content > .docmd-table-container,
+body.docmd-v2 .card .card-content > .docmd-container,
+body.docmd-v2 .card .card-content > pre,
+body.docmd-v2 .card .card-content > blockquote {
+    width: 100%;
+    max-width: 100%;
+    align-self: stretch;
 }
 
 /* Smart bottom-aligned card CTA buttons so rows of varying text length align symmetrically */
