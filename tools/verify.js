@@ -23,14 +23,8 @@ const skipHeader = args.includes('--skip-header');
 function runFile(bin, cmdArgs, { silent = true, stream = false } = {}) {
     if (stream) {
         const res = spawnSync(bin, cmdArgs, {
-            stdio: process.stdout.isTTY ? 'inherit' : ['ignore', 'pipe', 'pipe'],
-            maxBuffer: 64 * 1024 * 1024,
-            encoding: 'utf8',
+            stdio: 'inherit',
         });
-        if (!process.stdout.isTTY) {
-            if (res.stdout) process.stdout.write(res.stdout);
-            if (res.stderr) process.stderr.write(res.stderr);
-        }
         if (res.status !== 0) {
             process.exit(res.status || 1);
         }
