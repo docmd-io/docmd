@@ -149,6 +149,15 @@ export function resolveReadDocRoute(
   return { ok: true, path: resolved };
 }
 
+/** Decode `%20` and friends; a stray `%` leaves the path as written. */
+function safeDecodeURI(target: string): string {
+  try {
+    return decodeURIComponent(target);
+  } catch {
+    return target;
+  }
+}
+
 // excludePatterns is forwarded from config.exclude so that validate_docs
 // honours the same file set that the build produces.
 export function validateLinks(docsDir: string, excludePatterns: string[] = []): { file: string; line: number; link: string; error: string }[] {
@@ -217,26 +226,26 @@ export function validateLinks(docsDir: string, excludePatterns: string[] = []): 
             }
           }
 
-          const linkTarget = rawTarget.trim().split('#')[0]; // strip anchors
+          // Read the target like the build's resolveHref() does: `external:` and
+          // `raw:` are docmd prefixes, and `?query` / `#hash` are not part of
+          // the file name.
+          const href = rawTarget.trim().replace(/^(?:external|raw):/, '');
+
+          // Skip URLs with a scheme (https:, mailto:, vscode:, ...) and `//host`.
+          // `file:` and script links are not rendered, and `C:` is a drive, so
+          // those are still reported.
+          if (/^(?!(?:file|javascript|vbscript):)(?:[a-z][a-z0-9+.-]+:|\/\/)/i.test(href)) continue;
+
+          const linkTarget = href.split(/[?#]/)[0];
           if (!linkTarget) continue;
 
-          // Skip external, anchors, mailto, etc.
-          if (
-            linkTarget.startsWith('http://') ||
-            linkTarget.startsWith('https://') ||
-            linkTarget.startsWith('mailto:') ||
-            linkTarget.startsWith('tel:') ||
-            linkTarget.startsWith('#')
-          ) {
-            continue;
-          }
-
           // Resolve link relative to file's directory
+          const linkPath = safeDecodeURI(linkTarget);
           let resolvedPath = '';
-          if (linkTarget.startsWith('/')) {
-            resolvedPath = path.join(docsDir, linkTarget);
+          if (linkPath.startsWith('/')) {
+            resolvedPath = path.join(docsDir, linkPath);
           } else {
-            resolvedPath = path.resolve(path.dirname(filePath), linkTarget);
+            resolvedPath = path.resolve(path.dirname(filePath), linkPath);
           }
 
           // Phase 3 PR 3.C (M-1): strip trailing slash before the
@@ -256,8 +265,8 @@ export function validateLinks(docsDir: string, excludePatterns: string[] = []): 
           // in the site (engine/assets.ts), so an absolute `/assets/...` link
           // is also valid when the file exists there.
           const existsInRootAssets =
-            /^\/assets\//.test(linkTarget) &&
-            fs.existsSync(path.join(process.cwd(), linkTarget));
+            /^\/assets\//.test(linkPath) &&
+            fs.existsSync(path.join(process.cwd(), linkPath));
 
           const exists =
             existsInRootAssets ||
