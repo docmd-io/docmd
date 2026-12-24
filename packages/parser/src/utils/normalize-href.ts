@@ -23,21 +23,21 @@
  */
 export function slugifyPathSegment(name: string): string {
   // Single-pass O(n) slugifier (avoids regex backtracking / CodeQL js/polynomial-redos):
-  // keeps [a-zA-Z0-9_.~], maps spaces/unsafe chars/hyphens to a single '-',
-  // and strips leading and trailing hyphens.
+  // keeps letters and numbers of any script with their combining marks, plus _ . ~,
+  // maps spaces/unsafe chars/hyphens to a single '-', and strips leading and trailing
+  // hyphens. NFC first: a file name may spell "é" as "e" + accent (macOS), while the
+  // link to it is typed composed, and both have to give the same address.
+  const composed = name.normalize('NFC');
   let out = '';
   let lastWasHyphen = false;
-  for (let i = 0; i < name.length; i++) {
-    const ch = name.charCodeAt(i);
+  for (const ch of composed) {
+    // Marks and joiners (ZWNJ, ZWJ) only count after a kept character, so the
+    // invisible selector left behind by an emoji does not end up in the address.
     const isAllowed =
-      (ch >= 48 && ch <= 57) ||  // 0-9
-      (ch >= 65 && ch <= 90) ||  // A-Z
-      (ch >= 97 && ch <= 122) || // a-z
-      ch === 95 ||               // _
-      ch === 46 ||               // .
-      ch === 126;                // ~
+      /[\p{L}\p{N}_.~]/u.test(ch) ||
+      (out.length > 0 && !lastWasHyphen && /[\p{M}\u200C\u200D]/u.test(ch));
     if (isAllowed) {
-      out += name[i];
+      out += ch;
       lastWasHyphen = false;
     } else if (out.length > 0 && !lastWasHyphen) {
       out += '-';
@@ -45,7 +45,7 @@ export function slugifyPathSegment(name: string): string {
     }
   }
   if (out.endsWith('-')) out = out.slice(0, -1);
-  return out || name;
+  return out || composed;
 }
 
 function safeDecode(segment: string): string {

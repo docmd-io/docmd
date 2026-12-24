@@ -19,6 +19,23 @@ test('links to pages with spaces or other unsafe characters use the slugified pa
   assert.equal(resolveHref('folder with space/index.mdx').href, 'folder-with-space/');
 });
 
+test('letters of any script stay in the address, with their combining marks', () => {
+  assert.equal(slugifyPathSegment('गाइड-1'), 'गाइड-1');
+  assert.equal(slugifyPathSegment('বাংলা গাইড'), 'বাংলা-গাইড');
+  assert.equal(slugifyPathSegment('Über uns'), 'Über-uns');
+  assert.equal(slugifyPathSegment('می\u200Cروم'), 'می\u200Cروم');
+  assert.equal(slugifyPathSegment('❤️ love'), 'love');
+  assert.equal(resolveHref('%C3%BCber%20uns.md').href, 'über-uns/');
+  assert.equal(resolveHref('café.md').href, 'café/');
+});
+
+test('composed and decomposed spellings of a name give the same address', () => {
+  const composed = 'caf\u00e9';
+  const decomposed = 'cafe\u0301';
+  assert.equal(slugifyPathSegment(decomposed), composed);
+  assert.equal(resolveHref(`${decomposed}.md`).href, `${composed}/`);
+});
+
 test('slugifyPathSegment runs in linear time on pathological hyphen sequences (CodeQL #158)', () => {
   const input = 'a' + '-'.repeat(50000) + 'b' + '-'.repeat(50000);
   const start = performance.now();

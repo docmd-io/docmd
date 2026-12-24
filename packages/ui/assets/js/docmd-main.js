@@ -768,8 +768,10 @@
 
     function getExportSlug() {
       const segs = window.location.pathname.split('/').filter(Boolean);
-      const raw = segs[segs.length - 1] || document.title || 'document';
-      let slug = raw.replace(/\.html$/i, '').replace(/[^a-z0-9-_]+/gi, '-').replace(/^-+/, '').toLowerCase();
+      // The address bar percent-encodes non-ASCII letters
+      let raw = segs[segs.length - 1] || document.title || 'document';
+      try { raw = decodeURIComponent(raw); } catch { /* a bare % is kept as is */ }
+      let slug = raw.replace(/\.html$/i, '').replace(/[^\p{L}\p{M}\p{N}_-]+/gu, '-').replace(/^-+/, '').toLowerCase();
       while (slug.endsWith('-')) slug = slug.slice(0, -1);
       return slug || 'document';
     }

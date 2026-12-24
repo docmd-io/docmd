@@ -39,7 +39,7 @@ import fs from 'fs/promises';
 import type { PluginDescriptor } from '@docmd/api';
 import { outputPathToPathname, sanitizeUrl, TUI } from '@docmd/api';
 
-import { slugify, resolveType, matchesPattern, extractInternalLinks, resolveTags } from './content.js';
+import { slugify, conceptSlug, resolveType, matchesPattern, extractInternalLinks, resolveTags } from './content.js';
 import { toYaml, serializeConceptFrontmatter } from './yaml.js';
 import { GRAPH_CSS, GRAPH_JS, graphHtml } from './graph-assets.js';
 
@@ -123,7 +123,7 @@ export async function onPostBuild({ config, pages, outputDir, log }: any) {
   const slugMap = new Map<string, any>();
   for (const p of filtered) {
     const pathname = outputPathToPathname(p.outputPath);
-    slugMap.set(slugify(pathname.replace(/^\//, '').replace(/\/$/, '') || 'root'), p);
+    slugMap.set(conceptSlug(pathname.replace(/^\//, '').replace(/\/$/, '') || 'root'), p);
   }
   const known = new Set(slugMap.keys());
 
@@ -163,7 +163,7 @@ export async function onPostBuild({ config, pages, outputDir, log }: any) {
     if (versionStrategy === 'folders' && version && versionIds.length > 1) subParts.push(version);
     const subRel = subParts.join('/');
 
-    const slug = slugify(pathname.replace(/^\//, '').replace(/\/$/, '') || 'root');
+    const slug = conceptSlug(pathname.replace(/^\//, '').replace(/\/$/, '') || 'root');
     const fileRel = subRel ? path.posix.join(subRel, 'concepts', slug + '.md') : path.posix.join('concepts', slug + '.md');
     const fileAbs = path.join(bundleRoot, fileRel);
     createdDirs.add(path.dirname(fileAbs));

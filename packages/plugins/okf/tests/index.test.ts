@@ -42,6 +42,27 @@ describe('onPostBuild', () => {
     try { await fs.rm(tmpDir, { recursive: true, force: true }); } catch { /* cleanup best-effort */ }
   });
 
+  it('gives pages with non-Latin addresses their own concept files', async () => {
+    const bundleDir = path.join(tmpDir, 'unicode-site');
+    await fs.mkdir(bundleDir, { recursive: true });
+    const page = (outputPath: string, body: string) => ({ outputPath, frontmatter: { title: body, type: 'guide' }, rawMarkdown: body });
+
+    await onPostBuild({
+      config: { title: 'Test Docs', plugins: { okf: {} } },
+      pages: [
+        page('index.html', '[one](गाइड-1) [two](लेख-1.md)'),
+        page('गाइड-1/index.html', 'Guide'),
+        page('लेख-1/index.html', 'Article'),
+        page('café/index.html', 'Cafe')
+      ],
+      outputDir: bundleDir,
+      log: () => {}
+    } as any);
+
+    const files = await fs.readdir(path.join(bundleDir, 'okf', 'concepts'));
+    assert.deepEqual(files.sort(), ['café.md', 'root.md', 'गाइड-1.md', 'लेख-1.md'].sort());
+  });
+
   it('generates the bundle, filters noindex, lints missing types', async () => {
     const bundleDir = path.join(tmpDir, 'site');
     await fs.mkdir(bundleDir, { recursive: true });
