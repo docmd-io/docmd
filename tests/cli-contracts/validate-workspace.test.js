@@ -119,6 +119,44 @@ export const test = runTestFile({
       assert(code === 1, 'links with titles to missing target still exit 1');
     }
 
+    // The link forms the build resolves (docs: "Linking & Referencing") must
+    // not be reported as broken: the `external:` prefix, `?query` strings and
+    // percent-encoded names. URLs with another scheme are not files at all.
+    {
+      const dir = setup('validate-workspace-link-forms-ok');
+      writeFile(dir, 'docs/index.md', [
+        '# P1',
+        '',
+        '[GitHub](external:https://github.com/docmd-io/docmd)',
+        '[New tab](external:guides/install.md)',
+        '[Tab](guides/install.md?tab=npm)',
+        '[Tab and anchor](guides/install.md?tab=npm#setup)',
+        '[Same page](?tab=npm)',
+        '[Encoded](guides/first%20steps.md)',
+        '[Editor](vscode:extension/docmd.docmd)',
+        '[CDN](//cdn.example.com/lib.js)',
+        ''
+      ].join('\n'));
+      writeFile(dir, 'docs/guides/install.md', '# Install\n');
+      writeFile(dir, 'docs/guides/first steps.md', '# First steps\n');
+      const code = exitCodeOf(`node ${DOCMD} validate`, dir);
+      assert(code === 0, 'external:, ?query, %20 and other URL schemes exit 0');
+    }
+
+    // The same forms still fail when the file behind them is missing.
+    for (const [name, target] of [
+      ['external', 'external:guides/missing.md'],
+      ['raw', 'raw:files/missing.json'],
+      ['query', 'guides/missing.md?tab=npm'],
+      ['encoded', 'guides/not%20here.md'],
+      ['file', 'file:///guides/install.md']
+    ]) {
+      const dir = setup(`validate-workspace-link-forms-broken-${name}`);
+      writeFile(dir, 'docs/index.md', `# P1\n\n[bad](${target})\n`);
+      const code = exitCodeOf(`node ${DOCMD} validate`, dir);
+      assert(code === 1, `missing target behind ${target} still exits 1`);
+    }
+
     // Links inside fenced code blocks (``` or ~~~) must be ignored.
     {
       const dir = setup('validate-workspace-code-fences-ok');
