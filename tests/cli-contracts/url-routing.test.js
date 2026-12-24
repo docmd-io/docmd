@@ -151,6 +151,35 @@ export const test = runTestFile({
       assert(targetLink === './guide/page/', `Subpath build: custom root-relative link is rewritten with page-relative prefix (got: ${targetLink})`);
     }
 
+    // 3b. Assets referenced relative to the Markdown file (`../assets/...`) stay inside the site
+    {
+      const dir = setup('url-routing-relative-assets');
+      const content = (up) => [
+        `![image](${up}assets/img.png)`,
+        `[download](${up}assets/data.zip)`,
+        `<img src="${up}assets/raw.png" alt="raw">`,
+        `::: button "Get" url:"${up}assets/button.zip" /:::`,
+        ''
+      ].join('\n\n');
+      writeFile(dir, 'docs/index.md', `# Home\n\n${content('./')}`);
+      writeFile(dir, 'docs/guide/index.md', `# Guide\n\n${content('../')}`);
+      writeFile(dir, 'docs/guide/page.md', `# Page\n\n${content('../')}`);
+      writeFile(dir, 'docs/guide/deep/page.md', `# Deep\n\n${content('../../')}`);
+      for (const file of ['img.png', 'data.zip', 'raw.png', 'button.zip']) {
+        writeFile(dir, `docs/assets/${file}`, 'x');
+      }
+
+      assert(build(dir).ok, 'Relative assets: build succeeds');
+      for (const page of ['', 'guide', 'guide/page', 'guide/deep/page']) {
+        const pageDir = path.join(dir, 'site', page);
+        const { hrefs, srcs } = extractHrefsAndSrcs(fs.readFileSync(path.join(pageDir, 'index.html'), 'utf8'));
+        const links = [...hrefs, ...srcs].filter(u => /(?:img\.png|data\.zip|raw\.png|button\.zip)$/.test(u));
+        const missing = links.filter(u => !fs.existsSync(path.join(pageDir, u)));
+        assert(links.length === 4 && missing.length === 0,
+          `Relative assets: all four links on /${page} reach site/assets/ (missing: ${missing.join(', ') || 'none'})`);
+      }
+    }
+
     // 4. Auto navigation clickable folders and index deduplication
     {
       const dir = setup('url-routing-auto-nav-folders');
