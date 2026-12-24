@@ -178,7 +178,7 @@ export function performSemanticSearch(query: string, ctx: SemanticSearchContext)
 
         // Add anchor link if heading exists. The slugify regex must be
         // Unicode-aware: docmd's parser generates slugs from any
-        // \p{L}\p{N} character (Chinese, Japanese, Korean, Cyrillic,
+        // \p{L}\p{N} character and their combining marks (Chinese, Japanese, Korean, Cyrillic,
         // Arabic, etc.), so the search-side has to match the same
         // character class or anchors for non-English content would
         // collapse to '#' and the search result would jump to the page
@@ -186,7 +186,7 @@ export function performSemanticSearch(query: string, ctx: SemanticSearchContext)
         let anchor = '';
         if (chunk.heading) {
             anchor = '#' + chunk.heading.toLowerCase()
-                .replace(/[^\p{L}\p{N}\s-]/gu, '')
+                .replace(/(?<![\p{L}\p{M}\u200C\u200D])\p{M}+|[^\p{L}\p{M}\p{N}\s-]/gu, '')
                 .replace(/\s+/g, '-')
                 .replace(/-+/g, '-')
                 .replace(/^-|-$/g, '');
