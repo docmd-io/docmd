@@ -239,7 +239,9 @@ const headingIdPlugin = (md, options: any = {}) => {
               .toLowerCase()
               .trim()
               .replace(/\s+/g, '-')
-              .replace(/[^\p{L}\p{N}-]+/gu, '')
+              // Keep combining marks (Indic vowel signs etc.), but only after a letter: not
+              // the invisible selector left behind by a removed emoji.
+              .replace(/(?<![\p{L}\p{M}\u200C\u200D])\p{M}+|[^\p{L}\p{M}\p{N}-]+/gu, '')
               .replace(/--+/g, '-')
               .replace(/^-+/, '');
             while (slug.endsWith('-')) slug = slug.slice(0, -1);
