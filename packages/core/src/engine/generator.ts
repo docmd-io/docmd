@@ -637,6 +637,20 @@ export async function renderPages({ config, srcDir, fallbackSrcDir, outputDir, h
     if (onProgress) onProgress(processedCount, totalFiles);
   }
 
+  // Two files can get one address ("my page.md" and "my-page.md"), and then one page
+  // overwrites the other. Case is ignored, as macOS and Windows ignore it.
+  const addressOwners = new Map<string, string>();
+  for (const p of pages) {
+    const key = p.outputPath.toLowerCase();
+    const owner = addressOwners.get(key);
+    if (owner === undefined) {
+      addressOwners.set(key, p.sourcePath);
+      continue;
+    }
+    const cwd = (options as any)?.cwd || process.cwd();
+    TUI.warn(`"${path.relative(cwd, owner)}" and "${path.relative(cwd, p.sourcePath)}" get the same page address (${p.outputPath}), so one overwrites the other. Rename one of them.`);
+  }
+
   // --- 2.5 onBeforeBuild (Data Indexing) ---
   // Run hooks on every pass (each locale has its own page set).
   // Show the section header only ONCE per top-level build to avoid

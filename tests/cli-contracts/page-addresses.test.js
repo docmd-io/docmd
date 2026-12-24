@@ -67,6 +67,16 @@ export const test = runTestFile({
       assert(sitemap.includes(`<loc>https://example.com/${page}/</loc>`), `the sitemap lists ${page}/`);
       assert(search.includes(`${page}/`), `the search index points at ${page}/`);
     }
+
+    const clash = setup('page-addresses-clash');
+    writeFile(clash, 'docmd.config.json', JSON.stringify({ title: 'T' }));
+    writeFile(clash, 'docs/index.md', '# Home\n');
+    writeFile(clash, 'docs/my page.md', '# One\n');
+    writeFile(clash, 'docs/my-page.md', '# Two\n');
+    const warned = buildOutput(clash);
+    assert(/get the same page address \(my-page\/index\.html\)/.test(warned) && warned.includes('my page.md') && warned.includes('my-page.md'),
+      'the build names both files that share an address');
+    assert(!buildOutput(dir).includes('same page address'), 'no warning when every page has its own address');
   }
 });
 
