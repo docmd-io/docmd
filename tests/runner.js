@@ -105,6 +105,7 @@ const SUITE_MANIFEST = [
   { id: 'engine-python', name: 'Python engine contracts (@docmd/engine-python + @docmd/api)', file: './cli-contracts/engine-python.test.js', weight: 3 },
   { id: 'variables-engine', name: 'Variables and Personalisation Engine (build-time & client-side runtime)', file: './cli-contracts/variables-engine.test.js', weight: 2 },
   { id: 'mcp-read-doc', name: 'MCP read_doc confines reads to markdown inside the source directory', file: './cli-contracts/mcp-read-doc.test.js', weight: 4 },
+  { id: 'page-addresses', name: 'Page addresses from file names in any script', file: './cli-contracts/page-addresses.test.js', weight: 2 },
   { id: 'gitignore-scope', name: 'Gitignore and exclude patterns match only below their own directory', file: './cli-contracts/gitignore-scope.test.js', weight: 4 },
   { id: 'plugin-playground', name: 'Plugin Playground contracts (core auto-load, rendering, zero-overhead)', file: './cli-contracts/plugin-playground.test.js', weight: 6 },
   { id: 'plugin-mdx', name: 'Plugin MDX contracts (JSX container structures, expressions, zero-overhead)', file: './cli-contracts/plugin-mdx.test.js', weight: 4 },
