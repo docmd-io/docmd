@@ -46,15 +46,19 @@ function trimTrailingSlashes(s: string): string {
 }
 
 function slugifyHeading(text: string): string {
-  return stripTagsConvergent(
+  let slug = stripTagsConvergent(
     text
       .toLowerCase()
       .replace(/`[^`]*`/g, (m) => m.slice(1, -1))
   )
-    .replace(/[^\w\s-]/g, '')
     .trim()
     .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
+    // Match @docmd/parser: keep Unicode letters, digits, and combining marks after letters
+    .replace(/(?<![\p{L}\p{M}\u200C\u200D])\p{M}+|[^\p{L}\p{M}\p{N}-]+/gu, '')
+    .replace(/--+/g, '-')
+    .replace(/^-+/, '');
+  while (slug.endsWith('-')) slug = slug.slice(0, -1);
+  return slug;
 }
 
 function stripFences(raw: string): string {

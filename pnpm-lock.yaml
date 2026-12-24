@@ -27,7 +27,7 @@ importers:
         version: 6.0.1
       docmd-search:
         specifier: ^0.2.1
-        version: 0.2.1(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12))
+        version: 0.2.1(@docmd/engine-js@0.11.0)(@docmd/engine-python@0.11.0)(@docmd/engine-rust@0.11.0)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12))
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
@@ -38,8 +38,8 @@ importers:
         specifier: ^17.15.1
         version: 17.15.1
       lite-audit:
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.1.3
+        version: 0.1.3
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -132,8 +132,8 @@ importers:
         specifier: ^0.28.2
         version: 0.28.2
       lite-audit:
-        specifier: ^0.1.2
-        version: 0.1.2
+        specifier: ^0.1.3
+        version: 0.1.3
       ws:
         specifier: ^8.23.4
         version: 8.23.4
@@ -485,7 +485,7 @@ importers:
     dependencies:
       docmd-search:
         specifier: '>=0.1.8'
-        version: 0.2.1(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12))
+        version: 0.2.1(@docmd/engine-js@0.11.0)(@docmd/engine-python@0.11.0)(@docmd/engine-rust@0.11.0)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12))
       markdown-it:
         specifier: ^15.2.1
         version: 15.2.1
@@ -710,6 +710,48 @@ packages:
 
   '@chevrotain/utils@13.2.0':
     resolution: {integrity: sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q==}
+
+  '@docmd/engine-js@0.11.0':
+    resolution: {integrity: sha512-JR86uLl70yCpK1rfUrCyQa06nfgPnHqNYtsqXCHzyqgkIk2rOb5N6nwgWmWEu0pRjHwG/gidc8qViYyhk9eeTw==}
+    engines: {node: '>=20.0.0'}
+
+  '@docmd/engine-python@0.11.0':
+    resolution: {integrity: sha512-pd2aM1hg/aF6TGaDTZAMB/PmNPQ4NYGwBETCYjakPAzo0pW9AtGpjVyh+qCl/tQKEK+VDl1MUypEYwQ4gRVBYQ==}
+    engines: {node: '>=20.0.0'}
+
+  '@docmd/engine-rust-darwin-arm64@0.11.0':
+    resolution: {integrity: sha512-wkE/wkpJ9OyFNWsY6sWY9E/EvqIL8ry0PkF2scjFyRHDIDTBoadmvtUGmIkSA33YvU9eI61Kc8KsXjzMaACO4w==}
+    engines: {node: '>=20.0.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@docmd/engine-rust-darwin-x64@0.11.0':
+    resolution: {integrity: sha512-tKJ8g3J9xoEPznDMd/+ALUIdoENou9v50xqo2PyIUYDIiIXX0lf6USVT5QLIPs+6OFNuHCUJySVPIpicyQF75g==}
+    engines: {node: '>=20.0.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@docmd/engine-rust-linux-arm64@0.11.0':
+    resolution: {integrity: sha512-x//z9QXgpeE17F2YZX7TXucVUEuqfnqRafA4PzyxAz9Y9PCjLojnRtiwzzrPwNxGvbhvJisdfwc+zSRnbxIvXQ==}
+    engines: {node: '>=20.0.0'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@docmd/engine-rust-linux-x64@0.11.0':
+    resolution: {integrity: sha512-Hx5160EoP/0hlcaY9xVCin/tJUxdxNcr+9MywnjKkOJVun9yyhqOCmWgSbOLXNKS92vOHry7+b+hQwqtgcmBoA==}
+    engines: {node: '>=20.0.0'}
+    cpu: [x64]
+    os: [linux]
+
+  '@docmd/engine-rust-win32-x64@0.11.0':
+    resolution: {integrity: sha512-k2L+7xRh2FH5cjDpaE3vDFM5he8uM1v//49fjp8g2UoAVXI6cqsJhJN+QjA9xgUNid9Jrof4yhZlRMm4h/uykQ==}
+    engines: {node: '>=20.0.0'}
+    cpu: [x64]
+    os: [win32]
+
+  '@docmd/engine-rust@0.11.0':
+    resolution: {integrity: sha512-uRLvs5IOamn23lS8ZE+FuDgmFnCln35hwKic2HudGfobZUmSzWdlWRLKBsaXsPYtgQizevU3u/WyC+eWo2IQAw==}
+    engines: {node: '>=20.0.0'}
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -1850,8 +1892,8 @@ packages:
   lit@3.3.3:
     resolution: {integrity: sha512-fycuvZg/hkpozL00lm1pEJH5nN/lr9ZXd6mJI2HSN4+Bzc+LDNdEApJ6HFbPkdFNHLvOplIIuJvxkS4XUxqirw==}
 
-  lite-audit@0.1.2:
-    resolution: {integrity: sha512-Ft0ugrjFzrOWOfpswNdGWeaPHaiY2Y/+dO5+Kn0jqPqiRM7qggmMXYlT2QKmxvyGdt5A6nQkVK7D8lGvZtHz/Q==}
+  lite-audit@0.1.3:
+    resolution: {integrity: sha512-H0aIFD/xSm3MLnTkM11EVJdoSvnWENRlNV2vpdTLhsvajzacvT77UFh7ScckDh5AoOqOh8yxZ8bIVmFo98QmOQ==}
     hasBin: true
 
   lite-hl@0.2.3:
@@ -2206,6 +2248,36 @@ snapshots:
   '@chevrotain/types@13.2.0': {}
 
   '@chevrotain/utils@13.2.0': {}
+
+  '@docmd/engine-js@0.11.0':
+    optional: true
+
+  '@docmd/engine-python@0.11.0':
+    optional: true
+
+  '@docmd/engine-rust-darwin-arm64@0.11.0':
+    optional: true
+
+  '@docmd/engine-rust-darwin-x64@0.11.0':
+    optional: true
+
+  '@docmd/engine-rust-linux-arm64@0.11.0':
+    optional: true
+
+  '@docmd/engine-rust-linux-x64@0.11.0':
+    optional: true
+
+  '@docmd/engine-rust-win32-x64@0.11.0':
+    optional: true
+
+  '@docmd/engine-rust@0.11.0':
+    optionalDependencies:
+      '@docmd/engine-rust-darwin-arm64': 0.11.0
+      '@docmd/engine-rust-darwin-x64': 0.11.0
+      '@docmd/engine-rust-linux-arm64': 0.11.0
+      '@docmd/engine-rust-linux-x64': 0.11.0
+      '@docmd/engine-rust-win32-x64': 0.11.0
+    optional: true
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -3025,8 +3097,11 @@ snapshots:
     dependencies:
       aiplug: 0.3.1
 
-  docmd-search@0.2.1(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12)):
+  docmd-search@0.2.1(@docmd/engine-js@0.11.0)(@docmd/engine-python@0.11.0)(@docmd/engine-rust@0.11.0)(@huggingface/transformers@4.2.0(@types/node@26.6.12))(adm-zip@0.6.1)(onnxruntime-node@1.29.0)(protobufjs@8.8.0)(sharp@0.35.5(@types/node@26.6.12)):
     optionalDependencies:
+      '@docmd/engine-js': 0.11.0
+      '@docmd/engine-python': 0.11.0
+      '@docmd/engine-rust': 0.11.0
       '@huggingface/transformers': 4.2.0(@types/node@26.6.12)
       adm-zip: 0.6.1
       onnxruntime-node: 1.29.0
@@ -3293,7 +3368,7 @@ snapshots:
       lit-element: 4.2.2
       lit-html: 3.3.3
 
-  lite-audit@0.1.2:
+  lite-audit@0.1.3:
     dependencies:
       '@babel/parser': 8.1.9
 
