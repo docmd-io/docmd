@@ -22,7 +22,7 @@
  *   5. The configured `defaultType` (with `fallback: true` so the
  *      caller can warn that the page is untyped)
  *
- * `slugify` / `matchesPattern` / `extractInternalLinks` are the
+ * `slugify` / `conceptSlug` / `matchesPattern` / `extractInternalLinks` are the
  * building blocks the bundle writer uses for cross-linking.
  */
 
@@ -38,11 +38,23 @@ const PATH_TYPE_MAP: Array<[RegExp, string]> = [
 ];
 
 export function slugify(input: string): string {
+  return dashed(input, /[^a-z0-9]+/g) || 'bundle';
+}
+
+/**
+ * Concept file name for a page path. Unlike the bundle name it keeps letters
+ * of any script, as page addresses do, so two pages do not share a file.
+ */
+export function conceptSlug(pathname: string): string {
+  return dashed(pathname.normalize('NFC'), /[^\p{L}\p{M}\p{N}]+/gu) || 'bundle';
+}
+
+function dashed(input: string, separators: RegExp): string {
   let s = String(input || '').toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(separators, '-')
     .replace(/^-+/, '');
   while (s.endsWith('-')) s = s.slice(0, -1);
-  return s.slice(0, 80) || 'bundle';
+  return s.slice(0, 80);
 }
 
 export function resolveType(
@@ -95,7 +107,7 @@ export function extractInternalLinks(md: string, ownSlug: string, known: Set<str
     if (!href || href.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(href)) continue;
     href = href.split('#')[0];
     if (!href) continue;
-    const slug = slugify(href.replace(/\.md$/i, ''));
+    const slug = conceptSlug(href.replace(/\.md$/i, ''));
     if (!slug || slug === ownSlug) continue;
     if (known.has(slug)) out.push(slug);
   }
