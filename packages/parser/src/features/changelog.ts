@@ -170,7 +170,7 @@ function changelogRule(state, startLine, endLine, silent) {
     let s = text.toLowerCase()
       .trim()
       .replace(/\s+/g, '-')
-      .replace(/[^\p{L}\p{N}-]+/gu, '')
+      .replace(/(?<![\p{L}\p{M}\u200C\u200D])\p{M}+|[^\p{L}\p{M}\p{N}-]+/gu, '')
       .replace(/--+/g, '-')
       .replace(/^-+/, '');
     while (s.endsWith('-')) s = s.slice(0, -1);
