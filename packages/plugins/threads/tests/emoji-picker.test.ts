@@ -10,7 +10,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
 const vendor = path.join(root, 'src', 'client', 'vendor', 'emoji-picker');
 const read = (...p: string[]) => fs.readFileSync(path.join(...p), 'utf8');
-const LANGS = ['en', 'de', 'es', 'hi', 'ko', 'zh'];
+const LANGS = ['en', 'de', 'es', 'hi', 'ko', 'pt-BR', 'zh'];
 
 const g = globalThis as Record<string, unknown>;
 let hadWindow = false;
@@ -79,7 +79,7 @@ test('getAssets serves the picker with no script tag and the emoji data as stati
   assert.equal(picker.location, 'none');
   assert.equal(picker.type, 'js');
   assert.ok(picker.src.endsWith(path.join('dist', 'client', 'emoji-picker.js')));
-  for (const lang of LANGS) {
+  for (const lang of LANGS.map((l) => l.split('-')[0])) {
     const data = assets.find((a) => a.dest === `assets/threads/emoji/${lang}.json`);
     assert.ok(data, lang);
     assert.equal(data.type, 'static');

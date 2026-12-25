@@ -1,0 +1,12 @@
+{
+  "searchPlaceholder": "Pesquisar na documentação...",
+  "searchNoResults": "Nenhum resultado encontrado.",
+  "searchError": "Falha ao carregar o índice de pesquisa.",
+  "searchOffline": "A pesquisa requer um servidor web. Abra este site via http://localhost em vez de file:// para ativá-la.",
+  "searchInitial": "Digite para começar a pesquisar...",
+  "searchClose": "Fechar pesquisa",
+  "searchNavigate": "para navegar",
+  "searchEscape": "para fechar",
+  "searchVersionBadge": "v{version}",
+  "searchOfflineBuild": "A pesquisa está desativada porque esta documentação foi gerada com a opção --offline. Gere o site novamente sem essa opção para ativá-la."
+}

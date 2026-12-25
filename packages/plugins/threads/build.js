@@ -36,14 +36,14 @@ async function build() {
 
 // Emoji data for the picker, served with the site as assets/threads/emoji/<lang>.json, and the licence
 // texts that travel with the vendored picker (Apache-2.0 section 4) and its data.
-const EMOJI_LANGS = ['en', 'de', 'es', 'hi', 'ko', 'zh'];
+const EMOJI_LANGS = ['en', 'de', 'es', 'hi', 'ko', 'pt', 'zh'];
 
 function copyEmojiAssets() {
   const out = path.resolve(__dirname, 'dist/client');
   const dataPkg = path.resolve(__dirname, 'node_modules/emoji-picker-element-data');
   fs.mkdirSync(path.join(out, 'emoji'), { recursive: true });
   for (const lang of EMOJI_LANGS) {
-    // The package builds Emojibase-shortcode files for some languages only (en, zh); hi and ko ship
+    // The package builds Emojibase-shortcode files for some languages only (en, zh); hi, ko and pt ship
     // the same data with CLDR shortcodes, which the picker does not show.
     const source = ['emojibase', 'cldr']
       .map((flavour) => path.join(dataPkg, lang, flavour, 'data.json'))

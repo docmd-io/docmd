@@ -1,0 +1,13 @@
+{
+  "lastUpdated": "Última atualização",
+  "recentCommits": "Commits recentes",
+  "viewCommitHistory": "Ver histórico de commits",
+  "editOnGitHub": "Editar no GitHub",
+  "editOnGitLab": "Editar no GitLab",
+  "editOnBitbucket": "Editar no Bitbucket",
+  "editThisPage": "Editar esta página",
+  "justNow": "agora mesmo",
+  "minutesAgo": "há {n} min",
+  "hoursAgo": "há {n} h",
+  "daysAgo": "há {n} d"
+}

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { t, setThreadsStrings } from '../src/client/lib/i18n';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const LANGS = ['en', 'de', 'es', 'hi', 'ko', 'zh'];
+const LANGS = ['en', 'de', 'es', 'hi', 'ko', 'pt-BR', 'zh'];
 const load = (lang: string): Record<string, string> => JSON.parse(fs.readFileSync(path.join(here, '..', 'i18n', `${lang}.json`), 'utf8'));
 
 const g = globalThis as Record<string, unknown>;

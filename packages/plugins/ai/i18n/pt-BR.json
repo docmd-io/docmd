@@ -1,0 +1,15 @@
+{
+  "ai.chatTitle": "Perguntar ao assistente de IA",
+  "ai.inputPlaceholder": "Faça uma pergunta sobre esta documentação...",
+  "ai.send": "Enviar",
+  "ai.thinking": "Pensando...",
+  "ai.greeting": "Olá! Sou seu assistente de IA para a documentação. Pergunte o que quiser sobre ela.",
+  "ai.clearChat": "Limpar conversa",
+  "ai.close": "Fechar",
+  "ai.copy": "Copiar",
+  "ai.copied": "Copiado!",
+  "ai.errorNoKey": "Nenhuma chave de API configurada para o provedor de IA. Defina a chave de API do seu provedor.",
+  "ai.errorGeneric": "Ocorreu um erro ao obter a resposta.",
+  "ai.citations": "Fontes:",
+  "ai.poweredBy": "Com tecnologia do assistente docmd"
+}
