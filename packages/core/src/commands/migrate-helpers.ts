@@ -427,6 +427,41 @@ function escapeContainerTitle(title: string): string {
   return title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
 }
 
+// `=== "Title"`, `===! "Title"` (new group) and `===+ "Title"` (selected tab)
+const MKDOCS_TAB = /^===([!+]*)\s+"(.*)"\s*$/;
+
+/**
+ * Read the lines indented by 4 spaces (or a tab) more than `indent`, without that indentation.
+ * `next` is the first line after the body.
+ */
+function readIndentedBody(lines: string[], start: number, indent: string): { body: string[]; next: number } {
+  const bodyIndent = new RegExp(`^${indent}(?: {4}|\\t)`);
+  const body: string[] = [];
+  let next = start;
+  for (let j = start; j < lines.length; j++) {
+    if (lines[j].trim() === '') continue;
+    if (!bodyIndent.test(lines[j])) break;
+    // Blank lines belong to the body only when more of it follows
+    while (next < j) {
+      body.push('');
+      next++;
+    }
+    body.push(lines[j].replace(bodyIndent, ''));
+    next = j + 1;
+  }
+  return { body, next };
+}
+
+/** Whether the nearest line above `index` with less than `indent` spaces starts a list item (or a `:   ` definition). */
+function isInsideListItem(lines: string[], index: number, indent: number): boolean {
+  for (let j = index - 1; j >= 0; j--) {
+    if (lines[j].trim() === '') continue;
+    const lineIndent = (lines[j].match(/^ */) as RegExpMatchArray)[0].length;
+    if (lineIndent < indent) return /^ *(?:[-*+:]|\d+[.)])\s/.test(lines[j]);
+  }
+  return false;
+}
+
 /**
  * Transform platform-specific callouts/admonitions/MDX tags outside fenced code blocks
  * into native docmd containers or built-in `@docmd/plugin-mdx` components.
@@ -587,39 +622,50 @@ export function transformMarkdownContent(
       }
     }
 
-    // 6. MkDocs Python-Markdown admonitions (`!!! note "Title"` + 4-space indented body)
+    // 6. MkDocs Python-Markdown admonitions (`!!! note "Title"`) and content tabs (`=== "Title"`), both with a 4-space indented body
     if (source === 'mkdocs') {
-      const admMatch = line.match(/^([!?]{3})\+?\s+(\w+)(?:\s+"([^"]*)")?\s*$/);
+      const indent = (line.match(/^ */) as RegExpMatchArray)[0];
+      // An indented marker is a block when it is inside a list item. Anywhere else it is an indented code block.
+      const isBlock = indent === '' || isInsideListItem(lines, i, indent.length);
+      const marker = line.slice(indent.length);
+      const convertBody = (bodyLines: string[]): string[] =>
+        transformMarkdownContent(bodyLines.join('\n'), source).content.split('\n').map(l => (l ? indent + l : l));
+
+      const admMatch = isBlock && marker.match(/^([!?]{3})\+?\s+(\w+)(?:\s+"([^"]*)")?\s*$/);
       if (admMatch) {
         const isCollapsible = admMatch[1] === '???';
         const mapped = mapCalloutType(admMatch[2]);
         const title = admMatch[3] || '';
-        const bodyLines: string[] = [];
-        let j = i + 1;
-        while (j < lines.length && (lines[j].startsWith('    ') || lines[j].startsWith('\t') || lines[j].trim() === '')) {
-          if (lines[j].trim() === '') {
-            // Peek ahead: stop if next non-empty line is not indented
-            let k = j + 1;
-            while (k < lines.length && lines[k].trim() === '') k++;
-            if (k >= lines.length || !(lines[k].startsWith('    ') || lines[k].startsWith('\t'))) break;
-            bodyLines.push('');
-          } else {
-            bodyLines.push(lines[j].replace(/^(?: {4}|\t)/, ''));
-          }
-          j++;
-        }
-        if (bodyLines.length > 0) {
+        const { body, next } = readIndentedBody(lines, i + 1, indent);
+        if (body.length > 0) {
           if (isCollapsible) {
-            out.push(title ? `::: collapsible "${escapeContainerTitle(title)}"` : '::: collapsible "Details"');
+            out.push(indent + (title ? `::: collapsible "${escapeContainerTitle(title)}"` : '::: collapsible "Details"'));
           } else {
-            out.push(title ? `::: callout ${mapped} "${escapeContainerTitle(title)}"` : `::: callout ${mapped}`);
+            out.push(indent + (title ? `::: callout ${mapped} "${escapeContainerTitle(title)}"` : `::: callout ${mapped}`));
           }
-          out.push(...bodyLines);
-          out.push(':::');
-          i = j - 1;
+          out.push(...convertBody(body), `${indent}:::`);
+          i = next - 1;
           changed = true;
           continue;
         }
+      }
+
+      if (isBlock && MKDOCS_TAB.test(marker)) {
+        const tabs: string[] = [];
+        let next = i;
+        for (;;) {
+          // `===!` starts a new tab group, so it only joins as the first tab
+          const tab = lines[next]?.startsWith(indent) && lines[next].slice(indent.length).match(MKDOCS_TAB);
+          if (!tab || (tabs.length > 0 && tab[1].includes('!'))) break;
+          const read = readIndentedBody(lines, next + 1, indent);
+          tabs.push(`${indent}::: tab "${escapeContainerTitle(tab[2])}"`, ...convertBody(read.body), `${indent}::: /tab`);
+          i = read.next - 1;
+          next = read.next;
+          while (next < lines.length && lines[next].trim() === '') next++;
+        }
+        out.push(`${indent}::: tabs`, ...tabs, `${indent}::: /tabs`);
+        changed = true;
+        continue;
       }
     }
 

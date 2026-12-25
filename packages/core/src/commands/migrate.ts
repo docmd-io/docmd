@@ -441,7 +441,7 @@ export async function migrateProject(options: MigrateOptions) {
 
     const stats = await processMigratedDocs(newDocsDir, 'mkdocs');
     if (stats.syntaxConverted > 0) {
-      TUI.step(`Converted MkDocs admonitions in ${stats.syntaxConverted} file(s)`, 'DONE');
+      TUI.step(`Converted MkDocs admonitions and tabs in ${stats.syntaxConverted} file(s)`, 'DONE');
     }
 
     await nativeFs.promises.writeFile(path.resolve(CWD, 'docmd.config.js'), serializeConfig(docmdConfig));
