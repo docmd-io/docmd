@@ -236,6 +236,82 @@ export const test = runTestFile({
       ]), 'MkDocs nav: safe external links keep their URL, bare pages become links, and unsafe URI schemes are dropped');
     }
 
+    // MkDocs content tabs (`=== "Title"`) become tabs, also inside a list item
+    // and with an admonition in the tab. Code blocks stay as they are.
+    {
+      const dir = setup('migrate-mkdocs-tabs');
+      writeFile(dir, 'mkdocs.yml', 'site_name: Tabs\n');
+      writeFile(dir, 'docs/index.md', [
+        '# Install',
+        '',
+        '=== "npm"',
+        '',
+        '    ```sh',
+        '    npm i x',
+        '    ```',
+        '',
+        '    !!! note "Inner"',
+        '        Text',
+        '',
+        '=== "yarn"',
+        '',
+        '    yarn add x',
+        '',
+        '===! "Other group"',
+        '',
+        '    other',
+        '',
+        '1. Step',
+        '',
+        '    === "Mac"',
+        '',
+        '        Open it',
+        '',
+        'Paragraph',
+        '',
+        '    === "indented code"',
+        '',
+        '```md',
+        '=== "fenced code"',
+        '```',
+        '',
+      ].join('\n'));
+
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--mkdocs'], { cwd: dir, stdio: 'pipe' });
+      const page = fs.readFileSync(path.join(dir, 'docs/index.md'), 'utf8');
+      assert(page.includes([
+        '::: tabs',
+        '::: tab "npm"',
+        '',
+        '```sh',
+        'npm i x',
+        '```',
+        '',
+        '::: callout info "Inner"',
+        'Text',
+        ':::',
+        '::: /tab',
+        '::: tab "yarn"',
+        '',
+        'yarn add x',
+        '::: /tab',
+        '::: /tabs',
+        '',
+        '::: tabs',
+        '::: tab "Other group"',
+        '',
+        'other',
+        '::: /tab',
+        '::: /tabs',
+      ].join('\n')), 'MkDocs tabs: `===` becomes a tabs container, `===!` starts a new one, and a nested admonition is converted');
+      assert(page.includes('    ::: tabs\n    ::: tab "Mac"\n\n    Open it\n    ::: /tab\n    ::: /tabs'), 'MkDocs tabs: tabs inside a list item are converted and stay in the item');
+      assert(page.includes('    === "indented code"') && page.includes('```md\n=== "fenced code"\n```'), 'MkDocs tabs: code blocks are not changed');
+
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, stdio: 'pipe' });
+      const html = fs.readFileSync(path.join(dir, 'site/index.html'), 'utf8');
+      assert((html.match(/class="docmd-tabs"/g) || []).length === 3, 'MkDocs tabs: the built page has all three tab groups');
+    }
+
     // N-22 (Docusaurus) — preserve original staticDir.
     {
       const dir = setup('migrate-fix-n22-docusaurus');
