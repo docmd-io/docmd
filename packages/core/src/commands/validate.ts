@@ -14,7 +14,7 @@
 
 import { TUI } from '@docmd/api';
 import { loadConfig } from '../utils/config-loader.js';
-import { validateLinks, findMarkdownFiles } from './mcp.js';
+import { validateLinks, findMarkdownFiles, forEachUnfencedLine } from './mcp.js';
 import path from 'path';
 import fs from 'fs';
 
@@ -39,11 +39,9 @@ export function validateContainerSources(docsDir: string, excludePatterns: strin
   for (const filePath of mdFiles) {
     try {
       const content = fs.readFileSync(filePath, 'utf8');
-      const lines = content.split('\n');
       const relativeFile = path.relative(process.cwd(), filePath);
 
-      lines.forEach((lineText, lineIdx) => {
-        const lineNum = lineIdx + 1;
+      forEachUnfencedLine(content, (lineText, lineNum) => {
         const trimmed = lineText.trim();
         if (!trimmed.startsWith(':::')) return;
 

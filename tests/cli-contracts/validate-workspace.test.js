@@ -165,10 +165,12 @@ export const test = runTestFile({
         '',
         '```md',
         'Example link in code sample: [sample](./not-a-real-page.md)',
+        '::: playground src="./sample.js" /:::',
         '```',
         '',
         '~~~js',
         '// [fake link](./fake.md)',
+        '::: embed file="example.txt" /:::',
         '~~~',
         '',
         '[real link](./page-2.md)',
@@ -177,7 +179,7 @@ export const test = runTestFile({
       writeFile(dir, 'docs/index.md', content);
       writeFile(dir, 'docs/page-2.md', '# Page 2\n');
       const code = exitCodeOf(`node ${DOCMD} validate`, dir);
-      assert(code === 0, 'links inside fenced code blocks are skipped (exit 0)');
+      assert(code === 0, 'links and container sources inside fenced code blocks are skipped (exit 0)');
     }
 
     {
@@ -334,7 +336,14 @@ export const test = runTestFile({
 
     {
       const dir = setup('validate-container-sources-missing');
-      writeFile(dir, 'docs/index.md', '# Containers\n\n::: playground src="./nonexistent/counter.js" title="Counter" /:::\n');
+      writeFile(dir, 'docs/index.md', [
+        '````md',
+        '```',
+        '::: playground src="./sample.js" /:::',
+        '````',
+        '::: playground src="./nonexistent/counter.js" title="Counter" /:::',
+        ''
+      ].join('\n'));
       const code = exitCodeOf(`node ${DOCMD} validate`, dir);
       assert(code === 1, 'Container source validation fails (exit 1) when container script is missing');
 
@@ -343,7 +352,8 @@ export const test = runTestFile({
         execFileSync(process.execPath, [DOCMD, 'validate', '--json'], { cwd: dir, encoding: 'utf8', stdio: 'pipe' });
       } catch (err) {
         const parsed = JSON.parse(err.stdout || '{}');
-        assert(parsed.errors && parsed.errors.length > 0, 'validate --json reports missing container source in errors array');
+        assert(parsed.errors.length === 1 && parsed.errors[0].line === 5,
+          'validate --json reports only the real container at its original line');
         assert(parsed.errors.some(e => e.link.includes('counter.js') && e.error.includes('Missing container source')), 'Error mentions missing container source');
       }
     }
