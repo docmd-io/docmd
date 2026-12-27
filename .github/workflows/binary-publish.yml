@@ -3,6 +3,11 @@ name: Publish Native Binaries to NPM
 on:
   release:
     types: [published]
+  schedule:
+    # Daily off-peak catch-up (06:00 UTC). Checks npm on ubuntu-latest (~6s) and
+    # exits immediately with zero build runners unless an already-released version
+    # is still missing one or more native platform binaries.
+    - cron: '0 6 * * *'
   workflow_dispatch:
     inputs:
       detach_beta_only:
@@ -10,6 +15,10 @@ on:
         required: false
         default: false
         type: boolean
+
+concurrency:
+  group: binary-publish-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -42,7 +51,10 @@ jobs:
   # -------------------------------------------------------------------------
   plan:
     name: Plan pending native builds
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && !inputs.detach_beta_only)
+    if: >-
+      github.event_name == 'release' ||
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && !inputs.detach_beta_only)
     runs-on: ubuntu-latest
     outputs:
       root_ver: ${{ steps.plan.outputs.root_ver }}
@@ -61,6 +73,8 @@ jobs:
 
       - name: Check npmjs for unpublished platform binaries
         id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           node - <<'EOF'
           const fs = require('fs');
@@ -73,6 +87,30 @@ jobs:
             const channel = rootVer.split('-')[1].split('.')[0];
             publishTag = ['alpha', 'beta', 'rc', 'next', 'canary'].includes(channel) ? channel : 'beta';
             isPrerelease = 'true';
+          }
+
+          function isPublished(pkgName, ver) {
+            try {
+              execFileSync('npm', ['view', `${pkgName}@${ver}`, 'version', '--prefer-online'], { stdio: 'pipe' });
+              return true;
+            } catch {
+              return false;
+            }
+          }
+
+          const out = process.env.GITHUB_OUTPUT;
+          fs.appendFileSync(out, `root_ver=${rootVer}\n`);
+          fs.appendFileSync(out, `tag=${publishTag}\n`);
+          fs.appendFileSync(out, `is_prerelease=${isPrerelease}\n`);
+
+          // On scheduled catch-up runs, never publish binaries for an unreleased
+          // version sitting on main: only catch up versions whose JS wrapper
+          // (`@docmd/engine-rust`) is already live on npm.
+          if (process.env.EVENT_NAME === 'schedule' && !isPublished('@docmd/engine-rust', rootVer)) {
+            console.log(`SKIP     schedule: @docmd/engine-rust@${rootVer} is not released on npm yet.`);
+            fs.appendFileSync(out, `has_pending=false\n`);
+            fs.appendFileSync(out, `matrix=${JSON.stringify({ include: [] })}\n`);
+            process.exit(0);
           }
 
           const allLegs = [
@@ -106,15 +144,6 @@ jobs:
             },
           ];
 
-          function isPublished(pkgName, ver) {
-            try {
-              execFileSync('npm', ['view', `${pkgName}@${ver}`, 'version', '--prefer-online'], { stdio: 'pipe' });
-              return true;
-            } catch {
-              return false;
-            }
-          }
-
           const pending = [];
           for (const leg of allLegs) {
             const missing = leg.pkgs.filter(p => !isPublished(p, rootVer));
@@ -126,10 +155,6 @@ jobs:
             }
           }
 
-          const out = process.env.GITHUB_OUTPUT;
-          fs.appendFileSync(out, `root_ver=${rootVer}\n`);
-          fs.appendFileSync(out, `tag=${publishTag}\n`);
-          fs.appendFileSync(out, `is_prerelease=${isPrerelease}\n`);
           fs.appendFileSync(out, `has_pending=${pending.length > 0}\n`);
           fs.appendFileSync(out, `matrix=${JSON.stringify({ include: pending })}\n`);
           EOF
@@ -294,32 +319,32 @@ jobs:
           exit 0
 
   # -------------------------------------------------------------------------
-  # Stage 2: Automatic fallback retry (runs ONLY if Stage 1 had any failure)
+  # Stage 2: Automatic fallback retry (runs after Stage 1 regardless of whether
+  # GitHub rolled up a runner timeout as `cancelled`, `failure`, or `success`).
   #
-  # Waits 90 seconds, re-checks npmjs so ONLY still-missing platforms spawn
-  # runners, and switches Apple Silicon from macos-15 -> macos-26.
+  # Checks npmjs immediately first (~3s). If all 5 packages are live, exits
+  # instantly with zero sleep and zero retry runners. Only if a package is still
+  # missing does it wait 60s + re-check npm before retrying on fallback runners.
   # -------------------------------------------------------------------------
   plan-retry:
-    name: Cooldown & plan fallback retry
+    name: Check & plan fallback retry
     needs: [plan, publish-native]
     if: >-
       always() &&
-      (needs.publish-native.result == 'failure' || needs.publish-native.result == 'cancelled')
+      needs.plan.result == 'success' &&
+      needs.plan.outputs.has_pending == 'true'
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
       has_pending: ${{ steps.plan.outputs.has_pending }}
 
     steps:
-      - name: Wait 90s for runner pool capacity to settle
-        run: sleep 90
-
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: '24'
 
-      - name: Re-check npmjs for remaining unpublished binaries
+      - name: Check npmjs and plan fallback retry only if still missing
         id: plan
         env:
           ROOT_VER: ${{ needs.plan.outputs.root_ver }}
@@ -329,6 +354,7 @@ jobs:
           const { execFileSync } = require('child_process');
 
           const rootVer = process.env.ROOT_VER;
+          const sleepMs = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
           const fallbackLegs = [
             {
               platform: 'darwin-universal',
@@ -360,23 +386,40 @@ jobs:
             },
           ];
 
-          function isPublished(pkgName, ver) {
+          function isPublishedOnce(pkgName, ver) {
+            try {
+              execFileSync('npm', ['view', `${pkgName}@${ver}`, 'version', '--prefer-online'], { stdio: 'pipe' });
+              return true;
+            } catch {
+              return false;
+            }
+          }
+
+          // Fast pass: if all 5 packages are already live, exit immediately with zero wait
+          const firstPassMissing = fallbackLegs.filter(leg => leg.pkgs.some(p => !isPublishedOnce(p, rootVer)));
+          if (firstPassMissing.length === 0) {
+            console.log(`ALL OK   All 5 native binaries are already published at ${rootVer}. Skipping Stage 2.`);
+            const out = process.env.GITHUB_OUTPUT;
+            fs.appendFileSync(out, `has_pending=false\n`);
+            fs.appendFileSync(out, `matrix=${JSON.stringify({ include: [] })}\n`);
+            process.exit(0);
+          }
+
+          // Wait 60s for npm async OIDC processing and runner pool capacity to settle, then re-verify
+          console.log(`Waiting 60s before confirming missing platform(s): ${firstPassMissing.map(l => l.platform).join(', ')}`);
+          sleepMs(60000);
+
+          function isPublishedWithRetry(pkgName, ver) {
             for (let attempt = 1; attempt <= 4; attempt++) {
-              try {
-                execFileSync('npm', ['view', `${pkgName}@${ver}`, 'version', '--prefer-online'], { stdio: 'pipe' });
-                return true;
-              } catch {
-                if (attempt < 4) {
-                  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15000);
-                }
-              }
+              if (isPublishedOnce(pkgName, ver)) return true;
+              if (attempt < 4) sleepMs(15000);
             }
             return false;
           }
 
           const pending = [];
           for (const leg of fallbackLegs) {
-            const missing = leg.pkgs.filter(p => !isPublished(p, rootVer));
+            const missing = leg.pkgs.filter(p => !isPublishedWithRetry(p, rootVer));
             if (missing.length > 0) {
               console.log(`RETRYING ${leg.platform} (${leg.os}): ${missing.join(', ')}`);
               pending.push({ platform: leg.platform, os: leg.os, entries: leg.entries, lib: leg.lib });
