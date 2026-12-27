@@ -60,15 +60,21 @@ npx @docmd/core build
 
 Статический результат разворачивается на Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker или в изолированных средах `file://` (`docmd build --offline`).
 
-### Используете ИИ-агента для разработки?
+### Поручите настройку ИИ-агенту
 
-Загрузите официальные навыки `docmd` в Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI или Windsurf еще до установки `docmd`:
+Загрузите официальные навыки `docmd` и запустите агента разработки одной командой, еще до установки `@docmd/core`:
 
 ```bash
-npx docmd-skills
+npx docmd-skills --claude
 ```
 
-Или из существующего проекта `docmd`: `npx docmd skills install` (и подключите свою IDE напрямую через `npx docmd mcp`).
+Предустановленные флаги агентов (работают как с `npx docmd-skills`, так и с `npx @docmd/core`):
+
+```text
+--claude | --codex | --gemini | --opencode | --cursor | --copilot | --windsurf | --antigravity
+```
+
+Передайте стартовую задачу (`npx docmd-skills --codex "Set up docs"`) или `--raw` для чистой сессии. Используете другого агента? Запустите `npx docmd-skills` (автоматически определяет `.agents/skills`) или `npx docmd-skills <target-dir>`.
 
 <details>
   <summary><b>Глобальная установка и Docker</b></summary>

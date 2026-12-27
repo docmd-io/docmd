@@ -143,6 +143,83 @@ function isBinaryAvailable(bin: string): boolean {
   }
 }
 
+export interface AgentBootstrapOptions {
+  cwd: string;
+  targetDir: string;
+  installedSkills: readonly SkillId[];
+  coreInstalled: boolean;
+  packageManager: PackageManagerSpec;
+}
+
+/**
+ * Build a concise, high-signal system context so an AI coding agent launched via
+ * `npx docmd-skills --<agent>` starts with immediate mastery of docmd and its skills.
+ */
+export function buildAgentBootstrapContext(opts: AgentBootstrapOptions): string {
+  const relDir = path.relative(opts.cwd, opts.targetDir) || opts.targetDir;
+  const skillPaths = opts.installedSkills
+    .map((id) => `${relDir}/${id}/SKILL.md`)
+    .join(', ');
+
+  const coreLine = opts.coreInstalled
+    ? '- CLI status: `@docmd/core` is available in this environment (`docmd` commands are ready to run).'
+    : `- CLI status: \`@docmd/core\` is NOT installed here yet. Before running docmd CLI commands, install it with \`${opts.packageManager.localCmd}\` (or run zero-install via \`npx @docmd/core <command>\`).`;
+
+  return [
+    'This session was launched with docmd: a fast, zero-framework static Markdown documentation compiler for Node.js 20+ that compiles one Markdown source into static HTML with instant SPA navigation, offline hybrid BM25 + Int8 semantic vector search, llms.txt streams, Open Knowledge Format (OKF) graphs, an interactive OpenAPI 3.x API Console, built-in blog + RSS, multi-project workspaces, 13 built-in UI locales, and a local JSON-RPC MCP server (`docmd mcp`).',
+    '',
+    'Active docmd Agent Skills & Rules:',
+    `- Installed skills: ${skillPaths} (with detailed topic guides inside each skill's \`references/\` directory). Read the relevant \`SKILL.md\` and reference files before editing configs, containers, or pages. To refresh or install skills into another agent directory, run \`npx docmd-skills\`.`,
+    coreLine,
+    '- Modern config & authoring rules: Use `docmd.config.json` (or `.ts` with `defineConfig` from `@docmd/core`), top-level `"template": "default" | "classic" | "summer"`, `"theme": { "palette", "appearance", "font" }`, frontmatter `layout: doc | reference | article | landing | blank`, explicit container closers (`::: /type`) and self-closing leaves (`/:::`), and unified root `docmd.config.json` `workspace.projects`. Never invent retired keys (`siteTitle`, `theme.name`, `@docmd/themes`, `docmd.workspace.js`).',
+    '- Key commands: `docmd init` (scaffold), `docmd dev` (live preview), `docmd build --strict` (production build), `docmd serve` (production server + HTTP MCP), `docmd migrate --auto` (migrate from 20+ tools), `docmd validate` (link/container check), `docmd doctor` (health + `lite-audit` security audit), `docmd mcp` (IDE MCP server), `docmd deploy` (Cloudflare, Vercel, Netlify, Docker, GitHub Pages, NGINX, Caddy).',
+    '- Verification habit: After modifying configuration or documentation pages, verify with `docmd validate` and `docmd doctor` (or `docmd build --strict`).',
+  ].join('\n');
+}
+
+export interface AgentLaunchArgsOptions {
+  systemContext: string;
+  userPrompt?: string;
+  raw?: boolean;
+}
+
+/**
+ * Construct safe, interactive-mode CLI arguments for each supported terminal AI agent.
+ */
+export function buildAgentLaunchArgs(
+  profile: AgentLaunchProfile,
+  opts: AgentLaunchArgsOptions
+): string[] {
+  if (!profile.cliBin || opts.raw) return [];
+
+  const trimmedPrompt = opts.userPrompt?.trim() || '';
+  const defaultKickoff =
+    'Briefly confirm that docmd skills are loaded and ask how you can help with docmd in this workspace (scaffold a new site, migrate existing docs, write or improve pages, configure templates or plugins, or run diagnostics).';
+
+  if (profile.cliBin === 'claude') {
+    return [
+      '--append-system-prompt',
+      opts.systemContext,
+      trimmedPrompt || defaultKickoff,
+    ];
+  }
+
+  const combinedPrompt = trimmedPrompt
+    ? `${opts.systemContext}\n\nDo not ask introductory questions. Proceed directly with the user's request:\n\n${trimmedPrompt}`
+    : `${opts.systemContext}\n\n${defaultKickoff}`;
+
+  if (profile.cliBin === 'gemini' || profile.cliBin === 'copilot') {
+    return ['-i', combinedPrompt];
+  }
+
+  if (profile.cliBin === 'opencode') {
+    return ['--prompt', combinedPrompt];
+  }
+
+  // OpenAI Codex CLI: positional prompt starts an interactive session (unlike `codex exec`)
+  return [combinedPrompt];
+}
+
 export interface AgentTarget {
   id: string;
   label: string;
@@ -613,6 +690,7 @@ export async function runSkillsCommand(args: string[] = [], cwd: string = proces
     docmd skills remove [dir]           Remove installed docmd skills
 
   Launch options (with --claude / --codex / --gemini / --opencode / --copilot):
+    --raw, --no-prompt                  Open a blank interactive session without a kickoff prompt
     --no-launch, --install-only         Install skills without launching the agent CLI
     --no-core-check                     Skip the @docmd/core installation check
 
@@ -723,39 +801,39 @@ export async function runSkillsCommand(args: string[] = [], cwd: string = proces
 
   // Seamless bootstrap check: when invoked standalone (for example via `npx docmd-skills`)
   // before `@docmd/core` is installed, guide humans/agents cleanly without blocking non-TTY CLIs.
-  if (!flags.has('--no-core-check')) {
-    const core = detectDocmdCore(cwd);
-    if (!core.installed) {
-      const pm = detectPackageManager(cwd);
-      const hasPkgJson = fs.existsSync(path.join(cwd, 'package.json'));
-      const preferredCmd = hasPkgJson ? pm.localCmd : pm.globalCmd;
-      const preferredBin = hasPkgJson ? pm.localBin : pm.globalBin;
-      const preferredArgs = hasPkgJson ? pm.localArgs : pm.globalArgs;
-      const isInteractive = Boolean(process.stdin.isTTY && process.stdout.isTTY && !process.env.CI);
+  const core = detectDocmdCore(cwd);
+  const pm = detectPackageManager(cwd);
+  if (!flags.has('--no-core-check') && !core.installed) {
+    const hasPkgJson = fs.existsSync(path.join(cwd, 'package.json'));
+    const preferredCmd = hasPkgJson ? pm.localCmd : pm.globalCmd;
+    const preferredBin = hasPkgJson ? pm.localBin : pm.globalBin;
+    const preferredArgs = hasPkgJson ? pm.localArgs : pm.globalArgs;
+    const isInteractive = Boolean(process.stdin.isTTY && process.stdout.isTTY && !process.env.CI);
 
-      TUI.info('docmd CLI (@docmd/core) is not installed here yet. Install it to run init, dev, build, validate, doctor, and mcp.');
+    TUI.info('docmd CLI (@docmd/core) is not installed here yet. Install it to run init, dev, build, validate, doctor, and mcp.');
 
-      if (isInteractive) {
-        const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-        try {
-          const answer = (await rl.question(`  Install @docmd/core now using \`${preferredCmd}\`? [Y/n] `)).trim().toLowerCase();
-          if (answer === '' || answer === 'y' || answer === 'yes') {
-            const installRes = spawnSync(preferredBin, preferredArgs, { cwd, stdio: 'inherit', shell: false });
-            if (installRes.status === 0) {
-              TUI.success('Installed @docmd/core. Re-run your planned docmd command and everything is connected.');
-            } else {
-              TUI.warn(`Could not install @docmd/core automatically. Run \`${preferredCmd}\` manually, then re-run your task.`);
-            }
+    if (isInteractive && !agentProfile) {
+      const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        const answer = (await rl.question(`  Install @docmd/core now using \`${preferredCmd}\`? [Y/n] `)).trim().toLowerCase();
+        if (answer === '' || answer === 'y' || answer === 'yes') {
+          const installRes = spawnSync(preferredBin, preferredArgs, { cwd, stdio: 'inherit', shell: false });
+          if (installRes.status === 0) {
+            TUI.success('Installed @docmd/core. Re-run your planned docmd command and everything is connected.');
           } else {
-            console.log(TUI.dim(`  Install anytime with: ${TUI.cyan(pm.localCmd)} (or ${TUI.cyan('npx @docmd/core init')}).`));
+            TUI.warn(`Could not install @docmd/core automatically. Run \`${preferredCmd}\` manually, then re-run your task.`);
           }
-        } finally {
-          rl.close();
+        } else {
+          console.log(TUI.dim(`  Install anytime with: ${TUI.cyan(pm.localCmd)} (or ${TUI.cyan('npx @docmd/core init')}).`));
         }
-      } else {
-        console.log(TUI.dim(`  Install locally:  ${TUI.cyan(pm.localCmd)}`));
-        console.log(TUI.dim(`  Install globally: ${TUI.cyan(pm.globalCmd)}`));
-        console.log(TUI.dim(`  Or zero-install:  ${TUI.cyan('npx @docmd/core init')}`));
+      } finally {
+        rl.close();
+      }
+    } else {
+      console.log(TUI.dim(`  Install locally:  ${TUI.cyan(pm.localCmd)}`));
+      console.log(TUI.dim(`  Install globally: ${TUI.cyan(pm.globalCmd)}`));
+      console.log(TUI.dim(`  Or zero-install:  ${TUI.cyan('npx @docmd/core init')}`));
+      if (!agentProfile) {
         console.log(TUI.dim('  Once installed, re-run your planned task and all docmd commands and MCP tools will connect automatically.'));
       }
     }
@@ -783,8 +861,21 @@ export async function runSkillsCommand(args: string[] = [], cwd: string = proces
       return 0;
     }
 
+    const isRaw = flags.has('--raw') || flags.has('--no-prompt');
+    const systemContext = buildAgentBootstrapContext({
+      cwd,
+      targetDir: result.targets[0] || agentProfile.projectDir(cwd),
+      installedSkills: result.installedSkills,
+      coreInstalled: core.installed,
+      packageManager: pm,
+    });
+    const launchArgs = buildAgentLaunchArgs(agentProfile, {
+      systemContext,
+      userPrompt: agentPrompt,
+      raw: isRaw,
+    });
+
     TUI.info(`Launching ${agentProfile.label} with docmd skills...`);
-    const launchArgs = agentPrompt ? [agentPrompt] : [];
     const launched = spawnSync(agentProfile.cliBin, launchArgs, { cwd, stdio: 'inherit', shell: false });
     return typeof launched.status === 'number' ? launched.status : 0;
   }

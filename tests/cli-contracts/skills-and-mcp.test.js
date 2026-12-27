@@ -24,6 +24,8 @@ import {
   detectDocmdCore,
   detectPackageManager,
   resolveAgentProfileFromArgs,
+  buildAgentBootstrapContext,
+  buildAgentLaunchArgs,
   runSkillsCommand,
 } from '../../packages/skills/dist/index.js';
 import { createMcpHandler } from '../../packages/core/dist/commands/mcp.js';
@@ -136,6 +138,41 @@ export const test = runTestFile({
         encoding: 'utf8',
       });
       assert(fs.existsSync(path.join(claudeDir, '.claude', 'skills', 'docmd-skills', 'SKILL.md')), 'top-level docmd --claude installs skills into .claude/skills');
+
+      // Bootstrap context + per-agent interactive launch args
+      const ctxMissing = buildAgentBootstrapContext({
+        cwd: claudeDir,
+        targetDir: path.join(claudeDir, '.claude', 'skills'),
+        installedSkills: ['docmd-skills', 'docmd-writer'],
+        coreInstalled: false,
+        packageManager: detectPackageManager(claudeDir),
+      });
+      assert(ctxMissing.includes('docmd-skills/SKILL.md'), 'bootstrap context points to installed SKILL.md');
+      assert(ctxMissing.includes('npm install -D @docmd/core'), 'bootstrap context includes install command when core is missing');
+
+      const claudeProfile = resolveAgentProfileFromArgs(['--claude']);
+      const geminiProfile = resolveAgentProfileFromArgs(['--gemini']);
+      const codexProfile = resolveAgentProfileFromArgs(['--codex']);
+      const opencodeProfile = resolveAgentProfileFromArgs(['--opencode']);
+
+      const claudeDefaultArgs = buildAgentLaunchArgs(claudeProfile, { systemContext: ctxMissing });
+      assert(claudeDefaultArgs[0] === '--append-system-prompt' && claudeDefaultArgs.length === 3, 'Claude Code uses --append-system-prompt + kickoff prompt');
+      assert(claudeDefaultArgs[2].includes('ask how you can help'), 'Claude default kickoff asks user how to proceed');
+
+      const claudeCustomArgs = buildAgentLaunchArgs(claudeProfile, { systemContext: ctxMissing, userPrompt: 'Migrate MkDocs' });
+      assert(claudeCustomArgs[0] === '--append-system-prompt' && claudeCustomArgs[2] === 'Migrate MkDocs', 'Claude custom prompt passes user prompt directly without asking');
+
+      const claudeRawArgs = buildAgentLaunchArgs(claudeProfile, { systemContext: ctxMissing, raw: true });
+      assert(claudeRawArgs.length === 0, '--raw launches blank session with zero injected args');
+
+      const geminiCustomArgs = buildAgentLaunchArgs(geminiProfile, { systemContext: ctxMissing, userPrompt: 'Audit docs' });
+      assert(geminiCustomArgs[0] === '-i' && geminiCustomArgs[1].includes('Proceed directly') && geminiCustomArgs[1].includes('Audit docs'), 'Gemini CLI uses -i interactive flag with direct prompt');
+
+      const codexDefaultArgs = buildAgentLaunchArgs(codexProfile, { systemContext: ctxMissing });
+      assert(codexDefaultArgs.length === 1 && codexDefaultArgs[0].includes('ask how you can help'), 'Codex default uses interactive positional prompt');
+
+      const opencodeArgs = buildAgentLaunchArgs(opencodeProfile, { systemContext: ctxMissing, userPrompt: 'Init docs' });
+      assert(opencodeArgs[0] === '--prompt' && opencodeArgs[1].includes('Init docs'), 'OpenCode uses --prompt flag');
     } finally {
       process.chdir(prevCwd);
     }

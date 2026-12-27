@@ -60,15 +60,21 @@ npx @docmd/core build
 
 生成的静态站点可部署至 Cloudflare Pages、Vercel、Netlify、GitHub Pages、S3、NGINX、Caddy、Docker 或隔离的 `file://` 离线环境（`docmd build --offline`）。
 
-### 正在使用 AI 编程智能体？
+### 让你的 AI 智能体帮你配置
 
-甚至在安装 `docmd` 之前，就能将官方 `docmd` 技能加载到 Claude Code、Codex、Antigravity、Cursor、Copilot、Gemini CLI 或 Windsurf 中：
+一条命令加载官方 `docmd` 技能并启动你的编程智能体，甚至无需先安装 `@docmd/core`：
 
 ```bash
-npx docmd-skills
+npx docmd-skills --claude
 ```
 
-也可以在现有的 `docmd` 项目中运行 `npx docmd skills install`（并通过 `npx docmd mcp` 将你的 IDE 实时接入）。
+预定义智能体参数（同时支持 `npx docmd-skills` 与 `npx @docmd/core`）：
+
+```text
+--claude | --codex | --gemini | --opencode | --cursor | --copilot | --windsurf | --antigravity
+```
+
+可传入初始任务（`npx docmd-skills --codex "Set up docs"`），或使用 `--raw` 启动空白会话。使用其他智能体？运行 `npx docmd-skills`（自动检测 `.agents/skills`）或 `npx docmd-skills <target-dir>`。
 
 <details>
   <summary><b>全局安装与 Docker</b></summary>

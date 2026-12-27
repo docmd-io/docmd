@@ -70,19 +70,29 @@ npx @docmd/core build
 
 انشر المخرجات الثابتة على Cloudflare Pages أو Vercel أو Netlify أو GitHub Pages أو S3 أو NGINX أو Caddy أو Docker أو بيئات `file://` المعزولة (`docmd build --offline`).
 
-### هل تستخدم وكيل برمجة بالذكاء الاصطناعي؟
+### دع وكيل الذكاء الاصطناعي يتولى الإعداد
 
-حمّل مهارات `docmd` الرسمية في Claude Code أو Codex أو Antigravity أو Cursor أو Copilot أو Gemini CLI أو Windsurf، حتى قبل تثبيت `docmd`:
+حمّل مهارات `docmd` الرسمية وشغّل وكيل البرمجة لديك بأمر واحد، حتى قبل تثبيت `@docmd/core`:
 
 </div>
 
 ```bash
-npx docmd-skills
+npx docmd-skills --claude
 ```
 
 <div dir="rtl">
 
-أو من داخل مشروع `docmd` قائم: `npx docmd skills install` (واربط بيئة التطوير لديك مباشرة عبر `npx docmd mcp`).
+خيارات الوكلاء المعرّفة مسبقاً (تعمل مع كل من `npx docmd-skills` و`npx @docmd/core`):
+
+</div>
+
+```text
+--claude | --codex | --gemini | --opencode | --cursor | --copilot | --windsurf | --antigravity
+```
+
+<div dir="rtl">
+
+مرّر مهمة بداية (`npx docmd-skills --codex "Set up docs"`) أو استخدم `--raw` لجلسة فارغة. تستخدم وكيلاً آخر؟ شغّل `npx docmd-skills` (يكتشف `.agents/skills` تلقائياً) أو `npx docmd-skills <target-dir>`.
 
 </div>
 
