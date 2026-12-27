@@ -158,6 +158,27 @@ function safeDecodeURI(target: string): string {
   }
 }
 
+/** Visit Markdown outside code examples, preserving source line numbers for diagnostics. */
+export function forEachUnfencedLine(content: string, visit: (line: string, lineNum: number) => void): void {
+  let closingFence: RegExp | undefined;
+  content.split('\n').forEach((line, index) => {
+    const trimmed = line.trimStart();
+    const canFence = line.length - trimmed.length <= 3;
+    if (closingFence) {
+      if (canFence && closingFence.test(trimmed)) closingFence = undefined;
+      return;
+    }
+
+    const opener = canFence && trimmed.match(/^(`{3,}|~{3,})/);
+    if (opener) {
+      // Only the same marker, at least as long, can close this fence.
+      closingFence = new RegExp(`^${opener[0][0]}{${opener[0].length},}\\s*$`);
+      return;
+    }
+    visit(line, index + 1);
+  });
+}
+
 // excludePatterns is forwarded from config.exclude so that validate_docs
 // honours the same file set that the build produces.
 export function validateLinks(docsDir: string, excludePatterns: string[] = []): { file: string; line: number; link: string; error: string }[] {
@@ -169,42 +190,9 @@ export function validateLinks(docsDir: string, excludePatterns: string[] = []): 
   for (const filePath of mdFiles) {
     try {
       const content = fs.readFileSync(filePath, 'utf8');
-      const lines = content.split('\n');
       const relativeFile = path.relative(process.cwd(), filePath);
 
-      let inFence = false;
-      let fenceChar = '';
-      let fenceLength = 0;
-
-      lines.forEach((lineText, lineIdx) => {
-        const lineNum = lineIdx + 1;
-        const trimmedLeading = lineText.trimStart();
-
-        // Skip lines inside fenced code blocks (``` or ~~~).
-        // Fences allow up to 3 spaces of indentation.
-        const indentLength = lineText.length - trimmedLeading.length;
-        if (indentLength <= 3) {
-          if (inFence) {
-            const closeRegex = new RegExp(`^${fenceChar === '`' ? '`' : '~'}{${fenceLength},}\\s*$`);
-            if (closeRegex.test(trimmedLeading)) {
-              inFence = false;
-              fenceChar = '';
-              fenceLength = 0;
-            }
-            return;
-          }
-
-          const openMatch = trimmedLeading.match(/^(`{3,}|~{3,})/);
-          if (openMatch) {
-            inFence = true;
-            fenceChar = openMatch[1][0];
-            fenceLength = openMatch[1].length;
-            return;
-          }
-        } else if (inFence) {
-          return;
-        }
-
+      forEachUnfencedLine(content, (lineText, lineNum) => {
         // Link text may be empty (`[](./image.jpg)`), so it is matched
         // with `*`; requiring `+` silently skipped those links.
         const linkRegex = /\[([^\]]*)\]\(([^)]+)\)/g;
