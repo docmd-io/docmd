@@ -1,9 +1,6 @@
 ---
 title: Deployment & Hosting
-description: Guide to deploying docmd 0.11.1 sites using docmd deploy (Cloudflare, Vercel, Netlify, Docker, GitHub Pages, nginx, Caddy), docmd serve, the public/ static root asset pipeline, and redirects.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Guide to deploying docmd sites using docmd deploy (Cloudflare, Vercel, Netlify, Docker, GitHub Pages, nginx, Caddy), docmd serve, the public/ static root asset pipeline, and redirects.
 ---
 
 # Deployment & Hosting

@@ -1,9 +1,6 @@
 ---
 title: Variables & Personalisation Engine
-description: Reference for docmd 0.11.1 variables and personalisation. Covers {{ variable || "fallback" }} syntax, built-in system/Git/page tokens, config & external variable files, opt-in environment variables (security.allowEnv and DOCMD_VAR_*), and client-side reactive personalisation (user.* and window.docmd.var).
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Reference for docmd variables and personalisation. Covers {{ variable || "fallback" }} syntax, built-in system/Git/page tokens, config & external variable files, opt-in environment variables (security.allowEnv and DOCMD_VAR_*), and client-side reactive personalisation (user.* and window.docmd.var).
 ---
 
 # Variables & Personalisation Engine Reference
@@ -33,7 +30,7 @@ Registered automatically on every build without any configuration:
 
 | Variable | Alias | Example Value | Description |
 | :--- | :--- | :--- | :--- |
-| `docmd.version` | `DOCMD_VERSION` | `0.11.1` | Active `@docmd/core` compiler version |
+| `docmd.version` | `DOCMD_VERSION` | `v0.11+` | Active `@docmd/core` compiler version |
 | `docmd.buildYear` | `BUILD_YEAR` | `2026` | 4-digit calendar year of the build |
 | `docmd.buildDate` | `BUILD_DATE` | `2026-12-27` | ISO calendar date (`YYYY-MM-DD`) |
 | `docmd.buildTime` | `BUILD_TIME` | `2026-12-27T10:00:00Z` | Full ISO 8601 UTC timestamp |

@@ -60,8 +60,18 @@ npx @docmd/core build
 
 Statik çıktıyı Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker veya çevrimdışı `file://` ortamlarına (`docmd build --offline`) dağıtın.
 
+### Yapay zeka kodlama ajanı mı kullanıyorsunuz?
+
+`docmd` kurmadan önce bile resmi `docmd` yeteneklerini Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI veya Windsurf ortamına yükleyin:
+
+```bash
+npx docmd-skills
+```
+
+Ya da mevcut bir `docmd` projesinden: `npx docmd skills install` (ve IDE'nizi `npx docmd mcp` ile canlı olarak bağlayın).
+
 <details>
-  <summary><b>Genel kurulum, Docker ve yapay zeka ajan yetenekleri</b></summary>
+  <summary><b>Genel kurulum ve Docker</b></summary>
 
 <br/>
 
@@ -76,12 +86,6 @@ Docker ile çalıştırın (`/healthz` uç noktasıyla varsayılan giriş komutu
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-Resmi `docmd` yeteneklerini Claude Code, Codex, Cursor, Copilot veya Gemini CLI ortamına yükleyin:
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

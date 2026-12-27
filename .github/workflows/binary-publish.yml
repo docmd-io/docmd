@@ -249,6 +249,7 @@ jobs:
           IS_PRERELEASE: ${{ needs.plan.outputs.is_prerelease }}
           ROOT_VER: ${{ needs.plan.outputs.root_ver }}
         run: |
+          $ErrorActionPreference = 'Continue'
           foreach ($entry in $env:ENTRIES.Split(" ")) {
             $parts = $entry.Split(":")
             $target = $parts[0]
@@ -267,7 +268,8 @@ jobs:
 
             Write-Host "Publishing $pkgName@$env:ROOT_VER with tag $env:PUBLISH_TAG..."
             $pubOut = & npm publish "./$pkgDir" --access public --provenance --tag $env:PUBLISH_TAG 2>&1 | Out-String
-            if ($LASTEXITCODE -ne 0) {
+            $pubCode = $LASTEXITCODE
+            if ($pubCode -ne 0) {
               if ($pubOut -match 'previously published versions') {
                 Write-Host "::notice::$pkgName@$env:ROOT_VER was already published."
               } else {
@@ -275,17 +277,21 @@ jobs:
                 Write-Host $pubOut
                 exit 1
               }
+            } else {
+              Write-Host "Published $pkgName@$env:ROOT_VER successfully."
             }
 
             if ($env:IS_PRERELEASE -eq "false") {
               $rmOut = & npm dist-tag rm $pkgName beta 2>&1 | Out-String
-              if ($LASTEXITCODE -eq 0) {
+              $rmCode = $LASTEXITCODE
+              if ($rmCode -eq 0) {
                 Write-Host "Unpinned 'beta' dist-tag from $pkgName"
               } elseif ($rmOut -notmatch 'is not a dist-tag|404|not found') {
                 Write-Host "::warning::Could not unpin 'beta' dist-tag from $pkgName : $rmOut"
               }
             }
           }
+          exit 0
 
   # -------------------------------------------------------------------------
   # Stage 2: Automatic fallback retry (runs ONLY if Stage 1 had any failure)
@@ -355,12 +361,17 @@ jobs:
           ];
 
           function isPublished(pkgName, ver) {
-            try {
-              execFileSync('npm', ['view', `${pkgName}@${ver}`, 'version', '--prefer-online'], { stdio: 'pipe' });
-              return true;
-            } catch {
-              return false;
+            for (let attempt = 1; attempt <= 4; attempt++) {
+              try {
+                execFileSync('npm', ['view', `${pkgName}@${ver}`, 'version', '--prefer-online'], { stdio: 'pipe' });
+                return true;
+              } catch {
+                if (attempt < 4) {
+                  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15000);
+                }
+              }
             }
+            return false;
           }
 
           const pending = [];
@@ -490,6 +501,7 @@ jobs:
           IS_PRERELEASE: ${{ needs.plan.outputs.is_prerelease }}
           ROOT_VER: ${{ needs.plan.outputs.root_ver }}
         run: |
+          $ErrorActionPreference = 'Continue'
           foreach ($entry in $env:ENTRIES.Split(" ")) {
             $parts = $entry.Split(":")
             $target = $parts[0]
@@ -507,7 +519,8 @@ jobs:
 
             Write-Host "Publishing $pkgName@$env:ROOT_VER with tag $env:PUBLISH_TAG..."
             $pubOut = & npm publish "./$pkgDir" --access public --provenance --tag $env:PUBLISH_TAG 2>&1 | Out-String
-            if ($LASTEXITCODE -ne 0) {
+            $pubCode = $LASTEXITCODE
+            if ($pubCode -ne 0) {
               if ($pubOut -match 'previously published versions') {
                 Write-Host "::notice::$pkgName@$env:ROOT_VER was already published."
               } else {
@@ -515,17 +528,21 @@ jobs:
                 Write-Host $pubOut
                 exit 1
               }
+            } else {
+              Write-Host "Published $pkgName@$env:ROOT_VER successfully."
             }
 
             if ($env:IS_PRERELEASE -eq "false") {
               $rmOut = & npm dist-tag rm $pkgName beta 2>&1 | Out-String
-              if ($LASTEXITCODE -eq 0) {
+              $rmCode = $LASTEXITCODE
+              if ($rmCode -eq 0) {
                 Write-Host "Unpinned 'beta' dist-tag from $pkgName"
               } elseif ($rmOut -notmatch 'is not a dist-tag|404|not found') {
                 Write-Host "::warning::Could not unpin 'beta' dist-tag from $pkgName : $rmOut"
               }
             }
           }
+          exit 0
 
   # -------------------------------------------------------------------------
   # Stage 3: Final registry verification summary

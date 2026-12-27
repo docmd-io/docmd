@@ -1,9 +1,6 @@
 ---
 title: API Reference (Framework & Plugin Author)
 description: Plugin-author and framework internals covering the @docmd/api vs @docmd/runtime split, URL utilities, RouteGraph, WorkspacePostBuildContext, ProjectStore, RPC action dispatcher, template resolver, engine loader, window.docmd runtime SDK, and @docmd/skills MCP helpers.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
 ---
 
 # API Reference (Framework & Plugin Author)

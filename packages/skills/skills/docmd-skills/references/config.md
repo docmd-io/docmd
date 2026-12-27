@@ -1,9 +1,6 @@
 ---
 title: Configuration Reference
-description: Complete schema for docmd.config.json, .jsonc, .ts, and .js in docmd 0.11.1. Covers top-level template, theme palette/appearance/font, blog, layout.menubar, banners, navigation tags, workspace.switcher.showPath, cloud.assistant.thinking, 13 built-in i18n locales, versions, security, and serve.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Complete schema for docmd.config.json, .jsonc, .ts, and .js in docmd. Covers top-level template, theme palette/appearance/font, blog, layout.menubar, banners, navigation tags, workspace.switcher.showPath, cloud.assistant.thinking, 13 built-in i18n locales, versions, security, and serve.
 ---
 
 # Configuration Reference
@@ -288,7 +285,7 @@ Navigation can live inline in `docmd.config.json` or in a per-locale/per-version
 
 ## 9. Internationalisation (`i18n`) & Versioning (`versions`) {#i18n-and-versions}
 
-Built-in UI strings ship for **13 languages**: `en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt-BR`, `ru`, `tr`, `uk`, `zh` (plus automatic `dir="rtl"` on `<html>` for `ar`, `he`, `fa`, `ur`, `dv`, `ps`, `yi`).
+Built-in UI strings ship for **13 languages**: `ar`, `de`, `en`, `es`, `fr`, `hi`, `ja`, `ko`, `pt-BR`, `ru`, `tr`, `zh`, `zh-TW` (plus automatic `dir="rtl"` on `<html>` for `ar`, `he`, `fa`, `ur`, `dv`, `ps`, `yi`).
 
 ```jsonc "docmd.config.json"
 {

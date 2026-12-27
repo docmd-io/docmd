@@ -70,10 +70,24 @@ npx @docmd/core build
 
 انشر المخرجات الثابتة على Cloudflare Pages أو Vercel أو Netlify أو GitHub Pages أو S3 أو NGINX أو Caddy أو Docker أو بيئات `file://` المعزولة (`docmd build --offline`).
 
+### هل تستخدم وكيل برمجة بالذكاء الاصطناعي؟
+
+حمّل مهارات `docmd` الرسمية في Claude Code أو Codex أو Antigravity أو Cursor أو Copilot أو Gemini CLI أو Windsurf، حتى قبل تثبيت `docmd`:
+
+</div>
+
+```bash
+npx docmd-skills
+```
+
+<div dir="rtl">
+
+أو من داخل مشروع `docmd` قائم: `npx docmd skills install` (واربط بيئة التطوير لديك مباشرة عبر `npx docmd mcp`).
+
 </div>
 
 <details>
-  <summary dir="rtl"><b>التثبيت العام وDocker ومهارات وكلاء الذكاء الاصطناعي</b></summary>
+  <summary dir="rtl"><b>التثبيت العام وDocker</b></summary>
 
 <br/>
 
@@ -88,12 +102,6 @@ npm install -g @docmd/core
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-<p dir="rtl">تحميل مهارات <code>docmd</code> الرسمية في Claude Code أو Codex أو Cursor أو Copilot أو Gemini CLI:</p>
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

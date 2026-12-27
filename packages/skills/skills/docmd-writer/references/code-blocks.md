@@ -1,9 +1,6 @@
 ---
 title: Code Blocks
-description: Formatting rules for fenced code blocks, file titles, language identifiers, v0.11 containers (code-group, diff, filetree, playground), variable interpolation, and inline code in docmd v0.11.1.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Formatting rules for fenced code blocks, file titles, language identifiers, v0.11 containers (code-group, diff, filetree, playground), variable interpolation, and inline code in docmd.
 ---
 
 # Code Blocks
@@ -95,7 +92,7 @@ Always pair container openings with explicit closers (`::: /code-group`, `::: /d
 
 ## Runnable, Illustrative, or Interactive Playground
 
-Code blocks in `docmd 0.11.1` fall into three categories. Make it clear to the reader which one they are looking at:
+Code blocks in `docmd` fall into three categories. Make it clear to the reader which one they are looking at:
 
 1. **Runnable file block**: the reader can paste this into a file and it will work. Use complete files. No `...`, no `// rest of file`. Always apply the file-title rule.
 2. **Illustrative snippet**: the block highlights a single key or pattern. Use comments (`// ...existing config...`) to mark omitted lines explicitly.
@@ -111,7 +108,7 @@ If the file is genuinely too long, link to a real example in the repository rath
 
 ## Variables Inside Code Blocks (`{{ ... }}` vs `\{{ ... }}`)
 
-`docmd 0.11.1` interpolates `{{ variable }}` tokens inside fenced code blocks and inline code spans, and its Copy button copies live hydrated `{{ user.* }}` values:
+`docmd` interpolates `{{ variable }}` tokens inside fenced code blocks and inline code spans, and its Copy button copies live hydrated `{{ user.* }}` values:
 
 - **Personalised reader examples**: Use reactive user variables with sensible fallbacks so readers see their own credentials or endpoints automatically:
   ````md

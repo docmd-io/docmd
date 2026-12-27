@@ -1,9 +1,6 @@
 ---
 title: Multi-Project Workspaces
-description: Configuring and building multi-project documentation monorepos in root docmd.config.json with grouped or flat workspace.projects, shared template and logo inheritance, hidden showcase projects, and switcher options in docmd 0.11.1.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Configuring and building multi-project documentation monorepos in root docmd.config.json with grouped or flat workspace.projects, shared template and logo inheritance, hidden showcase projects, and switcher options in docmd.
 ---
 
 # Multi-Project Workspaces (`docmd.config.json`)

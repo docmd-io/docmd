@@ -1,9 +1,6 @@
 ---
 title: Voice and Style
-description: British English spelling rules, zero em-dashes policy, active second-person voice, AEO/GEO direct-answer leads, flat release notes, canonical docmd v0.11.1 terminology, and 13-locale translation guidance.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: British English spelling rules, zero em-dashes policy, active second-person voice, AEO/GEO direct-answer leads, flat release notes, canonical docmd terminology, and 13-locale translation guidance.
 ---
 
 # Voice and Style
@@ -67,7 +64,7 @@ Open every page and major H2 section with a direct answer:
 
 Write release notes with a single-line version title separated by a normal hyphen (`0.11.1 - Short Summary`), followed by flat `###` headings (`### Highlights`, `### Fixes`, `### Breaking Changes`) and tight bullets. Keep each bullet to one concrete change.
 
-## Canonical `docmd 0.11.1` Terminology
+## Canonical `docmd` Terminology
 
 Use the exact project names and terms:
 
@@ -89,7 +86,7 @@ When a project term has a common synonym readers search for, mention the synonym
 
 ## Translation Guidelines (13 Built-In UI Locales)
 
-`docmd 0.11.1` ships 13 built-in UI locales: `en`, `es`, `fr`, `de`, `ja`, `zh`, `zh-TW`, `hi`, `ko`, `ru`, `tr`, `ar`, and `pt-BR`.
+`docmd` ships 13 built-in UI locales: `en`, `es`, `fr`, `de`, `ja`, `zh`, `zh-TW`, `hi`, `ko`, `ru`, `tr`, `ar`, and `pt-BR`.
 
 When translating documentation:
 - Preserve exact directory, filename, and heading-structure parity with `en/`.
@@ -128,6 +125,6 @@ Before committing prose, verify:
 - [ ] Active voice, present tense, second person (`you`), and no sentences over 30 words.
 - [ ] No filler phrases or AI tells ("It is worth noting", "Simply put", "it is not X, it is Y").
 - [ ] One idea per paragraph, with a standalone first sentence.
-- [ ] Canonical `docmd 0.11.1` package, container, and CLI terminology.
+- [ ] Canonical `docmd` package, container, and CLI terminology.
 - [ ] Release notes use `X.Y.Z - Summary` and flat `###` headings.
 - [ ] Inclusive, neutral language with no emojis in prose.

@@ -1,16 +1,13 @@
 ---
 title: Plugins Reference
-description: Configuration reference for all 12 core built-in plugins and 4 optional plugins in docmd 0.11.1, including 8-provider analytics, docmd-search@0.2.1 (MiniSearch + Arctic-XS/Granite 97M Int8 & BYOM), AI (docmd-assistant@0.1.26 + aiplug@0.3.2 + cloud.assistant.thinking), OpenAPI Live/Mock console, Threads (with pt-BR), and Iconify.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Configuration reference for all 12 core built-in plugins and 4 optional plugins in docmd, including 8-provider analytics, docmd-search (MiniSearch + Arctic-XS/Granite 97M Int8 & BYOM), AI (docmd-assistant + aiplug + cloud.assistant.thinking), OpenAPI Live/Mock console, Threads (with pt-BR), and Iconify.
 ---
 
 # Plugins Reference
 
 ## 1. Plugin Architecture & Batch Pre-Flight Auto-Install
 
-`docmd 0.11.1` organises official plugins into two tiers:
+`docmd` organises official plugins into two tiers:
 
 1. **12 Core Built-in Plugins** (pre-installed with `@docmd/core`, zero installation needed):
    `search`, `ai`, `seo`, `sitemap`, `analytics`, `llms`, `okf`, `mermaid`, `openapi`, `git`, `playground`, `mdx`
@@ -47,7 +44,7 @@ Disable any default plugin by setting it to `false`:
 
 ### 1. `search` (`@docmd/plugin-search`)
 
-Offline-first keyword search powered by **MiniSearch** is enabled by default with zero cloud dependencies. Opt into hybrid keyword + neural semantic vector search powered by **`docmd-search@0.2.1`** with Int8 quantised ONNX embeddings and Bring Your Own Model (BYOM) support:
+Offline-first keyword search powered by **MiniSearch** is enabled by default with zero cloud dependencies. Opt into hybrid keyword + neural semantic vector search powered by **`docmd-search`** with Int8 quantised ONNX embeddings and Bring Your Own Model (BYOM) support:
 
 | Model Preset | Model ID | Size (`q8`) | Best For |
 | :--- | :--- | :--- | :--- |
@@ -77,7 +74,7 @@ Offline-first keyword search powered by **MiniSearch** is enabled by default wit
 
 ### 2. `ai` (`@docmd/plugin-ai`)
 
-Interactive in-page documentation assistant powered by **`docmd-assistant@0.1.26`** and **`aiplug@0.3.2`**, featuring autonomous browser tools (`get_site_structure`, `search_documentation`, `read_documentation_page`, `navigate_to_page`, `copy_code_snippet`) and multi-project workspace RAG. Opt-in at the engine level so bare builds ship zero AI client assets unless configured.
+Interactive in-page documentation assistant powered by **`docmd-assistant`** and **`aiplug`**, featuring autonomous browser tools (`get_site_structure`, `search_documentation`, `read_documentation_page`, `navigate_to_page`, `copy_code_snippet`) and multi-project workspace RAG. Opt-in at the engine level so bare builds ship zero AI client assets unless configured.
 
 #### Mode A: Managed docmd Cloud Relay (`cloud.projectId`)
 
@@ -108,7 +105,7 @@ Zero provider API keys in client code; streams via SSE from docmd Cloud:
 }
 ```
 
-#### Mode B: Self-Hosted / BYOK (`aiplug@0.3.2`)
+#### Mode B: Self-Hosted / BYOK (`aiplug`)
 
 Connect directly to OpenAI, Anthropic, Google Gemini, Groq, Ollama, or custom OpenAI-compatible endpoints:
 

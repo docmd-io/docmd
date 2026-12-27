@@ -18,6 +18,10 @@ import {
   listBundledSkillResources,
   readBundledSkill,
   getSkillsStatus,
+  installSkills,
+  detectDocmdCore,
+  detectPackageManager,
+  runSkillsCommand,
 } from '../../packages/skills/dist/index.js';
 import { createMcpHandler } from '../../packages/core/dist/commands/mcp.js';
 
@@ -88,9 +92,26 @@ export const test = runTestFile({
       const localSkill = localRes?.result?.contents?.[0]?.text || '';
       assert(localSkill.includes('Local Override Skill'), 'project-local SKILL.md overrides docmd://context/skill');
 
-      // getSkillsStatus parses metadata.version cleanly
+      // getSkillsStatus parses dynamic .docmd-skills.json stamp cleanly
       const status = getSkillsStatus(dir);
       assert(typeof status.packageVersion === 'string' && status.packageVersion.length > 0, 'getSkillsStatus reports packageVersion');
+
+      // Dynamic version stamping via installSkills + .docmd-skills.json
+      const installRes = installSkills({ cwd: dir, targetDir: '.agents/skills' });
+      const stampPath = path.join(dir, '.agents', 'skills', '.docmd-skills.json');
+      assert(fs.existsSync(stampPath), 'installSkills writes .docmd-skills.json version stamp');
+      const stamp = JSON.parse(fs.readFileSync(stampPath, 'utf8'));
+      assert(stamp.version === installRes.version, '.docmd-skills.json records package version dynamically');
+
+      // detectPackageManager & detectDocmdCore helpers
+      assert(detectPackageManager(dir).name === 'npm', 'detectPackageManager defaults to npm');
+      fs.writeFileSync(path.join(dir, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n', 'utf8');
+      assert(detectPackageManager(dir).name === 'pnpm', 'detectPackageManager detects pnpm from pnpm-lock.yaml');
+      assert(typeof detectDocmdCore(dir).installed === 'boolean', 'detectDocmdCore returns structured boolean');
+
+      // runSkillsCommand completes cleanly in non-interactive mode without hanging
+      const exitCode = await runSkillsCommand(['install', '.cursor/skills', '--no-core-check'], dir);
+      assert(exitCode === 0, 'runSkillsCommand exits 0 in non-interactive mode');
     } finally {
       process.chdir(prevCwd);
     }

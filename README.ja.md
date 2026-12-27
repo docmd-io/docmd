@@ -60,8 +60,18 @@ npx @docmd/core build
 
 静的出力は Cloudflare Pages、Vercel、Netlify、GitHub Pages、S3、NGINX、Caddy、Docker、またはエアギャップ環境の `file://` 配信（`docmd build --offline`）へデプロイできます。
 
+### AI コーディングエージェントをお使いですか？
+
+`docmd` をインストールする前でも、Claude Code、Codex、Antigravity、Cursor、Copilot、Gemini CLI、Windsurf に公式 `docmd` スキルを読み込めます：
+
+```bash
+npx docmd-skills
+```
+
+既存の `docmd` プロジェクトからは `npx docmd skills install` を実行してください（`npx docmd mcp` で IDE とライブ連携することもできます）。
+
 <details>
-  <summary><b>グローバルインストール、Docker、AI エージェントスキル</b></summary>
+  <summary><b>グローバルインストールと Docker</b></summary>
 
 <br/>
 
@@ -76,12 +86,6 @@ Docker で実行（デフォルトのエントリポイントは `/healthz` 付�
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-Claude Code、Codex、Cursor、Copilot、Gemini CLI に公式 `docmd` スキルを読み込む：
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

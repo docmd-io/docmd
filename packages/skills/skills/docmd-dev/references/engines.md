@@ -1,9 +1,6 @@
 ---
 title: Engines Architecture (js, rust, python)
 description: Pluggable build engine architecture and configuration for JS, Rust N-API (with 5 per-platform optionalDependencies and decoupled binary-publish.yml release flow), and Python 3 stdio engines.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
 ---
 
 # Engines Architecture (`js`, `rust`, `python`)

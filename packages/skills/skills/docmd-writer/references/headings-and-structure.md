@@ -1,9 +1,6 @@
 ---
 title: Headings and Structure
 description: Universal docmd page skeleton, AEO/GEO direct-answer leads, clean TOC heading hierarchy, balanced tile grids, flat release notes, v0.11 containers (tile, param, filetree, blogs, icon), and translation anchor stability.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
 ---
 
 # Headings and Structure

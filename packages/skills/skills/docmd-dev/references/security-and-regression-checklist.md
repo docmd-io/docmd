@@ -1,14 +1,11 @@
 ---
-title: docmd Security and Regression Checklist (v0.11.1 Gate)
-description: Mandatory security, lite-audit@0.1.3, CodeQL, and regression gate for framework contributors covering containers, URL containment, Unicode heading/route parity, fence skipping, serve/MCP security, and build-tree hygiene.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+title: docmd Security and Regression Checklist (v0.11+ Gate)
+description: Mandatory security, lite-audit, CodeQL, and regression gate for framework contributors covering containers, URL containment, Unicode heading/route parity, fence skipping, serve/MCP security, and build-tree hygiene.
 ---
 
-# docmd Security and Regression Checklist (v0.11.1 Gate)
+# docmd Security and Regression Checklist (v0.11+ Gate)
 
-> docmd-specific security and quality gate. docmd is Node.js and TypeScript only, so standard Node security rules always apply on top of this checklist. This reference captures the invariants from v0.8.x to v0.11.1 battle tests, CodeQL audits, and `lite-audit@0.1.3` gates.
+> docmd-specific security and quality gate. docmd is Node.js and TypeScript only, so standard Node security rules always apply on top of this checklist. This reference captures the invariants from v0.8.x to v0.11.1 battle tests, CodeQL audits, and `lite-audit` gates.
 
 ## When to Load This Reference
 
@@ -19,9 +16,9 @@ Every **MUST** is a release blocker. Every **SHOULD** requires explicit justific
 
 ---
 
-## 1. Static Security Audit (`lite-audit@0.1.3` & GitHub Actions)
+## 1. Static Security Audit (`lite-audit` & GitHub Actions)
 
-- **MUST.** `pnpm security` (`lite-audit@0.1.3`) must pass with **zero findings** across AST rules, secret scanning, and GitHub Actions workflow checks.
+- **MUST.** `pnpm security` (`lite-audit`) must pass with **zero findings** across AST rules, secret scanning, and GitHub Actions workflow checks.
 - **MUST.** GitHub Actions workflows must pass `actions/untrusted-checkout`: never check out an untrusted PR head commit inside workflows triggered by `workflow_run`, `pull_request_target`, or `issue_comment` unless strictly isolated without write tokens or secrets.
 - **MUST.** GitHub Actions workflows must pass `actions/code-injection`: never interpolate untrusted `${{ github.event.* }}` or `${{ matrix.* }}` expressions directly inside inline `run:` shell commands; bind values to step `env:` variables and quote them safely (`"$VAR"`).
 - **MUST.** Avoid ReDoS patterns in regexes across parsers, validators, and inspectors: never use nested or unanchored trailing quantifiers (prefer linear character trimming loops such as `trimTrailingSlashes`).
@@ -88,7 +85,7 @@ Every **MUST** is a release blocker. Every **SHOULD** requires explicit justific
 
 - **MUST.** `pnpm -r run build` and `pnpm prep` must leave a **100% clean `git status` working tree**: transient generated files or test artifacts must never dirty tracked or untracked paths in the repo. (#275)
 - **MUST.** Every integration and unit test must allocate its own isolated temporary fixture directory per test process so parallel test execution (`tests/runner.js`) has zero race conditions. (#276)
-- **MUST.** `pnpm prep` must pass `pnpm security` (`lite-audit@0.1.3`) and `pnpm audit --audit-level=high` with zero high/critical CVEs.
+- **MUST.** `pnpm prep` must pass `pnpm security` (`lite-audit`) and `pnpm audit --audit-level=high` with zero high/critical CVEs.
 
 ---
 

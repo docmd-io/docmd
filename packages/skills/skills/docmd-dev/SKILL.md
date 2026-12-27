@@ -9,7 +9,6 @@ description: >
 license: MIT
 compatibility: Node.js >=24 for monorepo dev, >=20 runtime target (pnpm workspace)
 metadata:
-  version: "0.11.1"
   docs: "https://docs.docmd.io"
   llms: "https://docs.docmd.io/llms-full.txt"
   repository: "https://github.com/docmd-io/docmd"
@@ -27,7 +26,7 @@ Contribute safely to the `docmd` monorepo or author first-class plugins, templat
 | Configure or operate an existing `docmd` site | `docmd-skills` |
 | Write or review documentation prose | `docmd-writer` |
 
-## Monorepo Package Architecture (v0.11.1)
+## Monorepo Package Architecture
 
 | Package | Role |
 | :--- | :--- |
@@ -42,7 +41,7 @@ Contribute safely to the `docmd` monorepo or author first-class plugins, templat
 | `packages/templates/*` | `@docmd/template-classic` (with `sky`, `ruby`, `retro` palettes) and `@docmd/template-summer`. `@docmd/themes` is retired. |
 | `packages/plugins/*` | 12 built-in core plugins + 4 optional (`math`, `pwa`, `threads`, `iconify`) + `installer`. |
 
-Supporting micro-libraries: `lite-audit` (`0.1.3`), `@docmd/lite-matter`, `@docmd/lite-mdx`, `@docmd/lite-template`, `@docmd/lite-hl`, `embed-lite`, `aiplug`, `docmd-assistant`, `docmd-search`.
+Supporting micro-libraries: `lite-audit`, `@docmd/lite-matter`, `@docmd/lite-mdx`, `@docmd/lite-template`, `@docmd/lite-hl`, `embed-lite`, `aiplug`, `docmd-assistant`, `docmd-search`.
 
 ## Mandatory Verification Gate
 
@@ -51,7 +50,7 @@ Run these before committing or opening a PR:
 ```bash
 pnpm -r run build          # Compile all workspace packages cleanly
 pnpm lint                  # ESLint: 0 errors, 0 warnings
-pnpm security              # lite-audit@0.1.3: 0 findings (AST, secrets, workflows)
+pnpm security              # lite-audit: 0 findings (AST, secrets, workflows)
 pnpm prep                  # Full lint + security + parallel test suite + clean git tree
 ```
 
@@ -73,4 +72,4 @@ Version bumps across all workspace packages and Cargo manifests use `node tools/
 | [references/plugin-development.md](./references/plugin-development.md) | Authoring a plugin, `package.json#docmd`, capabilities, declarative `phase`, `AssetCondition`, or `onDoctorCheck` |
 | [references/template-development.md](./references/template-development.md) | Authoring a template with `defineTemplate`, EJS slots, `palettes`/`fonts`/`paletteCss`, and CSS cascade order |
 | [references/engines.md](./references/engines.md) | Working on JS, Rust N-API, or Python engines, decoupled `binary-publish.yml`, or cross-compilation |
-| [references/security-and-regression-checklist.md](./references/security-and-regression-checklist.md) | Reviewing any PR or core change against CodeQL, `lite-audit@0.1.3`, and historical regression invariants |
+| [references/security-and-regression-checklist.md](./references/security-and-regression-checklist.md) | Reviewing any PR or core change against CodeQL, `lite-audit`, and historical regression invariants |

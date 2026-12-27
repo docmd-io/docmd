@@ -60,8 +60,18 @@ npx @docmd/core build
 
 Die statische Ausgabe lässt sich auf Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker oder in isolierten `file://`-Umgebungen (`docmd build --offline`) bereitstellen.
 
+### Du nutzt einen KI-Coding-Agenten?
+
+Lade offizielle `docmd`-Skills in Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI oder Windsurf, noch bevor du `docmd` installierst:
+
+```bash
+npx docmd-skills
+```
+
+Oder aus einem bestehenden `docmd`-Projekt: `npx docmd skills install` (und verbinde deine IDE live über `npx docmd mcp`).
+
 <details>
-  <summary><b>Globale Installation, Docker und KI-Agent-Skills</b></summary>
+  <summary><b>Globale Installation und Docker</b></summary>
 
 <br/>
 
@@ -76,12 +86,6 @@ Mit Docker starten (`docmd serve` ist der Standard-Entrypoint mit `/healthz`):
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-Offizielle `docmd`-Skills in Claude Code, Codex, Cursor, Copilot oder Gemini CLI laden:
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

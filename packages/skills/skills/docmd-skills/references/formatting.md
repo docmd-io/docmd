@@ -1,9 +1,6 @@
 ---
 title: Formatting & Containers
-description: Full syntax reference for frontmatter layouts, v0.11 containers (code-group, diff, filetree, param/field/response-field, accordion/accordion-group, colors/color, tile, blogs, self-closing icon, openapi, playground, mermaid, tip/tooltip), and MDX components in docmd 0.11.1.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Full syntax reference for frontmatter layouts, v0.11 containers (code-group, diff, filetree, param/field/response-field, accordion/accordion-group, colors/color, tile, blogs, self-closing icon, openapi, playground, mermaid, tip/tooltip), and MDX components in docmd.
 ---
 
 # Formatting & Containers

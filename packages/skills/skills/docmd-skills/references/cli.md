@@ -1,9 +1,6 @@
 ---
 title: CLI Reference
-description: Reference for docmd 0.11.1 CLI commands, flags, environment variables, and exit codes, including init, dev, build (--no-cache --strict), serve, doctor (workspace + lite-audit), validate, skills (install/status/remove), live (on-demand), deploy, migrate, mcp, add, and remove.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Reference for docmd CLI commands, flags, environment variables, and exit codes, including init, dev, build (--no-cache --strict), serve, doctor (workspace + lite-audit), validate, skills (install/status/remove), live (on-demand), deploy, migrate, mcp, add, and remove.
 ---
 
 # CLI Reference
@@ -33,7 +30,7 @@ npx @docmd/core <command> [options]
 | `docmd dev` | Start local development server with HMR (`127.0.0.1:3000` by default; auto-increments port if busy). |
 | `docmd build` | Compile production static site to `site/` (or configured `out` directory) using `.docmd/cache/build` incremental caching. |
 | `docmd serve` | Build once and run the production HTTP server (Gzip/Deflate, security headers, `GET /healthz`, opt-in `POST /mcp` and `serve.actions`). |
-| `docmd doctor` | Run pre-flight environment, workspace, route, asset, plugin, and `lite-audit@0.1.3` security diagnostics (`--fix`, `--json`). |
+| `docmd doctor` | Run pre-flight environment, workspace, route, asset, plugin, and `lite-audit` security diagnostics (`--fix`, `--json`). |
 | `docmd validate` | Lint internal Markdown links, images, and container source references (`--json`, `--strict`). |
 | `docmd skills` | Install, inspect, or remove AI agent skills (`install`, `status`, `remove`) across Claude Code, Codex, Cursor, Windsurf, Gemini CLI, and Copilot. |
 | `docmd live` | Launch the browser-based Live Editor; auto-installs `@docmd/live` on demand on first run (`--build-only` emits bundle without starting server). |
@@ -114,7 +111,7 @@ npx @docmd/core doctor --json
 - `--fix`: Automatically installs missing official `@docmd/plugin-*` or `@docmd/template-*` packages using your detected package manager.
 - `--json`: Emits structured JSON diagnostics for CI pipelines (includes `workspace` and `securityAudit` blocks).
 - **Workspace support:** When run at a workspace root (`workspace.projects`), inspects every member project and reports per-project document counts, warnings, and errors.
-- **Security audit (`lite-audit@0.1.3`):** Scans documentation and config files for unsafe HTML/script patterns, leaked secrets, and security misconfigurations automatically.
+- **Security audit (`lite-audit`):** Scans documentation and config files for unsafe HTML/script patterns, leaked secrets, and security misconfigurations automatically.
 - **Core checks:** Node.js version (`>=20`), OS/architecture, engine availability (`js`, `rust`, `python`), `src` directory, logo/favicon/banner paths, navigation routes against `.md`/`.mdx` files, missing plugins/templates, and custom plugin `onDoctorCheck` hooks.
 
 ### `validate` {#validate}

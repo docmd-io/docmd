@@ -15,6 +15,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import readline from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { TUI } from '@docmd/tui';
 
@@ -60,6 +62,98 @@ export function getSkillsPackageVersion(): string {
   } catch {
     return '0.11.1';
   }
+}
+
+export interface CorePresence {
+  installed: boolean;
+  via: 'local' | 'monorepo' | 'global' | null;
+}
+
+/**
+ * Detect whether `@docmd/core` (or a global `docmd` binary) is already available.
+ */
+export function detectDocmdCore(cwd: string = process.cwd()): CorePresence {
+  if (isDeveloperRepo(cwd)) {
+    return { installed: true, via: 'monorepo' };
+  }
+  if (fs.existsSync(path.join(cwd, 'node_modules', '@docmd', 'core', 'package.json'))) {
+    return { installed: true, via: 'local' };
+  }
+  try {
+    const pkgPath = path.join(cwd, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+      if (pkg.dependencies?.['@docmd/core'] || pkg.devDependencies?.['@docmd/core']) {
+        return { installed: true, via: 'local' };
+      }
+    }
+  } catch { /* ignore */ }
+  try {
+    const whichBin = process.platform === 'win32' ? 'where' : 'which';
+    const res = spawnSync(whichBin, ['docmd'], { stdio: 'pipe', shell: false });
+    if (res.status === 0) {
+      return { installed: true, via: 'global' };
+    }
+  } catch { /* ignore */ }
+  return { installed: false, via: null };
+}
+
+export interface PackageManagerSpec {
+  name: 'pnpm' | 'yarn' | 'bun' | 'npm';
+  localCmd: string;
+  localBin: string;
+  localArgs: string[];
+  globalCmd: string;
+  globalBin: string;
+  globalArgs: string[];
+}
+
+/**
+ * Detect the active package manager from project lockfiles so install guidance matches the user's stack.
+ */
+export function detectPackageManager(cwd: string = process.cwd()): PackageManagerSpec {
+  if (fs.existsSync(path.join(cwd, 'pnpm-lock.yaml'))) {
+    return {
+      name: 'pnpm',
+      localCmd: 'pnpm add -D @docmd/core',
+      localBin: 'pnpm',
+      localArgs: ['add', '-D', '@docmd/core'],
+      globalCmd: 'pnpm add -g @docmd/core',
+      globalBin: 'pnpm',
+      globalArgs: ['add', '-g', '@docmd/core'],
+    };
+  }
+  if (fs.existsSync(path.join(cwd, 'yarn.lock'))) {
+    return {
+      name: 'yarn',
+      localCmd: 'yarn add -D @docmd/core',
+      localBin: 'yarn',
+      localArgs: ['add', '-D', '@docmd/core'],
+      globalCmd: 'yarn global add @docmd/core',
+      globalBin: 'yarn',
+      globalArgs: ['global', 'add', '@docmd/core'],
+    };
+  }
+  if (fs.existsSync(path.join(cwd, 'bun.lock')) || fs.existsSync(path.join(cwd, 'bun.lockb'))) {
+    return {
+      name: 'bun',
+      localCmd: 'bun add -d @docmd/core',
+      localBin: 'bun',
+      localArgs: ['add', '-d', '@docmd/core'],
+      globalCmd: 'bun add -g @docmd/core',
+      globalBin: 'bun',
+      globalArgs: ['add', '-g', '@docmd/core'],
+    };
+  }
+  return {
+    name: 'npm',
+    localCmd: 'npm install -D @docmd/core',
+    localBin: 'npm',
+    localArgs: ['install', '-D', '@docmd/core'],
+    globalCmd: 'npm install -g @docmd/core',
+    globalBin: 'npm',
+    globalArgs: ['install', '-g', '@docmd/core'],
+  };
 }
 
 export function getSkillsSourceDir(): string {
@@ -205,6 +299,15 @@ export function getSkillsStatus(cwd: string = process.cwd()): {
   for (const target of allTargets) {
     const found: SkillId[] = [];
     let version: string | null = null;
+    try {
+      const stampPath = path.join(target.dir, '.docmd-skills.json');
+      if (fs.existsSync(stampPath)) {
+        const stamp = JSON.parse(fs.readFileSync(stampPath, 'utf8'));
+        if (typeof stamp?.version === 'string' && stamp.version.trim()) {
+          version = stamp.version.trim();
+        }
+      }
+    } catch { /* ignore */ }
     for (const id of ALL_SKILLS) {
       const skillMd = path.join(target.dir, id, 'SKILL.md');
       if (fs.existsSync(skillMd)) {
@@ -284,6 +387,13 @@ export function installSkills(opts: InstallSkillsOptions = {}): InstallSkillsRes
       fs.rmSync(destDir, { recursive: true, force: true });
       copyDirRecursive(srcDir, destDir);
     }
+    try {
+      fs.writeFileSync(
+        path.join(dir, '.docmd-skills.json'),
+        JSON.stringify({ version, skills: selectedSkills }, null, 2) + '\n',
+        'utf8'
+      );
+    } catch { /* non-fatal */ }
   }
 
   return {
@@ -313,7 +423,12 @@ export function removeSkills(opts: { cwd?: string; targetDir?: string; global?: 
         removedAny = true;
       }
     }
-    if (removedAny) removedFrom.push(dir);
+    if (removedAny) {
+      try {
+        fs.rmSync(path.join(dir, '.docmd-skills.json'), { force: true });
+      } catch { /* non-fatal */ }
+      removedFrom.push(dir);
+    }
   }
   return removedFrom;
 }
@@ -459,5 +574,45 @@ export async function runSkillsCommand(args: string[] = [], cwd: string = proces
     console.log(TUI.dim(`  Building a docmd plugin or template? Add developer skills with ${TUI.cyan('docmd skills install --dev')}.`));
   }
   TUI.footer();
+
+  // Seamless bootstrap check: when invoked standalone (for example via `npx docmd-skills`)
+  // before `@docmd/core` is installed, guide humans/agents cleanly without blocking non-TTY CLIs.
+  if (!flags.has('--no-core-check')) {
+    const core = detectDocmdCore(cwd);
+    if (!core.installed) {
+      const pm = detectPackageManager(cwd);
+      const hasPkgJson = fs.existsSync(path.join(cwd, 'package.json'));
+      const preferredCmd = hasPkgJson ? pm.localCmd : pm.globalCmd;
+      const preferredBin = hasPkgJson ? pm.localBin : pm.globalBin;
+      const preferredArgs = hasPkgJson ? pm.localArgs : pm.globalArgs;
+      const isInteractive = Boolean(process.stdin.isTTY && process.stdout.isTTY && !process.env.CI);
+
+      TUI.info('docmd CLI (@docmd/core) is not installed here yet. Install it to run init, dev, build, validate, doctor, and mcp.');
+
+      if (isInteractive) {
+        const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+        try {
+          const answer = (await rl.question(`  Install @docmd/core now using \`${preferredCmd}\`? [Y/n] `)).trim().toLowerCase();
+          if (answer === '' || answer === 'y' || answer === 'yes') {
+            const installRes = spawnSync(preferredBin, preferredArgs, { cwd, stdio: 'inherit', shell: false });
+            if (installRes.status === 0) {
+              TUI.success('Installed @docmd/core. Re-run your planned docmd command and everything is connected.');
+            } else {
+              TUI.warn(`Could not install @docmd/core automatically. Run \`${preferredCmd}\` manually, then re-run your task.`);
+            }
+          } else {
+            console.log(TUI.dim(`  Install anytime with: ${TUI.cyan(pm.localCmd)} (or ${TUI.cyan('npx @docmd/core init')}).`));
+          }
+        } finally {
+          rl.close();
+        }
+      } else {
+        console.log(TUI.dim(`  Install locally:  ${TUI.cyan(pm.localCmd)}`));
+        console.log(TUI.dim(`  Install globally: ${TUI.cyan(pm.globalCmd)}`));
+        console.log(TUI.dim(`  Or zero-install:  ${TUI.cyan('npx @docmd/core init')}`));
+        console.log(TUI.dim('  Once installed, re-run your planned task and all docmd commands and MCP tools will connect automatically.'));
+      }
+    }
+  }
   return 0;
 }

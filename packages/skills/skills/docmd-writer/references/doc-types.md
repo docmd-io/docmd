@@ -1,9 +1,6 @@
 ---
 title: Doc Types (Diataxis, Layouts & OKF)
 description: Choosing the right Diataxis page type (Tutorial, How-to, Reference, Explanation), mapping v0.11 layouts and OKF frontmatter, writing AEO/GEO opening leads, and formatting flat release notes.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
 ---
 
 # Doc Types (Diataxis, Layouts & OKF)
@@ -98,9 +95,9 @@ If a page tries to serve three types at once, split it.
 - **A "reference" that reassures**: opens with "Welcome to the X API! You will love it." Delete it and open with the specification.
 - **An "explanation" with steps**: reads like an essay and then asks the reader to run commands in order. Extract the steps into a How-to guide.
 
-## Mapping to `docmd 0.11.1` Frontmatter & OKF
+## Mapping to `docmd` Frontmatter & OKF
 
-Because `@docmd/plugin-okf` and `@docmd/plugin-llms` run in `docmd 0.11.1`, frontmatter shapes both human navigation and machine-readable knowledge bundles (`site/okf/okf.yaml` and `site/llms.txt`):
+Because `@docmd/plugin-okf` and `@docmd/plugin-llms` run in `docmd`, frontmatter shapes both human navigation and machine-readable knowledge bundles (`site/okf/okf.yaml` and `site/llms.txt`):
 
 ```yaml
 ---

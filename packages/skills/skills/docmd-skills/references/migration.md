@@ -1,9 +1,6 @@
 ---
 title: Migration Guide
-description: Migrating from 20+ external documentation platforms (including MkDocs pymdownx.tabbed content tabs) and upgrading legacy docmd configs to docmd 0.11.1.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Migrating from 20+ external documentation platforms (including MkDocs pymdownx.tabbed content tabs) and upgrading legacy docmd configs to docmd.
 ---
 
 # Migration Guide
@@ -83,7 +80,7 @@ npx @docmd/core migrate --upgrade --dry-run
 Converts cleanly to:
 
 ```markdown
-<!-- After (docmd v0.11.1) -->
+<!-- After (docmd) -->
 ::: tabs
 ::: tab "npm"
 ```bash
@@ -107,9 +104,9 @@ yarn add @docmd/core
 
 ## 3. Upgrading Legacy `docmd` Configurations
 
-Run `npx @docmd/core migrate --upgrade` (or `--upgrade --dry-run` first) to rewrite retired keys to the modern `v0.11.1` schema:
+Run `npx @docmd/core migrate --upgrade` (or `--upgrade --dry-run` first) to rewrite retired keys to the modern `v0.11+` schema:
 
-| Legacy Key / File | Modern `v0.11.1` Equivalent |
+| Legacy Key / File | Modern `v0.11+` Equivalent |
 | :--- | :--- |
 | `siteTitle` | `title` |
 | `siteUrl` / `baseUrl` | `url` |

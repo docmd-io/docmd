@@ -1,9 +1,6 @@
 ---
 title: Template Development
 description: Guide to building custom docmd templates with defineTemplate, 12 EJS slots, palettes/fonts/paletteCss metadata, retired @docmd/themes architecture, top-level config.template resolution, and CSS cascade rules.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
 ---
 
 # Template Development

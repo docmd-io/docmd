@@ -6,9 +6,8 @@ description: >
   optimising pages for human skimming and AI/AEO retrieval, applying Diataxis + OKF metadata,
   or enforcing docmd voice, heading, and code-block conventions.
 license: MIT
-compatibility: Node.js >=20 (docmd >=0.11.0)
+compatibility: Node.js >=20
 metadata:
-  version: "0.11.1"
   docs: "https://docs.docmd.io"
   llms: "https://docs.docmd.io/llms-full.txt"
   repository: "https://github.com/docmd-io/docmd"

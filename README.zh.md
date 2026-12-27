@@ -60,8 +60,18 @@ npx @docmd/core build
 
 生成的静态站点可部署至 Cloudflare Pages、Vercel、Netlify、GitHub Pages、S3、NGINX、Caddy、Docker 或隔离的 `file://` 离线环境（`docmd build --offline`）。
 
+### 正在使用 AI 编程智能体？
+
+甚至在安装 `docmd` 之前，就能将官方 `docmd` 技能加载到 Claude Code、Codex、Antigravity、Cursor、Copilot、Gemini CLI 或 Windsurf 中：
+
+```bash
+npx docmd-skills
+```
+
+也可以在现有的 `docmd` 项目中运行 `npx docmd skills install`（并通过 `npx docmd mcp` 将你的 IDE 实时接入）。
+
 <details>
-  <summary><b>全局安装、Docker 与 AI 智能体技能</b></summary>
+  <summary><b>全局安装与 Docker</b></summary>
 
 <br/>
 
@@ -76,12 +86,6 @@ npm install -g @docmd/core
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-将官方 `docmd` 技能加载到 Claude Code、Codex、Cursor、Copilot 或 Gemini CLI：
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

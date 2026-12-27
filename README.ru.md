@@ -60,8 +60,18 @@ npx @docmd/core build
 
 Статический результат разворачивается на Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker или в изолированных средах `file://` (`docmd build --offline`).
 
+### Используете ИИ-агента для разработки?
+
+Загрузите официальные навыки `docmd` в Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI или Windsurf еще до установки `docmd`:
+
+```bash
+npx docmd-skills
+```
+
+Или из существующего проекта `docmd`: `npx docmd skills install` (и подключите свою IDE напрямую через `npx docmd mcp`).
+
 <details>
-  <summary><b>Глобальная установка, Docker и навыки ИИ-агентов</b></summary>
+  <summary><b>Глобальная установка и Docker</b></summary>
 
 <br/>
 
@@ -76,12 +86,6 @@ npm install -g @docmd/core
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-Загрузите официальные навыки `docmd` в Claude Code, Codex, Cursor, Copilot или Gemini CLI:
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

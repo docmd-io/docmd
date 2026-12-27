@@ -60,8 +60,18 @@ npx @docmd/core build
 
 Despliega la salida estática en Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker o entornos aislados `file://` (`docmd build --offline`).
 
+### ¿Usas un agente de código con IA?
+
+Carga las skills oficiales de `docmd` en Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI o Windsurf, incluso antes de instalar `docmd`:
+
+```bash
+npx docmd-skills
+```
+
+O desde un proyecto `docmd` existente: `npx docmd skills install` (y conecta tu IDE en directo con `npx docmd mcp`).
+
 <details>
-  <summary><b>Instalación global, Docker y skills para agentes de IA</b></summary>
+  <summary><b>Instalación global y Docker</b></summary>
 
 <br/>
 
@@ -76,12 +86,6 @@ Ejecutar con Docker (`docmd serve` es el punto de entrada por defecto con `/heal
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-Cargar las skills oficiales de `docmd` en Claude Code, Codex, Cursor, Copilot o Gemini CLI:
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

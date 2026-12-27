@@ -1,14 +1,13 @@
 ---
 name: docmd-skills
 description: >
-  Build, configure, validate, serve, migrate, and deploy docmd v0.11+ documentation sites.
+  Build, configure, validate, serve, migrate, and deploy docmd documentation sites.
   Use when working with docmd.config.json/ts, CLI commands (init, dev, build, serve, doctor,
   validate, migrate, deploy, mcp, skills), templates and palettes, layouts, blogs, variables,
   ::: containers, MDX, OpenAPI, workspaces, or official plugins.
 license: MIT
-compatibility: Node.js >=20 (docmd >=0.11.0)
+compatibility: Node.js >=20
 metadata:
-  version: "0.11.1"
   docs: "https://docs.docmd.io"
   llms: "https://docs.docmd.io/llms-full.txt"
   repository: "https://github.com/docmd-io/docmd"
@@ -16,21 +15,43 @@ metadata:
 
 # docmd Site Operator
 
-Operate and configure `docmd` v0.11+ documentation sites cleanly without guessing deprecated keys or broken container syntax.
+Operate, bootstrap, and configure `docmd` documentation sites cleanly without guessing deprecated keys or broken container syntax.
+
+## Before You Start: Check or Install `docmd`
+
+Users can install these skills standalone via `npx docmd-skills` before installing `docmd` itself. Before running any `docmd` CLI command, check whether `@docmd/core` is available and install it safely if missing:
+
+```bash
+# 1. Check if docmd is already installed locally or globally
+npx --no-install docmd --version || command -v docmd
+
+# 2. If missing, install into the current Node project (recommended):
+npm install -D @docmd/core        # or: pnpm add -D @docmd/core
+
+# Or install globally:
+npm install -g @docmd/core
+
+# Or run without installing first:
+npx @docmd/core init
+npx @docmd/core dev
+```
+
+Once `@docmd/core` is installed, every CLI command (`init`, `dev`, `build`, `serve`, `validate`, `doctor`, `migrate`, `deploy`, `mcp`, `skills`) works out of the box.
 
 ## Routing Between Sibling Skills
 
 | Task | Load this skill |
 | :--- | :--- |
-| Configure, build, validate, migrate, serve, or deploy a site | `docmd-skills` (this skill) |
+| Install `docmd`, configure, build, validate, migrate, serve, or deploy a site | `docmd-skills` (this skill) |
 | Write, structure, edit, or translate documentation prose | `docmd-writer` |
 | Edit the `docmd` monorepo or author a custom plugin, template, or engine | `docmd-dev` |
 
 ## Standard Agent Workflow
 
-1. **Inspect first:** Read `docmd.config.json` (or `.jsonc`/`.ts`) before editing. If connected to `docmd mcp`, use `get_config`, `list_docs`, `search_docs`, and `read_doc`.
-2. **Load only the reference you need:** Pick the matching file from the Reference Map below rather than guessing syntax.
-3. **Verify before finishing:** Run `docmd validate` and `docmd doctor` (or `docmd build --strict`) so broken links, unclosed containers, or security issues are caught immediately.
+1. **Ensure `docmd` is available:** Check `docmd --version` (or install `@docmd/core` per the section above).
+2. **Inspect first:** Read `docmd.config.json` (or `.jsonc`/`.ts`) before editing. If connected to `docmd mcp`, use `get_config`, `list_docs`, `search_docs`, and `read_doc`.
+3. **Load only the reference you need:** Pick the matching file from the Reference Map below rather than guessing syntax.
+4. **Verify before finishing:** Run `docmd validate` and `docmd doctor` (or `docmd build --strict`) so broken links, unclosed containers, or security issues are caught immediately.
 
 ```bash
 npx docmd validate
@@ -38,7 +59,7 @@ npx docmd doctor
 npx docmd build --strict
 ```
 
-## Non-Negotiable v0.11+ Rules
+## Non-Negotiable Rules
 
 - **Config schema:** Use top-level `"template": "default" | "classic" | "summer"` and `"theme": { "palette": "...", "appearance": "system", "font": "..." }`. Do NOT invent retired keys (`siteTitle`, `theme.name`, `@docmd/themes`, `docmd.workspace.js`).
 - **Typed configs:** Import `defineConfig` and `DocmdConfig` from `@docmd/core` or `@docmd/api`.
@@ -46,7 +67,7 @@ npx docmd build --strict
 - **Relative asset paths:** Keep relative Markdown links such as `../assets/diagram.png` standard; `@docmd/parser` resolves them safely inside subpath, workspace, and offline builds.
 - **Workspaces:** Define multi-project portals inside root `docmd.config.json` under `workspace.projects` (grouped or flat). `workspace.switcher.showPath` defaults to `false`.
 - **Incremental cache:** `.docmd/cache/build` caches parsed pages automatically; pass `--no-cache` when troubleshooting full rebuilds.
-- **Built-in UI locales:** 13 locales ship built in (`en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt-BR`, `ru`, `tr`, `uk`, `zh`).
+- **Built-in UI locales (13):** `ar` (RTL), `de`, `en`, `es`, `fr`, `hi`, `ja`, `ko`, `pt-BR`, `ru`, `tr`, `zh`, `zh-TW`.
 
 ## Quick Feature Cheat Sheet
 

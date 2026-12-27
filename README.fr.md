@@ -60,8 +60,18 @@ npx @docmd/core build
 
 Déployez le site statique sur Cloudflare Pages, Vercel, Netlify, GitHub Pages, S3, NGINX, Caddy, Docker ou dans des environnements isolés `file://` (`docmd build --offline`).
 
+### Vous utilisez un agent de code IA ?
+
+Chargez les skills officielles de `docmd` dans Claude Code, Codex, Antigravity, Cursor, Copilot, Gemini CLI ou Windsurf, avant même d'installer `docmd` :
+
+```bash
+npx docmd-skills
+```
+
+Ou depuis un projet `docmd` existant : `npx docmd skills install` (et connectez votre IDE en direct via `npx docmd mcp`).
+
 <details>
-  <summary><b>Installation globale, Docker et skills pour agents IA</b></summary>
+  <summary><b>Installation globale et Docker</b></summary>
 
 <br/>
 
@@ -76,12 +86,6 @@ Exécuter avec Docker (`docmd serve` est le point d'entrée par défaut avec `/h
 
 ```bash
 docker run -p 3000:3000 ghcr.io/docmd-io/docmd:latest
-```
-
-Charger les skills officielles de `docmd` dans Claude Code, Codex, Cursor, Copilot ou Gemini CLI :
-
-```bash
-npx @docmd/core skills
 ```
 
 </details>

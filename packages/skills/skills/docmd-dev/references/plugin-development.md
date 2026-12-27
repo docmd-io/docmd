@@ -1,9 +1,6 @@
 ---
 title: Plugin Development
 description: Guide to authoring custom docmd plugins with definePlugin, package.json#docmd manifest, ESM exports, 16 capabilities (including route-graph and workspace-post-build), declarative phase ordering, triggers, onDoctorCheck, and production serve actions.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
 ---
 
 # Plugin Development

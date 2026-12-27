@@ -1,9 +1,6 @@
 ---
 title: Validation, Diagnostics & Troubleshooting
-description: Reference for docmd validate, docmd doctor (workspace diagnostics and lite-audit@0.1.3), strict mode, link checker rules (external:, query strings, percent-encoding, unfenced scanning, Unicode anchors), and troubleshooting in docmd 0.11.1.
-verified_against:
-  docmd: "0.11.1"
-  tested_on: "2026-12-27"
+description: Reference for docmd validate, docmd doctor (workspace diagnostics and lite-audit), strict mode, link checker rules (external:, query strings, percent-encoding, unfenced scanning, Unicode anchors), and troubleshooting in docmd.
 ---
 
 # Validation, Diagnostics & Troubleshooting
@@ -23,7 +20,7 @@ npx @docmd/core validate --strict
 npx @docmd/core validate --json
 ```
 
-### Link & Container Checker Rules (`v0.11.1`)
+### Link & Container Checker Rules (`v0.11+`)
 
 The built-in validator matches the build pipeline's link resolver closely:
 
@@ -59,7 +56,7 @@ npx @docmd/core doctor --json
 | **Runtime** | Node.js `>= 20.0.0`, OS/arch, lockfile package manager | Upgrade Node.js to v20 LTS or v22 LTS. |
 | **Config & Routes** | `docmd.config.*` syntax, logo/favicon/banner paths, and `navigation` targets | Fix broken routes or run `docmd migrate --upgrade --dry-run` for legacy keys. |
 | **Workspace** | Scans every project declared under `workspace.projects` when run at a workspace root | Review per-project document counts, warnings, and errors in the summary. |
-| **Security Audit (`lite-audit@0.1.3`)** | Static security & hygiene scan across docs and config (unsafe HTML/script patterns, leaked secrets, risky directives) | Apply the rule-specific `fix` recommendation reported per file and line. |
+| **Security Audit (`lite-audit`)** | Static security & hygiene scan across docs and config (unsafe HTML/script patterns, leaked secrets, risky directives) | Apply the rule-specific `fix` recommendation reported per file and line. |
 | **Dependencies** | Missing optional plugins (`math`, `pwa`, `threads`, `iconify`), templates, engines, or `docmd-search` peers | Run `docmd doctor --fix` or `docmd build` (triggers batch pre-flight auto-install). |
 | **Plugins** | Per-plugin `onDoctorCheck` hooks (OpenAPI spec paths, AI config, Git shallow clone check, Threads storage) | Follow the hint returned by the plugin check. |
 
