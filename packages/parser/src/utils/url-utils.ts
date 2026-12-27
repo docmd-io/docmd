@@ -213,8 +213,10 @@ export function buildContextualUrl(href: string, context: UrlContext): string {
     }
   }
 
-  // Strip leading ./ and / to get a clean path
-  const cleanPath = href.replace(/^(\.\/|\/)+/, '');
+  // Strip leading ./ and / to get a clean path. Assets are served from the site
+  // root, so `../assets/x.png` (the path editors and GitHub need) drops its `../`
+  // too: relativePathToRoot below already climbs to the root.
+  const cleanPath = href.replace(isAsset ? /^(?:\.{0,2}\/)+/ : /^(\.\/|\/)+/, '');
 
   // Prepend outputPrefix for root-relative paths (locale/version scoping)
   let combinedPath = cleanPath;
