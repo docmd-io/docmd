@@ -252,6 +252,7 @@ test('emojiLang: the primary subtag when its data is built, English otherwise', 
   assert.equal(emojiLang('HI_IN'), 'hi');
   assert.equal(emojiLang('de-AT'), 'de');
   assert.equal(emojiLang('es_MX'), 'es');
+  assert.equal(emojiLang('pt-BR'), 'pt');
   assert.equal(emojiLang('fr'), 'en');
   assert.equal(emojiLang(''), 'en');
   assert.equal(emojiLang(null), 'en');
