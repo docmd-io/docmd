@@ -12,15 +12,18 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { runTestFile, setup } from '../shared.js';
+import { execFileSync } from 'node:child_process';
+import { DOCMD, runTestFile, setup } from '../shared.js';
 import {
   ALL_SKILLS,
+  AGENT_PROFILES,
   listBundledSkillResources,
   readBundledSkill,
   getSkillsStatus,
   installSkills,
   detectDocmdCore,
   detectPackageManager,
+  resolveAgentProfileFromArgs,
   runSkillsCommand,
 } from '../../packages/skills/dist/index.js';
 import { createMcpHandler } from '../../packages/core/dist/commands/mcp.js';
@@ -112,6 +115,27 @@ export const test = runTestFile({
       // runSkillsCommand completes cleanly in non-interactive mode without hanging
       const exitCode = await runSkillsCommand(['install', '.cursor/skills', '--no-core-check'], dir);
       assert(exitCode === 0, 'runSkillsCommand exits 0 in non-interactive mode');
+
+      // Agent launcher flags (--claude, --codex, --gemini, --cursor, etc.)
+      assert(AGENT_PROFILES.length === 8, 'exposes all 8 agent launcher profiles');
+      assert(resolveAgentProfileFromArgs(['--codex'])?.id === 'codex', 'resolves --codex profile');
+      assert(resolveAgentProfileFromArgs(['--claude'])?.id === 'claude', 'resolves --claude profile');
+      assert(resolveAgentProfileFromArgs(['--gemini'])?.id === 'gemini', 'resolves --gemini profile');
+      assert(resolveAgentProfileFromArgs(['--cursor'])?.id === 'cursor', 'resolves --cursor profile');
+
+      const codexDir = setup('skills-agent-codex');
+      const codexCode = await runSkillsCommand(['--codex', '--no-launch', '--no-core-check'], codexDir);
+      assert(codexCode === 0, 'runSkillsCommand --codex --no-launch exits 0');
+      assert(fs.existsSync(path.join(codexDir, '.agents', 'skills', 'docmd-skills', 'SKILL.md')), '--codex installs skills into .agents/skills');
+
+      // Top-level CLI shorthand: `docmd --claude --no-launch`
+      const claudeDir = setup('skills-core-shorthand');
+      execFileSync(process.execPath, [DOCMD, '--claude', '--no-launch', '--no-core-check'], {
+        cwd: claudeDir,
+        stdio: 'pipe',
+        encoding: 'utf8',
+      });
+      assert(fs.existsSync(path.join(claudeDir, '.claude', 'skills', 'docmd-skills', 'SKILL.md')), 'top-level docmd --claude installs skills into .claude/skills');
     } finally {
       process.chdir(prevCwd);
     }

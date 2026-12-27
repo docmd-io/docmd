@@ -70,6 +70,25 @@ if (values.cwd) {
 
 const command = positionals[0];
 
+// Direct AI agent launcher shorthand: `npx @docmd/core --claude`, `--codex`, `--gemini`, etc.
+const AGENT_SHORTHAND_FLAGS = new Set([
+  '--claude', '--claude-code',
+  '--codex', '--openai-codex',
+  '--gemini', '--gemini-cli',
+  '--opencode',
+  '--copilot', '--github-copilot',
+  '--cursor',
+  '--windsurf',
+  '--antigravity',
+]);
+const hasAgentShorthand = args.some((a) => AGENT_SHORTHAND_FLAGS.has(a));
+if (hasAgentShorthand && (!command || command === 'skills' || !['init', 'build', 'dev', 'serve', 'live', 'migrate', 'deploy', 'stop', 'add', 'remove', 'doctor', 'mcp', 'validate'].includes(command))) {
+  const { runSkillsCommand } = await import('@docmd/skills');
+  const forwarded = command === 'skills' ? args.slice(args.indexOf('skills') + 1) : args;
+  const code = await runSkillsCommand(forwarded, process.cwd());
+  process.exit(code);
+}
+
 /**
  * Lightweight (<1ms) contextual site summary for the TUI header lockup.
  * Omits obvious defaults (js engine, default template, single site/locale/version)
@@ -213,8 +232,12 @@ if (!command || values.help) {
   TUI.item('--github-pages', 'Generate GitHub Actions deploy workflow', TUI.cyan);
   TUI.item('--vercel', 'Generate vercel.json', TUI.cyan);
   TUI.item('--netlify', 'Generate netlify.toml', TUI.cyan);
+  TUI.section('AI Agent Quick Launch');
+  TUI.item('--claude / --codex', 'Install docmd skills and launch Claude Code or Codex CLI', TUI.cyan);
+  TUI.item('--gemini / --opencode', 'Install docmd skills and launch Gemini CLI or OpenCode', TUI.cyan);
+  TUI.item('--cursor / --copilot', 'Install docmd skills for Cursor, Copilot, Windsurf, or Antigravity', TUI.cyan);
   TUI.footer();
-  console.log(TUI.dim(`  Tip: Using an AI coding agent? Run ${TUI.cyan('docmd skills install')} to load docmd v${version} skills.\n`));
+  console.log(TUI.dim(`  Tip: Using an AI coding agent? Run ${TUI.cyan('docmd skills install')} (or ${TUI.cyan('docmd --claude')}) to load docmd skills.\n`));
   
   process.exit(0);
 }

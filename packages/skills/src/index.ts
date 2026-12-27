@@ -27,6 +27,122 @@ const SKILLS_SRC_ROOT = path.join(PKG_ROOT, 'skills');
 
 export type SkillId = 'docmd-skills' | 'docmd-writer' | 'docmd-dev';
 
+export type AgentFlagId =
+  | 'claude'
+  | 'codex'
+  | 'gemini'
+  | 'opencode'
+  | 'copilot'
+  | 'cursor'
+  | 'windsurf'
+  | 'antigravity';
+
+export interface AgentLaunchProfile {
+  id: AgentFlagId;
+  label: string;
+  flags: readonly string[];
+  projectDir: (cwd: string) => string;
+  globalDir: (home: string) => string;
+  cliBin: 'claude' | 'codex' | 'gemini' | 'opencode' | 'copilot' | null;
+  installHint: string;
+}
+
+export const AGENT_PROFILES: readonly AgentLaunchProfile[] = [
+  {
+    id: 'claude',
+    label: 'Claude Code',
+    flags: ['--claude', '--claude-code'],
+    projectDir: (cwd) => path.join(cwd, '.claude', 'skills'),
+    globalDir: (home) => path.join(home, '.claude', 'skills'),
+    cliBin: 'claude',
+    installHint: 'npm install -g @anthropic-ai/claude-code',
+  },
+  {
+    id: 'codex',
+    label: 'OpenAI Codex CLI',
+    flags: ['--codex', '--openai-codex'],
+    projectDir: (cwd) => path.join(cwd, '.agents', 'skills'),
+    globalDir: (home) => path.join(home, '.codex', 'skills'),
+    cliBin: 'codex',
+    installHint: 'npm install -g @openai/codex',
+  },
+  {
+    id: 'gemini',
+    label: 'Gemini CLI',
+    flags: ['--gemini', '--gemini-cli'],
+    projectDir: (cwd) => path.join(cwd, '.gemini', 'skills'),
+    globalDir: (home) => path.join(home, '.gemini', 'skills'),
+    cliBin: 'gemini',
+    installHint: 'npm install -g @google/gemini-cli',
+  },
+  {
+    id: 'opencode',
+    label: 'OpenCode',
+    flags: ['--opencode'],
+    projectDir: (cwd) => path.join(cwd, '.agents', 'skills'),
+    globalDir: (home) => path.join(home, '.agents', 'skills'),
+    cliBin: 'opencode',
+    installHint: 'npm install -g opencode-ai',
+  },
+  {
+    id: 'copilot',
+    label: 'GitHub Copilot',
+    flags: ['--copilot', '--github-copilot'],
+    projectDir: (cwd) => path.join(cwd, '.github', 'skills'),
+    globalDir: (home) => path.join(home, '.agents', 'skills'),
+    cliBin: 'copilot',
+    installHint: 'npm install -g @github/copilot',
+  },
+  {
+    id: 'cursor',
+    label: 'Cursor',
+    flags: ['--cursor'],
+    projectDir: (cwd) => path.join(cwd, '.cursor', 'skills'),
+    globalDir: (home) => path.join(home, '.cursor', 'skills'),
+    cliBin: null,
+    installHint: 'Open this folder in Cursor; skills load automatically from .cursor/skills.',
+  },
+  {
+    id: 'windsurf',
+    label: 'Windsurf',
+    flags: ['--windsurf'],
+    projectDir: (cwd) => path.join(cwd, '.windsurf', 'skills'),
+    globalDir: (home) => path.join(home, '.codeium', 'windsurf', 'skills'),
+    cliBin: null,
+    installHint: 'Open this folder in Windsurf; skills load automatically from .windsurf/skills.',
+  },
+  {
+    id: 'antigravity',
+    label: 'Antigravity',
+    flags: ['--antigravity'],
+    projectDir: (cwd) => path.join(cwd, '.agents', 'skills'),
+    globalDir: (home) => path.join(home, '.gemini', 'skills'),
+    cliBin: null,
+    installHint: 'Open this folder in Antigravity; skills load automatically from .agents/skills.',
+  },
+] as const;
+
+export const AGENT_CLI_FLAGS: readonly string[] = AGENT_PROFILES.flatMap((p) => p.flags);
+
+export function resolveAgentProfileFromArgs(args: readonly string[]): AgentLaunchProfile | null {
+  for (const a of args) {
+    for (const profile of AGENT_PROFILES) {
+      if (profile.flags.includes(a)) return profile;
+    }
+  }
+  return null;
+}
+
+function isBinaryAvailable(bin: string): boolean {
+  try {
+    const whichBin = process.platform === 'win32' ? 'where' : 'which';
+    const res = spawnSync(whichBin, [bin], { stdio: 'pipe', shell: false });
+    return res.status === 0;
+  } catch {
+    return false;
+  }
+}
+
 export interface AgentTarget {
   id: string;
   label: string;
@@ -474,26 +590,36 @@ export async function runSkillsCommand(args: string[] = [], cwd: string = proces
   }
 
   const sub = positional[0] || 'install';
+  const agentProfile = resolveAgentProfileFromArgs(args);
+
   if (flags.has('-h') || flags.has('--help') || sub === 'help') {
     console.log(`
   docmd skills  -  AI Agent Skills Manager (v${getSkillsPackageVersion()})
 
   Usage:
     docmd skills install [dir]          Auto-detect AI agents and install skills
+    docmd skills --claude [prompt]      Install skills for Claude Code and launch \`claude\`
+    docmd skills --codex [prompt]       Install skills for Codex CLI and launch \`codex\`
+    docmd skills --gemini [prompt]      Install skills for Gemini CLI and launch \`gemini\`
+    docmd skills --opencode [prompt]    Install skills for OpenCode and launch \`opencode\`
+    docmd skills --copilot              Install skills for GitHub Copilot (.github/skills)
+    docmd skills --cursor               Install skills for Cursor (.cursor/skills)
+    docmd skills --windsurf             Install skills for Windsurf (.windsurf/skills)
+    docmd skills --antigravity          Install skills for Antigravity (.agents/skills)
     docmd skills install --global       Install into global agent skill dirs (~/.claude, ~/.agents, etc.)
     docmd skills install --dev          Include the docmd-dev framework/plugin developer skill
     docmd skills install --all          Install all 3 skills (docmd-skills, docmd-writer, docmd-dev)
     docmd skills status                 Show detected agent directories and installed skill versions
     docmd skills remove [dir]           Remove installed docmd skills
 
+  Launch options (with --claude / --codex / --gemini / --opencode / --copilot):
+    --no-launch, --install-only         Install skills without launching the agent CLI
+    --no-core-check                     Skip the @docmd/core installation check
+
   Shorthand filters:
     docmd skills user [dir]             Install site operator skill only (docmd-skills)
     docmd skills writer [dir]           Install technical writer skill only (docmd-writer)
     docmd skills dev [dir]              Install framework developer skill only (docmd-dev)
-
-  Auto-detected agents:
-    .agents/skills (Codex, Antigravity, Gemini CLI, OpenCode), .claude/skills (Claude Code),
-    .cursor/skills (Cursor), .github/skills (GitHub Copilot), .windsurf/skills (Windsurf)
 `);
     return 0;
   }
@@ -537,10 +663,30 @@ export async function runSkillsCommand(args: string[] = [], cwd: string = proces
     return 0;
   }
 
-  // Install / update (supports `install`, `update`, `user`, `site`, `writer`, `dev`, or direct `<dir>`)
+  // Install / update (supports `install`, `update`, `user`, `site`, `writer`, `dev`, agent flags, or direct `<dir>`)
   let skills: SkillId[] | undefined;
   let explicitDir = targetDir;
-  if (sub === 'user' || sub === 'site') {
+  let agentPrompt: string | undefined;
+
+  if (agentProfile) {
+    if (sub === 'user' || sub === 'site') {
+      skills = ['docmd-skills'];
+      agentPrompt = positional.slice(1).join(' ').trim() || undefined;
+    } else if (sub === 'writer') {
+      skills = ['docmd-writer'];
+      agentPrompt = positional.slice(1).join(' ').trim() || undefined;
+    } else if (sub === 'dev') {
+      skills = ['docmd-dev'];
+      agentPrompt = positional.slice(1).join(' ').trim() || undefined;
+    } else if (sub === 'install' || sub === 'update' || sub === 'sync') {
+      agentPrompt = positional.slice(1).join(' ').trim() || undefined;
+    } else if (positional.length > 0) {
+      agentPrompt = positional.join(' ').trim() || undefined;
+    }
+    if (!explicitDir) {
+      explicitDir = isGlobal ? agentProfile.globalDir(os.homedir()) : agentProfile.projectDir(cwd);
+    }
+  } else if (sub === 'user' || sub === 'site') {
     skills = ['docmd-skills'];
     explicitDir = explicitDir || positional[1];
   } else if (sub === 'writer') {
@@ -614,5 +760,34 @@ export async function runSkillsCommand(args: string[] = [], cwd: string = proces
       }
     }
   }
+
+  // Launch the requested CLI agent directly with the freshly installed docmd skills
+  if (agentProfile) {
+    const skipLaunch = flags.has('--no-launch') || flags.has('--install-only');
+    if (!agentProfile.cliBin) {
+      TUI.info(`${agentProfile.label} ready. ${agentProfile.installHint}`);
+      return 0;
+    }
+
+    const canLaunchInteractively = Boolean(process.stdin.isTTY && process.stdout.isTTY && !process.env.CI);
+    if (skipLaunch || !canLaunchInteractively) {
+      const cmdHint = agentPrompt ? `${agentProfile.cliBin} ${JSON.stringify(agentPrompt)}` : agentProfile.cliBin;
+      TUI.info(`${agentProfile.label} skills are ready. Launch with: ${TUI.cyan(cmdHint)}`);
+      return 0;
+    }
+
+    if (!isBinaryAvailable(agentProfile.cliBin)) {
+      TUI.warn(`${agentProfile.label} CLI (\`${agentProfile.cliBin}\`) was not found on your PATH.`);
+      console.log(TUI.dim(`  Install it with: ${TUI.cyan(agentProfile.installHint)}`));
+      console.log(TUI.dim(`  Then run ${TUI.cyan(agentProfile.cliBin)} in this directory - your docmd skills are already loaded.`));
+      return 0;
+    }
+
+    TUI.info(`Launching ${agentProfile.label} with docmd skills...`);
+    const launchArgs = agentPrompt ? [agentPrompt] : [];
+    const launched = spawnSync(agentProfile.cliBin, launchArgs, { cwd, stdio: 'inherit', shell: false });
+    return typeof launched.status === 'number' ? launched.status : 0;
+  }
+
   return 0;
 }
