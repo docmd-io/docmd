@@ -1,69 +1,74 @@
 ---
 name: docmd-skills
-description: Use this skill when working with a docmd site: scaffolding, configuring, building, serving in production, running diagnostics (`doctor` + `lite-audit`), validating links, using variables & personalisation, authoring containers/MDX/playgrounds/blogs/OpenAPI reference pages, configuring plugins, or deploying. Covers the CLI, typed `DocmdConfig` (`defineConfig`), templates & palettes, layouts, blog & RSS, 8-provider analytics, MCP (`stdio` and `POST /mcp`), migration, and deployment.
-audience: user
-load_command: docmd skills install
-version: 0.11.0
-verified_against:
-  docmd: "0.11.0"
-  node: ">=20"
-  dev_node: ">=24"
-  tested_on: 2026-12-16
-repository: https://github.com/docmd-io/docmd
-docs: https://docs.docmd.io
-llms_context: https://docs.docmd.io/llms-full.txt
-siblings:
-  - name: docmd-dev
-    when: working on the docmd framework itself (cloned `docmd/` monorepo) or authoring custom plugins/templates/engines
-  - name: docmd-writer
-    when: writing, structuring, or reviewing the prose inside a docmd site
+description: >
+  Build, configure, validate, serve, migrate, and deploy docmd v0.11+ documentation sites.
+  Use when working with docmd.config.json/ts, CLI commands (init, dev, build, serve, doctor,
+  validate, migrate, deploy, mcp, skills), templates and palettes, layouts, blogs, variables,
+  ::: containers, MDX, OpenAPI, workspaces, or official plugins.
+license: MIT
+compatibility: Node.js >=20 (docmd >=0.11.0)
+metadata:
+  version: "0.11.1"
+  docs: "https://docs.docmd.io"
+  llms: "https://docs.docmd.io/llms-full.txt"
+  repository: "https://github.com/docmd-io/docmd"
 ---
 
-# docmd Agent Skill (User / Site Operator)
+# docmd Site Operator
 
-Use this skill when the user wants to **build, configure, validate, serve, or deploy a docmd v0.11 documentation site**. Installed via `npx docmd skills install` alongside **docmd-writer** (and **docmd-dev** via `--dev`).
+Operate and configure `docmd` v0.11+ documentation sites cleanly without guessing deprecated keys or broken container syntax.
 
-## When to use this skill
+## Routing Between Sibling Skills
 
-Use it when the user wants to:
+| Task | Load this skill |
+| :--- | :--- |
+| Configure, build, validate, migrate, serve, or deploy a site | `docmd-skills` (this skill) |
+| Write, structure, edit, or translate documentation prose | `docmd-writer` |
+| Edit the `docmd` monorepo or author a custom plugin, template, or engine | `docmd-dev` |
 
-- Scaffold a new docmd site (`npx @docmd/core init`) or install/update agent skills (`docmd skills install`)
-- Run the dev server (`dev`), incremental static build (`build`, `--no-cache`, `--strict`), production HTTP server (`serve`), deep diagnostics (`doctor` with workspace + `lite-audit`), link linter (`validate`), Live Editor (`live`, installed on demand), or deploy generator (`deploy --cloudflare | --vercel | --netlify | --docker | --github-pages | --nginx | --caddy`)
-- Edit `docmd.config.json` / `.jsonc` / `.ts` (`import { defineConfig } from '@docmd/core'` or `@docmd/api`) using the unified `template` (`default` | `classic` | `summer` | `@docmd/template-*`) + `theme.palette` + `theme.font` + `blog` + grouped `workspace.projects` + nav `badge`/`tag` schema
-- Choose page layouts via `layout: doc | reference | article | landing | blank` frontmatter (and configure blogs with `::: blogs`, `config.blog`, and automatic `/blog/feed.xml` RSS 2.0 feeds)
-- Use the **Variables & Personalisation Engine** (`{{ var || "fallback" }}`, `docmd.*`, `site.*`, `page.*`, opt-in `env.*` via `DOCMD_VAR_*` / `allowEnv`, reactive `user.*` via `window.docmd.var`)
-- Author docmd-flavoured Markdown, built-in `:::` containers (`callout`, `card`, `grids`, `tabs`, `code-group`, `diff`, `filetree`, `param`/`field`/`response-field`, `steps`, `accordion`/`accordion-group`/`collapsible`, `color`/`colors`, `tile`, `button`, `tag`, `hero`, `embed`, `changelog`, `blogs`, `openapi`, `mermaid`, `playground`, `tip`/`tooltip`), or native **MDX**
-- Configure built-in plugins (`search`, `ai`, `seo`, `sitemap`, `analytics` with 8 providers, `llms`, `okf`, `mermaid`, `openapi` with Live/Mock API Console, `git`, `playground`, `mdx`) or optional plugins (`math`, `pwa`, `threads`, `iconify`)
-- Connect to `docmd mcp` over `stdio` or `POST /mcp` (`search_docs`, `list_docs`, `read_doc`, `get_config`, `validate_docs`, `get_llms_context`)
-- Migrate from Docusaurus, MkDocs, VitePress, Starlight, Mintlify, Fumadocs, GitBook, Nextra, Docsify, or legacy docmd configs (`docmd migrate`)
+## Standard Agent Workflow
 
-Do not use it for: prose craft and Diataxis structure (call **docmd-writer**), or editing the `docmd/` monorepo internals / authoring custom packages (call **docmd-dev**).
+1. **Inspect first:** Read `docmd.config.json` (or `.jsonc`/`.ts`) before editing. If connected to `docmd mcp`, use `get_config`, `list_docs`, `search_docs`, and `read_doc`.
+2. **Load only the reference you need:** Pick the matching file from the Reference Map below rather than guessing syntax.
+3. **Verify before finishing:** Run `docmd validate` and `docmd doctor` (or `docmd build --strict`) so broken links, unclosed containers, or security issues are caught immediately.
 
-## Key v0.11 Config & Syntax Highlights
+```bash
+npx docmd validate
+npx docmd doctor
+npx docmd build --strict
+```
 
-- **Templates & Palettes**: Set `"template": "default" | "classic" | "summer"` at the top level (or root `docmd.config.json` to inherit across workspace projects) and `"theme": { "palette": "indigo", "appearance": "system", "font": "editorial" }`. `@docmd/themes` is retired; `sky`, `ruby`, and `retro` palettes live inside `@docmd/template-classic`.
-- **Typed Config**: Use `import { defineConfig, type DocmdConfig } from '@docmd/core'` (or `@docmd/api`). `UserConfig` is an alias for `DocmdConfig`.
-- **Layouts & Blog**: Frontmatter `layout: reference` renders the 2-column API shell; `layout: article` renders the 3-column blog post shell; `::: blogs view:"grid" limit:6 /:::` renders paginated blog indexes; `/blog/feed.xml` is generated automatically when blog posts exist.
-- **New Containers**: `::: code-group` (synced tabs), `::: diff` (Unified/Split toggle), `::: filetree` (SVG icons + highlights), `::: param` / `::: field` / `::: response-field`, `::: accordion` / `::: accordion-group exclusive`, `::: colors [compact]` / `::: color #hex "Label" /:::`, `::: tile`, and `::: openapi ./spec.yaml GET /items`.
-- **Incremental Builds**: `.docmd/cache/build` stores per-page SHA-256 manifests for up to 52x faster warm rebuilds (`--no-cache` bypasses).
-- **Cross-Boundary SPA**: Automatic via `<meta name="docmd-spa-scope">`; cross-project, cross-template, cross-version, and cross-locale links hand off cleanly with zero manual `data-spa-ignore` hacks.
+## Non-Negotiable v0.11+ Rules
 
-## Reference index
+- **Config schema:** Use top-level `"template": "default" | "classic" | "summer"` and `"theme": { "palette": "...", "appearance": "system", "font": "..." }`. Do NOT invent retired keys (`siteTitle`, `theme.name`, `@docmd/themes`, `docmd.workspace.js`).
+- **Typed configs:** Import `defineConfig` and `DocmdConfig` from `@docmd/core` or `@docmd/api`.
+- **Container closers:** Close nested containers with explicit typed closers (`::: /tab`, `::: /tabs`, `::: /callout`). Self-closing inline/leaf containers end with `/:::` (for example `::: icon zap color:warning /:::` or `::: blogs view:"grid" limit:6 /:::`).
+- **Relative asset paths:** Keep relative Markdown links such as `../assets/diagram.png` standard; `@docmd/parser` resolves them safely inside subpath, workspace, and offline builds.
+- **Workspaces:** Define multi-project portals inside root `docmd.config.json` under `workspace.projects` (grouped or flat). `workspace.switcher.showPath` defaults to `false`.
+- **Incremental cache:** `.docmd/cache/build` caches parsed pages automatically; pass `--no-cache` when troubleshooting full rebuilds.
+- **Built-in UI locales:** 13 locales ship built in (`en`, `de`, `es`, `fr`, `it`, `ja`, `ko`, `nl`, `pt-BR`, `ru`, `tr`, `uk`, `zh`).
 
-| Reference | Use it for |
-| --- | --- |
-| `references/cli.md` | All `docmd` subcommands (`init`, `dev`, `build`, `serve`, `doctor`, `validate`, `skills`, `live`, `stop`, `deploy`, `migrate`, `mcp`, `add`, `remove`) |
-| `references/config.md` | Typed `DocmdConfig`, `template`, `theme.palette`/`font`, `blog`, `static` (`public/`), `exclude`, navigation & `badge`/`tag`, layout, menubar, banners, `security`, `i18n`, `versions`, `serve`, `cloud` |
-| `references/variables.md` | `{{ var \|\| 'default' }}`, `\{{ escaped }}`, `docmd.*` / `site.*` / `page.*`, opt-in `env.*`, reactive `user.*` & `window.docmd.var` |
-| `references/formatting.md` | All built-in `:::` containers, `::: /type` closers, `code-group`, `diff`, `filetree`, `param`, `accordion-group`, `colors`, `tile`, `blogs`, `openapi`, `playground`, `mermaid`, `tip`, Iconify, MDX, and `layout:` frontmatter |
-| `references/plugins.md` | 12 built-in core plugins (including 8-provider `analytics` & OpenAPI API Console), 4 optional plugins (`math`, `pwa`, `threads`, `iconify`), and pre-flight auto-install |
-| `references/deployment.md` | Static hosting, `docmd serve`, `docmd deploy --cloudflare / --vercel / --netlify / --docker / --github-pages`, redirects, Docker, CI |
-| `references/validation.md` | Workspace-aware `docmd doctor` (broken links, anchors, assets, orphans, `lite-audit` security & secret checks), `docmd validate --strict`, `.docmdignore` |
-| `references/migration.md` | Migrating from Mintlify, Fumadocs, Docusaurus, MkDocs, VitePress, Starlight, GitBook, Nextra, Docsify, and legacy docmd configs |
-| `references/workspaces.md` | Multi-project workspaces with grouped `workspace.projects`, root `template` inheritance, `hidden: true` projects, and project switcher |
-| `references/api-user.md` | Programmatic Node API (`build`, `dev`, `serve`, `buildWorkspace`, `defineConfig`), `@docmd/live` browser compiler, client runtime, and 6 MCP tools |
+## Quick Feature Cheat Sheet
 
-## Cross-skill navigation
+- **Layouts (`layout:` frontmatter):** `doc` (default), `reference` (2-column API shell), `article` (3-column blog post with automatic `/blog/feed.xml` RSS), `landing`, `blank`.
+- **Key containers:** `callout`, `card`, `tile`, `grids`, `tabs`, `code-group`, `diff`, `filetree`, `param`/`field`/`response-field`, `steps`, `accordion`/`accordion-group`, `colors`/`color`, `button`, `tag`, `icon`, `hero`, `embed`, `changelog`, `blogs`, `openapi`, `mermaid`, `playground`, `tip`/`tooltip`.
+- **Variables:** `{{ var || "fallback" }}`, `\{{ escaped }}`, built-in `docmd.*`/`site.*`/`page.*`, opt-in `env.*` (`DOCMD_VAR_*` or `allowEnv`), and reactive `user.*` (`window.docmd.var`).
+- **Plugins (12 built-in + 4 optional):** Built-in `search` (MiniSearch + Arctic-XS / Granite 97M Int8 semantic vectors & BYOM), `ai` (`docmd-assistant` + Cloud Relay / `cloud.assistant.thinking`), `seo`, `sitemap`, `analytics` (8 providers), `llms`, `okf`, `mermaid`, `openapi`, `git`, `playground`, `mdx`. Optional: `math`, `pwa`, `threads`, `iconify`.
+- **MCP resources:** `docmd mcp` (`stdio` or `POST /mcp` on `docmd serve`) exposes `search_docs`, `list_docs`, `read_doc`, `get_config`, `validate_docs`, `get_llms_context`, plus live `docmd://skills/*` resources.
 
-- **docmd-dev**: load when editing the `docmd/` framework monorepo or building a custom plugin, template, or engine.
-- **docmd-writer**: load whenever writing, structuring, translating, or reviewing documentation prose.
+## Reference Map
+
+Load only the specific guide required for the current task:
+
+| Reference | Load when |
+| :--- | :--- |
+| [references/cli.md](./references/cli.md) | Running or scripting any `docmd` CLI command (`init`, `dev`, `build`, `serve`, `doctor`, `validate`, `skills`, `live`, `deploy`, `migrate`, `mcp`, `add`, `remove`) |
+| [references/config.md](./references/config.md) | Editing `docmd.config.json`/`.ts`, navigation badges/tags, templates, palettes, fonts, menubar, banners, `blog`, `i18n`, `versions`, `security`, `serve`, `cloud` |
+| [references/formatting.md](./references/formatting.md) | Authoring frontmatter, `:::` containers, `::: icon`, `code-group`, `diff`, `filetree`, `param`, `tile`, `blogs`, `openapi`, `playground`, `mermaid`, MDX |
+| [references/variables.md](./references/variables.md) | Using `{{ var }}` interpolation, `docmd.*`/`site.*`/`page.*`, opt-in `env.*`, or reactive `user.*` personalisation |
+| [references/plugins.md](./references/plugins.md) | Configuring any of the 12 core plugins (including semantic search & AI Cloud Relay) or 4 optional plugins |
+| [references/workspaces.md](./references/workspaces.md) | Setting up multi-project portals in root `docmd.config.json`, shared defaults, hidden palette showcases, or `workspace.switcher.showPath` |
+| [references/validation.md](./references/validation.md) | Diagnosing issues with `docmd validate`, `docmd doctor`, `lite-audit`, `.docmdignore`, or fenced container rules |
+| [references/migration.md](./references/migration.md) | Migrating from Docusaurus, MkDocs (including `pymdownx.tabbed` content tabs), VitePress, Starlight, Mintlify, GitBook, Nextra, Docsify, or legacy docmd |
+| [references/deployment.md](./references/deployment.md) | Deploying static output, configuring `docmd serve`, `public/` static root, redirects, Docker, or `docmd deploy` manifests |
+| [references/api-user.md](./references/api-user.md) | Calling programmatic Node APIs (`buildSite`, `startDevServer`, `startServe`), `window.docmd`, `@docmd/live`, or connecting MCP clients |

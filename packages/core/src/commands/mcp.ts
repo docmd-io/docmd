@@ -18,6 +18,7 @@ import path from 'path';
 import { buildSite } from './build.js';
 import { loadConfig } from '../utils/config-loader.js';
 import { safePath, asUserPath } from '@docmd/utils';
+import { listBundledSkillResources, readBundledSkill } from '@docmd/skills';
 import { findFilesRecursive, isDocEntryHidden } from '../engine/assets.js';
 
 const pkgUrl = new URL('../../package.json', import.meta.url);
@@ -490,6 +491,13 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
 
       // Handle Resources Listing
       if (method === "resources/list") {
+        const skillResources = listBundledSkillResources().map((res) => ({
+          uri: res.uri,
+          name: res.name,
+          mimeType: "text/markdown",
+          description: res.description
+        }));
+
         sendResponse(id, {
           resources: [
             {
@@ -502,8 +510,9 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
               uri: "docmd://context/skill",
               name: "Agent SKILL.md",
               mimeType: "text/markdown",
-              description: "Instruction manual and skills reference for docmd"
-            }
+              description: "Project SKILL.md override or bundled docmd-skills instructions"
+            },
+            ...skillResources
           ]
         });
         return;
@@ -556,31 +565,16 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
               return;
             }
           } else {
-            content = [
+            content = readBundledSkill('docmd-skills') || [
               "---",
-              "name: docmd",
-              "description: Fallback agent instruction set for docmd.",
-              "skills: docmd-skills (npm)",
-              "docs: https://docs.docmd.io",
-              "llms-context: https://docs.docmd.io/llms-full.txt",
+              "name: docmd-skills",
+              "description: Build, configure, validate, serve, and deploy docmd documentation sites.",
               "---",
               "",
               "# docmd Agent Skills",
               "",
-              "This project uses **docmd**, the zero-config AI-first documentation engine.",
-              "",
-              "## Get the full skill set (single-line install)",
-              "",
-              "Run this once per machine to install the full agent skill set into your agent's skills directory:",
-              "",
-              "```bash",
-              "npx docmd-skills ~/.claude/skills",
-              "```",
-              "",
-              "Replace `~/.claude/skills` with the directory your agent reads skills from: `~/.cursor/skills` (Cursor), `./.skills` (project-local), etc. Run `npx docmd-skills --help` for the full subcommand list. The single install command pulls in the `docmd-skills`, `docmd-dev`, and `docmd-writer` skill modules — see https://github.com/docmd-io/docmd-skills for details.",
-              "",
-              "## Project-local override",
-              "This fallback content covers the general case. For project-specific instructions, create a `SKILL.md` at the root of the docmd project — the `docmd://context/skill` MCP resource returns that local file in preference to this fallback."
+              "Run `docmd skills install` to install the official `docmd-skills` and `docmd-writer` modules (add `--dev` for `docmd-dev`).",
+              "Full docs: https://docs.docmd.io"
             ].join('\n');
           }
 
@@ -592,6 +586,27 @@ export function createMcpHandler(opts: McpHandlerOptions = {}): McpHandler {
             }]
           });
           return;
+        }
+
+        if (typeof uri === 'string' && uri.startsWith('docmd://skills/')) {
+          const rel = uri.slice('docmd://skills/'.length);
+          const parts = rel.split('/').filter(Boolean);
+          const content = parts.length === 1
+            ? readBundledSkill(parts[0])
+            : parts.length === 2
+              ? readBundledSkill(parts[0], parts[1])
+              : null;
+
+          if (content !== null) {
+            sendResponse(id, {
+              contents: [{
+                uri,
+                mimeType: "text/markdown",
+                text: content
+              }]
+            });
+            return;
+          }
         }
 
         sendError(id, -32602, `Resource not found: ${uri}`);

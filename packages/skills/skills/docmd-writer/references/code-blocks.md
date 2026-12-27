@@ -1,17 +1,16 @@
 ---
 title: Code Blocks
-audience: writer
-load_command: docmd-skills writer
+description: Formatting rules for fenced code blocks, file titles, language identifiers, v0.11 containers (code-group, diff, filetree, playground), variable interpolation, and inline code in docmd v0.11.1.
 verified_against:
-  docmd: "0.10.0"
-  tested_on: 2026-11-14
+  docmd: "0.11.1"
+  tested_on: "2026-12-27"
 ---
 
 # Code Blocks
 
-`docmd` renders fenced code blocks with a language identifier and an optional **file title**. Both matter. The file title is the single most-missed rule in `docmd` prose, including translations.
+`docmd` renders fenced code blocks with a language identifier and an optional **file title**. Both matter. Omitting the file title is the single most common formatting mistake in `docmd` prose and translations.
 
-## Anatomy of a code block
+## Anatomy of a Code Block
 
 A `docmd` code block looks like this:
 
@@ -25,10 +24,10 @@ export default defineConfig({
 ```
 ````
 
-- **Language identifier** (`javascript` / `js` / `json`) — drives build-time syntax highlighting via `@docmd/lite-hl`. Always required.
-- **File title** (`"docmd.config.js"`) — the quoted string after the language identifier. Renders as a header bar above the code across official templates, complete with a copy button.
+- **Language identifier** (`javascript`, `js`, `json`): drives build-time syntax highlighting via `@docmd/lite-hl`. Always required.
+- **File title** (`"docmd.config.js"`): the quoted string after the language identifier. Renders as a header bar above the code across official templates, complete with a copy button.
 
-## The file-title rule
+## The File-Title Rule
 
 > Any code block whose example is clearly for a specific file MUST include the file name as a quoted title after the language identifier.
 
@@ -40,7 +39,7 @@ Apply the rule to **every** code block that shows the contents of a real file. D
 | `docmd.workspace.js` | `"docmd.workspace.js"` |
 | `package.json` | `"package.json"` |
 | `navigation.json` | `"navigation.json"` |
-| `assets/i18n/<locale>.json` | the actual filename, e.g. `"assets/i18n/fr.json"` |
+| `assets/i18n/<locale>.json` (e.g. `pt-BR.json`, `fr.json`) | the actual filename, e.g. `"assets/i18n/pt-BR.json"` |
 | `public/robots.txt`, `public/CNAME` | `"public/robots.txt"`, `"public/CNAME"` |
 | `.github/workflows/*.yml` | the workflow filename, e.g. `".github/workflows/deploy.yml"` |
 | `Dockerfile` | `"Dockerfile"` |
@@ -50,49 +49,69 @@ Apply the rule to **every** code block that shows the contents of a real file. D
 | Generic code samples (no file context) | none |
 | YAML frontmatter (page metadata is generic) | none |
 
-When the EN source omits a file title, the translation must still add it. Translations inherit structure, not omissions.
+When an English source omits a file title, translations across all 13 UI locales (`en`, `es`, `fr`, `de`, `ja`, `zh`, `zh-TW`, `hi`, `ko`, `ru`, `tr`, `ar`, `pt-BR`) must still add it. Translations inherit structure, not omissions.
 
-## When to use which language identifier
+## When to Use Which Language Identifier
 
 The identifier drives highlighting and `docmd` compiler integrations (`mermaid`, `openapi`, `playground`). Use the most specific identifier that matches the block.
 
 | Content | Identifier |
 | --- | --- |
-| `docmd.config.js`, JavaScript / TypeScript modules | `js` / `javascript` / `ts` / `typescript` — match the file extension |
+| `docmd.config.js`, JavaScript / TypeScript modules | `js` / `javascript` / `ts` / `typescript` (match the file extension) |
 | `docmd.config.json`, `navigation.json`, `package.json` | `json` |
 | YAML workflow files, OKF manifests (`okf.yaml`), K8s manifests | `yaml` |
-| OpenAPI 3.0 / 3.1 interactive specification blocks | `openapi` (renders interactive UI via `@docmd/plugin-openapi`; use `yaml` or `json` only when showing raw unrendered source) |
+| OpenAPI 3.0 / 3.1 interactive specification blocks | `openapi` (renders interactive UI via `@docmd/plugin-openapi`; use `yaml` or `json` only for raw source) |
 | MDX examples containing JSX components (`<Callout>`, `<Tabs>`) | `mdx` |
 | Markdown shown as an example | `md` or `markdown` |
 | Dockerfile | `dockerfile` |
-| Shell commands | `bash` or `sh` — pick one and stay consistent |
+| Shell commands | `bash` or `sh` (pick one and stay consistent) |
 | CSS | `css` |
 | HTML | `html` |
 | Mermaid diagrams | `mermaid` (or `::: mermaid` container when adding `title`, `zoom`, or `align`) |
-| Plain output / logs / directory trees | `text` or `plain` |
-| Diff snippets | `diff` |
+| Plain output or logs | `text` or `plain` |
+| Diff snippets | `diff` (or `::: diff` container for rich before/after upgrades) |
 
-When in doubt, prefer the identifier that gives the best highlighting. `js` or `json` is right for config; `bash` for shell; `text` for output you want the reader to read, not run.
+Prefer `::: filetree` over ASCII `text` trees whenever showing project or folder layouts.
 
-## Runnable, illustrative, or interactive playground
+## v0.11 Code Containers (`code-group`, `diff`, `filetree`)
 
-Code blocks in `docmd 0.10.0` fall into three categories. Make it clear to the reader which one they are looking at:
+Use the built-in v0.11 containers instead of hand-rolling markdown workarounds:
 
-1. **Runnable file block** — the reader can paste this into a file and it will work. Use complete files. No `...`, no `// rest of file`. Always apply the file-title rule.
-2. **Illustrative snippet** — the block highlights a single key or pattern. Use comments (`// ...existing config...`) to mark omitted lines explicitly.
-3. **Interactive Playground (`::: playground` or ```` ```js playground ````)** — the reader can execute and edit the JavaScript or HTML/CSS/JS live in the browser via `@docmd/plugin-playground`. Use interactive playgrounds when demonstrating pure client-side logic, data transformations, or UI components where immediate visual/console feedback helps the reader learn faster. Prefer `::: playground src="./examples/demo.js" title:"..." /:::` when keeping runnable example files tested on disk.
+- **`::: code-group` / `::: /code-group`**: Group parallel snippets across package managers (`npm`, `pnpm`, `yarn`) or languages (`js`, `ts`, `json`) into synchronised tabs.
+  ````md
+  ::: code-group
+  ```bash "pnpm"
+  pnpm add -D @docmd/core
+  ```
+  ```bash "npm"
+  npm install -D @docmd/core
+  ```
+  ::: /code-group
+  ````
+- **`::: diff` / `::: /diff`**: Highlight upgrade or migration changes clearly with added and removed lines instead of asking readers to compare two separate full-file blocks.
+- **`::: filetree` / `::: /filetree`**: Present directory structures cleanly with collapsible folders and highlighted files.
 
-For runnable blocks, prefer showing a **complete file** rather than a fragment. Showing the full file avoids three classes of bug:
+Always pair container openings with explicit closers (`::: /code-group`, `::: /diff`, `::: /filetree`).
 
-- The reader's mental model of "what else goes in this file" is wrong.
-- The translation loses context that the EN source compressed.
+## Runnable, Illustrative, or Interactive Playground
+
+Code blocks in `docmd 0.11.1` fall into three categories. Make it clear to the reader which one they are looking at:
+
+1. **Runnable file block**: the reader can paste this into a file and it will work. Use complete files. No `...`, no `// rest of file`. Always apply the file-title rule.
+2. **Illustrative snippet**: the block highlights a single key or pattern. Use comments (`// ...existing config...`) to mark omitted lines explicitly.
+3. **Interactive Playground (`::: playground` or ```` ```js playground ````)**: the reader can execute and edit JavaScript or HTML/CSS/JS live in the browser via `@docmd/plugin-playground`. Prefer `::: playground src="./examples/demo.js" title:"..." /:::` when keeping runnable example files tested on disk.
+
+For runnable blocks, prefer showing a **complete file** rather than a fragment. Complete files prevent three common failures:
+
+- The reader's mental model of what else belongs in the file is wrong.
+- Translations lose context that the English source compressed.
 - The reader has to guess at imports (`import { defineConfig } from '@docmd/core'`), indentation, and closing braces.
 
 If the file is genuinely too long, link to a real example in the repository rather than truncating it.
 
-## Variables inside code blocks (`{{ ... }}` vs `\{{ ... }}`)
+## Variables Inside Code Blocks (`{{ ... }}` vs `\{{ ... }}`)
 
-`docmd 0.10.0` interpolates `{{ variable }}` tokens inside fenced code blocks and inline code spans, and its Copy button copies live hydrated `{{ user.* }}` values:
+`docmd 0.11.1` interpolates `{{ variable }}` tokens inside fenced code blocks and inline code spans, and its Copy button copies live hydrated `{{ user.* }}` values:
 
 - **Personalised reader examples**: Use reactive user variables with sensible fallbacks so readers see their own credentials or endpoints automatically:
   ````md
@@ -100,11 +119,11 @@ If the file is genuinely too long, link to a real example in the repository rath
   curl -H "Authorization: Bearer {{ user.apiKey || 'YOUR_API_KEY' }}" https://api.example.com/v1/projects
   ```
   ````
-- **Literal template syntax (Mustache, Handlebars, Vue, GitHub Actions `${{ }}`, or teaching `docmd` variables)**: Escape the opening braces with a leading backslash (`\{{ var }}`) whenever you want the reader to see literal `{{ var }}` without `docmd` evaluating it at build time. (Standard GitHub Actions `${{ secrets.TOKEN }}` is preserved automatically if `secrets.TOKEN` is not a defined `docmd` variable, or escape as `$\{{ secrets.TOKEN }}` if a collision exists.)
+- **Literal template syntax (Mustache, Handlebars, Vue, GitHub Actions `${{ }}`, or teaching `docmd` variables)**: Escape the opening braces with a leading backslash (`\{{ var }}`) whenever you want the reader to see literal `{{ var }}` without `docmd` evaluating it at build time. Standard GitHub Actions `${{ secrets.TOKEN }}` is preserved automatically when undefined, or escape as `$\{{ secrets.TOKEN }}` if a collision exists.
 
-## Captions and surrounding prose
+## Captions and Surrounding Prose
 
-A code block needs one sentence before it that says what the reader is looking at. The sentence should make sense on its own — it is the alt text of the block.
+A code block needs one sentence before it that says what the reader is looking at. The sentence should make sense on its own because it acts as the alt text of the block.
 
 **Good:**
 
@@ -114,22 +133,22 @@ A code block needs one sentence before it that says what the reader is looking a
 
 > Here is the config:
 
-The block also usually needs one sentence after it that says what happens next — run it, replace a placeholder, or save the file. Do not leave the block hanging.
+Add one sentence after the block stating what happens next: run it, replace a placeholder, or save the file. Do not leave the block hanging.
 
-## Inline code
+## Inline Code
 
 Use inline code (single backticks) for:
 
 - File and directory names: `docmd.config.js`, `package.json`, `public/robots.txt`, `site/okf/okf.yaml`.
-- CLI commands: `npx @docmd/core dev`, `docmd serve`, `docmd doctor`, `docmd mcp`.
-- Config keys: `theme.appearance`, `plugins.okf`, `serve.actions.enabled`, `variables.dynamic`.
-- Function and class names: `defineConfig`, `createActionDispatcher`, `resolveEngine`.
+- CLI commands: `npx @docmd/core dev`, `docmd serve`, `docmd doctor`, `docmd mcp`, `docmd skills install`.
+- Config keys: `template`, `theme.appearance`, `plugins.okf`, `serve.actions.enabled`, `variables.dynamic`.
+- Function and type names: `defineConfig`, `definePlugin`, `defineTemplate`, `createActionDispatcher`, `resolveEngine`.
 - Environment variables: `DOCMD_VAR_API_URL`, `DOCMD_NO_OPEN`, `DOCMD_STRICT`.
 - Placeholders the reader will replace: `<your-repo>`, `<locale>`.
 
-Do not use inline code for prose emphasis. If the word is not a literal the reader will type, inspect, or paste, it does not need backticks.
+Do not use inline code for prose emphasis. If the word is not a literal the reader will type, inspect, or paste, omit the backticks.
 
-## Highlighting and call-outs inside code
+## Omissions Inside Illustrative Code
 
 Use `// ...existing code...` (or the language's comment syntax) to mark omitted lines inside an illustrative block:
 
@@ -142,17 +161,17 @@ await publish(version);
 ```
 ````
 
-Do not use `...` alone — it reads as spread syntax in JavaScript and confuses the syntax highlighter. Use comments to mark omissions explicitly.
+Do not use `...` alone: it reads as spread syntax in JavaScript and confuses the syntax highlighter.
 
-## Quick checklist
+## Quick Checklist
 
-Before committing a page, run this list for every code block on the page:
+Before committing a page, verify every code block:
 
-- [ ] Language identifier is present and specific (`js`, `ts`, `json`, `yaml`, `bash`, `mdx`, `openapi`, `mermaid`, `text`).
-- [ ] If the block shows a specific file, the file title is present in quotes.
-- [ ] If the block is runnable, the file shown is complete (including `defineConfig` import where applicable).
+- [ ] Language identifier is present and specific (`js`, `ts`, `json`, `yaml`, `bash`, `mdx`, `openapi`, `mermaid`, `diff`, `text`).
+- [ ] Every block showing a real file includes its quoted file title.
+- [ ] Multi-tool or migration examples use `::: code-group`, `::: diff`, or `::: filetree` where appropriate.
+- [ ] Runnable blocks are complete (including `defineConfig` / `definePlugin` imports where applicable).
 - [ ] Literal `{{ ... }}` syntax meant to be shown verbatim is escaped as `\{{ ... }}`.
-- [ ] One sentence before the block names what it is.
-- [ ] One sentence after the block tells the reader what to do next.
-- [ ] Inline code is used only for literals (file names, CLI commands, config keys, env vars).
-- [ ] No `...` alone inside an illustrative block — use a comment.
+- [ ] One sentence before the block names what it is; one sentence after tells the reader what to do next.
+- [ ] Inline code is used only for literals, never for prose emphasis.
+- [ ] No bare `...` inside illustrative blocks: use a comment marker.

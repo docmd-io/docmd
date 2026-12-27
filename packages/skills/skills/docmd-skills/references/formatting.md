@@ -1,48 +1,58 @@
 ---
 title: Formatting & Containers
-description: Full syntax reference for frontmatter, custom containers, explicit closers, playgrounds, Mermaid, tooltips, Iconify icons, and MDX components in docmd 0.10.0.
+description: Full syntax reference for frontmatter layouts, v0.11 containers (code-group, diff, filetree, param/field/response-field, accordion/accordion-group, colors/color, tile, blogs, self-closing icon, openapi, playground, mermaid, tip/tooltip), and MDX components in docmd 0.11.1.
 verified_against:
-  docmd: "0.10.0"
-  tested_on: 2026-11-14
+  docmd: "0.11.1"
+  tested_on: "2026-12-27"
 ---
 
 # Formatting & Containers
 
-## 1. Frontmatter
+## 1. Frontmatter & Page Layouts (`layout:`)
 
-Every `.md` or `.mdx` file should start with YAML frontmatter enclosed in `---`. If frontmatter is omitted, `docmd` logs a warning, uses the first `# H1` as the page title, and processes the page normally.
+Every `.md` or `.mdx` file should start with YAML frontmatter enclosed in `---`. If frontmatter is omitted, `docmd` falls back to the first `# H1` as the page title.
+
+### Built-in `layout:` Values
+
+| Layout | Description |
+| :--- | :--- |
+| `doc` | Default documentation layout with left navigation sidebar, main content column, and right-hand TOC rail. |
+| `reference` | Two-column API reference shell optimised for `::: openapi`, `::: param`, and code examples. |
+| `article` | Three-column editorial blog post layout with recent-posts rail, reading metadata, share rail, and automatic `/blog/feed.xml` RSS inclusion. |
+| `landing` | Full-width marketing or product landing page without sidebar chrome (pair with `::: hero`, `::: card`, `::: tile`). |
+| `blank` | Minimal bare canvas without documentation chrome for custom pages or embeds. |
 
 ```yaml
 ---
 title: Page Title                   # Required (falls back to first H1 if omitted)
-description: Meta description       # Recommended — SEO, link cards, OKF concepts, & search snippets
+description: Meta description       # Recommended: SEO, link cards, OKF concepts, and search snippets
 permalink: /custom-url/             # Override file-based URL routing
-layout: full                        # 'default' (with sidebar) | 'full' (no sidebar / landing page)
-template: custom-landing            # Render this page using a specific page template from the active theme
+layout: doc                         # 'doc' | 'reference' | 'article' | 'landing' | 'blank'
+template: summer                    # Optional per-page template override
 toc: false                          # Disable the right-hand "On This Page" table of contents
 noindex: true                       # Exclude from search index, sitemap.xml, and llms.txt
-llms: false                         # Exclude from llms.txt & llms-full.txt only (keeps page in search/sitemap)
-okf: false                          # Exclude from Open Knowledge Framework (OKF) generation (or pass { type: 'guide' })
-type: guide                         # Semantic document classification ('concept' | 'guide' | 'reference' | 'api' | 'runbook')
-tags:                               # Merged with 'keywords' for SEO, search filtering, and OKF indexing
+llms: false                         # Exclude from llms.txt & llms-full.txt only
+okf: false                          # Exclude from OKF bundle (or pass { type: 'guide' })
+type: guide                         # Semantic classification ('concept' | 'guide' | 'reference' | 'api' | 'runbook')
+tags:
   - configuration
   - containers
-keywords:
-  - markdown
-  - mdx
-author: Jane Doe                    # Attribution metadata
-date: 2026-11-14                    # Publication date
-version: "0.10.0"                   # Content version tag
-titleAppend: false                  # Suppress automatic "| Site Title" suffix on the <title> tag
-editUrl: false                      # Disable the "Edit this page" footer link on this page
+author: Jane Doe                    # Attribution metadata (and article byline)
+authorRole: Staff Engineer          # Optional article author role
+date: 2026-12-27                    # Publication date (used for blog sorting & RSS)
+cover: /assets/images/cover.png     # Optional article cover image
+featured: true                      # Highlight in ::: blogs listings
+version: "0.11.1"                   # Content version tag
+titleAppend: false                  # Suppress automatic "- Site Title" suffix on <title>
+editUrl: false                      # Disable the "Edit this page" footer link
 banner: null                        # Suppress global announcement banners on this page
-ldJson:                             # Inject custom Schema.org JSON-LD structured data for this page
+ldJson:                             # Inject custom Schema.org JSON-LD structured data
   "@context": "https://schema.org"
   "@type": "TechArticle"
   headline: "Formatting & Containers"
-seo:                                # Nested SEO overrides (canonicalUrl, ogImage, twitterCard, aiBots)
+seo:
   canonicalUrl: https://docs.example.com/content/formatting
-components:                         # Per-page UI chrome overrides
+components:
   sidebar: false
   footer: false
 ---
@@ -52,23 +62,23 @@ components:                         # Per-page UI chrome overrides
 
 ---
 
-## 2. Container Syntax Rules (v0.10.0)
+## 2. Container Syntax Rules
 
-`docmd` custom containers use `:::` fences and support three authoring improvements introduced in v0.9.x–v0.10.0:
+`docmd` custom containers use `:::` fences and follow four core authoring rules:
 
-1. **Explicit Closing Tags (`::: /type`)**: Every container can be closed either with a generic `:::` fence or an explicit `::: /<type>` closer (`::: /callout`, `::: /tabs`, `::: /card`, `::: /grids`, `::: /steps`, `::: /collapsible`, `::: /hero`, `::: /changelog`, `::: /mermaid`, `::: /playground`, `::: /tip`). Explicit closers prevent nesting ambiguity when containers are nested multiple levels deep.
-2. **Universal Key-Value Attributes**: Container headers accept `key:value` or `key:"quoted value"` arguments in addition to positional titles:
+1. **Explicit Closing Tags (`::: /type`):** Always close nested containers with explicit typed closers (`::: /callout`, `::: /tabs`, `::: /tab`, `::: /card`, `::: /grids`, `::: /steps`, `::: /accordion-group`, `::: /accordion`, `::: /diff`, `::: /mermaid`, `::: /playground`, `::: /tip`) to prevent nesting ambiguity.
+2. **Self-Closing Leaf / Inline Directives (`/:::`):** Single-line or inline containers such as `::: icon`, `::: blogs`, `::: openapi`, `::: playground src="..."`, and `::: color` terminate cleanly with `/:::`:
+   ```markdown
+   ::: icon zap color:warning /::: **Fast incremental builds**
+   ::: blogs view:"grid" limit:6 /:::
+   ```
+3. **Universal Key-Value Attributes:** Headers accept `key:value` or `key:"quoted value"` arguments alongside positional titles:
    ```markdown
    ::: callout warning title:"Database Migration Required" icon:alert-triangle
    Run the migration script before restarting the worker pool.
    ::: /callout
    ```
-3. **Trailing Comments (`# comment`)**: Any container opening or closing fence can end with `# comment` (requires a space before `#`), which is stripped at compile time:
-   ```markdown
-   ::: grids 3 # Feature comparison grid
-   ...
-   ::: /grids # End feature grid
-   ```
+4. **Trailing Comments (`# comment`):** Any opening or closing fence may end with `# comment` (with a leading space), stripped at compile time.
 
 ---
 
@@ -84,30 +94,34 @@ Use `docmd dev` for live reload while editing documentation.
 ::: /callout
 
 ::: callout danger title:"Breaking Change" icon:shield-alert
-Tokens issued before v0.10.0 must be rotated.
+Update legacy `docmd.workspace.js` files into root `docmd.config.json`.
 ::: /callout
 ```
 
-### Cards & Grids (`::: card`, `::: grids`)
+### Cards, Tiles & Grids (`::: card`, `::: tile`, `::: grids`)
 
-Single or adjacent `::: card` blocks automatically wrap in a responsive card grid. Supports `title`, `url`, `icon`, and trailing comments:
+Adjacent `::: card` blocks wrap automatically in a responsive grid:
 
 ```markdown
 ::: card "Quick Start" icon:zap url:"/getting-started/"
 Get up and running in under 2 minutes.
 ::: /card
-
-::: card title:"API Reference" icon:code url:"/api/"
-Complete programmatic and REST API documentation.
-::: /card
 ```
 
-For multi-column layout of arbitrary Markdown content, use `::: grids [cols]`:
+Use `::: tile` (alias `::: preview-tile`) for visual showcase tiles (such as template or palette previews, feature showcases, or interactive cards):
+
+```markdown
+::: tile title:"Summer Template" url:"/templates/summer/" tag:"NEW"
+Warm editorial documentation theme with terracotta, lagoon, and marigold palettes.
+::: /tile
+```
+
+Use `::: grids [cols]` with `::: column` for arbitrary multi-column Markdown layouts:
 
 ```markdown
 ::: grids 2
 ::: column
-Left column content with lists, code blocks, or callouts.
+Left column content.
 ::: /column
 ::: column
 Right column content.
@@ -117,154 +131,191 @@ Right column content.
 
 ### Tabs (`::: tabs`)
 
-Tabs can be declared using either the shorthand `== Tab Name [icon]` marker or explicit `::: tab "Tab Name" icon:...` sub-containers:
+Supports shorthand `== Tab Name [icon]` or explicit `::: tab "Title" icon:...` sub-containers (recommended when nesting code fences or containers):
 
 ```markdown
 ::: tabs
-== npm icon:package
+::: tab "npm" icon:package
 ```bash
-npm install -g @docmd/core
-```
-
-== pnpm icon:zap
-```bash
-pnpm add -g @docmd/core
-```
-
-== yarn
-```bash
-yarn global add @docmd/core
-```
-::: /tabs
-```
-
-Explicit sub-container form (recommended when nesting blocks inside tabs):
-
-```markdown
-::: tabs
-::: tab "JavaScript" icon:file-code
-```js
-import { build } from '@docmd/core';
+npm install -D @docmd/core
 ```
 ::: /tab
 
-::: tab "Python" icon:terminal
-```python
-print("Hello from docmd")
+::: tab "pnpm" icon:zap
+```bash
+pnpm add -D @docmd/core
 ```
 ::: /tab
 ::: /tabs
 ```
 
-### Steps (`::: steps`)
+### Code Groups (`::: code-group`)
 
-Renders a numbered vertical stepper. Supports standard numbered lists (`1.`) or explicit `::: step` sub-containers:
+Group multiple fenced code blocks into a sleek tabbed code switcher without writing `::: tab` wrappers. Tab labels are inferred from `[label]`, `title="..."`, or the language name:
+
+````markdown
+::: code-group
+```ts [docmd.config.ts]
+import { defineConfig } from '@docmd/core';
+export default defineConfig({ title: 'Acme Docs' });
+```
+```json [docmd.config.json]
+{
+  "title": "Acme Docs"
+}
+```
+::: /code-group
+````
+
+### Diff Viewer (`::: diff`)
+
+Render syntax-highlighted before/after code diffs from two inline fenced code blocks (or file paths, with built-in protection against sensitive files such as `.env` or private keys):
+
+````markdown
+::: diff title:"Upgrade Config to v0.11"
+```json [Before]
+{ "siteTitle": "Acme", "theme": { "template": "summer" } }
+```
+```json [After]
+{ "title": "Acme", "template": "summer", "theme": { "palette": "terracotta" } }
+```
+::: /diff
+````
+
+### File Tree (`::: filetree`)
+
+Render clean repository directory trees with inline `#` comments, bold `**highlighted**` files, and `...` ellipses:
 
 ```markdown
-::: steps
-::: step "Install the CLI"
-```bash
-npm install -g @docmd/core
-```
-::: /step
-
-::: step "Initialise your project"
-```bash
-docmd init
-```
-::: /step
-
-::: step "Start the dev server"
-```bash
-docmd dev
-```
-::: /step
-::: /steps
+::: filetree title:"Project Structure"
+- **docmd.config.json** # Unified site or workspace config
+- docs/
+  - index.md # Landing page
+  - guides/
+    - quick-start.md
+- public/ # Copied verbatim to site root
+  - robots.txt
+- ...
+::: /filetree
 ```
 
-### Collapsible / Details (`::: collapsible`, `::: details`)
+### API Parameters & Fields (`::: param`, `::: field`, `::: response-field`)
 
-Aliases: `collapsible`, `details`, `accordion`. Add `open` to expand by default:
+Document API request parameters, config fields, and response properties with typed badges, defaults, and required/deprecated states:
 
 ```markdown
-::: collapsible open "Click to view advanced options"
-Hidden content revealed by default because `open` is set.
-::: /collapsible
+::: param name:"projectId" type:"string" required:true
+Your unique docmd Cloud project identifier.
+::: /param
 
-::: details title:"Raw JSON Payload"
-```json
-{ "status": "ok" }
+::: field name:"thinking" type:"boolean | string" default:"false"
+Controls reasoning effort (`"none"`, `"minimal"`, `"low"`, `"medium"`, `"high"`).
+::: /field
+
+::: response-field name:"status" type:"string"
+Returns `"ok"` when the server is ready to accept traffic.
+::: /response-field
 ```
-::: /details
-```
 
-### Hero Section (`::: hero`)
+### Accordions & Accordion Groups (`::: accordion`, `::: accordion-group`)
 
-Used on landing pages (`layout: full`). Pair with `::: button`:
+Aliases: `accordion`, `collapsible`, `details`. Group stacked items inside `::: accordion-group` (add `exclusive` so only one panel stays open at a time):
 
 ```markdown
-::: hero
-# Next-Gen Documentation
-Fast, offline-first, AI-ready documentation engine.
-::: button "Get Started" /getting-started/ color:#2563eb
-::: button "GitHub" https://github.com/docmd-io/docmd
-::: /hero
+::: accordion-group exclusive
+::: accordion open "How does incremental caching work?"
+Parsed pages are cached in `.docmd/cache/build` and invalidated automatically on change.
+::: /accordion
+
+::: accordion "How do I force a clean rebuild?"
+Run `npx @docmd/core build --no-cache`.
+::: /accordion
+::: /accordion-group
 ```
 
-### Button (`::: button`)
+### Colour Swatches (`::: colors`, `::: color`)
 
-Single-line directive (does not require a closing `:::`):
+Showcase design tokens and brand palettes using a swatch grid (`::: colors` / `::: swatches`) or individual `::: color` directives:
 
 ```markdown
-::: button "Read the Guide" /guide/
-::: button "External Link" external:https://example.com color:#10b981
+::: colors
+::: color "#2563eb" name:"Primary Blue" /:::
+::: color "#10b981" name:"Emerald Accent" /:::
+::: color "#0f172a" name:"Slate Surface" /:::
+::: /colors
 ```
 
-### Changelog (`::: changelog`)
+### Blog Listings (`::: blogs`)
 
-Timeline layout for release notes. Entries use either `== v1.0.0 - 2026-11-14` shorthand or explicit `::: log` sub-containers:
+Embed a dynamic listing of `layout: article` posts on any page using a self-closing directive:
 
 ```markdown
-::: changelog
-::: log version:"v0.10.0" date:"2026-11-14"
-Added `::: playground`, native MDX, `docmd serve`, `docmd doctor`, and `public/` static copying.
-::: /log
-
-::: log version:"v0.9.9" date:"2026-09-20"
-Introduced the Variables & Personalisation Engine (`{{ var }}`).
-::: /log
-::: /changelog
+::: blogs view:"grid" limit:6 /:::
+::: blogs view:"list" tag:"release" limit:10 /:::
 ```
+
+### Steps, Hero, Buttons, Tags, Embeds & Changelog
+
+- **Steps (`::: steps` / `::: step`):** Numbered vertical stepper supporting `::: step "Title"` sub-containers or standard numbered lists.
+- **Hero (`::: hero`):** Full-width landing hero paired with `::: button "Label" /path/ color:#2563eb`.
+- **Inline Tags (`::: tag`):** Compact status pills (for example `::: tag "v0.11" color:info /:::`).
+- **Embeds (`::: embed`):** Embed external media or local snippets safely (governed by `security.allowedIframeHosts`).
+- **Changelog (`::: changelog` / `::: log`):** Timeline entries (`::: log version:"v0.11.1" date:"2026-12-27"` ... `::: /log`).
 
 ---
 
-## 4. Interactive Playgrounds (`::: playground`)
+## 4. Inline Icons (`::: icon` & `icon:` Attribute)
 
-Powered by the built-in `@docmd/plugin-playground` plugin (`v0.10.0`). Executes JavaScript in an isolated Web Worker or renders full HTML/CSS/JS inside a sandboxed iframe. Pages without playgrounds incur **0 KB** of extra client-side JavaScript.
+Use **Lucide** icons everywhere by name, or **200,000+ Iconify icons** (`iconify:<set>:<name>`) when `@docmd/plugin-iconify` is enabled:
 
-### 1. Code Fence Shorthand
+```markdown
+<!-- Self-closing inline icon directive -->
+::: icon zap color:warning /::: **Zero-config fast builds**
+::: icon iconify:solar:sparkles-bold-duotone size:18px /::: **AI-ready documentation**
 
-Add `playground` (and optional attributes) to any `js`, `javascript`, or `html` code fence:
+<!-- Container header icon attribute -->
+::: card "GitHub Actions" icon:iconify:simple-icons:githubactions url:"/deployment/"
+Automated CI/CD deployment workflows.
+::: /card
+```
+
+All Iconify icons resolve at build time into inline `<svg>` nodes with zero runtime CDN requests.
+
+---
+
+## 5. OpenAPI Blocks (`::: openapi` & ```` ```openapi ````)
+
+Render full OpenAPI 3.0 / 3.1 specifications or filter down to a single endpoint, complete with the interactive **Mock / Live API Console**:
+
+```markdown
+<!-- Full spec file -->
+::: openapi ./specs/payments-v2.yaml /:::
+
+<!-- Single endpoint filter -->
+::: openapi ./specs/payments-v2.yaml POST /v1/charges /:::
+```
+
+Standard ```` ```openapi ```` code fences also remain supported for inline YAML/JSON specs or file paths.
+
+---
+
+## 6. Interactive Playgrounds (`::: playground`)
+
+Powered by the built-in `@docmd/plugin-playground` plugin (0 KB client JS on pages without playgrounds). Executes JavaScript in an isolated Web Worker or renders HTML/CSS/JS inside a sandboxed iframe:
 
 ````markdown
 ```js playground title="Array Pipeline"
 const scores = [82, 95, 68, 91, 100];
-const top = scores.filter(s => s >= 90);
-console.log('Top scores:', top);
+console.log('Top scores:', scores.filter(s => s >= 90));
 ```
 ````
 
-### 2. Multi-Block HTML + CSS + JS Container
-
-Wrap multiple code fences inside `::: playground` to combine HTML, CSS, and JavaScript in a live preview:
+Multi-block HTML + CSS + JS container or external file reference:
 
 ````markdown
 ::: playground title:"Interactive Counter" layout:"split" view:"live" tab:"preview"
 ```html
 <button id="btn">Clicked 0 times</button>
-```
-```css
-button { padding: 8px 16px; border-radius: 6px; cursor: pointer; }
 ```
 ```js
 let count = 0;
@@ -272,40 +323,31 @@ const btn = document.getElementById('btn');
 btn.addEventListener('click', () => {
   count++;
   btn.textContent = `Clicked ${count} times`;
-  console.log('Count is now', count);
 });
 ```
 ::: /playground
+
+::: playground src="./examples/fetch-users.js" title:"Fetch Users Example" /:::
 ````
 
-### 3. External File Reference (`src` / `file`)
-
-Load code directly from a file relative to the current Markdown document or the project root using a self-closing `/:::` tag:
-
-```markdown
-::: playground src="./examples/fetch-users.js" title:"Fetch Users Example" /:::
-```
-
-### Playground Attributes
-
 | Attribute | Values | Default | Description |
-|-----------|--------|---------|-------------|
-| `title` | `"..."` | Language badge | Header bar title |
-| `src` / `file` | `"./path.js"` | — | Load code from disk at build time |
-| `icon` | `<lucide-name>` | — | Header icon |
-| `lang` | `js` \| `html` \| `css` | Auto-detected | Override syntax language |
-| `live` | flag / `true` | `false` (JS), `true` (HTML) | Auto-run on page load |
-| `view` | `"code"` \| `"live"` | `"code"` (JS), `"live"` (HTML) | Initial active mode |
-| `tab` | `"preview"` \| `"console"` | `"preview"` (HTML), `"console"` (JS) | Initial output tab |
-| `layout` | `"stacked"` \| `"split"` | `"stacked"` | Editor/output arrangement |
-| `nocode` | flag / `true` | `false` | Hide code editor and show output only |
-| `readonly` | flag / `true` | `false` | Disable live editing in the browser |
+| :--- | :--- | :--- | :--- |
+| `title` | `"..."` | Language badge | Header bar title. |
+| `src` / `file` | `"./path.js"` | - | Load code from disk at build time. |
+| `icon` | `<icon-name>` | - | Header icon. |
+| `lang` | `js` \| `html` \| `css` | Auto-detected | Override syntax language. |
+| `live` | flag / `true` | `false` (JS), `true` (HTML) | Auto-run on page load. |
+| `view` | `"code"` \| `"live"` | `"code"` (JS), `"live"` (HTML) | Initial active mode. |
+| `tab` | `"preview"` \| `"console"` | `"preview"` (HTML), `"console"` (JS) | Initial output tab. |
+| `layout` | `"stacked"` \| `"split"` | `"stacked"` | Editor and output arrangement. |
+| `nocode` | flag / `true` | `false` | Hide editor and show output only. |
+| `readonly` | flag / `true` | `false` | Disable live editing in the browser. |
 
 ---
 
-## 5. Mermaid Diagrams (`::: mermaid` & ```` ```mermaid ````)
+## 7. Mermaid Diagrams (`::: mermaid` & ```` ```mermaid ````)
 
-In addition to standard ```` ```mermaid ```` code fences, `docmd 0.10.0` provides a `::: mermaid` container for per-diagram titles, icons, alignment, zoom controls, and theme overrides:
+Bundled offline via `@docmd/plugin-mermaid` with zero external CDN requests:
 
 ```markdown
 ::: mermaid title:"Request Lifecycle" icon:git-branch align:center zoom:true theme:neutral
@@ -316,120 +358,47 @@ graph LR
 ::: /mermaid
 ```
 
-| Attribute | Values | Description |
-|-----------|--------|-------------|
-| `title` | `"..."` | Optional figure header / caption |
-| `icon` | `<lucide-name>` | Icon next to the diagram title |
-| `align` | `left` \| `center` \| `right` | Horizontal alignment (`center` default) |
-| `zoom` | `true` \| `false` | Enable interactive pan/zoom modal on click |
-| `theme` | `default` \| `dark` \| `forest` \| `neutral` \| `base` | Per-diagram Mermaid theme override |
+Attributes: `title`, `icon`, `align` (`left` | `center` | `right`), `zoom` (`true` | `false`), and `theme` (`default` | `dark` | `forest` | `neutral` | `base`).
 
 ---
 
-## 6. Hover Tooltips (`::: tip` / `::: tooltip`)
+## 8. Hover Tooltips (`::: tip` / `::: tooltip`)
 
 Render accessible inline or block hover tooltips with optional links:
 
 ```markdown
 <!-- Inline tooltip -->
-The build emits an ::: tip "Open Knowledge Framework — structured machine-readable knowledge bundle" term:"OKF" url:"/plugins/okf/" ::: /tip directory alongside your static HTML.
+The build emits an ::: tip "Open Knowledge Framework: structured machine-readable bundle" term:"OKF" url:"/plugins/okf/" /::: directory alongside static HTML.
 
 <!-- Block tooltip wrapper -->
-::: tooltip "Requires Node.js >= 20 and @docmd/core 0.10.0" title:"Compatibility Note"
+::: tooltip "Requires Node.js >= 20 and @docmd/core 0.11.1" title:"Compatibility Note"
 Hover over this block to see version constraints.
 ::: /tooltip
 ```
 
 ---
 
-## 7. Icons (Lucide & Iconify)
+## 9. MDX Components (`.mdx` & `.md`)
 
-- **Built-in Lucide Icons**: Available everywhere via `icon:<name>` (e.g. `icon:rocket`, `icon:book-open`, `icon:check-circle`).
-- **Iconify Icons (`@docmd/plugin-iconify`)**: When the optional Iconify plugin is enabled (`npx @docmd/core add iconify`), reference over 200,000 icons from Material Design, Phosphor, Simple Icons, Tabler, Carbon, and more using `icon:iconify:<set>:<name>` or `icon:iconify-<set>:<name>`:
-  ```markdown
-  ::: card "GitHub Actions" icon:iconify:simple-icons:githubactions url:"/deployment/"
-  Automated CI/CD workflows.
-  ::: /card
-  ```
-  All Iconify icons are resolved at build time and inlined as pure `<svg>` nodes (zero runtime CDN requests).
-
----
-
-## 8. MDX Components (`.mdx` & `.md`)
-
-Powered by `@docmd/plugin-mdx` (`@docmd/lite-mdx`), JSX components work out-of-the-box in both `.mdx` and `.md` files with zero React runtime payload shipped to the browser:
-
-```mdx
-<Callout type="tip" title="Zero-Config MDX">
-  Use JSX components directly alongside standard Markdown and `{{ site.title }}` variables.
-</Callout>
-
-<Cards cols={2}>
-  <Card title="CLI Reference" icon="terminal" href="/cli/">
-    Explore all `docmd` commands and flags.
-  </Card>
-  <Card title="Variables" icon="sliders" href="/variables/">
-    Static and reactive personalisation tokens.
-  </Card>
-</Cards>
-
-<Tabs>
-  <Tab label="npm">
-    ```bash
-    npm install @docmd/core
-    ```
-  </Tab>
-  <Tab label="pnpm">
-    ```bash
-    pnpm add @docmd/core
-    ```
-  </Tab>
-</Tabs>
-
-<Steps>
-  1. Write `.mdx` or `.md` content.
-  2. Run `docmd build`.
-</Steps>
-```
+Powered by `@docmd/plugin-mdx` (`@docmd/lite-mdx`), JSX components compile at build time in both `.mdx` and `.md` files with zero React runtime shipped to the browser:
 
 | Built-in MDX Component | Props | Equivalent Container |
-|------------------------|-------|----------------------|
+| :--- | :--- | :--- |
 | `<Callout>` | `type="info\|tip\|warning\|danger\|note\|success"`, `title` | `::: callout` |
 | `<Cards>` | `cols={2\|3\|4}` | `::: grids` |
 | `<Card>` | `title`, `icon`, `href` / `url` | `::: card` |
-| `<Tabs>` | — | `::: tabs` |
+| `<Tabs>` | - | `::: tabs` |
 | `<Tab>` / `<Tabs.Tab>` | `label` / `title`, `icon` | `::: tab` / `==` |
-| `<Steps>` | — | `::: steps` |
+| `<Steps>` | - | `::: steps` |
 
 ---
 
-## 9. Images, Code Highlighting & Tables
-
-### Image Attributes
+## 10. Images, Code Highlighting & Smart Copy
 
 ```markdown
-![Architecture Diagram](./assets/arch.png){.border .shadow width="600px" align="center" caption="System Architecture"}
+![Architecture Diagram](../assets/arch.png){.border .shadow width="600px" align="center" caption="System Architecture"}
 ```
 
-| Class / Attribute | Effect |
-|-------------------|--------|
-| `.border` | Adds subtle border |
-| `.shadow` | Adds drop shadow |
-| `.rounded` | Rounds corners |
-| `align="center"` / `.center` | Centres the image |
-| `width="400px"` | Constrains display width |
-| `caption="..."` | Renders a `<figcaption>` below the image |
-
-### Code Blocks & Line Numbers
-
-Standard fenced code blocks include a copy button automatically and are highlighted at build time via `@docmd/lite-hl`. Enable global line numbers in `docmd.config.js`:
-
-```javascript
-export default defineConfig({
-  content: { codeHighlight: true, lineNumbers: true },
-});
-```
-
-### Smart Copy-Code Variable Hydration
-
-When a code block contains reactive `{{ user.* }}` variables (see [Variables & Personalisation](./variables.md)), clicking the **Copy** button copies the **live hydrated value** currently displayed in the reader's browser rather than the raw template token.
+- Relative asset links such as `../assets/arch.png` are resolved safely by `@docmd/parser` across subpath, workspace, and offline builds.
+- Standard fenced code blocks are highlighted at build time via `@docmd/lite-hl` and include a copy button.
+- **Smart Copy-Code Variable Hydration:** Clicking **Copy** on a code block containing reactive `{{ user.* }}` tokens copies the reader's live hydrated value rather than the raw template syntax.

@@ -277,7 +277,11 @@ if (command === 'init') {
 } else if (command === 'build') {
   const { buildSite } = await import('../commands/build.js');
   buildSite(opts.config, { isDev: false, offline: opts.offline, verbose: opts.verbose, strict: opts.strict, noCache: opts.noCache || opts.force })
-    .then(() => {
+    .then(async () => {
+      if (!values.json) {
+        const { printSkillsTip } = await import('@docmd/skills');
+        printSkillsTip(process.cwd());
+      }
       process.exit(0);
     })
     .catch((e) => {

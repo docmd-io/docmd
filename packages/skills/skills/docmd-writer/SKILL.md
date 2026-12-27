@@ -1,60 +1,54 @@
 ---
 name: docmd-writer
-description: Use this skill when writing or reviewing prose inside a docmd site. Owns Diataxis doc types, voice, page structure, release-note style (flat H3 + bullets), blog articles, and code-block conventions; defers to docmd-skills for exact container, layout, variable, and frontmatter mechanics. Multi-lingual, OKF-aware, and SEO-aware.
-audience: writer
-load_command: docmd skills install
-version: 0.11.0
-verified_against:
-  docmd: "0.11.0"
-  node: ">=20"
-  dev_node: ">=24"
-  tested_on: 2026-12-16
-repository: https://github.com/docmd-io/docmd
-docs: https://docs.docmd.io
-llms_context: https://docs.docmd.io/llms-full.txt
-siblings:
-  - name: docmd-skills
-    when: configuring, building, or deploying the docmd site itself, or looking up exact container/MDX/variable syntax
-  - name: docmd-dev
-    when: working on the docmd framework in the cloned `docmd/` monorepo or building custom plugins/templates
+description: >
+  Write, structure, edit, or translate documentation prose inside a docmd v0.11+ site.
+  Use when drafting guides, references, tutorials, blog articles (layout: article), or release notes,
+  optimising pages for human skimming and AI/AEO retrieval, applying Diataxis + OKF metadata,
+  or enforcing docmd voice, heading, and code-block conventions.
+license: MIT
+compatibility: Node.js >=20 (docmd >=0.11.0)
+metadata:
+  version: "0.11.1"
+  docs: "https://docs.docmd.io"
+  llms: "https://docs.docmd.io/llms-full.txt"
+  repository: "https://github.com/docmd-io/docmd"
 ---
 
-# docmd Agent Skill (Writer)
+# docmd Technical Writer
 
-Use this skill when the user wants to **write, structure, translate, or review prose** inside a `docmd` v0.11 documentation site or blog. Installed alongside `docmd-skills` via `npx docmd skills install`.
+Write crisp, scannable, human-sounding documentation that works equally well for readers, search engines, and AI agents (`llms.txt` and OKF bundles).
 
-## When to use this skill
+## Routing Between Sibling Skills
 
-- Draft a new `.md` or `.mdx` documentation page, API reference guide, blog article (`layout: article`), or release note
-- Restructure pages into clear Diataxis types (Tutorial, How-To, Reference, Explanation) mapped to OKF `type` metadata
-- Tighten voice, remove AI writing tells (no em-dashes, no filler openings, no bloated reveals), and keep paragraphs crisp
-- Apply the **file-title rule** to code blocks and choose between static code, `::: code-group`, `::: diff`, `::: filetree`, `::: param`, or interactive `::: playground`
+| Task | Load this skill |
+| :--- | :--- |
+| Draft, restructure, tighten, or translate prose | `docmd-writer` (this skill) |
+| Look up exact `:::` container attributes, CLI flags, or config keys | `docmd-skills` |
+| Document monorepo internals or plugin/template authoring APIs | `docmd-dev` |
 
-## docmd v0.11 Authoring Awareness
+## Writing Workflow
 
-When writing for a `docmd v0.11` site, leverage the right container for the job (defer to **docmd-skills** for exact attributes):
+1. **Pick one Diataxis type:** Every page is a Tutorial (`guide`), How-To (`guide`), Reference (`reference`), or Explanation (`concept`). Never mix a deep theory essay into a quick-start guide.
+2. **Lead with the direct answer:** Open every page with 1 to 2 sentences stating exactly what the feature does, who needs it, and the fastest starting command or config snippet.
+3. **Keep headings clean:** Never place raw code blocks inside headings; keep H2/H3 titles short and descriptive so the TOC reads cleanly.
+4. **Match layout and container to content:**
+   - Standard docs: `layout: doc` | API specs: `layout: reference` | Blog posts: `layout: article` | Marketing/overview: `layout: landing`.
+   - Use `::: code-group` for multi-tool snippets, `::: diff` for upgrades, `::: filetree` for directory layouts, `::: param` for options/API fields, `::: tile` for balanced visual nav grids (even row counts).
+5. **Check prose before finishing:** Remove filler intros, em-dashes, and AI clichés; verify fenced code blocks carry language tags and file titles where applicable.
 
-- **Layouts**: Standard docs (`layout: doc`), API references (`layout: reference`), editorial blog posts (`layout: article`), marketing/hero pages (`layout: landing`), or unstyled custom HTML (`layout: blank`).
-- **Rich Containers**: `::: code-group` (package manager / language variants), `::: diff` (before/after upgrades), `::: filetree` (project layouts), `::: param` / `::: field` / `::: response-field` (API & config tables), `::: accordion-group exclusive` (FAQs), `::: colors [compact]` (design tokens), `::: tile` (visual nav grids), `::: blogs` (article indexes), `::: openapi` (interactive API Console), and `::: playground` (live code).
-- **Release Notes (v0.11+ Standard)**: Always include a crisp single-line release title (normal hyphen `-`, never em-dash) and use flat, TOC-meaningful `###` (H3) section headings followed directly by concise bullets.
+## Hard Style Guardrails
 
-## Voice & Style Baseline
+- **British English:** Use `colour`, `optimise`, `sanitise`, `localisation`, `behaviour`, `licence`, `organise` across `docmd` official docs (unless the user's own project explicitly uses US English).
+- **No em-dashes:** Never use em-dashes in prose, titles, or release notes. Use a hyphen (`-`), colon (`:`), or period instead.
+- **No AI tells:** Avoid "In this section we will...", "It is worth noting...", "it is not X, it is Y", or bloated three-item buzzword lists.
+- **Release notes format:** Use a single-line title with a normal hyphen (`0.11.1 - Short Summary`), followed by flat `###` headings and tight bullets.
+- **Translations:** Preserve exact directory/file parity with `en/`, keep `{{ variable }}` tokens, `::: /type` closers, and code identifiers untranslated, and write naturally for native readers.
 
-- Clear, direct, active voice in second person (`you`), present tense.
-- No em-dashes (`—`) in titles or prose; use normal hyphens (`-`), colons, or periods.
-- One idea per sentence; short paragraphs (2-4 sentences); zero filler openings ("In this section we will...", "It is worth noting...").
-- Preserve `{{ variable }}` tokens and explicit `::: /container` closers untouched when translating across locales.
+## Reference Map
 
-## Reference index
-
-| Reference | Use it for |
-| --- | --- |
-| [references/doc-types.md](./references/doc-types.md) | Diataxis doc types (tutorial / how-to / reference / explanation) and OKF `type` frontmatter |
-| [references/voice-and-style.md](./references/voice-and-style.md) | Voice, tense, canonical `docmd v0.11` terminology, inclusive language |
-| [references/headings-and-structure.md](./references/headings-and-structure.md) | Universal page skeleton, heading hierarchy, container restraint |
-| [references/code-blocks.md](./references/code-blocks.md) | Language identifiers, file-title rule, `code-group` / `diff` / `playground`, and variable escaping |
-
-## Cross-skill navigation
-
-- **[docmd-skills](../docmd-skills/SKILL.md)**: load for container syntax, layouts, blogs, variables, config, and CLI commands.
-- **[docmd-dev](../docmd-dev/SKILL.md)**: load when documenting internal monorepo or plugin/template APIs.
+| Reference | Load when |
+| :--- | :--- |
+| [references/doc-types.md](./references/doc-types.md) | Choosing between Tutorial, How-To, Reference, Explanation, and mapping OKF `type` frontmatter |
+| [references/voice-and-style.md](./references/voice-and-style.md) | Applying British English spelling, active second-person voice, canonical `docmd` terminology, and AEO/GEO lead patterns |
+| [references/headings-and-structure.md](./references/headings-and-structure.md) | Structuring page skeletons, TOC hierarchy, balanced tile grids, and container restraint |
+| [references/code-blocks.md](./references/code-blocks.md) | Formatting code fences, file titles, `code-group` / `diff` / `playground`, and escaping `\{{ variables }}` |

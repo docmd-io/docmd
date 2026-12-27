@@ -1,101 +1,116 @@
 ---
 title: Deployment & Hosting
-description: Guide to deploying docmd 0.10.0 sites using docmd serve, the public/ static root asset pipeline, Docker, GitHub Actions, nginx, Caddy, Vercel, and Netlify.
+description: Guide to deploying docmd 0.11.1 sites using docmd deploy (Cloudflare, Vercel, Netlify, Docker, GitHub Pages, nginx, Caddy), docmd serve, the public/ static root asset pipeline, and redirects.
 verified_against:
-  docmd: "0.10.0"
-  tested_on: 2026-11-14
+  docmd: "0.11.1"
+  tested_on: "2026-12-27"
 ---
 
 # Deployment & Hosting
 
-## 1. Public Static Root Assets Pipeline (`public/` & `config.static`)
+## 1. Automated Deployment Manifests (`docmd deploy`)
 
-Introduced in `v0.10.0`, `docmd` automatically copies every file inside your project's top-level **`public/`** directory verbatim to the root of your output directory (`site/`).
+Generate production-ready hosting manifests in one command (add `--force` to overwrite existing files):
 
-Use `public/` for root-level verification, routing, and crawler files that must live at `/<filename>` rather than `/assets/<filename>`:
+```bash
+npx @docmd/core deploy --cloudflare     # wrangler.jsonc, _headers, _redirects
+npx @docmd/core deploy --vercel         # vercel.json
+npx @docmd/core deploy --netlify        # netlify.toml
+npx @docmd/core deploy --github-pages   # .github/workflows/deploy.yml
+npx @docmd/core deploy --docker         # Dockerfile, .dockerignore
+npx @docmd/core deploy --nginx          # nginx.conf
+npx @docmd/core deploy --caddy          # Caddyfile
+```
+
+`docmd deploy` generates configuration files locally without pushing to cloud providers, so you can review and commit them cleanly.
+
+---
+
+## 2. Public Static Root Assets (`public/` & `config.static`) & Redirects
+
+`docmd` automatically copies every file inside your project's top-level **`public/`** directory verbatim to the root of your output directory (`site/`). Use `public/` for root-level crawler, routing, and verification files that must live at `/<filename>` rather than `/assets/<filename>`:
 
 ```text
 my-docs/
 ├── public/
-│   ├── robots.txt                 → site/robots.txt
-│   ├── CNAME                      → site/CNAME
-│   ├── favicon.ico                → site/favicon.ico
-│   ├── _redirects                 → site/_redirects
+│   ├── robots.txt                 -> site/robots.txt
+│   ├── CNAME                      -> site/CNAME
+│   ├── favicon.ico                -> site/favicon.ico
+│   ├── _redirects                 -> site/_redirects
 │   └── .well-known/
-│       └── security.txt           → site/.well-known/security.txt
-├── assets/                        → site/assets/
+│       └── security.txt           -> site/.well-known/security.txt
+├── assets/                        -> site/assets/
 ├── docs/
-└── docmd.config.js
+└── docmd.config.json
 ```
 
-- **Custom Directory**: Override the directory name via `static: 'static-root'` in `docmd.config.js`, or disable root copying with `static: false`.
-- **Conflict Precedence**: `public/` files are copied before page compilation; if a generated page or `robots.txt` from `@docmd/plugin-seo` targets the same path, explicit files in `public/` take precedence when `seo` does not overwrite them (or configure `plugins.seo` accordingly).
+- **Custom Directory:** Override via `"static": "static-root"` (or an array of directories) in `docmd.config.json`, or disable with `"static": false`.
+- **Static Page Redirects:** Map legacy routes in `docmd.config.json` under `"redirects": { "/old-path": "/new-path/" }` to emit static meta-refresh HTML redirect pages that work on every static host.
 
 ---
 
-## 2. Production HTTP Server (`docmd serve`)
+## 3. Production HTTP Server (`docmd serve`)
 
-`docmd 0.10.0` includes a hardened zero-config production HTTP server (`docmd serve`) designed for Docker containers, Kubernetes pods, and private internal documentation servers.
+`docmd serve` provides a hardened zero-config production HTTP server suited to Docker containers, Kubernetes pods, and private internal documentation servers:
 
 ```bash
-# Build and serve in two steps
-docmd build
-docmd serve --host 0.0.0.0 --port 4173
-
-# Or build + serve in one command
-docmd serve --build --host 0.0.0.0 --port 4173
+npx @docmd/core serve
+npx @docmd/core serve --host 0.0.0.0 --port 4173
 ```
 
 ### `docmd dev` vs `docmd serve`
 
 | Capability | `docmd dev` | `docmd serve` |
-|------------|-------------|---------------|
-| File watchers (`chokidar`) & WebSocket HMR | Enabled | **Disabled** (zero watcher overhead) |
+| :--- | :--- | :--- |
+| File watchers & WebSocket HMR | Enabled | **Disabled** (zero watcher overhead) |
 | Gzip / Deflate compression | Disabled | **Enabled** |
 | Security headers (`CSP`, `HSTS`, `X-Frame-Options`, `X-Content-Type-Options`) | Relaxed for HMR | **Hardened** |
-| Health check probe | — | **`GET /healthz`** (`200 OK` JSON) |
+| Health check probe | - | **`GET /healthz`** (`503` while building, `200 OK` JSON once ready) |
 | Plugin server actions (`/__docmd/action`) | Always enabled (`ctx.mode === 'dev'`) | **Opt-in** via `serve.actions.enabled: true` (`ctx.mode === 'serve'`) |
-| MCP over HTTP (`POST /mcp`) | — | **Opt-in** via `serve.mcp.enabled: true` |
+| MCP over HTTP (`POST /mcp`) | - | **Opt-in** via `serve.mcp.enabled: true` |
 
 ### Host & Port Resolution Precedence
 
 1. CLI flags (`--host`, `--port` / `-p`)
-2. `docmd.config.js` (`serve.host`, `serve.port`)
-3. Environment variables (`HOST`, `PORT`)
-4. Defaults (`127.0.0.1:4173` for `serve`, `127.0.0.1:3000` for `dev`)
+2. Environment variables (`DOCMD_HOST`, `PORT`)
+3. `docmd.config.json` (`serve.host`, `serve.port`)
+4. Defaults (`127.0.0.1:3000`)
+
+Unlike `dev`, `docmd serve` exits with code `1` if the requested port is already bound.
 
 ### Enabling Live Server Actions (`@docmd/plugin-threads`, etc.) in Production
 
-By default, `docmd serve` is strictly read-only. To allow live plugins such as `@docmd/plugin-threads` to persist changes in production behind an authenticating reverse proxy (e.g. Cloudflare Access, Pomerium, oauth2-proxy):
+By default, `docmd serve` is strictly read-only. To allow live plugins such as `@docmd/plugin-threads` to persist changes behind an authenticating reverse proxy (Cloudflare Access, Pomerium, oauth2-proxy):
 
-```javascript
-// docmd.config.js
-export default defineConfig({
-  serve: {
-    host: '0.0.0.0',
-    port: 4173,
-    actions: {
-      enabled: true,
-      origins: ['https://docs.internal.example.com'], // Strict Origin allow-list
-      identityHeader: 'x-forwarded-email',            // Header populated by your auth proxy
-    },
-  },
-});
+```jsonc "docmd.config.json"
+{
+  "serve": {
+    "host": "0.0.0.0",
+    "port": 4173,
+    "actions": {
+      "enabled": true,
+      "origins": ["https://docs.internal.example.com"], // Strict Origin allow-list
+      "identityHeader": "x-forwarded-email"             // Populated by trusted auth proxy
+    }
+  }
+}
 ```
 
-When `identityHeader` is configured, `docmd serve` rejects any write action missing that header with `401 Unauthenticated` and passes the verified user identity to plugins as `ctx.caller.identity`.
+When `identityHeader` is set, `docmd serve` rejects write actions missing that header with `401 Unauthenticated` and passes the verified identity to plugins as `ctx.caller.identity`.
 
 ### Enabling Stateless MCP over HTTP (`POST /mcp`)
 
-Expose your documentation to remote AI agents and Claude Code over HTTP:
+Expose your documentation tools and `docmd://skills/*` resources to remote AI assistants:
 
-```javascript
-// docmd.config.js
-export default defineConfig({
-  serve: {
-    mcp: { enabled: true },
-  },
-});
+```jsonc "docmd.config.json"
+{
+  "serve": {
+    "mcp": {
+      "enabled": true,
+      "origins": ["https://docs.internal.example.com"]
+    }
+  }
+}
 ```
 
 Connect from Claude Code:
@@ -106,23 +121,25 @@ claude mcp add --transport http my-docs https://docs.internal.example.com/mcp
 
 ---
 
-## 3. Docker & Kubernetes Deployment
+## 4. Docker & Kubernetes Deployment
+
+Run `npx @docmd/core deploy --docker` or use a multi-stage Dockerfile:
 
 ```dockerfile
-# Stage 1 — Build static site and indexes
+# Stage 1: Build static site and indexes
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npx docmd build
+RUN npx @docmd/core build --strict
 
-# Stage 2 — Production server
+# Stage 2: Production server
 FROM node:22-alpine
 WORKDIR /app
 COPY --from=builder /app/package*.json ./
 COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/docmd.config.js ./
+COPY --from=builder /app/docmd.config.json ./
 COPY --from=builder /app/site ./site
 COPY --from=builder /app/docs ./docs
 
@@ -130,14 +147,12 @@ EXPOSE 4173
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
   CMD wget -qO- http://127.0.0.1:4173/healthz || exit 1
 
-CMD ["npx", "docmd", "serve", "--host", "0.0.0.0", "--port", "4173"]
+CMD ["npx", "@docmd/core", "serve", "--host", "0.0.0.0", "--port", "4173"]
 ```
 
 ---
 
-## 4. GitHub Actions (`docmd-io/deploy`) & GitHub Pages
-
-### Option A — Official `docmd-io/deploy` Action
+## 5. GitHub Actions & GitHub Pages
 
 ```yaml
 name: Deploy Documentation
@@ -161,8 +176,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx docmd doctor
-      - run: npx docmd build
+      - run: npx @docmd/core doctor
+      - run: npx @docmd/core validate --strict
+      - run: npx @docmd/core build --strict
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./site
@@ -171,24 +187,24 @@ jobs:
 
 ### Subpath Hosting (`base`)
 
-When deploying to a GitHub Pages repository subpath (`https://<org>.github.io/<repo>/`), set `base` in `docmd.config.js`:
+When deploying to a repository subpath (`https://<org>.github.io/<repo>/`), set `url` and `base` in `docmd.config.json`:
 
-```javascript
-export default defineConfig({
-  siteUrl: 'https://org.github.io',
-  base: '/repo-name',
-});
+```json "docmd.config.json"
+{
+  "url": "https://org.github.io/repo-name",
+  "base": "/repo-name/"
+}
 ```
 
 ---
 
-## 5. Static Hosting Providers (Vercel, Netlify, Cloudflare Pages, nginx, Caddy)
+## 6. Static Hosting Providers (Cloudflare, Vercel, Netlify, nginx, Caddy)
 
-| Provider | Build Command | Output Directory | Node Version |
-|----------|---------------|------------------|--------------|
-| **Vercel** | `npx docmd build` | `site` | `20.x` or `22.x` |
-| **Netlify** | `npx docmd build` | `site` | `20` or `22` |
-| **Cloudflare Pages** | `npx docmd build` | `site` | `20` or `22` |
+| Provider | CLI Generator | Build Command | Output Directory | Node Version |
+| :--- | :--- | :--- | :--- | :--- |
+| **Cloudflare Pages / Workers** | `docmd deploy --cloudflare` | `npx @docmd/core build` | `site` | `20` or `22` |
+| **Vercel** | `docmd deploy --vercel` | `npx @docmd/core build` | `site` | `20.x` or `22.x` |
+| **Netlify** | `docmd deploy --netlify` | `npx @docmd/core build` | `site` | `20` or `22` |
 
 ### nginx Configuration
 

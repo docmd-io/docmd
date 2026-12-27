@@ -1,39 +1,36 @@
 ---
-description: Guide to building custom plugins for docmd. Covers the runtime PluginDescriptor, package.json#docmd manifest namespace, ESM exports, 14 capabilities (including server, doctor, and template), requiresLiveServer, conditional assets, production action host (docmd serve), and resolvedAssets.
-when_to_use: |
-  Read this file when you are:
-  - Writing a new docmd plugin from scratch or updating an official `@docmd/plugin-*` package
-  - Adding the required `package.json#docmd` manifest namespace and `exports["."].default` condition
-  - Picking the right capability for the hook you need (`server`, `doctor`, `actions`, `assets`, etc.)
-  - Implementing conditional asset loading (`AssetCondition`) so pages without your feature pay 0 KB overhead
-  - Implementing action/event handlers that work in both `docmd dev` and `docmd serve` (`ctx.mode`, `ctx.caller.identity`)
-audience: dev
+title: Plugin Development
+description: Guide to authoring custom docmd plugins with definePlugin, package.json#docmd manifest, ESM exports, 16 capabilities (including route-graph and workspace-post-build), declarative phase ordering, triggers, onDoctorCheck, and production serve actions.
 verified_against:
-  docmd: "0.10.0"
-  tested_on: 2026-11-14
+  docmd: "0.11.1"
+  tested_on: "2026-12-27"
 ---
 
 # Plugin Development
 
 Full docs:
-* Building Plugins — https://docs.docmd.io/development/building-plugins
-* Plugin Examples — https://docs.docmd.io/development/plugin-examples
-* Plugin Usage — https://docs.docmd.io/plugins/usage
+- Building Plugins: https://docs.docmd.io/development/building-plugins
+- Plugin Examples: https://docs.docmd.io/development/plugin-examples
+- Plugin Usage: https://docs.docmd.io/plugins/usage
 
-## 1. Plugin Descriptor (Runtime) {#plugin-structure}
+## 1. Plugin Descriptor & `definePlugin` {#plugin-structure}
 
-Every plugin must export a `plugin` descriptor — plugins without a valid descriptor are rejected at load time.
+Every plugin must export a `plugin` descriptor. Use `definePlugin` from `@docmd/api` for full TypeScript IntelliSense across descriptor metadata and hooks:
 
-```javascript
-export default {
+```typescript "src/index.ts"
+import { definePlugin } from '@docmd/api';
+
+export default definePlugin({
   plugin: {
-    name: 'my-plugin',                              // Unique identifier
-    version: '1.0.0',                               // Valid semver string
-    capabilities: ['head', 'build', 'post-build'],  // Strict allowlist of hook categories used
-    requiresLiveServer: false                       // Optional: true if client assets need dev/serve RPC
+    name: 'my-plugin',                                // Unique identifier
+    version: '1.0.0',                                 // Optional semver (defaults to package.json version)
+    capabilities: ['head', 'route-graph', 'post-build', 'doctor'],
+    phase: 'generate',                                // 'index' | 'generate' | 'publish' | 'finalize'
+    requiresLiveServer: false,                        // true if client assets need dev/serve RPC
+    triggers: { pageHtmlMatches: 'data-my-widget' },  // Optional default AssetCondition for getAssets()
   },
   // ... hooks
-};
+});
 ```
 
 Naming conventions:
@@ -42,12 +39,12 @@ Naming conventions:
 
 ## 2. The `package.json#docmd` Manifest Namespace & ESM Exports {#manifest-namespace}
 
-Every official plugin, template, and engine in the monorepo **must** declare a `docmd` block in its `package.json` (introduced in 0.8.9, single source of truth in 0.9.0+ replacing the legacy `plugins.json`). The build-time registry generator reads this block during `pnpm build` of `@docmd/api` and cross-checks that `docmd.capabilities` matches the runtime `PluginDescriptor.capabilities`.
+Every official plugin, template, and engine in the monorepo **must** declare a `docmd` block in its `package.json`. The build-time registry generator reads this block and cross-checks that `docmd.capabilities` matches the runtime `PluginDescriptor.capabilities`.
 
 ```json "package.json"
 {
   "name": "@docmd/plugin-foo",
-  "version": "0.10.0",
+  "version": "0.11.1",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -57,6 +54,9 @@ Every official plugin, template, and engine in the monorepo **must** declare a `
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     }
+  },
+  "dependencies": {
+    "@docmd/api": "^0.11.1"
   },
   "docmd": {
     "key": "foo",
@@ -70,48 +70,63 @@ Every official plugin, template, and engine in the monorepo **must** declare a `
 ```
 
 - **ESM `exports["."].default` is mandatory**: Always include `"default": "./dist/index.js"` alongside `"import"`. Without `"default"`, Node's CJS resolver throws `ERR_PACKAGE_PATH_NOT_EXPORTED` on the auto-installer's first resolution pass.
-- **`requiresLiveServer: true`**: Use this for interactive plugins that rely on the WebSocket RPC bridge (like `@docmd/plugin-threads`). During static `docmd build`, docmd automatically omits the plugin's client assets (`getAssets`, `generateScripts`, `generateMetaTags`) while keeping `markdownSetup` active so containers still parse cleanly. Under `docmd dev` (and `docmd serve` with `serve.actions.enabled: true`), client assets are included. Users can override per-site with `devOnly: false` / `liveOnly: false`.
+- **`requiresLiveServer: true`**: Use this for interactive plugins that rely on the WebSocket RPC bridge (such as `@docmd/plugin-threads`). During static `docmd build`, docmd automatically omits the plugin's client assets (`getAssets`, `generateScripts`, `generateMetaTags`) while keeping `markdownSetup` active so containers still parse cleanly. Under `docmd dev` (and `docmd serve` with `serve.actions.enabled: true`), client assets are included. Users can override per-site with `devOnly: false` or `liveOnly: false`.
 
-## 3. Capabilities → Hooks (14 Capabilities) {#capabilities}
+## 3. Capabilities to Hooks (16 Capabilities) {#capabilities}
 
-Capabilities are a **strict allowlist**. Implementing a hook without declaring its capability in `plugin.capabilities` causes the hook to be ignored (and triggers a build-time registry warning in the monorepo).
+Capabilities are a **strict allowlist**. Implementing a hook without declaring its capability in `plugin.capabilities` causes the hook to be ignored and triggers a build-time registry warning in the monorepo.
 
-| Capability | Allowed Hooks | Phase |
-|:--|:---|:--|
-| `init` | `onConfigResolved` | Init — read/modify normalised config after load |
-| `markdown` | `markdownSetup` | Setup — extend `markdown-it` parser (synchronous) |
-| `head` | `generateMetaTags`, `generateScripts` (head) | Render — inject into `<head>` |
-| `body` | `generateScripts` (body) | Render — inject before `</body>` |
-| `build` | `onBeforeParse`, `onAfterParse`, `onBeforeBuild`, `onBeforeRender`, `onPageReady` | Build — transform content and page metadata |
-| `post-build` | `onPostBuild` | Post-Build — run after all HTML and `resolvedAssets` are ready |
-| `dev` | `onDevServerReady` | Dev Server — access raw Node HTTP server & `wss` (`docmd dev` only) |
-| `server` | `onServerReady` | Server Host — receive `ServerHandle` in both `docmd dev` and `docmd serve` |
-| `assets` | `getAssets` | Output — copy local files or inject `<link>`/`<script>` with optional `condition` |
-| `actions` | `actions` | Interactive — WebSocket RPC handlers (`dev` + `serve` with `serve.actions`) |
-| `events` | `events` | Interactive — fire-and-forget handlers (`dev` + `serve` with `serve.actions`) |
-| `translations` | `translations` | i18n — return locale UI strings map |
-| `template` | `templates`, `templateAssets` | Render — **exclusive** to template packages (cannot combine with other capabilities) |
-| `doctor` | `onDoctorCheck` | Diagnostics — run custom health checks during `docmd doctor` |
+| Capability | Allowed Hooks | Purpose |
+|:--|:--|:--|
+| `init` | `onConfigResolved` | Read or modify normalised config right after load |
+| `markdown` | `markdownSetup` | Extend the `markdown-it` parser (synchronous only) |
+| `head` | `generateMetaTags`, `generateScripts` (head) | Inject tags or scripts into `<head>` |
+| `body` | `generateScripts` (body) | Inject scripts before `</body>` |
+| `build` | `onBeforeParse`, `onAfterParse`, `onBeforeBuild`, `onBeforeRender`, `onPageReady` | Transform content and page metadata during compilation |
+| `route-graph` | `onRouteGraph` | Inspect the canonical `RouteGraph` once page compilation completes |
+| `post-build` | `onPostBuild` | Run after all HTML and `resolvedAssets` are ready (ordered by `phase`) |
+| `workspace-post-build` | `onWorkspacePostBuild` | Run once after all projects in a workspace finish building |
+| `dev` | `onDevServerReady` | Access raw Node HTTP server and `wss` (`docmd dev` only) |
+| `server` | `onServerReady` | Receive `ServerHandle` in both `docmd dev` and `docmd serve` |
+| `assets` | `getAssets` | Copy local files or inject `<link>`/`<script>` with optional `condition` |
+| `actions` | `actions` | Interactive WebSocket RPC handlers (`dev` + `serve` with `serve.actions`) |
+| `events` | `events` | Fire-and-forget event handlers (`dev` + `serve` with `serve.actions`) |
+| `translations` | `translations` | Return locale UI strings map |
+| `template` | `templates`, `templateAssets` | Exclusive to template packages (cannot combine with other capabilities) |
+| `doctor` | `onDoctorCheck` | Register custom health checks executed by `docmd doctor` |
 
-## 4. Hook Signatures {#hook-signatures}
+## 4. Declarative `phase` Ordering {#declarative-phase}
+
+Post-build plugins declare an optional `plugin.phase` so execution order is deterministic without hardcoding plugin names in core:
+
+| Phase | Order | Typical Use |
+|:--|:--|:--|
+| `'index'` | 1st | Search indexers, semantic chunking, knowledge graph builders |
+| `'generate'` | 2nd | Sitemaps, RSS/Atom feeds, `llms.txt`, OKF bundles, OpenAPI specs |
+| `'publish'` | 3rd (default) | General post-build emitters and asset transformers |
+| `'finalize'` | 4th | Integrity checks, manifest signing, final reporting |
+
+If `phase` is omitted, docmd defaults to `'publish'`.
+
+## 5. Hook Signatures {#hook-signatures}
 
 ### Init & Setup {#init-setup}
 
-```javascript
+```typescript
 // capability: 'init'
 onConfigResolved: async (config) => {
   config.title = config.title || 'My Docs';
 },
 
-// capability: 'markdown' (synchronous only!)
+// capability: 'markdown' (synchronous only)
 markdownSetup: (md, pluginOptions) => {
   md.use(myMarkdownItPlugin, pluginOptions);
-}
+},
 ```
 
 ### Build Phase (`capability: 'build'`) {#build-phase}
 
-```javascript
+```typescript
 // Modify raw markdown string before parsing
 onBeforeParse: async (src, frontmatter, filePath) => {
   return src;
@@ -122,10 +137,10 @@ onAfterParse: async (html, frontmatter, filePath) => {
   return html;
 },
 
-// Heavy pre-computation / indexing across all parsed pages before HTML rendering
-onBeforeBuild: async ({ config, pages, tui, options, runWorkerTask }) => {
+// Heavy pre-computation or indexing across all parsed pages before HTML rendering
+onBeforeBuild: async ({ config, pages, tui, options, engine, cacheDir, projectStore, runWorkerTask }) => {
   tui.step('Indexing content', 'WAIT');
-  // ... process pages ...
+  // ... process pages using sandboxed `engine` or `cacheDir` ...
   tui.step('Indexing content', 'DONE');
 },
 
@@ -137,14 +152,42 @@ onBeforeRender: async (page) => {
 // Inspect fully assembled page object right before disk write
 onPageReady: async (page) => {
   // page.outputPath, page.urls, etc.
-}
+},
+```
+
+### Route Graph (`capability: 'route-graph'`) {#route-graph}
+
+Use `onRouteGraph` when your plugin needs a normalised view of every built route, heading tree, locale, and version without scraping HTML:
+
+```typescript
+// capability: 'route-graph'
+onRouteGraph: async (graph, ctx) => {
+  const home = graph.byPathname.get('/');
+  ctx.log(`Indexed ${graph.nodes.length} routes (home: ${home?.title ?? 'none'})`, 'DONE');
+},
+```
+
+### Post-Build & Workspace Post-Build (`post-build`, `workspace-post-build`) {#post-build}
+
+`onPostBuild` receives a deeply frozen `resolvedAssets` array (`readonly ResolvedAsset[]`), an optional sandboxed `engine`, an isolated `cacheDir` under `.docmd/cache/plugins/<name>`, and `projectStore`:
+
+```typescript
+// capability: 'post-build'
+onPostBuild: async ({ config, pages, outputDir, resolvedAssets, tui, log, engine, cacheDir, projectStore }) => {
+  log(`Verified ${pages.length} pages and ${resolvedAssets.length} declared assets.`, 'DONE');
+},
+
+// capability: 'workspace-post-build'
+onWorkspacePostBuild: async ({ workspaceRoot, outputDir, config, projects, log }) => {
+  log(`Aggregated ${projects.length} workspace projects into ${outputDir}.`, 'DONE');
+},
 ```
 
 ### Head, Body & Conditional Assets (`head`, `body`, `assets`) {#assets-and-injection}
 
-Prefer `getAssets()` with `condition` over unconditional script injection so pages that do not use your plugin's syntax load **0 KB** of extra CSS/JS (used by `@docmd/plugin-playground`, `@docmd/plugin-mermaid`, `@docmd/plugin-math`):
+Prefer `getAssets()` with `condition` (or descriptor-level `plugin.triggers`) so pages that do not use your plugin's syntax pay **0 KB** of CSS/JS overhead. When `plugin.triggers` is set and zero pages match, docmd also skips copying the plugin's file assets:
 
-```javascript
+```typescript
 // capability: 'assets'
 getAssets: (pluginOptions) => [
   {
@@ -156,7 +199,7 @@ getAssets: (pluginOptions) => [
     condition: {
       pageHtmlMatches: ['class="my-widget"', 'data-my-widget'],
       // or frontmatterHas: 'myPlugin'
-    }
+    },
   },
   {
     path: path.join(__dirname, 'assets/my-plugin.js'),
@@ -165,14 +208,14 @@ getAssets: (pluginOptions) => [
     position: 'body',
     priority: 20,
     attributes: { defer: true },
-    condition: { pageHtmlMatches: 'class="my-widget"' }
-  }
-]
+    condition: { pageHtmlMatches: 'class="my-widget"' },
+  },
+],
 ```
 
 For per-page dynamic tags or inline config scripts:
 
-```javascript
+```typescript
 // capability: 'head'
 generateMetaTags: async (config, page, relativePathToRoot) => {
   return `<meta name="x-page-slug" content="${page.urls?.slug || ''}">`;
@@ -181,31 +224,17 @@ generateMetaTags: async (config, page, relativePathToRoot) => {
 // capability: 'head' and/or 'body'
 generateScripts: (config, options) => ({
   headScriptsHtml: '',
-  bodyScriptsHtml: '<script>window.__MY_PLUGIN__ = true;</script>'
-})
-```
-
-### Post-Build & `resolvedAssets` (`capability: 'post-build'`) {#post-build}
-
-`onPostBuild` receives an immutable, deeply frozen `resolvedAssets` array (`readonly ResolvedAsset[]`) representing all plugin and template asset declarations resolved for the build:
-
-```javascript
-// capability: 'post-build'
-onPostBuild: async ({ config, pages, outputDir, resolvedAssets, tui, log, options, runWorkerTask }) => {
-  log(`Verified ${pages.length} pages and ${resolvedAssets.length} declared assets.`);
-}
+  bodyScriptsHtml: '<script>window.__MY_PLUGIN__ = true;</script>',
+}),
 ```
 
 ### Server Lifecycle & Production Actions (`server`, `actions`, `events`) {#server-and-actions}
 
-In v0.10.0, plugin actions run in both `docmd dev` and `docmd serve` (when `serve.actions.enabled: true`).
+Plugin actions run in both `docmd dev` and `docmd serve` (when `serve.actions.enabled: true`):
 
-```javascript
+```typescript
 // capability: 'server'
 onServerReady: async (handle) => {
-  // handle.mode: 'dev' | 'serve'
-  // handle.projectRoot, handle.config
-  // handle.rebuild(files?), handle.broadcast(event, data)
   const timer = setInterval(() => handle.rebuild(), 60_000);
   handle.onShutdown(() => clearInterval(timer));
 },
@@ -220,56 +249,51 @@ actions: {
 
     const content = await ctx.readFile(payload.file);
     await ctx.writeFile(payload.file, `${content}\n\n> Note by ${author}: ${payload.note}`);
-    // Note: ctx.writeFile automatically triggers a rebuild in both dev and serve!
-    // Use ctx.requestRebuild(files) only if you modified files outside ctx.writeFile.
     return { saved: true };
-  }
+  },
 },
 
 // capability: 'events'
 events: {
   'my-plugin:viewed': (data, ctx) => {
     // Fire-and-forget handler
-  }
-}
+  },
+},
 ```
 
 > **Security contract under `docmd serve`:** `ctx.writeFile` and `ctx.source` automatically reject writes when `ctx.caller.identity` is `null`. Never bypass `ctx.writeFile` with raw `fs.writeFile` on untrusted paths or unauthenticated callers.
 
 ### Doctor Diagnostics (`capability: 'doctor'`) {#doctor-check}
 
-Plugins can register custom pre-flight checks executed by `npx @docmd/core doctor`:
+Plugins can register custom pre-flight checks executed by `npx @docmd/core doctor` (including `--json` and `--strict` runs):
 
-```javascript
+```typescript
 // capability: 'doctor'
 onDoctorCheck: async ({ projectRoot, config, pluginOptions, mode }) => {
-  const results = [];
   if (!pluginOptions?.apiKey && !process.env.MY_PLUGIN_KEY) {
-    results.push({
+    return [{
       name: 'my-plugin: credentials',
       status: 'warn', // 'ok' | 'warn' | 'error'
       message: 'No API key configured for my-plugin',
       hint: 'Set MY_PLUGIN_KEY in your environment or plugins["my-plugin"].apiKey in docmd.config.json',
-      fixable: false
-    });
-  } else {
-    results.push({
-      name: 'my-plugin: credentials',
-      status: 'ok',
-      message: 'API key configured'
-    });
+      fixable: false,
+    }];
   }
-  return results;
-}
+  return [{
+    name: 'my-plugin: credentials',
+    status: 'ok',
+    message: 'API key configured',
+  }];
+},
 ```
 
 ### Scoping on `noStyle` Pages {#nostyle-scope}
 
-Plugins run on `noStyle: true` landing pages by default. Export `noStyle: false` on your plugin module if its scripts/styles should be skipped on `noStyle` pages unless explicitly opted in via page frontmatter (`plugins: { myPlugin: true }`).
+Plugins run on `noStyle: true` (and `layout: blank`) pages by default. Export `noStyle: false` on your plugin module if its scripts and styles should be skipped unless explicitly opted in via page frontmatter (`plugins: { myPlugin: true }`).
 
 ## See Also {#see-also}
 
-- [api-dev.md](./api-dev.md) — `loadPlugins`, `createActionDispatcher`, `ActionContext`, `ServerHandle`, URL utilities
-- [template-development.md](./template-development.md) — `capabilities: ['template']`
-- [engines.md](./engines.md) — offloading work via `runWorkerTask` and engine helpers
-- [security-and-regression-checklist.md](./security-and-regression-checklist.md) — plugin output-injection and security rules
+- [api-dev.md](./api-dev.md): `@docmd/api` vs `@docmd/runtime`, `RouteGraph`, `WorkspacePostBuildContext`, `ProjectStore`, and RPC tools.
+- [template-development.md](./template-development.md): `defineTemplate` and `capabilities: ['template']`.
+- [engines.md](./engines.md): offloading work via `engine` and `runWorkerTask`.
+- [security-and-regression-checklist.md](./security-and-regression-checklist.md): plugin output-injection and security rules.

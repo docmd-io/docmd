@@ -56,14 +56,77 @@ export const USER_DEFAULT_SKILLS: readonly SkillId[] = ['docmd-skills', 'docmd-w
 export function getSkillsPackageVersion(): string {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, 'package.json'), 'utf8'));
-    return pkg.version || '0.11.0';
+    return pkg.version || '0.11.1';
   } catch {
-    return '0.11.0';
+    return '0.11.1';
   }
 }
 
 export function getSkillsSourceDir(): string {
   return SKILLS_SRC_ROOT;
+}
+
+export interface BundledSkillResource {
+  uri: string;
+  skill: SkillId;
+  reference?: string;
+  name: string;
+  description: string;
+}
+
+const SAFE_SKILL_REF_RE = /^[a-z0-9][a-z0-9-]*\.md$/i;
+
+/**
+ * List all bundled docmd skill and reference resources for MCP discovery.
+ */
+export function listBundledSkillResources(): BundledSkillResource[] {
+  const resources: BundledSkillResource[] = [];
+  for (const skill of ALL_SKILLS) {
+    const skillDir = path.join(SKILLS_SRC_ROOT, skill);
+    const skillMd = path.join(skillDir, 'SKILL.md');
+    if (fs.existsSync(skillMd)) {
+      resources.push({
+        uri: `docmd://skills/${skill}`,
+        skill,
+        name: `${skill} (SKILL.md)`,
+        description: `Bundled ${skill} agent skill instructions`,
+      });
+    }
+    const refsDir = path.join(skillDir, 'references');
+    if (fs.existsSync(refsDir)) {
+      const files = fs.readdirSync(refsDir).filter((f) => SAFE_SKILL_REF_RE.test(f)).sort();
+      for (const file of files) {
+        resources.push({
+          uri: `docmd://skills/${skill}/${file}`,
+          skill,
+          reference: file,
+          name: `${skill} / ${file}`,
+          description: `Reference guide ${file} for ${skill}`,
+        });
+      }
+    }
+  }
+  return resources;
+}
+
+/**
+ * Read a bundled SKILL.md or reference file safely with strict allowlist and path containment.
+ */
+export function readBundledSkill(skillId: string, refName?: string): string | null {
+  if (!ALL_SKILLS.includes(skillId as SkillId)) return null;
+  const skillRoot = path.resolve(SKILLS_SRC_ROOT, skillId);
+  if (!skillRoot.startsWith(path.resolve(SKILLS_SRC_ROOT) + path.sep)) return null;
+
+  if (!refName) {
+    const skillFile = path.join(skillRoot, 'SKILL.md');
+    return fs.existsSync(skillFile) ? fs.readFileSync(skillFile, 'utf8') : null;
+  }
+
+  if (!SAFE_SKILL_REF_RE.test(refName)) return null;
+  const refsRoot = path.resolve(skillRoot, 'references');
+  const target = path.resolve(refsRoot, refName);
+  if (!target.startsWith(refsRoot + path.sep)) return null;
+  return fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null;
 }
 
 /**
@@ -149,7 +212,7 @@ export function getSkillsStatus(cwd: string = process.cwd()): {
         if (!version) {
           try {
             const raw = fs.readFileSync(skillMd, 'utf8');
-            const m = raw.match(/^\s*docmd:\s*["']?([^"'\n]+)["']?/m) || raw.match(/^version:\s*["']?([^"'\n]+)["']?/m);
+            const m = raw.match(/^\s*version:\s*["']?([^"'\n]+)["']?/m) || raw.match(/^\s*docmd:\s*["']?([^"'\n]+)["']?/m);
             if (m) version = m[1].trim();
           } catch { /* ignore */ }
         }
@@ -260,11 +323,18 @@ export function removeSkills(opts: { cwd?: string; targetDir?: string; global?: 
  * are not yet installed in the workspace or global agent directory.
  */
 export function printSkillsTip(cwd: string = process.cwd()): void {
+  if (
+    process.env.DOCMD_NO_TIPS === '1' ||
+    process.env.DOCMD_NO_BANNER === '1' ||
+    Boolean(process.env.NO_COLOR)
+  ) {
+    return;
+  }
   try {
     const status = getSkillsStatus(cwd);
     if (status.installedLocations.length === 0) {
       console.log(
-        TUI.dim(`  Tip: Using an AI coding agent? Run ${TUI.cyan('docmd skills install')} to load docmd v${status.packageVersion} skills.`)
+        TUI.dim(`  Tip: Using an AI coding agent? Run ${TUI.cyan('docmd skills install')} to load docmd skills (or connect via ${TUI.cyan('docmd mcp')}).`)
       );
     }
   } catch { /* non-fatal */ }

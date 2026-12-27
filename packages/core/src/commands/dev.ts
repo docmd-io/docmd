@@ -19,6 +19,7 @@ import { fsUtils as fs, WorkerPool, FileSignatureTracker } from '@docmd/utils';
 import { createOriginVerify } from '../utils/ws-origin-guard.js';
 import { createActionHost, type ActionHost } from '../server/action-host.js';
 import { TUI } from '@docmd/api';
+import { printSkillsTip } from '@docmd/skills';
 import { buildSite } from './build.js';
 import { createQuietWindow } from './dev-quiet-window.js';
 import { classifyConfigChange } from '../engine/build-cache.js';
@@ -479,6 +480,7 @@ export async function startDevServer(configPathOption: string, opts: any = {}) {
         }
         TUI.item('Serving from', formatPathForDisplay(paths.outputDir, CWD), TUI.dim, TUI.green);
         TUI.footer(TUI.green);
+        printSkillsTip(CWD);
 
         if (!await fs.pathExists(path.join(paths.outputDir, 'index.html'))) {
           TUI.warn('Root index.html not found. Build may be incomplete.');

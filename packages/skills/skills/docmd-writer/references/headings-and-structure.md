@@ -1,131 +1,147 @@
 ---
 title: Headings and Structure
-audience: writer
-load_command: docmd-skills writer
+description: Universal docmd page skeleton, AEO/GEO direct-answer leads, clean TOC heading hierarchy, balanced tile grids, flat release notes, v0.11 containers (tile, param, filetree, blogs, icon), and translation anchor stability.
 verified_against:
-  docmd: "0.10.0"
-  tested_on: 2026-11-14
+  docmd: "0.11.1"
+  tested_on: "2026-12-27"
 ---
 
 # Headings and Structure
 
-Every `docmd` page follows a **universal skeleton**. Pages that drift from it end up harder to navigate, harder to translate, harder for AI agents (`okf` / `llms.txt`) to chunk, and harder for the reader to skim.
+Every `docmd` page follows a **universal skeleton**. Pages that drift from it become harder to navigate, harder to translate across the 13 built-in UI locales (including `pt-BR`), harder for AI agents (`okf` / `llms.txt`) to chunk, and slower for humans to skim.
 
-## The universal skeleton
+## The Universal Skeleton
 
 ```text
 H1  Page title (from frontmatter title)
-    Orientation       — what this page is, who it is for
-    Prerequisites     — what the reader needs before starting
-    Body              — the actual content, in self-contained H2 sections
-    Next steps        — only when pointing to non-adjacent pages
+    Direct-answer lead   : 1 to 2 sentences stating what this is, who needs it, and the fastest starting point
+    Prerequisites        : verifiable bullet list (tutorials and how-to guides only)
+    Body                 : self-contained H2 sections
+    Next steps           : only when pointing to non-adjacent pages
 ```
 
-### Orientation
+### Direct-Answer Lead (AEO/GEO Orientation)
 
-The first section after the H1. Two to four sentences that answer:
+Place 1 to 2 direct sentences right under the H1. Answer immediately:
 
-- What does this page cover?
-- Who is it for?
-- Where does it sit in the larger doc?
+- What does this feature or page cover?
+- Who needs it?
+- What is the fastest starting command, config key, or expected outcome?
 
-If the page is a tutorial, the orientation also states the **outcome**. The reader should know what they will have at the end of the page before they reach the prerequisites.
+For tutorials, state the concrete **outcome** before prerequisites so the reader knows what they will have built by the end. Avoid throat-clearing openings such as "In this section we will explore...".
 
 ### Prerequisites
 
-A short list of what the reader needs before they start. For tutorials, this is concrete: `Node.js >= 20`, a working `docmd.config.js`, the project initialised. For how-to guides, this is one or two items the reader is assumed to already have. For reference pages, prerequisites are usually empty or skipped.
+List what the reader needs before starting. For tutorials, make every item concrete and verifiable: `Node.js >= 20`, an initialised `docmd.config.js`, a running terminal. For how-to guides, keep it to one or two assumed states. For reference pages, skip prerequisites unless a specific runtime dependency is required.
 
-Use a bullet list, not prose. Each item is a verifiable state.
+Use a bullet list, not prose.
 
 ### Body
 
-The actual content. The body is structured as **self-contained H2 sections** — each section must make sense if a reader jumps to it via a deep link, semantic search result (`@docmd/plugin-search`), or translation tool. This is non-negotiable for translation and RAG chunking, and it is also good writing.
+Structure the body as **self-contained H2 sections**. Every H2 section must make sense if a reader lands on it directly via a deep link, semantic search result (`@docmd/plugin-search`), or AI retrieval chunk.
 
 Rules for the body:
 
-- **One H2 per concept.** Do not split a concept across two H2s, and do not bundle two concepts under one H2.
-- **H2 sections stand alone.** A reader who lands on a section via anchor link should not need to scroll up to understand what they are looking at.
-- **H3 and below are in-section structure.** Use them to break a long H2 into named subsections, but never as standalone sections that a reader might land on without their parent H2.
-- **No "Introduction" or "Overview" as an H2.** That is the orientation, which lives above the body and below the H1.
+- **One H2 per concept.** Do not split one concept across two H2s, and do not bundle two unrelated concepts under one H2.
+- **H2 sections stand alone.** A reader arriving via `#anchor` should not have to scroll up to understand the subject.
+- **H3 and below are in-section structure.** Use H3 to break a long H2 into scannable subsections, never as an independent topic detached from its parent H2.
+- **No "Introduction" or "Overview" H2.** That belongs in the opening lead directly below the H1.
 
-### Next steps
+### Next Steps
 
-A small list of links to **non-adjacent** pages. Adjacent navigation (previous / next page) is provided by the `docmd` UI (`navigation.prevNext`) at the bottom of every page — duplicating that as a "Next steps" block defeats the purpose.
+Include a short list of links only when pointing to **non-adjacent** pages. Adjacent navigation (`navigation.prevNext`) is rendered automatically at the bottom of every page, so duplicating the next sidebar item wastes space.
 
-Add a "Next steps" section only when the next step is genuinely **non-adjacent**:
+Add "Next steps" only for genuine jumps:
+- A conceptual jump (finished a tutorial, link to a related how-to guide).
+- A reference jump (finished a how-to, link to the API or config reference).
+- A topic jump (finished an explanation, link to an adjacent feature).
 
-- A conceptual jump (you finished a tutorial, here is the relevant how-to).
-- A reference jump (you finished a how-to, here is the API page for the function you used).
-- A topic jump (you finished an explanation, here is a related feature page).
+## Heading Hierarchy
 
-Do not add it when the next step is simply "the next page in the sidebar".
-
-## Heading hierarchy
-
-- **H1** — exactly one per page. Prefer letting `docmd` render the H1 from frontmatter `title:` (or write a single matching `# Heading` at the top if the project convention includes an explicit H1; never put multiple H1s in a page).
-- **H2** — the major sections of the page. Two to six per page is the sweet spot. More than eight and the page is doing too much.
-- **H3** — subsections of an H2. Use them to give long sections a scannable shape.
-- **H4 and below** — use sparingly. If you find yourself reaching for H4, the H2 is probably wrong.
-
-Heading text follows the same rules as prose: active voice, no filler, no trailing punctuation.
+- **H1**: exactly one per page. Let `docmd` render the H1 from frontmatter `title:` (or write a single matching `# Heading` if the repository convention requires explicit H1s; never include multiple H1s).
+- **H2**: major sections of the page. Two to six per page is the sweet spot. More than eight signals that the page should be split.
+- **H3**: subsections inside an H2, or flat section headings in release notes (`### Highlights`, `### Fixes`, `### Breaking Changes`).
+- **H4 and below**: use sparingly. Reaching for H4 usually means the parent H2 is too broad.
+- **Never put raw code blocks inside headings**, and avoid trailing punctuation or em-dashes in heading titles so the right-rail TOC reads cleanly.
 
 | Good | Bad |
 | --- | --- |
 | `## Install the CLI` | `## Installation` |
 | `## Configure navigation` | `## How to configure the navigation in docmd.config.js` |
-| `## What goes wrong when X is missing` | `## Troubleshooting missing X issues` |
+| `## Troubleshoot missing assets` | `## Troubleshooting missing assets issues` |
 
-## Page length
+## Page Length
 
-A page is a unit of one idea. When the page wants to be two ideas, split it.
+A page is a unit of one idea. When a page wants to cover two ideas, split it.
 
 Practical limits:
 
-- **Reference page** — as long as it needs to be. Tables, `openapi` blocks, and code blocks do not count toward reader fatigue the same way prose does.
-- **How-to page** — short. Under 600 words of prose is typical. If it is longer, the goal is probably too broad.
-- **Tutorial** — moderate. The walk-through is the page; pad is the enemy.
-- **Explanation** — moderate to long. Discussion pages earn their length.
+- **Reference page**: as long as the API or config surface requires. Tables, `openapi` blocks, `::: param` blocks, and code fences do not cause the same fatigue as dense prose.
+- **How-to page**: short. Under 600 words of prose is typical. If longer, the goal is too broad.
+- **Tutorial**: moderate. Keep it focused on the walk-through without tangents.
+- **Explanation**: moderate to long. Architectural trade-offs earn their length.
 
-If a page grows past 1,500 words of prose, split it. The split will either reveal the two ideas hiding inside, or it will force clearer structure.
+If prose grows past 1,500 words, split the page along natural concept boundaries.
 
-## Lists, tables, callouts, and tooltips
+## Lists, Tables, Balanced Tile Grids & v0.11 Containers
 
 ### Lists
 
-- **Ordered lists** (or `::: steps`) for sequences. If the order matters, the reader is following steps.
-- **Unordered lists** for sets where order does not matter (prerequisites, options, attributes).
-- **One item, one line.** If an item needs a paragraph to explain, use a sub-section under a heading instead.
+- **Ordered lists** (or `::: steps`) for sequences where order matters.
+- **Unordered lists** for unordered sets (prerequisites, options, attributes).
+- **One item, one line** where possible. If an item requires a full paragraph, promote it to an H3 subsection.
 
-### Tables
+### Tables & `::: param`
 
-- Tables are first-class in `docmd`. Use them when there are 3+ parallel items with consistent attributes (config keys, CLI flags, plugin options, error codes).
-- Table column order: identifier first, then type/default (if applicable), then description, then example last. Avoid putting the description first — readers scan the identifiers.
-- Avoid tables for two-item comparisons. Two items are a paragraph; tables force structure that is not earned.
+- Use tables when presenting 3 or more parallel items with consistent attributes (CLI flags, status codes, capability matrices). Put the identifier first, type/default next, description third, and example last.
+- Avoid tables for two-item comparisons; write a concise paragraph instead.
+- Use **`::: param` / `::: /param`** in API and configuration references to document individual options with explicit types, defaults, and required markers cleanly.
+
+### Balanced Tile Grids (`::: tile`)
+
+Use `::: tile` grids for visual navigation hubs and landing pages (`layout: landing` or section indexes):
+
+- **Keep rows balanced**: match item counts to your column layout (for example, 2, 4, or 6 tiles in a 2-column grid; 3 or 6 tiles in a 3-column grid). Avoid orphan single tiles dangling on the final row.
+- Keep tile titles to 2 to 4 words and descriptions to one crisp sentence.
+- Pair tiles with built-in icons or self-closing `::: icon name /:::` markers sparingly for quick visual scanning.
+
+### Structural v0.11 Containers (`filetree`, `blogs`, `icon /:::`)
+
+- **`::: filetree` / `::: /filetree`**: Use for repository layouts, template structures, and workspace trees instead of raw ASCII box-drawing blocks.
+- **`::: blogs` / `::: /blogs`**: Use on blog index pages to render article cards sourced from `layout: article` posts automatically.
+- **`::: icon <name> /:::`**: Use self-closing inline icons when referencing a specific UI button or indicator (never as decorative emojis in prose or headings).
+- **`::: code-group` and `::: diff`**: See [code-blocks.md](./code-blocks.md) for grouped multi-tool snippets and before/after upgrade diffs.
 
 ### Callouts (`::: callout` / `<Callout>`)
 
-Use `docmd` callouts (`::: callout ... ::: /callout` or `<Callout>`) sparingly. A page drowning in `tip` and `warning` boxes is a page where the body is not doing its job. Reserve callouts for:
+Use callouts sparingly. A page covered in warning and tip boxes means the body structure is weak. Reserve callouts for:
 
-- **Destructive actions** or breaking changes that cannot easily be undone (`::: callout warning` / `::: callout danger`).
-- **Genuinely surprising facts** that the reader will not infer (`::: callout info`).
-- **Tips that change workflow or save significant effort** (`::: callout tip`).
+- **Destructive actions or breaking changes** (`::: callout warning` / `::: callout danger`).
+- **Non-obvious constraints** the reader will not infer (`::: callout info`).
+- **Workflow shortcuts** that save significant effort (`::: callout tip`).
 
-Always close callouts and nested containers with explicit closers (`::: /callout`, `::: /tabs`, `::: /steps`) so nested structures never close prematurely.
+Always close callouts and nested containers with explicit closers (`::: /callout`, `::: /tabs`, `::: /steps`, `::: /tile`, `::: /param`) so nested structures never close early.
 
 ### Inline Tooltips (`::: tip`)
 
-Use inline hover tooltips (`::: tip "Definition" term:"Term" ::: /tip`) sparingly — at most once per page for the first occurrence of an unfamiliar domain acronym (such as `OKF` or `BM25`). Never hide essential warnings or required steps inside a hover tooltip.
+Use inline hover tooltips (`::: tip "Definition" term:"Term" ::: /tip`) at most once per page on the first occurrence of an unfamiliar domain acronym (such as `OKF` or `BM25`). Never hide required warnings or steps inside a tooltip.
 
-## Anchors, deep links, and translation
+## Release Notes Structure
 
-Headings become anchor links automatically (`#configure-navigation`). Translation tools, semantic search chunks, and deep links all rely on stable, descriptive anchors. Write heading text so a deep link to it makes sense out of context.
+Format release notes cleanly without deep nesting:
+- Single-line version heading with a normal hyphen: `## 0.11.1 - Short Summary` (never an em-dash).
+- Flat `###` category headings (`### Highlights`, `### Fixes`, `### Security`, `### Breaking Changes`) with tight single-sentence bullets.
 
-## Cross-page structure
+## Anchors, Unicode Slugs & Translation Parity
 
-Pages that belong together should look like they belong together. That means:
+Headings become anchor links automatically (`#configure-navigation`), with full Unicode letter and combining-mark support across all 13 UI locales (`en`, `es`, `fr`, `de`, `ja`, `zh`, `zh-TW`, `hi`, `ko`, `ru`, `tr`, `ar`, `pt-BR`). Write descriptive heading text so deep links remain meaningful out of context, and preserve matching heading structure across translated locales.
 
-- Same H2 structure for parallel pages (every tutorial has the same skeleton; every plugin reference page opens the same way).
-- Same callout placement (warnings always at the same point in the step where the danger arises).
-- Same heading vocabulary (use `Install`, not `Installation` / `Setup` / `Getting started` interchangeably).
+## Cross-Page Structure
 
-The `docmd` docs site itself uses this skill for its own pages, so the source of truth is the published output at <https://docs.docmd.io>.
+Pages in the same section must share a predictable shape:
+
+- Same H2 skeleton across parallel pages (every plugin reference opens the same way).
+- Consistent callout placement at the exact step where risk occurs.
+- Consistent heading vocabulary (use `Install`, not `Installation` / `Setup` / `Getting started` interchangeably).
+
+The `docmd` docs site follows this skill directly; the live reference output is published at <https://docs.docmd.io>.

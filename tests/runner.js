@@ -82,6 +82,7 @@ const SUITE_MANIFEST = [
   { id: 'serve-startup', name: 'Serve startup failures exit 1; SIGINT stops cleanly', file: './cli-contracts/serve-startup.test.js', weight: 3 },
   { id: 'serve-actions', name: 'Serve actions: config, origin allowlist, trusted identity for writes', file: './cli-contracts/serve-actions.test.js', weight: 5 },
   { id: 'serve-mcp', name: 'Serve MCP: opt-in read-only MCP over HTTP at POST /mcp', file: './cli-contracts/serve-mcp.test.js', weight: 3 },
+  { id: 'skills-and-mcp', name: 'Skills & MCP: modern SKILL.md frontmatter + live docmd://skills/* resources', file: './cli-contracts/skills-and-mcp.test.js', weight: 2 },
   { id: 'docker-serve', name: 'Docker image: serve by default, /healthz health check', file: './cli-contracts/docker-serve.test.js', weight: 3 },
   { id: 'static-server', name: 'Static handler: production serving, path safety, dev wrapper', file: './cli-contracts/static-server.test.js', weight: 2 },
   { id: 'stop', name: 'Stop sends SIGTERM and waits for graceful exit (M-11)', file: './cli-contracts/stop.test.js', weight: 4 },

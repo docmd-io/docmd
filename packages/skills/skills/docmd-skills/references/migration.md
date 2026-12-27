@@ -1,75 +1,157 @@
 ---
 title: Migration Guide
-description: Migrating legacy docmd configs and external documentation platforms (Docusaurus, VitePress, MkDocs, Mintlify, GitBook, Nextra) to docmd 0.10.0.
+description: Migrating from 20+ external documentation platforms (including MkDocs pymdownx.tabbed content tabs) and upgrading legacy docmd configs to docmd 0.11.1.
 verified_against:
-  docmd: "0.10.0"
-  tested_on: 2026-11-14
+  docmd: "0.11.1"
+  tested_on: "2026-12-27"
 ---
 
 # Migration Guide
 
-## 1. Upgrading Legacy `docmd` Configurations (`docmd migrate`)
+## 1. Automated Migration (`docmd migrate`)
 
-`docmd migrate` upgrades legacy `config.js` / `docmd.config.js` files from earlier versions (`0.5.x`–`0.9.x`) to the modern `v0.10.0` `defineConfig` schema:
+`docmd migrate` supports **20+ documentation platforms** plus in-place legacy `docmd` config upgrades:
 
 ```bash
-# Preview proposed config changes without modifying disk
-docmd migrate --dry-run
+# Auto-detect the source platform in the current repository
+npx @docmd/core migrate --auto
 
-# Apply migration in place (creates a backup before writing)
-docmd migrate
+# Preview changes without modifying files on disk
+npx @docmd/core migrate --mkdocs --dry-run
+
+# Specify a source explicitly (flag or --from)
+npx @docmd/core migrate --docusaurus
+npx @docmd/core migrate --from vitepress
+
+# Upgrade a legacy docmd config file in place
+npx @docmd/core migrate --upgrade
+npx @docmd/core migrate --upgrade --dry-run
 ```
 
-### Legacy → `v0.10.0` Config Key Mapping
+### Supported External Platforms (20)
 
-| Legacy Key | Modern `v0.10.0` Equivalent |
-|------------|-----------------------------|
-| `title` | `siteTitle` |
-| `url` | `siteUrl` |
-| `srcDir` | `src` |
-| `outDir` | `out` |
-| `copyCode` | `content.copyCode` |
-| `codeHighlight` | `content.codeHighlight` |
-| `lineNumbers` | `content.lineNumbers` |
-| `autoTitleFromH1` | `content.autoTitle` |
-| `pageNavigation` | `navigation.prevNext` |
-| `theme.defaultMode` | `theme.appearance` |
-| `theme.enableModeToggle` | `layout.header.themeToggle` |
-| `sponsor` | `layout.sponsor` |
-| `footer` (string) | `layout.footer` (`{ style, content, branding }`) |
-| `search: false` | `layout.header.search: false` or `plugins.search: false` |
-
----
-
-## 2. Migrating from External Platforms
-
-### Native MDX Compatibility in `v0.10.0`
-
-Because `docmd 0.10.0` includes `@docmd/plugin-mdx` (`@docmd/lite-mdx`) out of the box, `.mdx` files and common JSX documentation components (`<Callout>`, `<Tabs>`, `<Tab>`, `<Steps>`, `<Cards>`, `<Card>`) from Mintlify, Nextra, and Docusaurus work natively without rewriting `.mdx` extensions to `.md`.
-
-### Platform-by-Platform Conversion Matrix
-
-| Source Platform | Config File | Admonitions / Containers | Tabs / Steps | Static Root Files |
-|-----------------|-------------|--------------------------|--------------|-------------------|
-| **Docusaurus** | `docusaurus.config.js` + `sidebars.js` → `docmd.config.js` | `:::note Title` → `::: callout note "Title"` (or `<Callout>`) | `<Tabs>` / `<TabItem>` → `<Tabs>` / `<Tab>` or `::: tabs` | `static/` → `public/` |
-| **VitePress** | `.vitepress/config.ts` → `docmd.config.js` | `::: tip Title` → `::: callout tip "Title"` | `::: code-group` → `::: tabs` | `public/` → `public/` (identical) |
-| **MkDocs (Material)** | `mkdocs.yml` → `docmd.config.js` | `!!! note "Title"` → `::: callout note "Title"` | `=== "Tab"` → `::: tabs` + `::: tab "Tab"` | `docs/CNAME` → `public/CNAME` |
-| **Mintlify** | `mint.json` → `docmd.config.js` | `<Note>`, `<Warning>`, `<Tip>` → `<Callout type="...">` | `<Tabs>`, `<Tab>`, `<Steps>`, `<Card>` work natively in `.mdx` | Root static files → `public/` |
-| **GitBook** | `SUMMARY.md` → `navigation` array in `docmd.config.js` | `{% hint style="info" %}` → `::: callout info` | `{% tabs %}` / `{% tab title="..." %}` → `::: tabs` / `::: tab` | `.gitbook/assets/` → `assets/` |
+| Flag | Source Platform | Detected Source Files |
+| :--- | :--- | :--- |
+| `--docusaurus` | Docusaurus (v2/v3/v4) | `docusaurus.config.*`, `sidebars.*` |
+| `--mkdocs` | MkDocs / Material for MkDocs | `mkdocs.yml` |
+| `--vitepress` | VitePress | `.vitepress/config.*` |
+| `--starlight` | Astro Starlight | `astro.config.*`, `src/content/docs/` |
+| `--mintlify` | Mintlify | `docs.json` / `mint.json` |
+| `--gitbook` | GitBook | `.gitbook.yaml`, `SUMMARY.md` |
+| `--nextra` | Nextra (v2/v3/v4) | `theme.config.*`, `_meta.*` |
+| `--fumadocs` | Fumadocs | `content/docs/`, `meta.json` |
+| `--vocs` | Vocs | `vocs.config.*` |
+| `--rspress` | Rspress | `rspress.config.*`, `_meta.json` |
+| `--docsify` | Docsify | `index.html`, `_sidebar.md` |
+| `--mdbook` | Rust mdBook | `book.toml`, `SUMMARY.md` |
+| `--hugo` | Hugo (Docsy / Hextra / Book) | `hugo.toml` / `config.toml` |
+| `--readme` | ReadMe | ReadMe.io Markdown exports |
+| `--fern` | Fern Docs | `fern/docs.yml` |
+| `--redocly` | Redocly Realm | `redocly.yaml`, `sidebars.yaml` |
+| `--vuepress` | VuePress | `.vuepress/config.*` |
+| `--docus` | Nuxt Docus | `content/`, `app.config.*` |
+| `--jekyll` | Jekyll / Just the Docs | `_config.yml` |
+| `--github-wiki` | GitHub Wiki | `Home.md`, `_Sidebar.md` |
 
 ---
 
-## 3. Post-Migration Verification Checklist
+## 2. MkDocs `pymdownx.tabbed` Content Tabs (`#335`)
 
-Run the following sequence after migrating any project to `docmd 0.10.0`:
+`docmd migrate --mkdocs` automatically converts Material for MkDocs `pymdownx.tabbed` content tabs (including default-selected `===+` and alternate `===!` tab markers) into native `::: tabs` / `::: tab` containers while preserving indented code blocks and nested content:
+
+```markdown
+<!-- Before (MkDocs pymdownx.tabbed) -->
+=== "npm"
+
+    ```bash
+    npm install @docmd/core
+    ```
+
+===+ "pnpm"
+
+    ```bash
+    pnpm add @docmd/core
+    ```
+
+===! "yarn"
+
+    ```bash
+    yarn add @docmd/core
+    ```
+```
+
+Converts cleanly to:
+
+```markdown
+<!-- After (docmd v0.11.1) -->
+::: tabs
+::: tab "npm"
+```bash
+npm install @docmd/core
+```
+::: /tab
+::: tab "pnpm"
+```bash
+pnpm add @docmd/core
+```
+::: /tab
+::: tab "yarn"
+```bash
+yarn add @docmd/core
+```
+::: /tab
+::: /tabs
+```
+
+---
+
+## 3. Upgrading Legacy `docmd` Configurations
+
+Run `npx @docmd/core migrate --upgrade` (or `--upgrade --dry-run` first) to rewrite retired keys to the modern `v0.11.1` schema:
+
+| Legacy Key / File | Modern `v0.11.1` Equivalent |
+| :--- | :--- |
+| `siteTitle` | `title` |
+| `siteUrl` / `baseUrl` | `url` |
+| `srcDir` / `source` | `src` |
+| `outputDir` / `outDir` | `out` |
+| `theme.template` / `theme.name` | Top-level `template` (`"default" \| "classic" \| "summer"`) + `theme.palette` |
+| `theme.defaultMode` | `theme.appearance` (`"system" \| "light" \| "dark"`) |
+| `theme.enableModeToggle` | `layout.optionsMenu.components.themeSwitch` |
+| `customCss` / `customJs` (root) | `theme.customCss` / `theme.customJs` |
+| `htmlPolicy` / `security.htmlPolicy` | `security.html` |
+| `copyCode`, `pageNavigation`, `focusMode`, `print` (root) | `layout.copyCode`, `layout.pageNavigation`, `layout.focusMode`, `layout.print` |
+| `sponsor` (root) | `layout.optionsMenu.components.sponsor` |
+| `footer` (string) | `layout.footer` (`{ style, copyright, content, branding }`) |
+| `docmd.workspace.js` / root `projects` | Root `docmd.config.json` `workspace.projects` |
+
+---
+
+## 4. Platform Syntax Conversion Quick Reference
+
+Because `@docmd/plugin-mdx` (`@docmd/lite-mdx`) ships built in, `.mdx` files and common JSX components (`<Callout>`, `<Tabs>`, `<Tab>`, `<Steps>`, `<Cards>`, `<Card>`) from Mintlify, Nextra, Fumadocs, and Docusaurus work natively without stripping `.mdx` extensions.
+
+| Source Platform | Admonitions / Callouts | Tabs / Code Groups | Static Root Files |
+| :--- | :--- | :--- | :--- |
+| **Docusaurus** | `:::note Title` -> `::: callout note "Title"` (or `<Callout>`) | `<Tabs>` / `<TabItem>` -> `<Tabs>` / `<Tab>` or `::: tabs` | `static/` -> `public/` |
+| **VitePress** | `::: tip Title` -> `::: callout tip "Title"` | `::: code-group` works natively in `docmd` v0.11 | `public/` -> `public/` |
+| **MkDocs (Material)** | `!!! note "Title"` -> `::: callout note "Title"` | `=== "Tab"`, `===+`, `===!` -> `::: tabs` + `::: tab` | `docs/CNAME` -> `public/CNAME` |
+| **Mintlify** | `<Note>`, `<Warning>`, `<Tip>` -> `<Callout type="...">` | `<Tabs>`, `<Tab>`, `<Steps>`, `<Card>` work natively | Root files -> `public/` |
+| **GitBook** | `{% hint style="info" %}` -> `::: callout info` | `{% tabs %}` / `{% tab title="..." %}` -> `::: tabs` / `::: tab` | `.gitbook/assets/` -> `assets/` |
+
+---
+
+## 5. Post-Migration Verification Checklist
+
+Run these three commands after any migration to verify routes, security hygiene, links, and compiled output:
 
 ```bash
-# 1. Check config schema and plugin health
-npx docmd doctor
+# 1. Inspect config, routes, plugins, and lite-audit security checks
+npx @docmd/core doctor
 
-# 2. Validate internal links, assets, and container syntax
-npx docmd validate --strict
+# 2. Validate internal links, assets, and container source paths
+npx @docmd/core validate --strict
 
-# 3. Run a full production build
-npx docmd build --strict
+# 3. Perform a clean strict production build
+npx @docmd/core build --no-cache --strict
 ```
