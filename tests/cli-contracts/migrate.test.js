@@ -511,6 +511,18 @@ export const test = runTestFile({
       const rmMd = fs.readFileSync(path.join(readmeDir, 'docs/intro.md'), 'utf8');
       assert(rmMd.includes('description: Short desc') && rmMd.includes('::: callout info "Note"'), 'ReadMe: maps excerpt to description and converts emoji callouts');
 
+      // Every page exported by ReadMe has a nested `metadata:` block. Dropping only its first line
+      // left invalid YAML behind, and the page lost its title, description and other fields.
+      const readmeMetaDir = setup('migrate-readme-metadata');
+      writeFile(readmeMetaDir, 'docs/_order.yaml', '- intro\n');
+      writeFile(readmeMetaDir, 'docs/intro.md', "---\ntitle: Getting Started\nexcerpt: Short desc\nhidden: false\nmetadata:\n  title: ''\n  description: ''\n\n  robots: index\nnext:\n  description: ''\n---\n\nBody line\n");
+      execFileSync(process.execPath, [DOCMD, 'migrate', '--readme'], { cwd: readmeMetaDir, stdio: 'pipe' });
+      const rmMetaMd = fs.readFileSync(path.join(readmeMetaDir, 'docs/intro.md'), 'utf8');
+      assert(rmMetaMd === "---\ntitle: Getting Started\ndescription: Short desc\nhidden: false\nnext:\n  description: ''\n---\n\nBody line\n", 'ReadMe: drops the whole metadata block and keeps the other fields');
+      execFileSync(process.execPath, [DOCMD, 'build'], { cwd: readmeMetaDir, stdio: 'pipe' });
+      const rmMetaHtml = readSite(readmeMetaDir, 'intro/index.html') || '';
+      assert(/<title>[^<]*Getting Started/.test(rmMetaHtml) && rmMetaHtml.includes('Short desc'), 'ReadMe: the built page has the title and description from the frontmatter');
+
       // Fern, Redocly, VuePress, Docus, Jekyll, GitHub Wiki
       const fernDir = setup('migrate-fern');
       writeFile(fernDir, 'fern/docs.yml', 'title: Fern Docs\n');
