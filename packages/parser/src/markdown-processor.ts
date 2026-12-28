@@ -869,4 +869,16 @@ async function processContentAsync(rawString: string, mdInstance: any, config: a
   return { frontmatter, htmlContent, headings, searchData };
 }
 
-export { createMarkdownProcessor, processContent, processContentAsync };
+/**
+ * Every `id` a page gets in the built HTML: headings, custom `{#ids}`, raw HTML.
+ * Lets link checkers compare `#anchors` with the real ids. Unlike
+ * processContent() it does not record container normaliser warnings.
+ */
+function collectAnchorIds(rawString: string, mdInstance: any, env: any = {}): string[] {
+  const { data: frontmatter, content } = matter(rawString);
+  const { source } = normaliseContainers(content);
+  const html: string = mdInstance.render(source, { ...env, frontmatter });
+  return Array.from(html.matchAll(/<[a-z][^>]*?\sid="([^"]+)"/gi), (m) => m[1]);
+}
+
+export { createMarkdownProcessor, processContent, processContentAsync, collectAnchorIds };
