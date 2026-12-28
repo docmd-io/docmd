@@ -12,7 +12,7 @@
  * --------------------------------------------------------------------
  */
 
-import { createMarkdownProcessor, processContent, processContentAsync, flushNormaliserWarnings, setNormaliserVerbose } from './markdown-processor.js';
+import { createMarkdownProcessor, processContent, processContentAsync, collectAnchorIds, flushNormaliserWarnings, setNormaliserVerbose } from './markdown-processor.js';
 import { renderTemplateAsync } from './html-renderer.js';
 import { renderIcon, registerIconResolver, clearIconResolvers, type IconResolver } from './utils/icon-renderer.js';
 import { renderTagBadge, type ItemTagInput } from './utils/tag-badge.js';
@@ -23,6 +23,7 @@ export {
   createMarkdownProcessor,
   processContent,
   processContentAsync,
+  collectAnchorIds,
   renderTemplateAsync,
   validateConfig,
 

@@ -14,6 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { createMarkdownProcessor, collectAnchorIds } from '@docmd/parser';
 import type { DiagnosticItem } from './doctor.js';
 
 const SKIP_DIRS = new Set(['.git', '.docmd', 'node_modules', 'site', 'dist', '.next', '.astro']);
@@ -29,36 +30,10 @@ const SECRET_RULES: Array<{ label: string; pattern: RegExp }> = [
 
 const PLACEHOLDER_RE = /(?:EXAMPLE|PLACEHOLDER|DUMMY|FAKE|TEST_KEY|YOUR_|00000000|12345678|xxxxxxxx)/i;
 
-function stripTagsConvergent(input: string): string {
-  let out = input;
-  let prev = '';
-  do {
-    prev = out;
-    out = out.replace(/<[^>]+>/g, '');
-  } while (out !== prev);
-  return out;
-}
-
 function trimTrailingSlashes(s: string): string {
   let end = s.length;
   while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
   return s.slice(0, end);
-}
-
-function slugifyHeading(text: string): string {
-  let slug = stripTagsConvergent(
-    text
-      .toLowerCase()
-      .replace(/`[^`]*`/g, (m) => m.slice(1, -1))
-  )
-    .trim()
-    .replace(/\s+/g, '-')
-    // Match @docmd/parser: keep Unicode letters, digits, and combining marks after letters
-    .replace(/(?<![\p{L}\p{M}\u200C\u200D])\p{M}+|[^\p{L}\p{M}\p{N}-]+/gu, '')
-    .replace(/--+/g, '-')
-    .replace(/^-+/, '');
-  while (slug.endsWith('-')) slug = slug.slice(0, -1);
-  return slug;
 }
 
 function stripFences(raw: string): string {
@@ -219,11 +194,27 @@ export function inspectDocsContent(
     ? config.static.filter((s: unknown) => typeof s === 'string')
     : (typeof config.static === 'string' ? [config.static] : []);
 
-  // Pass 1: Index routes and headings + detect duplicate routes & secrets
+  // Pass 1: Index routes + detect duplicate routes & secrets
   const routeMap = new Map<string, string[]>();
-  const headingMap = new Map<string, Set<string>>();
   const rawContents = new Map<string, string>();
   const inboundRoutes = new Set<string>();
+
+  // Anchor ids come from the build's own markdown processor, so they follow
+  // `markdown.headingIds`. Only pages an anchor link points at are rendered.
+  const md = createMarkdownProcessor({ ...config, theme: { ...config.theme, codeHighlight: false } }, null);
+  const anchorMap = new Map<string, Set<string>>();
+  const anchorsOf = (file: string): Set<string> => {
+    let ids = anchorMap.get(file);
+    if (!ids) {
+      try {
+        ids = new Set(collectAnchorIds(rawContents.get(file) || '', md).map((id) => id.toLowerCase()));
+      } catch {
+        ids = new Set();
+      }
+      anchorMap.set(file, ids);
+    }
+    return ids;
+  };
 
   for (const file of scanFiles) {
     const rel = path.relative(srcDir, file);
@@ -239,18 +230,6 @@ export function inspectDocsContent(
       continue;
     }
     rawContents.set(file, raw);
-
-    // Extract headings outside code fences
-    const stripped = stripFences(raw);
-    const headings = new Set<string>();
-    const headingRe = /^#{1,6}\s+(.+?)\s*$/gm;
-    let hm;
-    while ((hm = headingRe.exec(stripped)) !== null) {
-      const customId = hm[1].match(/\{#([a-zA-Z0-9_-]+)\}\s*$/);
-      if (customId) headings.add(customId[1].toLowerCase());
-      else headings.add(slugifyHeading(hm[1]));
-    }
-    headingMap.set(file, headings);
 
     // Secret leak scan (scans entire file including fences, skips obvious placeholder examples)
     const lines = raw.split('\n');
@@ -303,8 +282,8 @@ export function inspectDocsContent(
 
       if (target.startsWith('#')) {
         const anchor = target.slice(1).toLowerCase();
-        const headings = headingMap.get(file);
-        if (anchor && headings && headings.size > 0 && !headings.has(anchor)) {
+        const anchors = anchorsOf(file);
+        if (anchor && anchors.size > 0 && !anchors.has(anchor)) {
           diagnostics.push({
             name: 'Broken Anchor',
             status: 'warn',
@@ -330,9 +309,9 @@ export function inspectDocsContent(
           inboundRoutes.add(normalizeRouteKey(targetRel));
         }
         if (hashPart) {
-          const targetHeadings = headingMap.get(res.resolvedFile);
+          const targetAnchors = anchorsOf(res.resolvedFile);
           const anchor = hashPart.toLowerCase();
-          if (targetHeadings && targetHeadings.size > 0 && !targetHeadings.has(anchor)) {
+          if (targetAnchors.size > 0 && !targetAnchors.has(anchor)) {
             diagnostics.push({
               name: 'Broken Anchor',
               status: 'warn',

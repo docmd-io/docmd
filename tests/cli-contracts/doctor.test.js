@@ -135,6 +135,45 @@ export const test = runTestFile({
       const buildOut = execFileSync(process.execPath, [DOCMD, 'build'], { cwd: dir, encoding: 'utf8' });
       assert(/Doctor:\s+\d+\s+concerns?\s+found/i.test(buildOut), 'DOCTOR-5: build emits single-line Doctor concern summary');
     }
+
+    // 6. Anchor links are checked against the ids the build writes, in both heading id styles
+    {
+      const anchorsReported = (name, markdown) => {
+        const dir = setup(name);
+        writeFile(dir, 'docmd.config.json', JSON.stringify({ title: 'Anchors', ...(markdown ? { markdown } : {}) }));
+        writeFile(dir, 'docs/index.md', [
+          '# Home',
+          '',
+          '[nested](guide.md#guide-install) [flat](guide.md#install)',
+          '[nested zh](guide.md#guide-安装) [flat zh](guide.md#安装)',
+          '[custom](guide.md#own-id) [html](guide.md#raw-html) [none](guide.md#nope)',
+          ''
+        ].join('\n'));
+        writeFile(dir, 'docs/guide.md', [
+          '# Guide',
+          '',
+          '## Install',
+          '',
+          '## 安装',
+          '',
+          '## Options {#own-id}',
+          '',
+          '<a id="raw-html"></a>',
+          ''
+        ].join('\n'));
+        const out = execFileSync(process.execPath, [DOCMD, 'doctor', '--json'], { cwd: dir, encoding: 'utf8' });
+        return JSON.parse(out).project.diagnostics
+          .filter(d => d.name === 'Broken Anchor')
+          .map(d => d.message.match(/"(#[^"]+)"/)[1])
+          .sort()
+          .join(' ');
+      };
+
+      assert(anchorsReported('doctor-anchors-nested') === '#install #nope #安装',
+        'DOCTOR-6: default nested ids are accepted, flat ones that do not exist are reported');
+      assert(anchorsReported('doctor-anchors-github', { headingIds: 'github' }) === '#guide-install #guide-安装 #nope',
+        'DOCTOR-6: headingIds "github" ids are accepted, nested ones are reported');
+    }
   }
 });
 
