@@ -277,15 +277,21 @@ export async function migrateProject(options: MigrateOptions) {
   };
 
   /**
-   * Frontmatter translator for ReadMe.io (`excerpt:` → `description:`).
+   * Frontmatter translator for ReadMe.io (`excerpt:` → `description:`, `categoryUri:` and `metadata:` dropped).
    */
   const readmeFrontmatterHook = (raw: string): { content: string; changed: boolean } => {
     const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
     if (!m) return { content: raw, changed: false };
     const lines = m[1].split('\n');
     let changed = false;
+    // Indentation of the key being dropped; its nested lines have to go with it.
+    let droppedIndent = -1;
     const newLines = lines.map((line) => {
       const stripped = line.replace(/\r$/, '');
+      if (droppedIndent !== -1) {
+        if (stripped.trim() === '' || stripped.search(/\S/) > droppedIndent) return null;
+        droppedIndent = -1;
+      }
       const exMatch = stripped.match(/^(\s*)excerpt\s*:\s*(.*)$/);
       if (exMatch) {
         changed = true;
@@ -293,6 +299,7 @@ export async function migrateProject(options: MigrateOptions) {
       }
       if (/^\s*(?:categoryUri|metadata)\s*:/.test(stripped)) {
         changed = true;
+        droppedIndent = stripped.search(/\S/);
         return null;
       }
       return stripped;
