@@ -31,7 +31,7 @@
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "markdown-it": "^15.2.1",
+    "markdown-it": "^15.2.2",
     "minisearch": "^7.3.0"
   },
   "peerDependencies": {
