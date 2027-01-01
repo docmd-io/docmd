@@ -14,7 +14,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { normalizeInternalHref, slugifyPathSegment } from '@docmd/parser';
+import { findFirstH1, normalizeInternalHref, slugifyPathSegment } from '@docmd/parser';
 
 /**
  * Parse a leading numeric ordering prefix from a filename or folder name.
@@ -103,8 +103,7 @@ function extractMetaFromFile(filePath: string, filename: string): ExtractedMeta 
     // 2. Try H1 heading if frontmatter didn't set a title
     if (!title) {
       const body = fmMatch ? content.slice(fmMatch[0].length) : content;
-      const h1Match = body.match(/^#\s+(.+)$/m);
-      if (h1Match) title = h1Match[1].trim();
+      title = findFirstH1(body) ?? title;
     }
   } catch { /* ignore parser errors */ }
 

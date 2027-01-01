@@ -59,6 +59,7 @@ export type {
   NormaliserOptions
 } from './utils/container-normaliser.js';
 export { findPageNeighbors, findBreadcrumbs } from './utils/navigation-helper.js';
+export { findFirstH1 } from './utils/first-heading.js';
 export { normalizeInternalHref, normalizeNavPaths, normalizeMenubarPaths, resolveHref, slugifyPathSegment } from './utils/normalize-href.js';
 
 // Centralised URL Utilities - the single source of truth for all URL transformations.

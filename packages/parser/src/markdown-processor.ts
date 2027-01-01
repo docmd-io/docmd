@@ -21,6 +21,7 @@ import {
   type NormaliserWarning
 } from './utils/container-normaliser.js';
 import { rewriteHtmlLinks, createUrlContext } from './utils/url-utils.js';
+import { findFirstH1 } from './utils/first-heading.js';
 import { VariableRegistry, interpolateVariables, type VariableContext } from './variables/index.js';
 
 // URL schemes that can execute code or exfiltrate data when clicked.
@@ -694,8 +695,8 @@ function processContent(rawString: any, mdInstance: any, config: any, env: any =
   }
 
   if (!frontmatter.title && config.autoTitleFromH1 !== false) {
-    const h1Match = markdownContent.match(/^#\s+(.*)/m);
-    if (h1Match) frontmatter.title = h1Match[1].trim();
+    const h1 = findFirstH1(markdownContent);
+    if (h1) frontmatter.title = h1;
   }
 
   // Interpolate variables (builtins, env, config, frontmatter)
@@ -759,8 +760,8 @@ async function processContentAsync(rawString: string, mdInstance: any, config: a
   }
 
   if (!frontmatter.title && config.autoTitleFromH1 !== false) {
-    const h1Match = markdownContent.match(/^#\s+(.*)/m);
-    if (h1Match) frontmatter.title = h1Match[1].trim();
+    const h1 = findFirstH1(markdownContent);
+    if (h1) frontmatter.title = h1;
   }
 
   // Interpolate variables (builtins, env, config, frontmatter)
@@ -815,8 +816,8 @@ async function processContentAsync(rawString: string, mdInstance: any, config: a
   }
 
   if (!frontmatter.title && config.autoTitleFromH1 !== false) {
-    const h1Match = markdownContent.match(/^#\s+(.*)/m);
-    if (h1Match) frontmatter.title = h1Match[1].trim();
+    const h1 = findFirstH1(markdownContent);
+    if (h1) frontmatter.title = h1;
   }
 
   env = env || {};
