@@ -15,6 +15,7 @@
 import { renderIcon } from '../utils/icon-renderer.js';
 import { processHref } from '../utils/normalize-href.js';
 import { parseContainerHeader, stripContainerComment } from '../utils/container-helper.js';
+import { opensNestedContainer } from '../utils/container-normaliser.js';
 
 function isSafeImageSrc(src: string): boolean {
   const s = src.trim();
@@ -64,8 +65,7 @@ function tileRule(state: any, startLine: number, endLine: number, silent: boolea
       }
 
       if (!fenceMarker) {
-        const selfClose = /(?:\s|^)(?:\/:::|:::|\/[a-zA-Z0-9_-]+)\s*$/i.test(nextContent);
-        if (nextContent.match(/^:::\s*[a-zA-Z]/) && !nextContent.match(/^:::\s*(button|embed|tag)\b/) && !selfClose) {
+        if (opensNestedContainer(nextContent)) {
           depth++;
         } else if (nextContent.match(/^:::\s*(?:\/.*|end.*)?$/)) {
           depth--;

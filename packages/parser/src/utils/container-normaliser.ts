@@ -139,6 +139,19 @@ export function indentOf(line: string): number {
 }
 
 /**
+ * True when the last word is `/<name>` for the block's own name or an alias of
+ * it, as in `::: tile "Guide" /tile` or `::: color #f00 /swatch`.
+ */
+function endsWithOwnName(name: string, args: string): boolean {
+  const lastWord = args.split(/\s+/).pop() || '';
+  if (!lastWord.startsWith('/')) return false;
+  const family = (word: string): string => word.toLowerCase()
+    .replace(/^preview-tile$/, 'tile')
+    .replace(/^(?:colors|swatch|swatches)$/, 'color');
+  return family(lastWord.slice(1)) === family(name);
+}
+
+/**
  * Classify a single source line as `open`, `close`, or `other`.
  *
  *   open   — `::: <name>...` where `<name>` starts with a letter.
@@ -212,7 +225,9 @@ export function classifyLine(line: string): ClassifiedLine {
   if (/^[a-zA-Z][\w-]*$/.test(name)) {
     // Check if line self-closes on the same line:
     // e.g. ::: playground src="..." /::: or ::: playground src="..." ::: or ::: button "..." url:... :::
-    if (args && (args.endsWith('/:::') || args.endsWith(':::') || /(?:\s|^)\/[a-zA-Z0-9_-]+$/i.test(args))) {
+    // A trailing `/word` counts only when it names this block, so that a title such as
+    // `::: details How to use /compact` keeps its body.
+    if (args && (args.endsWith(':::') || endsWithOwnName(name, args))) {
       return { kind: 'other' };
     }
 
@@ -251,6 +266,19 @@ export function classifyLine(line: string): ClassifiedLine {
   }
 
   return { kind: 'other' };
+}
+
+/**
+ * True when a line opens a container that is closed by a later `:::`.
+ *
+ * False for blocks that end on their own line: `::: button ...`,
+ * `::: tile ... /:::`, `::: color #hex "Label"`. Every block rule that counts
+ * nesting depth must ask this function, so that it counts the same lines the
+ * normaliser has balanced.
+ */
+export function opensNestedContainer(line: string): boolean {
+  const { kind, name } = classifyLine(line);
+  return kind === 'open' && !SELF_CLOSING_CONTAINER_NAMES.has((name || '').toLowerCase());
 }
 
 /**

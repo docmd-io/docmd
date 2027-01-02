@@ -13,6 +13,7 @@
  */
 
 import { stripContainerComment, parseContainerHeader } from '../utils/container-helper.js';
+import { opensNestedContainer } from '../utils/container-normaliser.js';
 
 function smartDedent(str) {
   const lines = str.split('\n');
@@ -69,7 +70,7 @@ function changelogRule(state, startLine, endLine, silent) {
     }
 
     if (!fenceMarker) {
-      if (nextContent.match(/^:::\s*[a-zA-Z]/) && !nextContent.match(/^:::\s*(button|tag|icon|embed)\b/i)) {
+      if (opensNestedContainer(nextContent)) {
         depth++;
       } else if (nextContent.match(/^:::\s*(?:\/.*|end.*)?$/)) {
         depth--;
@@ -99,7 +100,6 @@ function changelogRule(state, startLine, endLine, silent) {
   let nestedDepth = 0;
   let inFence = false;
   let innerFenceMarker = null;
-  const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i];
@@ -147,7 +147,7 @@ function changelogRule(state, startLine, endLine, silent) {
       currentEntry = { meta: parseQuotedTitle(rawMeta), content: '' };
       currentContentLines = [];
     } else if (currentEntry) {
-      if (trimmedLine.match(/^:::\s*[a-zA-Z]/) && !INLINE_CONTAINERS.test(trimmedLine)) {
+      if (opensNestedContainer(trimmedLine)) {
         nestedDepth++;
       } else if (nestedDepth > 0 && (trimmedLine === ':::' || /^:::\s*\/[a-zA-Z]/i.test(trimmedLine))) {
         nestedDepth--;

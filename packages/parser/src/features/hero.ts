@@ -12,6 +12,8 @@
  * --------------------------------------------------------------------
  */
 
+import { opensNestedContainer } from '../utils/container-normaliser.js';
+
 function smartDedent(str) {
   const lines = str.split('\n');
   while (lines.length && lines[0].trim() === '') lines.shift();
@@ -70,7 +72,7 @@ function heroRule(state, startLine, endLine, silent) {
     }
 
     if (!fenceMarker) {
-      if (nextContent.match(/^:::\s*[a-zA-Z]/) && !nextContent.match(/^:::\s*(button|embed|tag)\b/i)) {
+      if (opensNestedContainer(nextContent)) {
         depth++;
       } else if (nextContent.match(/^:::\s*(?:\/.*|end.*)?$/)) {
         depth--;
@@ -101,7 +103,6 @@ function heroRule(state, startLine, endLine, silent) {
     let nestedDepth = 0;
     let inFence = false;
     let innerFenceMarker = null;
-    const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
 
     for (let i = 0; i < lines.length; i++) {
         const rawLine = lines[i];
@@ -144,7 +145,7 @@ function heroRule(state, startLine, endLine, silent) {
             currentSlide = true;
             currentLines = [];
         } else if (currentSlide) {
-            if (trimmed.match(/^:::\s*[a-zA-Z]/) && !INLINE_CONTAINERS.test(trimmed)) {
+            if (opensNestedContainer(trimmed)) {
                 nestedDepth++;
             } else if (nestedDepth > 0 && (trimmed === ':::' || /^:::\s*\/[a-zA-Z]/i.test(trimmed))) {
                 nestedDepth--;
