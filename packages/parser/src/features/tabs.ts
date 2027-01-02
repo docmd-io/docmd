@@ -14,6 +14,7 @@
 
 import { renderIcon } from '../utils/icon-renderer.js';
 import { parseContainerHeader, parseTitleAndIcon, stripContainerComment } from '../utils/container-helper.js';
+import { opensNestedContainer } from '../utils/container-normaliser.js';
 import { normalizeSyncKey } from './code-group.js';
 
 function smartDedent(str) {
@@ -88,12 +89,10 @@ function tabsRule(state: any, startLine: number, endLine: number, silent: boolea
 
     if (!fenceMarker) {
       // Increment depth for block-level container openers only.
-      // Inline self-closing containers (tag, button, embed) must NOT affect depth
-      // because they have no matching closing `:::` - treating them as openers
-      // would make the tabs parser wait for an extra closing `:::` that never comes.
-      const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
-      const isSelfClosing = /(?:\s|^)(?:\/:::|:::|\/[a-zA-Z0-9_-]+)\s*$/i.test(nextContent);
-      if (nextContent.match(/^:::\s*[a-zA-Z]/) && !INLINE_CONTAINERS.test(nextContent) && !isSelfClosing) {
+      // Blocks that end on their own line (tag, button, `::: tile ... /:::`) must NOT
+      // affect depth because they have no matching closing `:::` - treating them as
+      // openers would make the tabs parser wait for an extra closing `:::` that never comes.
+      if (opensNestedContainer(nextContent)) {
         depth++;
       } else if (nextContent.match(/^:::\s*(?:\/.*|end.*)?$/)) {
         depth--;
@@ -122,7 +121,6 @@ function tabsRule(state: any, startLine: number, endLine: number, silent: boolea
   let nestedDepth = 0;
   let inFence = false;
   let innerFenceMarker = null;
-  const INLINE_CONTAINERS = /^:::\s*(tag|button|icon|embed)\b/i;
 
   for (let i = 0; i < lines.length; i++) {
     const rawLine = lines[i];
@@ -176,7 +174,7 @@ function tabsRule(state: any, startLine: number, endLine: number, silent: boolea
       currentTab = { title: title || 'Tab', icon, content: '' };
       currentContentLines = [];
     } else if (currentTab) {
-      if (trimmedLine.match(/^:::\s*[a-zA-Z]/) && !INLINE_CONTAINERS.test(trimmedLine)) {
+      if (opensNestedContainer(trimmedLine)) {
         nestedDepth++;
       } else if (nestedDepth > 0 && (trimmedLine === ':::' || /^:::\s*\/[a-zA-Z]/i.test(trimmedLine))) {
         nestedDepth--;

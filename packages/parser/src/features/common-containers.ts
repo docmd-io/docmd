@@ -14,7 +14,7 @@
 
 import { renderIcon } from '../utils/icon-renderer.js';
 import { parseTitleAndIcon, stripContainerComment } from '../utils/container-helper.js';
-import { normaliseContainers } from '../utils/container-normaliser.js';
+import { normaliseContainers, opensNestedContainer } from '../utils/container-normaliser.js';
 
 function smartDedent(str) {
   const lines = str.split('\n');
@@ -89,8 +89,7 @@ export function createDepthTrackingContainer(md: any, name: string, renderOpen: 
       }
 
       if (!fenceMarker) {
-        const isSelfClosing = /(?:\s|^)(?:\/:::|:::|\/[a-zA-Z0-9_-]+)\s*$/i.test(nextContent);
-        if (nextContent.match(/^:::\s*[a-zA-Z]/) && !nextContent.match(/^:::\s*(button|embed|tag)\b/) && !isSelfClosing) {
+        if (opensNestedContainer(nextContent)) {
           depth++;
         } else if (nextContent.match(/^:::\s*(?:\/.*|end.*)?$/)) {
           depth--;
